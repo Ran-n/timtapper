@@ -1,0 +1,29 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/06 01:38:08.710852
+#+ Revised: 	2026/12/06 01:38:08.710852
+# ------------------------------------------------------------------------------
+
+# timtapper-sign: makes the release keys and signs every release file in minisign's format (docs/DEVELOPMENT.md,
+# "Releases"). The secret key never goes to CI or a forge.
+[package]
+name = "timtapper-sign"
+description = "Makes timtapper's release keys and signs release files in minisign's format"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+timtapper-updater.workspace = true
+rpassword = "7.5"
+thiserror.workspace = true
+
+[dev-dependencies]
+minisign-verify = "0.2"
+tempfile = "3"
+
+[lints]
+workspace = true

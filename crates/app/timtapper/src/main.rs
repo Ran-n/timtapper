@@ -1,0 +1,64 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/02 08:35:23.619096
++ Revised: 	2026/12/07 14:59:22.330559
+*/
+
+//! timtapper: a local-first One Piece TCG match tracker with shareable stat cards. This crate is the composition
+//! root: it answers the command line, starts logging, opens the store for this platform and hands the events to the
+//! screens.
+
+// a release on Windows is a windowed program: no console opens beside it (`--version` still prints to a pipe)
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
+mod app;
+mod cards;
+mod catalog;
+#[cfg(not(target_arch = "wasm32"))]
+mod data_folder;
+// the desktop only: a phone app has no command line (std::env::args faults inside an Android library)
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
+mod cli;
+#[cfg(feature = "test-driver")]
+mod driver;
+mod lang;
+mod launch;
+mod logging;
+mod portraits;
+mod settings;
+#[cfg(not(target_arch = "wasm32"))]
+mod shutdown;
+mod store;
+#[cfg(not(target_arch = "wasm32"))]
+mod updates;
+
+/// The version this copy runs; a desktop or Android debug build may be compiled as another (the updater's
+/// `TIMTAPPER_TEST_VERSION`), the web build, which has no updater, never is.
+#[cfg(not(target_arch = "wasm32"))]
+use timtapper_updater::target::VERSION;
+#[cfg(target_arch = "wasm32")]
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+fn main() {
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
+    if let cli::Next::Exit(code) = cli::answer(&std::env::args().skip(1).collect::<Vec<_>>()) {
+        std::process::exit(code);
+    }
+    logging::init();
+    tracing::info!(version = VERSION, "starting");
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        data_folder::prepare(); // before anything opens the data folder, the log file included
+        data_folder::open_log();
+    }
+    #[cfg(feature = "test-driver")]
+    {
+        if let Err(why) = driver::guard() {
+            tracing::error!(%why, "test driver refused: it runs only on scratch data");
+            std::process::exit(2);
+        }
+        launch::launch(app::App, driver::start());
+    }
+    #[cfg(not(feature = "test-driver"))]
+    launch::launch(app::App, launch::Start::RELEASE);
+}

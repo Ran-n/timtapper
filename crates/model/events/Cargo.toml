@@ -1,0 +1,25 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/02 08:35:24.566965
+#+ Revised: 	2026/12/05 21:44:37.071835
+# ------------------------------------------------------------------------------
+
+# Events, rounds and games, and the rules that derive a round's result and an event's record.
+[package]
+name = "timtapper-events"
+description = "timtapper's events domain: events, rounds, games and their rules"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""
+Authors: Ran# <ran.hash@proton.me>
+Created: 2026/12/06 23:39:45.657496
+Revised: 2026/12/06 23:50:17.320164
+
+The web release as a visitor meets it, in headless Edge against the built site (target/web-site, from
+packaging/web/build.py): a first visit at 18 Mbit/s is ready no slower than the Rust slice's 1.47 s (medians of
+five); after one visit the app opens offline; and a new release takes over on the next visit and keeps the data.
+
+The site is served under /timtapper/ as the Pages hosts do: each file's brotli or gzip copy when the browser accepts
+it, kept for ten minutes (GitHub Pages' max-age).
+
+Marker `rust_web` (never in a default run). Build the site first: `python packaging/web/build.py --unsigned`.
+"""
+
+import http.server
+import importlib.util
+import shutil
+import statistics
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+# loaded under its own name: test_android_build.py imports packaging/android/build.py as `build`
+_SPEC = importlib.util.spec_from_file_location("web_build", ROOT / "packaging" / "web" / "build.py")
+web_build = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(web_build)
+
+pytestmark = pytest.mark.rust_web
+
+SITE = ROOT / "target" / "web-site"
+DX_SITE = ROOT / "target" / "dx" / "timtapper" / "release" / "web" / "public"
+PREFIX = "/timtapper/"
+MBIT_18 = 18_000_000 / 8  # bytes a second
+SLICE_FIRST_VISIT = 1.47  # seconds, docs/DEVELOPMENT.md's start-up table
+READY = "[data-testid=nav-events]"
+# every host but the test's own fails to resolve: no request leaves the machine, and nothing is intercepted
+# (Playwright's request routing held up a new service worker's install)
+LOCAL_ONLY = "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"
+
+
+class PagesServer:
+    """A Pages host for one site folder, which `serve` swaps (a new release): precompressed copies, ten-minute
+    caching, 404 outside the site."""
+
+    def __init__(self, site: Path) -> None:
+        self.site = site
+        self.httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _handler(self))
+        self.url = f"http://127.0.0.1:{self.httpd.server_address[1]}{PREFIX}"
+        self.thread = threading.Thread(target=self.httpd.serve_forever, name="pages", daemon=True)
+        self.thread.start()
+
+    def file(self, path: str) -> Path | None:
+        name = path.split("?", 1)[0].removeprefix(PREFIX)
+        if not path.startswith(PREFIX) or ".." in name:
+            return None
+        file = self.site / (name or "index.html")
+        return file if file.is_file() else None
+
+    def close(self) -> None:
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        self.thread.join(5)
+
+
+TYPES = {".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".css": "text/css"}
+
+
+def _handler(server: PagesServer):
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802 - http.server's name
+            file = server.file(self.path)
+            if file is None:
+                self.send_error(404)
+                return
+            body, encoding = file.read_bytes(), None
+            accepted = self.headers.get("Accept-Encoding", "")
+            for name, suffix in (("br", ".br"), ("gzip", ".gz")):
+                packed = file.with_name(file.name + suffix)
+                if name in accepted and packed.is_file():
+                    body, encoding = packed.read_bytes(), name
+                    break
+            self.send_response(200)
+            self.send_header("Content-Type", TYPES.get(file.suffix, "application/octet-stream"))
+            self.send_header("Cache-Control", "max-age=600")
+            if encoding:
+                self.send_header("Content-Encoding", encoding)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args) -> None:
+            pass
+
+    return Handler
+
+
+@pytest.fixture(scope="module")
+def browser():
+    if not (SITE / "sw.js").is_file():
+        pytest.fail(f"no built site in {SITE}: run python packaging/web/build.py --unsigned")
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as pw:
+        edge = pw.chromium.launch(channel="msedge", args=[LOCAL_ONLY])
+        yield edge
+        edge.close()
+
+
+@pytest.fixture
+def server():
+    pages = PagesServer(SITE)
+    yield pages
+    pages.close()
+
+
+def local_context(browser, server: PagesServer):
+    """A new browser profile, which reaches only the test's own server (LOCAL_ONLY): checked, since the app's daily
+    leader check would otherwise ask optcgapi.com and Limitless TCG from this machine's address."""
+    context = browser.new_context()
+    page = context.new_page()
+    page.goto(server.url + "sw.js")
+    reached = page.evaluate("fetch('https://optcgapi.com/api/allSets/').then(() => true, () => false)")
+    assert not reached, "the browser reached a third-party site"
+    page.close()
+    return context
+
+
+def first_visit_seconds(browser, server: PagesServer) -> float:
+    """From asking for the page to the app's first screen, in a new profile at 18 Mbit/s."""
+    context = local_context(browser, server)
+    try:
+        page = context.new_page()
+        cdp = context.new_cdp_session(page)
+        cdp.send("Network.enable")
+        conditions = {"offline": False, "latency": 0, "downloadThroughput": MBIT_18, "uploadThroughput": MBIT_18}
+        cdp.send("Network.emulateNetworkConditions", conditions)
+        start = time.perf_counter()
+        page.goto(server.url)
+        page.wait_for_selector(READY, timeout=30_000)
+        return time.perf_counter() - start
+    finally:
+        context.close()
+
+
+def test_a_first_visit_at_18_mbits_is_no_slower_than_the_slice(browser, server):
+    times = [first_visit_seconds(browser, server) for _ in range(5)]
+    median = statistics.median(times)
+    print(f"first visit at 18 Mbit/s: median {median:.2f} s of {[round(t, 2) for t in times]}")
+    assert median <= SLICE_FIRST_VISIT, times
+
+
+def controlled(page) -> None:
+    """Until the build's worker controls the page (it registers once the first screen is drawn)."""
+    page.wait_for_function("navigator.serviceWorker && navigator.serviceWorker.controller !== null", timeout=30_000)
+
+
+def test_after_one_visit_the_app_opens_offline(browser, server):
+    context = local_context(browser, server)
+    try:
+        page = context.new_page()
+        page.goto(server.url)
+        page.wait_for_selector(READY)
+        controlled(page)
+        context.set_offline(True)
+        page.reload()
+        page.wait_for_selector(READY)
+        page.locator("[data-testid=nav-stats]").click()
+        page.wait_for_selector(".stat-tile, [data-testid=stats-empty], .empty")
+    finally:
+        context.close()
+
+
+def next_release(tmp_path: Path) -> Path:
+    """The same build staged as release 9.9.9: a new page, so a new worker and cache, as a real release brings."""
+    site = tmp_path / "next"
+    shutil.copytree(DX_SITE, site)
+    for file in site.rglob("*"):
+        if file.suffix in {".wasm", ".js"}:
+            web_build.release_env.scrub(file)
+    web_build.add_worker(site, "9.9.9")
+    web_build.compress(site)
+    return site
+
+
+def version(page) -> str:
+    return page.locator("meta[name=timtapper-version]").get_attribute("content")
+
+
+WAITING = "async () => { const r = await navigator.serviceWorker.getRegistration(); return !!(r && r.waiting); }"
+
+
+def until_waiting(page, timeout: float = 30) -> None:
+    """Until a new build's worker has installed and waits. Asked with `evaluate`, which awaits the answer:
+    `wait_for_function` takes the promise itself as true."""
+    deadline = time.monotonic() + timeout
+    while not page.evaluate(WAITING):
+        if time.monotonic() > deadline:
+            raise AssertionError("the new build's worker never finished installing")
+        time.sleep(0.25)
+
+
+def becomes(page, wanted: str, timeout: float = 30) -> None:
+    """Until the page is release `wanted`, through the reload the take-over makes (a page mid-navigation is asked
+    again)."""
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            if version(page) == wanted:
+                return
+        except Exception:  # noqa: BLE001, S110 - the page reloading itself; asked again below
+            pass
+        if time.monotonic() > deadline:
+            raise AssertionError(f"the page never became {wanted}")
+        time.sleep(0.25)
+
+
+def test_a_new_release_takes_over_on_the_next_visit_and_keeps_the_data(browser, server, tmp_path):
+    newer = next_release(tmp_path)
+    context = local_context(browser, server)
+    try:
+        page = context.new_page()
+        page.goto(server.url)
+        page.wait_for_selector(READY)
+        before = version(page)
+        page.locator("[data-testid=new-event]").click()
+        page.locator("[data-testid=name] input").fill("Kept across the update")
+        page.locator("[data-testid=back]").click()
+        page.locator(".event-tile", has_text="Kept across the update").wait_for()
+        controlled(page)
+        server.site = newer  # the release is published
+        page.reload()  # the old build answers, from its cache
+        assert version(page) == before, "a visit is served by the build that was there"
+        # the check the browser makes on a visit (it picks the moment itself): the new worker installs and waits
+        page.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update())")
+        until_waiting(page)
+        page.reload()  # the next visit: the new build takes over, and the page reloads once from it
+        becomes(page, "9.9.9")
+        page.wait_for_selector(READY)
+        page.locator(".event-tile", has_text="Kept across the update").wait_for()
+    finally:
+        context.close()

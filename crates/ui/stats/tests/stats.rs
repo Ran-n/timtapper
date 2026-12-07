@@ -1,0 +1,206 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/05 22:20:27.422707
++ Revised: 	2026/12/05 22:28:07.996436
+*/
+
+//! The Stats tab rendered to HTML (dioxus-ssr), porting the Stats cases of `tests/ui/test_stats_settings.py`.
+
+use std::collections::BTreeMap;
+
+use dioxus::prelude::*;
+use timtapper_catalog::{Leader, LeaderRecord, LeaderStore};
+use timtapper_events::{EventStore, EventType, GameChange, GameResult, Kind, NewEvent, NewRound, RoundAt};
+use timtapper_i18n::Lang;
+use timtapper_stats::Filters;
+use timtapper_ui_shared::{
+    SettingsStore,
+    test_support::{Harness, Setup, render_with},
+};
+use timtapper_ui_stats::{StatsTab, scope_label};
+
+fn page(setup: Setup) -> String {
+    render_with(|setup: Setup| rsx! { Harness { setup, StatsTab {} } }, setup)
+}
+
+fn record(code: &str, name: &str) -> LeaderRecord {
+    LeaderRecord {
+        code: code.into(),
+        name: name.into(),
+        set_code: "OP01".into(),
+        set_name: None,
+        colors: vec!["Red".into()],
+    }
+}
+
+/// Adds a Swiss best of 1 against `opponent`, ending in `result`, going first after choosing to.
+fn play(store: &mut impl EventStore, event_id: i64, opponent: &str, result: GameResult) {
+    let round = store
+        .add_round(
+            event_id,
+            &NewRound {
+                opponent: Some(opponent.into()),
+                kind: Kind::Swiss,
+                best_of: None,
+            },
+        )
+        .expect("round");
+    let at = RoundAt {
+        event_id,
+        round_no: round.round_no,
+    };
+    let change = GameChange {
+        result: Some(Some(result)),
+        went_first: Some(Some(true)),
+        chose_turn: Some(Some(true)),
+    };
+    store.update_game(at, 1, &change).expect("game");
+}
+
+/// A locals played with Zoro: a win and a loss against Nami, then a win against Doflamingo (each going first).
+fn sample() -> (Setup, i64) {
+    let setup = Setup::new();
+    let mut store = setup.store.clone();
+    store
+        .upsert_leaders(&[
+            record("OP01-001", "Roronoa Zoro"),
+            record("OP01-024", "Nami"),
+            record("OP01-060", "Donquixote Doflamingo"),
+        ])
+        .expect("leaders");
+    let event = store
+        .create_event(&NewEvent {
+            name: "Sunday locals".into(),
+            event_type: EventType::from_key("locals").expect("a type"),
+            date: "2026-10-05".into(),
+            leader: Some("OP01-001".into()),
+        })
+        .expect("created");
+    for (opponent, result) in [
+        ("OP01-024", GameResult::Win),
+        ("OP01-024", GameResult::Loss),
+        ("OP01-060", GameResult::Win),
+    ] {
+        play(&mut store, event.id, opponent, result);
+    }
+    (setup, event.id)
+}
+
+#[test]
+fn stats_empty_disables_sharing_and_shows_dashes() {
+    let html = page(Setup::new());
+    assert!(
+        html.contains("disabled=true data-testid=\"share-summary\"")
+            || html.contains("disabled data-testid=\"share-summary\""),
+        "{html}"
+    );
+    assert!(html.contains("No games logged yet") && html.contains(">—<"), "{html}");
+}
+
+#[test]
+fn stats_show_summary_and_matchups() {
+    let (setup, _) = sample();
+    let html = page(setup);
+    assert!(html.contains(">2-1<") && html.contains(">67%<"), "{html}");
+    assert!(html.contains("Nami") && html.contains("Doflamingo"));
+    assert!(html.matches("data-testid=\"rate-badge\"").count() >= 6);
+    assert!(!html.contains("disabled=true data-testid=\"share-summary\""));
+}
+
+#[test]
+fn best_and_worst_matchup_each_get_their_own_tile() {
+    let (setup, _) = sample();
+    let html = page(setup);
+    let best = html.find("Best matchup").expect("best");
+    let worst = html.find("Worst matchup").expect("worst");
+    assert!(
+        html[best..worst].contains("class=\"card stat-tile"),
+        "each in its own tile"
+    );
+    // each tile is a child of the screen, not a cell of a two-tile row (`tiles`), so a long name never breaks
+    let row_start = html[..best].rfind("class=\"tiles\"").unwrap_or(0);
+    assert!(
+        html[row_start..best].matches("</div>").count() >= 2,
+        "the last row of tiles closed before it"
+    );
+}
+
+#[test]
+fn a_remembered_filter_narrows_the_stats() {
+    let (setup, _) = sample();
+    setup.settings.set("stats_filter_type", "regional").expect("set");
+    let html = page(setup);
+    assert!(
+        html.contains("No games logged yet") && html.contains("value=\"regional\" selected"),
+        "{html}"
+    );
+}
+
+#[test]
+fn games_and_who_chose_the_turn_have_tiles_and_byes_their_own() {
+    let (setup, id) = sample();
+    let html = page(setup.clone());
+    for label in ["You chose turn", "They chose turn", "Games"] {
+        assert!(html.contains(label), "{label}");
+    }
+    assert!(!html.contains("Byes"), "no byes, no tile");
+    let mut store = setup.store.clone();
+    store
+        .add_round(
+            id,
+            &NewRound {
+                opponent: None,
+                kind: Kind::Bye,
+                best_of: None,
+            },
+        )
+        .expect("bye");
+    let html = page(setup);
+    assert!(
+        html.contains("Byes") && html.contains(">2-1<"),
+        "the record counts only the played rounds: {html}"
+    );
+}
+
+#[test]
+fn recent_form_shows_each_result() {
+    let (setup, _) = sample();
+    let html = page(setup);
+    assert_eq!(html.matches("class=\"form-chip\"").count(), 3, "{html}");
+}
+
+#[test]
+fn the_page_speaks_the_chosen_language() {
+    let (setup, _) = sample();
+    let html = page(setup.speaking(Lang::Gl));
+    assert!(html.contains(&Lang::Gl.translate("Share summary")) && html.contains(&Lang::Gl.translate("Win rate")));
+}
+
+fn leaders() -> BTreeMap<String, Leader> {
+    let nami = Leader {
+        id: 1,
+        code: "OP01-024".into(),
+        name: "Nami".into(),
+        set_code: None,
+        colors: vec![],
+    };
+    [(nami.code.clone(), nami)].into_iter().collect()
+}
+
+#[test]
+fn the_scope_names_the_leader_type_and_set() {
+    let english = |s: &str| s.to_owned();
+    assert_eq!(scope_label(&Filters::default(), &leaders(), &english), "All leaders");
+    let set = Filters {
+        set_code: Some("OP16".into()),
+        ..Filters::default()
+    };
+    assert_eq!(scope_label(&set, &leaders(), &english), "All leaders · OP16");
+    let all = Filters {
+        own_leader: Some("OP01-024".into()),
+        event_type: EventType::from_key("locals"),
+        set_code: Some("OP05".into()),
+        query: String::new(),
+    };
+    assert_eq!(scope_label(&all, &leaders(), &english), "Playing Nami · Locals · OP05");
+}

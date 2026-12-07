@@ -1,14 +1,20 @@
-[//]: # ( ---------------------------------------------------------------------- )
-[//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
-[//]: # (+ Created: 	2026/10/11 15:48:36.981408 )
-[//]: # (+ Revised: 	2026/10/19 11:55:14.943196 )
-[//]: # ( ---------------------------------------------------------------------- )
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/10/11 15:48:36.981408
++ Revised: 	2026/12/07 23:14:15.783913
+-->
 
 # Changelog
 
 All notable changes to this project will be documented in this file.
 
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Added the Rust version of the app (Windows, Android and the web), not shipped yet: the same screens and data as the Python app, plus an in-app updater that checks signed releases, a daily log file in the data folder (`LOG_LEVEL` sets the detail) and a clean stop when the app is closed
 
 ## [1.5.0] — 2026-10-19
 

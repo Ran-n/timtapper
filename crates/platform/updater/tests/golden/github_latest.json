@@ -1,0 +1,24 @@
+{
+  "url": "https://api.github.com/repos/Ran-n/timtapper/releases/1",
+  "html_url": "https://github.com/Ran-n/timtapper/releases/tag/v1.6.0",
+  "id": 1,
+  "tag_name": "v1.6.0",
+  "name": "Timtapper 1.6.0",
+  "draft": false,
+  "prerelease": false,
+  "created_at": "2026-12-20T10:00:00Z",
+  "published_at": "2026-12-20T10:05:00Z",
+  "assets": [
+    {
+      "name": "timtapper-1.6.0-windows-x86_64-portable.exe",
+      "size": 9000000,
+      "browser_download_url": "https://github.com/Ran-n/timtapper/releases/download/v1.6.0/timtapper-1.6.0-windows-x86_64-portable.exe"
+    },
+    {
+      "name": "timtapper-1.6.0-windows-x86_64-portable.exe.b3",
+      "size": 110,
+      "browser_download_url": "https://github.com/Ran-n/timtapper/releases/download/v1.6.0/timtapper-1.6.0-windows-x86_64-portable.exe.b3"
+    }
+  ],
+  "body": "### Added\n- something"
+}

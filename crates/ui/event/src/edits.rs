@@ -1,0 +1,207 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/05 22:13:56.644385
++ Revised: 	2026/12/05 22:54:40.673545
+*/
+
+//! Saving the event screen's changes (`ui/event_view.py`'s `_guard`, `_save_event`, `_change_type`, `_cut_round`
+//! and `ui/context.py`'s `redate`): every change is saved at once; a refusal or a failed write is told as a
+//! translated sentence and nothing of it is kept: the screen redraws its fields from what's stored (a typed value
+//! that was refused would otherwise stay in its field, looking saved).
+
+use dioxus::prelude::Signal;
+use timtapper_catalog::{LeaderStore, set_codes, set_on};
+use timtapper_events::{
+    Event, EventChange, EventStore, EventType, GameChange, Kind, NewRound, Refusal, Round, RoundAt, RoundChange,
+    StoreError, numbered, suggest_name,
+};
+use timtapper_i18n::{event_name_template, fill};
+use timtapper_ui_shared::{Appearance, Confirmer, Notifier, Question, Services, store_error_sentence};
+
+/// What the event screen changes with, for event `id`.
+#[derive(Clone)]
+pub struct Edits {
+    /// The event.
+    pub id: i64,
+    /// The shared database and settings.
+    pub services: Services,
+    /// The language, for sentences.
+    pub appearance: Appearance,
+    /// Where failures are told.
+    pub notifier: Notifier,
+    /// Asks before destructive changes.
+    pub confirmer: Confirmer,
+    /// How many edits were refused or failed: each one redraws the header's fields from what's stored.
+    pub refusals: Signal<u32>,
+}
+
+/// Two edit handles are the same when they edit the same event: the services, language, notifier and confirmer are
+/// the app's own, the same for every screen.
+impl PartialEq for Edits {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+}
+
+impl Edits {
+    /// Runs `write`; tells the person when it is refused or fails. Whether it was saved.
+    #[must_use = "a failure is already told; the result says whether to go on"]
+    pub fn guard<T>(&self, write: impl FnOnce(&mut timtapper_storage::SharedStore) -> Result<T, StoreError>) -> bool {
+        match self.services.write(write) {
+            Ok(_) => true,
+            Err(e) => {
+                self.refused(&e);
+                false
+            }
+        }
+    }
+
+    /// Refuses a typed value the store never saw (a number too big for any field), as the store refuses.
+    pub fn refuse(&self, refusal: Refusal) {
+        self.refused(&StoreError::Refused(refusal));
+    }
+
+    /// Tells the person why `e` kept the change from being saved, and redraws the fields from what's stored.
+    fn refused(&self, e: &StoreError) {
+        tracing::warn!(event = self.id, error = %e, "edit not saved");
+        self.notifier
+            .error(self.appearance.with_tr(|tr| store_error_sentence(e, tr)));
+        let mut refusals = self.refusals;
+        refusals += 1;
+    }
+
+    /// Runs `write` for a change whose failure needs nothing more than the notice [`Edits::guard`] shows.
+    fn save<T>(&self, write: impl FnOnce(&mut timtapper_storage::SharedStore) -> Result<T, StoreError>) {
+        if self.guard(write) {
+            tracing::debug!(event = self.id, "edit saved");
+        }
+    }
+
+    /// Saves `change` to the event.
+    pub fn event(&self, change: &EventChange) {
+        self.save(|store| store.update_event(self.id, change));
+    }
+
+    /// Changes the type; a name still as suggested ("Local #3") follows to the new type's next one ("Regional #2").
+    pub fn event_type(&self, event: &Event, to: EventType) {
+        let renamed = self.appearance.with_tr(|tr| {
+            let old = event_name_template(tr, event.event_type.key());
+            numbered(&old, &event.name).map(|_| event_name_template(tr, to.key()))
+        });
+        let name = match renamed {
+            None => None,
+            Some(template) => match self.services.store.names_of_type(to, Some(event.id)) {
+                Ok(names) => Some(suggest_name(
+                    &template,
+                    &names.iter().map(String::as_str).collect::<Vec<_>>(),
+                )),
+                Err(e) => {
+                    tracing::warn!(error = %e, "names unreadable, the name stays");
+                    None
+                }
+            },
+        };
+        self.event(&EventChange {
+            event_type: Some(to),
+            name,
+            ..EventChange::default()
+        });
+    }
+
+    /// Moves the event to `day`: its set follows the date while it is still the one its old date gave it; a set you
+    /// picked yourself (or "Not noted") stays.
+    pub fn date(&self, event: &Event, day: &str) {
+        let mut change = EventChange {
+            date: Some(day.to_owned()),
+            ..EventChange::default()
+        };
+        if day != event.date && event.set_code == self.set_on(&event.date) {
+            change.set_code = Some(self.set_on(day));
+        }
+        self.event(&change);
+    }
+
+    fn set_on(&self, day: &str) -> Option<String> {
+        let store = &self.services.store;
+        let (leaders, releases) = (store.leaders().ok()?, store.release_dates().ok()?);
+        set_on(day, &set_codes(&leaders), &releases)
+    }
+
+    /// Saves `change` to round `round_no`.
+    pub fn round(&self, round_no: u32, change: &RoundChange) {
+        self.save(|store| store.update_round(self.at(round_no), change));
+    }
+
+    /// Saves `change` to game `game_no` of round `round_no`.
+    pub fn game(&self, round_no: u32, game_no: u8, change: &GameChange) {
+        self.save(|store| store.update_game(self.at(round_no), game_no, change));
+    }
+
+    /// Saves a change that leaves `round` only its first `keep` games (a bye: none). When a game it drops holds a
+    /// result or a turn order, asks first.
+    pub fn cut_round(&self, round: &Round, keep: u8, change: RoundChange) {
+        if !round.noted_beyond(keep) {
+            self.round(round.round_no, &change);
+            return;
+        }
+        let tr = |s: &str| self.appearance.tr(s);
+        let edits = self.clone();
+        let round_no = round.round_no;
+        self.confirmer.ask(Question {
+            title: tr("Remove noted games?"),
+            body: fill(
+                &tr("Round {n}: the games this change drops hold results or turn orders, which will be removed."),
+                &[("n", &round_no.to_string())],
+            ),
+            confirm: tr("Remove"),
+            cancel: tr("Cancel"),
+            on_yes: dioxus::prelude::Callback::new(move |()| {
+                edits.round(round_no, &change);
+            }),
+        });
+    }
+
+    /// Adds a round of `kind` against `opponent` (none for a bye).
+    pub fn add_round(&self, kind: Kind, opponent: Option<String>) {
+        self.save(|store| {
+            store.add_round(
+                self.id,
+                &NewRound {
+                    opponent,
+                    kind,
+                    best_of: None,
+                },
+            )
+        });
+    }
+
+    /// Deletes round `round_no`.
+    pub fn delete_round(&self, round_no: u32) {
+        self.save(|store| store.delete_round(self.at(round_no)));
+    }
+
+    fn at(&self, round_no: u32) -> RoundAt {
+        RoundAt {
+            event_id: self.id,
+            round_no,
+        }
+    }
+}
+
+/// The kind a new round continues with: top cut after top cut, else Swiss (a bye is a Swiss round).
+#[must_use]
+pub fn next_kind(event: &Event) -> Kind {
+    match event.rounds.last() {
+        Some(last) if last.kind == Kind::TopCut => Kind::TopCut,
+        _ => Kind::Swiss,
+    }
+}
+
+/// The value after `value` in `cycle`, wrapping; an unknown value starts the cycle over (`_next`).
+#[must_use]
+pub fn next_in<T: PartialEq + Copy>(value: T, cycle: &[T]) -> T {
+    cycle
+        .iter()
+        .position(|v| *v == value)
+        .map_or(cycle[0], |at| cycle[(at + 1) % cycle.len()])
+}

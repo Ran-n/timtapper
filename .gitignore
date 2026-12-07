@@ -1,3 +1,9 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/02 08:35:26.825257
+#+ Revised: 	2026/12/02 19:12:15.089010
+# ------------------------------------------------------------------------------
+
 __pycache__/
 *.pyc
 .venv/
@@ -11,3 +17,10 @@ storage/
 build_apk.log
 build_aab.log
 dist/
+
+# Rust
+/target/
+
+# local tool state (Claude Code, flet run): never packed into a release
+.claude/
+.flet/

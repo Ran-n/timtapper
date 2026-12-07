@@ -1,0 +1,45 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/05 22:13:56.444535
++ Revised: 	2026/12/05 22:13:56.444535
+*/
+
+/* The event screen (ui/event_view.py): the header's fields, the round tiles and their editors. */
+.row { display: flex; gap: 10px; align-items: center; }
+.grow { flex: 1; min-width: 0; }
+.centered { display: flex; justify-content: center; }
+.field.big input { font-size: 20px; }
+.field.notes { align-items: flex-start; padding-top: 14px; padding-bottom: 8px; }
+.field.notes textarea { flex: 1; border: 0; outline: 0; background: transparent; resize: vertical; min-height: 24px; }
+.outlined-button.date { position: relative; padding: 0 12px; min-height: 48px; }
+.outlined-button.date input { border: 0; background: transparent; color: var(--primary); font-weight: 600;
+                              color-scheme: inherit; }
+.outlined-button.tall { min-height: 52px; border: 1.5px solid var(--primary); width: 100%; }
+.filled-button.wide { width: 100%; min-height: 52px; }
+.text-button.danger { color: var(--error); }
+.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; white-space: nowrap; }
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch-track { position: relative; width: 52px; height: 32px; border-radius: 16px; background: var(--surface-highest);
+                border: 2px solid var(--outline); flex: none; }
+.switch-track::after { content: ""; position: absolute; top: 6px; left: 6px; width: 16px; height: 16px;
+                       border-radius: 8px; background: var(--outline); transition: left 0.15s; }
+.switch input:checked + .switch-track { background: var(--primary); border-color: var(--primary); }
+.switch input:checked + .switch-track::after { left: 24px; top: 2px; width: 24px; height: 24px; border-radius: 12px;
+                                               background: var(--on-accent); }
+.own-leader { display: flex; align-items: center; gap: 10px; }
+.own-leader-who { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.own-leader-record { display: flex; flex-direction: column; align-items: flex-end; }
+.round-tile { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 18px; }
+.round-head { padding: 6px 8px 6px 6px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+.round-title { display: flex; align-items: center; gap: 4px; }
+.round-label { width: 26px; flex: none; display: flex; flex-direction: column; color: var(--fg-muted); }
+.round-label.top-cut { color: var(--tertiary); }
+.round-label .stage { font-size: 10px; font-weight: 800; }
+.bye-name { font-size: 13px; font-weight: 800; }
+.game-line { display: flex; align-items: center; gap: 4px; }
+.game-name { font-size: 12px; font-weight: 800; color: var(--fg-muted); }
+.row-notes { margin: 0; padding-left: 30px; font-size: 11px; color: var(--fg-muted); white-space: pre-wrap; }
+.cycler { border: 0; background: none; padding: 0; cursor: pointer; border-radius: 12px; display: inline-flex; }
+.round-editors { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+.round-actions { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.top-bar { position: sticky; }

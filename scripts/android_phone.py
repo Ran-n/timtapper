@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/13 23:47:06.054826
-Revised: 2026/10/19 13:06:00.232968
+Revised: 2026/12/07 15:40:43.780290
 
 Drive an Android phone, normally the test emulator, through adb (the Android SDK's platform-tools): boot it when
 none is running, install and start apps, capture the screen between the system bars, and send real touches, keys
@@ -30,6 +30,10 @@ BOOT_TIMEOUT = 180  # seconds for a cold emulator boot
 DEFAULT_AVD = "generic_phone_api34"  # Pixel 7 shape (1080 x 2400, 420 dpi), API 34, x86_64
 SOFT_KEYBOARD_SETTING = "show_ime_with_hard_keyboard"
 NIGHT_MODE = re.compile(r"Night mode: (\w+)")
+# a system dialog for another app that stopped answering or crashed ("Application Not Responding: <package>"); a
+# freshly booted emulator's launcher often shows one, and it takes the keys and touches meant for the app
+ERROR_DIALOG = re.compile(r"mCurrentFocus=Window\{\S+ \S+ (Application Not Responding|Application Error): ([\w.]+)\}")
+OWN_PACKAGES = "com.breren.timtapper"  # the apps under test, whose error dialog is a failure, never dismissed
 KEYCODES = {"enter": 66, "tab": 61, "escape": 111, "backspace": 67, "back": 4, "end": 123, "ctrl": 113, "a": 29}
 
 
@@ -81,6 +85,19 @@ class Phone:
 
     def shell(self, *args: str, check: bool = True) -> str:
         return self.run("shell", " ".join(shlex.quote(a) for a in args), check=check)
+
+    def clear_way(self) -> None:
+        """Closes another app's error dialog, which would take the keys and touches meant for the app under test;
+        one of the app's own is a failure."""
+        focus = self.run("shell", "dumpsys window | grep mCurrentFocus")
+        found = ERROR_DIALOG.search(focus)
+        if found is None:
+            return
+        kind, package = found.groups()
+        if package.startswith(OWN_PACKAGES):
+            raise PhoneError(f"{package}: {kind}")
+        _log.warning("closing %s's '%s' dialog", package, kind)
+        self.shell("am", "broadcast", "-a", "android.intent.action.CLOSE_SYSTEM_DIALOGS")
 
     def _running_device(self) -> str | None:
         out = subprocess.run([self.adb, "devices"], capture_output=True, text=True, check=True).stdout
@@ -140,6 +157,7 @@ class Phone:
         """The centre (physical pixels, whole screen) of the first on-screen element whose text or description is
         `label` (else, unless `exact`, contains it), from the accessibility tree: system screens and Flutter's
         semantics alike."""
+        self.clear_way()
         dump = self.run("exec-out", "uiautomator", "dump", "/dev/tty")
         nodes = [dict(re.findall(r'(\w[\w-]*)="([^"]*)"', n)) for n in re.findall(r"<node [^>]*>", dump)]
         labels = [(n, n.get("text", ""), n.get("content-desc", "")) for n in nodes]
@@ -261,6 +279,7 @@ class Phone:
 
     def tap(self, x: float, y: float) -> None:
         """A touch at pixel (x, y) of a screenshot()."""
+        self.clear_way()
         self.shell("input", "tap", str(round(x)), str(round(y + self.insets[0])))
 
     def text(self, text: str) -> None:
@@ -271,10 +290,12 @@ class Phone:
 
     def keys(self, *names: str) -> None:
         """Press keys one after another (KEYCODES names), in one adb call."""
+        self.clear_way()
         self.shell("input", "keyevent", *(str(KEYCODES[k]) for k in names))
 
     def combination(self, *names: str) -> None:
         """Press keys together (KEYCODES names), e.g. ctrl+a."""
+        self.clear_way()
         self.shell("input", "keycombination", *(str(KEYCODES[k]) for k in names))
 
     def drag(self, x: float, y: float, dy: float) -> None:

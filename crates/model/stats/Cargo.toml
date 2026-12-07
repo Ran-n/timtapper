@@ -1,0 +1,25 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/02 11:02:26.580938
+#+ Revised: 	2026/12/05 21:44:39.817103
+# ------------------------------------------------------------------------------
+
+# Derived statistics over events: records, matchups, turn order and recent form.
+[package]
+name = "timtapper-stats"
+description = "timtapper's statistics: records, matchups, turn order and recent form, derived from events"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+timtapper-events.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

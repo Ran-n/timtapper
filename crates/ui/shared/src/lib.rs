@@ -1,0 +1,59 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/05 21:44:45.784322
++ Revised: 	2026/12/06 02:44:24.146902
+*/
+
+//! What every screen shares, as `ui/theme.py` and `ui/widgets.py`: the eight themes in light and dark, the colour
+//! arithmetic behind them, the app's icons, and the small building blocks the screens are made of. Components take
+//! their data as props and report presses upwards; nothing here reads the database or the platform.
+
+use dioxus::prelude::*;
+
+mod appearance;
+mod color;
+mod confirm;
+mod draft;
+mod errors;
+mod filters;
+mod fonts;
+mod icon;
+pub mod icons;
+mod leader_picker;
+mod leaders;
+mod legible;
+mod notifier;
+mod palettes;
+mod services;
+#[cfg(feature = "test-support")]
+pub mod test_support;
+mod theme;
+mod updates;
+mod widgets;
+
+/// The shared stylesheet: every widget's look, in the theme's CSS variables.
+pub const SHARED_CSS: Asset = asset!("/assets/shared.css");
+
+pub use appearance::{Appearance, AppearanceActions, use_appearance, use_appearance_actions};
+pub use color::{contrast, mix};
+pub use confirm::{ConfirmDialog, Confirmer, Question, use_confirmer};
+pub use draft::{Draft, event_path, use_draft};
+pub use errors::{refusal_reason, store_error_sentence};
+pub use filters::{FilterDropdowns, FilterScope, remember_filters, remembered_filters};
+pub use fonts::font_faces;
+pub use icon::IconView;
+pub use icons::Icon;
+pub use leader_picker::{LeaderPickerSheet, MAX_RESULTS, PickRequest, Picker, use_picker};
+pub use leaders::{leader_of, use_leaders};
+pub use legible::{INK_AIM, Inks, MIN_TEXT_CONTRAST};
+pub use notifier::{Notice, NoticeKind, Notices, Notifier, use_notifier};
+pub use services::{
+    CardPainter, LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, Portraits, Services, SettingsStore,
+    StatsCardKind, StatsCardRequest, use_portraits, use_services,
+};
+pub use theme::{AppTheme, Brightness, DEFAULT_THEME, Mode, Scheme, ThemeName, get_theme, themes};
+pub use updates::{
+    Schedule, UpdateActions, UpdateBanner, UpdateError, UpdateState, UpdateStatus, UpdateTask, Updates, error_sentence,
+    progress_text, reason_text, status_line, use_updates,
+};
+pub use widgets::*;

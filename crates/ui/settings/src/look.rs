@@ -1,0 +1,125 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/05 21:44:44.554586
++ Revised: 	2026/12/05 22:59:10.256832
+*/
+
+//! Settings' Appearance section (`ui/settings_view.py`): the language, the theme (a preview of each, drawn in its own
+//! colours) and the mode. A choice applies at once and is remembered.
+
+use dioxus::prelude::*;
+use timtapper_i18n::Lang;
+use timtapper_ui_shared::{
+    AppTheme, Caption, Flag, IconView, Mode, Scheme, Section, icons, themes, use_appearance, use_appearance_actions,
+};
+
+/// The language, theme and mode pickers.
+#[component]
+pub fn Look() -> Element {
+    let appearance = use_appearance();
+    let actions = use_appearance_actions();
+    let lang = (appearance.lang)();
+    let tr = |s: &str| appearance.tr(s);
+    rsx! {
+        Section { title: tr("Appearance") }
+        label { class: "field", "data-testid": "language",
+            span { class: "field-label", {tr("Language")} }
+            Flag { lang }
+            select {
+                "aria-label": tr("Language"),
+                onchange: move |e| {
+                    if let Some(picked) = Lang::from_code(&e.value()) {
+                        actions.set_lang(picked);
+                    }
+                },
+                for option in Lang::ALL {
+                    option { value: option.code(), selected: option == lang, "{option.native_name()}" }
+                }
+            }
+        }
+        Caption { text: tr("Theme") }
+        div { class: "swatches",
+            for theme in themes() {
+                Swatch { key: "{theme.key}", theme: *theme }
+            }
+        }
+        div { class: "segmented", role: "radiogroup", "data-testid": "mode",
+            for mode in Mode::ALL {
+                ModeSegment { key: "{mode.key()}", mode }
+            }
+        }
+    }
+}
+
+#[component]
+fn ModeSegment(mode: Mode) -> Element {
+    let appearance = use_appearance();
+    let actions = use_appearance_actions();
+    let selected = (appearance.mode)() == mode;
+    let (label, icon) = match mode {
+        Mode::System => ("System", icons::BRIGHTNESS_AUTO),
+        Mode::Light => ("Light", icons::LIGHT_MODE),
+        Mode::Dark => ("Dark", icons::DARK_MODE),
+    };
+    rsx! {
+        button {
+            class: if selected { "segment selected" } else { "segment" },
+            role: "radio",
+            "aria-checked": "{selected}",
+            "data-testid": "mode-{mode.key()}",
+            onclick: move |_| actions.set_mode(mode),
+            IconView { icon: if selected { icons::CHECK } else { icon }, size: 18.0 }
+            {appearance.tr(label)}
+        }
+    }
+}
+
+/// A theme's preview in its own colours, in the brightness on screen (the stylesheet picks the light or dark set of
+/// variables this sets, following the mode and, for System, the platform).
+#[component]
+fn Swatch(theme: AppTheme) -> Element {
+    let appearance = use_appearance();
+    let actions = use_appearance_actions();
+    let selected = (appearance.theme)().key == theme.key;
+    let vars = format!("{} {}", swatch_vars(&theme.light, "l"), swatch_vars(&theme.dark, "d"));
+    let name = appearance.with_tr(|tr| theme.label(tr));
+    let chosen: &'static AppTheme = timtapper_ui_shared::get_theme(Some(theme.key));
+    rsx! {
+        button {
+            class: if selected { "swatch selected" } else { "swatch" },
+            style: "{vars}",
+            "aria-pressed": "{selected}",
+            "data-testid": "theme-{theme.key}",
+            onclick: move |_| actions.set_theme(chosen),
+            span { class: "swatch-head",
+                span { class: "swatch-name", "{name}" }
+                if selected {
+                    IconView { icon: icons::CHECK_CIRCLE, size: 18.0, color: "var(--s-primary)" }
+                }
+            }
+            span { class: "swatch-dots",
+                for accent in ["primary", "secondary", "tertiary", "success", "error"] {
+                    span { class: "swatch-dot", background: "var(--s-{accent})" }
+                }
+            }
+        }
+    }
+}
+
+/// `scheme`'s preview colours as CSS variables named `--<prefix>-<colour>`.
+fn swatch_vars(scheme: &Scheme, prefix: &str) -> String {
+    [
+        ("bg", scheme.bg),
+        ("fg", scheme.fg),
+        ("outline", scheme.outline),
+        ("primary", scheme.primary),
+        ("secondary", scheme.secondary),
+        ("tertiary", scheme.tertiary),
+        ("success", scheme.success),
+        ("error", scheme.error),
+    ]
+    .iter()
+    .map(|(name, value)| format!("--{prefix}-{name}: {value};"))
+    .collect::<Vec<_>>()
+    .join(" ")
+}

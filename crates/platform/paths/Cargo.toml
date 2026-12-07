@@ -1,0 +1,30 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/02 08:35:25.490868
+#+ Revised: 	2026/12/06 23:55:44.080397
+# ------------------------------------------------------------------------------
+
+# Where the app keeps its files on each target, and the one-time move from the Python (Flet) app's Windows folder.
+[package]
+name = "timtapper-paths"
+description = "timtapper's data and temp folders, and the move from the Python app's Windows folder"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+blake3 = "1.8"
+
+[target.'cfg(target_os = "android")'.dependencies]
+timtapper-android.workspace = true
+jni.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

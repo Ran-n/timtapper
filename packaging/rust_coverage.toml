@@ -1,0 +1,92 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/07 00:25:07.819600
+#+ Revised: 	2026/12/07 15:11:44.009506
+# ------------------------------------------------------------------------------
+
+# The Rust workspace's coverage gates (python packaging/rust_coverage.py lines | branches). A gate only goes up:
+# `python packaging/rust_coverage.py raise <mode>` writes the whole-number total reached, and refuses a lower one.
+# The line gate is measured on the pinned compiler (rust-toolchain.toml), the branch gate on nightly: they count
+# different lines as code, so neither is lowered to match the other.
+[gates]
+lines = 76
+branches = 77
+
+# Whole files no `cargo test` can run, each with why. Code that runs but isn't reached yet stays counted.
+[[exclude]]
+file = "crates/app/timtapper/src/main.rs"
+why = "the program's entry point: it opens the window; tests/rendered_rust starts the real app"
+
+[[exclude]]
+file = "crates/app/timtapper/src/launch.rs"
+why = "the window's launch (WebView2, its folder, the icon); tests/rendered_rust starts the real app"
+
+[[exclude]]
+file = "crates/platform/share_sheet/src/windows.rs"
+why = "the Save As dialog waits for a person; tests/rendered_rust/test_rs_share_backup.py opens it for real"
+
+[[exclude]]
+file = "crates/platform/updater/src/install/elevated.rs"
+why = "starts itself elevated through the UAC prompt, which a person answers"
+
+[[exclude]]
+file = "crates/platform/updater/src/registration/windows.rs"
+why = "the real registry's uninstall keys; packaging/tests/test_self_update.py updates an installed copy"
+
+[[exclude]]
+file = "crates/tools/leaders/src/main.rs"
+why = "the leader tool's command line: it fetches the catalogue through the proxy it is given (Tor); build.rs's tests cover the work"
+
+# `python packaging/rust_coverage.py mutants` (before each release): the crates mutated, and every other one skipped
+# with why. A missed mutant gets a test, or is accepted below with why.
+[mutants]
+packages = [
+    "timtapper-backup",
+    "timtapper-catalog",
+    "timtapper-events",
+    "timtapper-i18n",
+    "timtapper-share",
+    "timtapper-stats",
+    "timtapper-catalog-fetch",
+    "timtapper-clock",
+    "timtapper-lifecycle",
+    "timtapper-paths",
+    "timtapper-prefs",
+    "timtapper-share-sheet",
+    "timtapper-storage",
+    "timtapper-updater",
+    "timtapper-leaders",
+    "timtapper-sign",
+]
+
+[[mutants.skip]]
+package = "timtapper"
+why = "the app's wiring: what it does shows only in the running app, which tests/rendered_rust and the end-to-end update tests drive"
+
+[[mutants.skip]]
+package = "timtapper-android"
+why = "JNI calls into Android: it builds and runs only on a phone (tests/rendered_rust's Android runs)"
+
+[[mutants.skip]]
+package = "timtapper-ui-shared"
+why = "Dioxus components: their handlers run only in a drawn page, which tests/rendered_rust drives"
+
+[[mutants.skip]]
+package = "timtapper-ui-event"
+why = "Dioxus components: their handlers run only in a drawn page, which tests/rendered_rust drives"
+
+[[mutants.skip]]
+package = "timtapper-ui-events"
+why = "Dioxus components: their handlers run only in a drawn page, which tests/rendered_rust drives"
+
+[[mutants.skip]]
+package = "timtapper-ui-settings"
+why = "Dioxus components: their handlers run only in a drawn page, which tests/rendered_rust drives"
+
+[[mutants.skip]]
+package = "timtapper-ui-stats"
+why = "Dioxus components: their handlers run only in a drawn page, which tests/rendered_rust drives"
+
+[[mutants.skip]]
+package = "timtapper-ui-workspace"
+why = "Dioxus components: their handlers run only in a drawn page, which tests/rendered_rust drives"

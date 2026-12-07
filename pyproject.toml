@@ -36,6 +36,7 @@ dev = [
     "ruff==0.17.*",
     "playwright>=1.50",
     "blake3>=1.0.11",
+    "websockets>=15",
 ]
 
 [tool.flet]
@@ -61,7 +62,7 @@ packages = ["src/timtapper"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
-testpaths = ["tests"]
+testpaths = ["tests", "packaging/tests"]
 pythonpath = ["src/timtapper"]
 markers = [
     "property: hypothesis-driven property-based test",
@@ -71,8 +72,12 @@ markers = [
     "desktop: drives the real app window (Windows; takes over the mouse and screen) — kept out of the default run",
     "web: drives a built web app (build/web, build/driven/web) in headless Chrome — kept out of the default run",
     "android: drives the driven APK (build/driven/) on an Android emulator through adb — kept out of the default run",
+    "rust_windows: drives the Rust app's driven Windows build (tests/rendered_rust/) — kept out of the default run",
+    "rust_web: drives the Rust app's driven web build in headless Edge — kept out of the default run",
+    "rust_android: drives the Rust app's driven APK on an Android emulator — kept out of the default run",
+    "desktop_real: real mouse and keyboard on a shown Rust app window (Windows) — opt-in, never in a default run",
 ]
-addopts = "-m \"not live and not desktop and not web and not android\""
+addopts = "-m \"not live and not desktop and not web and not android and not rust_windows and not rust_web and not rust_android and not desktop_real\""
 
 [tool.coverage.run]
 source = ["src/timtapper"]
@@ -93,7 +98,7 @@ ignore = []
 
 # flet runs src/timtapper as the app root, so these top-level packages are ours
 [tool.ruff.lint.isort]
-known-first-party = ["catalog", "core", "db", "events", "i18n", "share", "stats", "backup", "ui", "main", "uitools", "pixels", "locate", "app_driver", "app_window"]
+known-first-party = ["catalog", "core", "db", "events", "i18n", "share", "stats", "backup", "ui", "main", "uitools", "pixels", "locate", "app_driver", "app_window", "rs_targets", "rs_checks", "rs_windows", "rs_web", "rs_android", "rs_cdp_relay", "rs_win_dialog", "release_env", "release_files", "release_notes", "activity", "signing", "build"]
 
 [tool.ruff.format]
 quote-style = "double"

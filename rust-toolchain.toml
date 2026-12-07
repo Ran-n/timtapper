@@ -1,0 +1,11 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/02 08:35:26.713832
+#+ Revised: 	2026/12/07 00:40:04.587090
+# ------------------------------------------------------------------------------
+
+# The pinned compiler: every build, lint and the coverage line gate (packaging/rust_coverage.toml) run on it.
+[toolchain]
+channel = "1.95.0"
+components = ["clippy", "rustfmt", "llvm-tools-preview"]
+targets = ["wasm32-unknown-unknown", "aarch64-linux-android", "armv7-linux-androideabi", "x86_64-linux-android"]

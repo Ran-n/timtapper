@@ -1,0 +1,40 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/05 21:44:44.233917
+#+ Revised: 	2026/12/06 02:29:08.574126
+# ------------------------------------------------------------------------------
+
+# The Settings tab: language, theme and mode, the leader update, and backups.
+[package]
+name = "timtapper-ui-settings"
+description = "timtapper's Settings tab (Dioxus)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+timtapper-backup.workspace = true
+timtapper-catalog.workspace = true
+timtapper-clock.workspace = true
+timtapper-events.workspace = true
+timtapper-i18n.workspace = true
+timtapper-share-sheet.workspace = true
+timtapper-storage.workspace = true
+timtapper-ui-shared.workspace = true
+dioxus = { workspace = true, features = ["macro", "html", "signals", "hooks"] }
+tracing.workspace = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+base64.workspace = true
+serde_json.workspace = true
+timtapper-android.workspace = true
+
+[dev-dependencies]
+dioxus-ssr.workspace = true
+timtapper-ui-shared = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

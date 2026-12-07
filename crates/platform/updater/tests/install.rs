@@ -1,0 +1,178 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/06 03:07:35.792025
++ Revised: 	2026/12/06 03:07:35.792025
+*/
+
+//! Putting an update in place, on scratch files (never the test binary): the swap and its rollback, the start-up
+//! cleanups, the elevation probe, the helper's command line, the restart, and the installed-app record.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::path::Path;
+
+use semver::Version;
+use timtapper_updater::install::{
+    Replacer, SwapExe, clean_leftovers, clean_old_copies, command_line, needs_elevation, relaunch,
+};
+use timtapper_updater::registration::{Record, Registration, same_folder, update};
+
+fn write(path: &Path, bytes: &[u8]) {
+    std::fs::write(path, bytes).expect("write");
+}
+
+#[test]
+fn the_swap_puts_the_download_in_place_and_leaves_no_copy() {
+    let dir = tempfile::tempdir().expect("dir");
+    let (exe, download) = (dir.path().join("timtapper.exe"), dir.path().join("download"));
+    write(&exe, b"old");
+    write(&download, b"new");
+    SwapExe.replace(&download, &exe).expect("replaced");
+    assert_eq!(std::fs::read(&exe).expect("read"), b"new");
+    let names: Vec<String> = std::fs::read_dir(dir.path())
+        .expect("list")
+        .map(|e| e.expect("entry").file_name().to_string_lossy().into_owned())
+        .collect();
+    assert!(
+        names.iter().all(|n| n == "timtapper.exe" || n == "download"),
+        "{names:?}"
+    );
+}
+
+#[test]
+fn a_failed_swap_leaves_the_program_as_it_was() {
+    let dir = tempfile::tempdir().expect("dir");
+    let exe = dir.path().join("timtapper.exe");
+    write(&exe, b"old");
+    assert!(SwapExe.replace(&dir.path().join("missing"), &exe).is_err());
+    assert_eq!(std::fs::read(&exe).expect("read"), b"old");
+    assert!(!dir.path().join("timtapper.exe.new").exists());
+}
+
+#[test]
+fn the_start_up_cleanups_take_only_their_own_old_files() {
+    let dir = tempfile::tempdir().expect("dir");
+    let exe = dir.path().join("timtapper.exe");
+    for name in [
+        "timtapper.exe",
+        "timtapper.exe.old",
+        "timtapper.exe.old-42",
+        "timtapper.exe.new",
+        "notes.txt",
+    ] {
+        write(&dir.path().join(name), b"x");
+    }
+    clean_old_copies(&exe);
+    let mut left: Vec<String> = std::fs::read_dir(dir.path())
+        .expect("list")
+        .map(|e| e.expect("entry").file_name().to_string_lossy().into_owned())
+        .collect();
+    left.sort();
+    assert_eq!(left, ["notes.txt", "timtapper.exe"]);
+
+    let downloads = tempfile::tempdir().expect("dir");
+    let young = downloads.path().join("timtapper-update-1-2");
+    write(&young, b"another window's live download");
+    write(&downloads.path().join("other.bin"), b"not ours");
+    clean_leftovers(downloads.path());
+    assert!(young.exists(), "a young download may still be running");
+    assert!(downloads.path().join("other.bin").exists());
+}
+
+#[test]
+fn a_writable_folder_needs_no_elevation() {
+    let dir = tempfile::tempdir().expect("dir");
+    assert_eq!(needs_elevation(dir.path()), Ok(false));
+    assert_eq!(
+        std::fs::read_dir(dir.path()).expect("list").count(),
+        0,
+        "the probe is removed"
+    );
+    assert!(
+        needs_elevation(&dir.path().join("missing")).is_err(),
+        "another failure is reported as it is"
+    );
+}
+
+#[test]
+fn the_helpers_command_line_quotes_as_the_c_runtime_reads_it() {
+    let args = [
+        "--replace-installed",
+        r"C:\Program Files\Timtapper\timtapper.exe",
+        r"C:\a b\",
+        r#"say "hi""#,
+    ];
+    let line = command_line(&args.map(String::from));
+    assert_eq!(
+        line,
+        r#""--replace-installed" "C:\Program Files\Timtapper\timtapper.exe" "C:\a b\\" "say \"hi\"""#
+    );
+}
+
+#[test]
+fn a_restart_of_a_missing_program_says_so() {
+    let error = relaunch(Path::new("Z:/no/such/timtapper.exe"), &[]).expect_err("refused");
+    assert!(error.0.contains("couldn't be started"), "{error}");
+}
+
+/// An installed-app record in memory.
+#[derive(Default)]
+struct Memory(RefCell<HashMap<String, String>>);
+
+impl Record for Memory {
+    fn get(&self, name: &str) -> Option<String> {
+        self.0.borrow().get(name).cloned()
+    }
+
+    fn set_text(&self, name: &str, value: &str) -> Result<(), String> {
+        self.0.borrow_mut().insert(name.into(), value.into());
+        Ok(())
+    }
+
+    fn set_number(&self, name: &str, value: u32) -> Result<(), String> {
+        self.set_text(name, &value.to_string())
+    }
+}
+
+fn installed_at(folder: &str, version: &str) -> Memory {
+    let record = Memory::default();
+    record.set_text("InstallLocation", folder).expect("set");
+    record.set_text("DisplayVersion", version).expect("set");
+    record
+}
+
+#[test]
+fn the_record_follows_the_running_version_only_for_its_own_folder() {
+    let exe = Path::new(r"C:\Users\x\AppData\Local\Programs\Timtapper\timtapper.exe");
+    let version = Version::new(1, 6, 0);
+    let record = installed_at(r"c:\users\x\appdata\local\programs\timtapper\", "1.5.0");
+    assert_eq!(update(Some(&record), exe, &version), Ok(Registration::Updated));
+    assert_eq!(record.get("DisplayVersion").as_deref(), Some("1.6.0"));
+    assert_eq!(record.get("DisplayName").as_deref(), Some("Timtapper"));
+    assert_eq!(record.get("VersionMinor").as_deref(), Some("6"));
+    assert_eq!(update(Some(&record), exe, &version), Ok(Registration::Current));
+
+    let elsewhere = installed_at(r"D:\portable", "1.5.0");
+    assert_eq!(update(Some(&elsewhere), exe, &version), Ok(Registration::Elsewhere));
+    assert_eq!(elsewhere.get("DisplayVersion").as_deref(), Some("1.5.0"));
+    assert_eq!(update(None, exe, &version), Ok(Registration::NotInstalled));
+    assert!(
+        !same_folder(Path::new(""), Path::new("")),
+        "an empty location is nobody's"
+    );
+}
+
+#[test]
+fn the_record_key_is_the_installers_app_id() {
+    let iss =
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../packaging/windows/timtapper.iss"))
+            .expect("packaging/windows/timtapper.iss");
+    assert!(
+        iss.contains(&format!("AppId={{{}", timtapper_updater::registration::APP_ID)),
+        "{iss}"
+    );
+    assert!(
+        timtapper_updater::registration::UNINSTALL_KEY
+            .ends_with(&format!("{}_is1", timtapper_updater::registration::APP_ID))
+    );
+}

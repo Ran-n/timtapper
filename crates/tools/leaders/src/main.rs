@@ -1,0 +1,71 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/02 21:15:23.457931
++ Revised: 	2026/12/05 22:26:55.234951
+*/
+
+//! `timtapper-leaders [--force] [--proxy socks5h://host:port]`: builds the bundled leader catalogue and portraits.
+//! The proxy comes from `--proxy` or `TIMTAPPER_PROXY`; without one it refuses to run.
+
+use std::process::ExitCode;
+
+use timtapper_catalog_fetch::{Endpoints, HttpSource};
+use timtapper_leaders::{
+    build::{self, Force, Paths},
+    proxy::{self, PROXY_ENV},
+};
+
+const USAGE: &str = "usage: timtapper-leaders [--force] [--proxy socks5h://host:port]\n\n  --force   re-crop every \
+                     portrait, not only missing ones\n  --proxy   the SOCKS proxy to fetch through (default: \
+                     $TIMTAPPER_PROXY)";
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> ExitCode {
+    tracing_subscriber::fmt().with_target(true).init();
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut force = Force::No;
+    let mut proxy_arg = std::env::var(PROXY_ENV).ok();
+    let mut it = args.iter();
+    while let Some(arg) = it.next() {
+        match arg.as_str() {
+            "--force" => force = Force::Yes,
+            "--proxy" => proxy_arg = it.next().cloned(),
+            "-h" | "--help" => {
+                println!("{USAGE}");
+                return ExitCode::SUCCESS;
+            }
+            other => {
+                eprintln!("unknown argument {other:?}\n\n{USAGE}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    match run(proxy_arg.as_deref(), force).await {
+        Ok(report) if report.failed.is_empty() => ExitCode::SUCCESS,
+        Ok(report) => {
+            tracing::error!(failed = %report.failed.join(", "), "some portraits failed");
+            ExitCode::FAILURE
+        }
+        Err(e) => {
+            tracing::error!("{e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+async fn run(proxy_arg: Option<&str>, force: Force) -> Result<build::Report, String> {
+    let proxy = proxy::checked(proxy_arg)?;
+    let source = HttpSource::through_proxy(Endpoints::default(), &proxy).map_err(|e| e.to_string())?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|e| e.to_string())?;
+    let now = i64::try_from(now.as_secs()).map_err(|e| e.to_string())?;
+    let report = build::run(&source, &Paths::workspace(), force, now).await?;
+    tracing::info!(
+        leaders = report.leaders,
+        written = report.written,
+        failed = report.failed.len(),
+        "done"
+    );
+    Ok(report)
+}

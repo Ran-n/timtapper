@@ -1,0 +1,66 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/02 08:35:22.872691
+#+ Revised: 	2026/12/07 14:59:22.425187
+# ------------------------------------------------------------------------------
+
+# The app: entry point per platform, logging, and the wiring of model, storage and screens.
+[package]
+name = "timtapper"
+description = "One Piece TCG match tracker with shareable stat images"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+timtapper-events.workspace = true
+timtapper-share.workspace = true
+timtapper-stats.workspace = true
+timtapper-storage.workspace = true
+timtapper-share-sheet.workspace = true
+timtapper-ui-shared.workspace = true
+timtapper-ui-workspace.workspace = true
+timtapper-clock.workspace = true
+base64.workspace = true
+timtapper-catalog.workspace = true
+timtapper-catalog-fetch.workspace = true
+timtapper-prefs.workspace = true
+timtapper-i18n.workspace = true
+dioxus = { workspace = true, features = ["launch", "logger"] }
+tracing.workspace = true
+image.workspace = true
+# "js" reads the browser's language on the web; the other targets ignore it
+sys-locale = { workspace = true, features = ["js"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+timtapper-paths.workspace = true
+timtapper-updater.workspace = true
+timtapper-lifecycle.workspace = true
+futures-channel = "0.3"
+futures-util.workspace = true
+semver = "1"
+tracing-subscriber.workspace = true
+tracing-appender.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys.workspace = true
+
+[features]
+default = []
+web = ["dioxus/web"]
+desktop = ["dioxus/desktop"]
+mobile = ["dioxus/mobile"]
+# what the rendered tests need from the app (src/driver.rs); never in a release
+test-driver = ["dep:windows-sys", "timtapper-ui-workspace/test-driver"]
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

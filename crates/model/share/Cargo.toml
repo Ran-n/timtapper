@@ -1,0 +1,34 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/02 08:35:24.985947
+#+ Revised: 	2026/12/05 21:44:38.773215
+# ------------------------------------------------------------------------------
+
+# Share cards: drawn in Rust with the bundled fonts, so they render the same on Android, Windows and the web.
+[package]
+name = "timtapper-share"
+description = "timtapper's share cards, rasterised with tiny-skia"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+timtapper-events.workspace = true
+timtapper-stats.workspace = true
+timtapper-i18n.workspace = true
+timtapper-catalog.workspace = true
+image.workspace = true
+tiny-skia.workspace = true
+ab_glyph.workspace = true
+thiserror.workspace = true
+
+
+[[test]]
+name = "cards"
+path = "tests/cards/main.rs"
+
+[lints]
+workspace = true

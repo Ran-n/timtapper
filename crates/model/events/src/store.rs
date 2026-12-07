@@ -1,0 +1,99 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/02 08:35:24.870429
++ Revised: 	2026/12/06 02:44:24.205955
+*/
+
+//! What the app asks of the storage that keeps its events. The platform layer implements it with `SQLite`.
+
+use crate::{
+    Event, EventChange, EventType, GameChange, LeaderRef, NewEvent, NewRound, Refusal, Round, RoundAt, RoundChange,
+};
+
+/// Why the storage could not answer.
+#[derive(Debug, thiserror::Error)]
+pub enum StoreError {
+    /// The database file is not one this app can open (another app's file, or an older schema).
+    #[error("not a timtapper database: {0}")]
+    Incompatible(String),
+    /// The database was written by a newer version of the app (a later schema revision): only an update opens it.
+    #[error("the database is from a newer version (schema revision {0})")]
+    Newer(String),
+    /// The database refused a read or a write.
+    #[error("database error: {0}")]
+    Database(String),
+    /// The change breaks a rule, or names something that doesn't exist; nothing was changed.
+    #[error(transparent)]
+    Refused(#[from] Refusal),
+}
+
+/// The events of one install.
+pub trait EventStore {
+    /// Every event with its rounds and games, newest first (by date, then the latest added).
+    ///
+    /// # Errors
+    /// [`StoreError::Database`] when the database can't be read.
+    fn events(&self) -> Result<Vec<Event>, StoreError>;
+
+    /// One event with its rounds and games.
+    ///
+    /// # Errors
+    /// [`Refusal::EventNotFound`], or [`StoreError::Database`].
+    fn event(&self, id: i64) -> Result<Event, StoreError>;
+
+    /// Adds an event; returns it.
+    ///
+    /// # Errors
+    /// A [`Refusal`] for a blank or too long name, an invalid date or an unknown leader; or
+    /// [`StoreError::Database`]. Nothing is changed on an error, here and in every write below.
+    fn create_event(&mut self, new: &NewEvent) -> Result<Event, StoreError>;
+
+    /// Changes an event's own fields; returns it.
+    ///
+    /// # Errors
+    /// A [`Refusal`] as for [`EventStore::create_event`], or for counts out of range, a placement past the
+    /// players, an unknown set or a missing event.
+    fn update_event(&mut self, id: i64, change: &EventChange) -> Result<Event, StoreError>;
+
+    /// Deletes an event with its rounds and games.
+    ///
+    /// # Errors
+    /// [`Refusal::EventNotFound`], or [`StoreError::Database`].
+    fn delete_event(&mut self, id: i64) -> Result<(), StoreError>;
+
+    /// Adds a last round with its empty games; returns it.
+    ///
+    /// # Errors
+    /// A [`Refusal`] from [`crate::plan_new_round`], for an unknown opponent or a missing event.
+    fn add_round(&mut self, event_id: i64, new: &NewRound) -> Result<Round, StoreError>;
+
+    /// Changes a round (see [`crate::plan_round_change`]); returns it.
+    ///
+    /// # Errors
+    /// A [`Refusal`] from the plan, for an unknown opponent or a missing round.
+    fn update_round(&mut self, at: RoundAt, change: &RoundChange) -> Result<Round, StoreError>;
+
+    /// Changes one game; returns its whole round, whose result may have changed.
+    ///
+    /// # Errors
+    /// A [`Refusal`] from [`crate::check_game`], or for a missing round.
+    fn update_game(&mut self, at: RoundAt, game_no: u8, change: &GameChange) -> Result<Round, StoreError>;
+
+    /// Deletes a round and renumbers the later ones, so rounds stay 1 to n.
+    ///
+    /// # Errors
+    /// A [`Refusal`] for a missing round, or [`StoreError::Database`].
+    fn delete_round(&mut self, at: RoundAt) -> Result<(), StoreError>;
+
+    /// The names of every event of a type but `except`: what a suggested name is numbered after.
+    ///
+    /// # Errors
+    /// [`StoreError::Database`].
+    fn names_of_type(&self, event_type: EventType, except: Option<i64>) -> Result<Vec<String>, StoreError>;
+
+    /// Your leader in the latest event that notes one: the default for a new event.
+    ///
+    /// # Errors
+    /// [`StoreError::Database`].
+    fn last_used_leader(&self) -> Result<Option<LeaderRef>, StoreError>;
+}

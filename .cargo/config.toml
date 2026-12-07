@@ -1,0 +1,22 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/02 08:35:21.832933
+#+ Revised: 	2026/12/05 21:44:32.527019
+# ------------------------------------------------------------------------------
+
+# Android linkers for dx on Windows: dx 0.7.10 passes Windows paths in an argument file clang misreads, so these
+# wrappers fix the file first (packaging/android/ndk_link.py). They are Windows-only: on another host set
+# CARGO_TARGET_<TRIPLE>_LINKER to the NDK clang, which overrides this file.
+[target.x86_64-linux-android]
+linker = "packaging/android/link-x86_64-linux-android.cmd"
+
+[target.aarch64-linux-android]
+linker = "packaging/android/link-aarch64-linux-android.cmd"
+
+[target.armv7-linux-androideabi]
+linker = "packaging/android/link-armv7-linux-androideabi.cmd"
+
+# `cargo test --target wasm32-unknown-unknown` runs the browser tests in headless Chrome: wasm-bindgen-test-runner
+# (the version of the wasm-bindgen crate) and a chromedriver matching the installed Chrome, named by CHROMEDRIVER.
+[target.wasm32-unknown-unknown]
+runner = "wasm-bindgen-test-runner"

@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""
+Authors: Ran# <ran.hash@proton.me>
+Created: 2026/12/05 22:51:40.832787
+Revised: 2026/12/06 03:28:31.142406
+
+The Rust app on each platform it ships to, behind one interface, so every rendered case runs on all of them:
+
+    windows   the driven build in its cloaked WebView2 window, through WebView2's debugging port (marker `rust_windows`)
+    web       the driven web build in headless Edge (marker `rust_web`)
+    android   the driven APK on an emulator, through the WebView's developer-tools socket (marker `rust_android`)
+
+All three are driven the same way: Playwright over the Chrome DevTools Protocol. Input is posted to the page (never
+the person's mouse or keyboard); state comes from the app's test driver (`window.timtapperDriver`, the
+`#timtapper-state` element), never from pixels; captures are the page's own. Build the driven apps first with
+`python tests/rendered_rust/build_driven.py`.
+"""
+
+import io
+import json
+import socket
+import time
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+DX_OUT = ROOT / "target" / "dx" / "timtapper" / "debug"
+
+BOOT_TIMEOUT = 120  # seconds for an app to answer its first command
+# the Python desktop window's client area (412 x 892 less the frame); a `width` of 360 (the narrowest window) leaves 344
+CLIENT_HEIGHT = 853
+WINDOW_FRAME = 16
+DEFAULT_WIDTH = 412
+
+
+def client_width(window_width: int) -> int:
+    """The dp a window `window_width` wide gives the page: 0 is the default window."""
+    return (window_width or DEFAULT_WIDTH) - WINDOW_FRAME
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+class DriverError(RuntimeError):
+    """The app's test driver refused a command or never answered."""
+
+
+class Target:
+    """One running app. Subclasses start it and hand over its Playwright page (`self.page`)."""
+
+    name = ""
+    page = None
+    scale_factor = 0  # device pixels per dp the page is pinned to; 0 keeps the device's own
+
+    # ---- the driver ---------------------------------------------------------------
+    def wait_ready(self) -> None:
+        """Until the app's driver answers. The webview may still be loading its first page: a check that meets that
+        navigation ("execution context was destroyed") is simply made again."""
+        deadline = time.monotonic() + BOOT_TIMEOUT
+        while time.monotonic() < deadline:
+            try:
+                if self.page.evaluate("() => typeof window.timtapperDriver === 'function'"):
+                    self.call("dialogs")  # answers only once the channel runs
+                    return
+            except Exception as error:  # noqa: BLE001 - a page mid-navigation, retried below
+                last = error
+            else:
+                last = None
+            time.sleep(0.2)
+        raise DriverError(f"{self.name}: the app's driver never started ({last})")
+
+    def call(self, cmd: str, **args):
+        reply = self.page.evaluate("c => window.timtapperDriver(c)", {"cmd": cmd, **args})
+        if not reply["ok"]:
+            raise DriverError(f"{cmd}: {reply['error']}")
+        return reply["result"]
+
+    def state(self) -> dict:
+        return json.loads(self.page.text_content("#timtapper-state"))
+
+    def wait_state(self, check, timeout: float = 10.0) -> dict:
+        """The state once `check(state)` holds; fails with the last state after `timeout` seconds."""
+        deadline = time.monotonic() + timeout
+        state = {}
+        while time.monotonic() < deadline:
+            try:
+                state = self.state()
+            except Exception:  # the element is rebuilt with each screen: read it again
+                state = {}
+            if state and check(state):
+                return state
+            time.sleep(0.05)
+        raise AssertionError(f"{self.name}: state never matched; last {state}")
+
+    def event(self, event_id: int) -> dict:
+        return self.call("event", id=event_id)
+
+    # ---- showing a screen ---------------------------------------------------------
+    def show(self, route: str = "/events", mode: str = "dark", lang: str = "en", width: int = 0) -> int:
+        """The demo data fresh, in gruvbox, `mode` and `lang`, at `width`, on `route` ({newest} is the newest
+        event's id); returns that id."""
+        self.resize(width)
+        self.call("appearance", lang=lang, mode=mode, theme="gruvbox")
+        generation = self.state()["generation"]
+        newest = self.call("reset")
+        self.wait_state(lambda s: s["generation"] > generation and s["screen"] == "/events")
+        route = route.format(newest=newest)
+        if route != "/events":
+            self.go(route)
+        self.settle()
+        return newest
+
+    def go(self, route: str) -> None:
+        self.call("go", route=route)
+        self.wait_state(lambda s: s["screen"] == route)
+
+    def resize(self, window_width: int) -> None:
+        cdp = self.page.context.new_cdp_session(self.page)
+        try:
+            cdp.send(
+                "Emulation.setDeviceMetricsOverride",
+                {
+                    "width": client_width(window_width),
+                    "height": CLIENT_HEIGHT,
+                    "deviceScaleFactor": self.scale_factor,
+                    "mobile": False,
+                },
+            )
+        finally:
+            cdp.detach()
+
+    def settle(self) -> None:
+        """Stylesheets and fonts loaded, pictures decoded and two frames drawn."""
+        self.page.evaluate(
+            """async () => {
+                const sheets = [...document.querySelectorAll('link[rel=stylesheet]')].filter(l => !l.sheet);
+                await Promise.all(sheets.map(l => new Promise(done => {
+                    l.addEventListener('load', done, {once: true});
+                    l.addEventListener('error', done, {once: true});
+                })));
+                await document.fonts.ready;
+                await Promise.all([...document.images].map(i => i.decode().catch(() => {})));
+                await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            }"""
+        )
+
+    # ---- input and captures ---------------------------------------------------------
+    def tap(self, testid: str, nth: int = 0) -> None:
+        self.page.locator(f"[data-testid='{testid}']").nth(nth).click()
+        self.settle()
+
+    def capture(self) -> Image.Image:
+        self.settle()
+        png = self.page.screenshot(animations="disabled", caret="hide")
+        return Image.open(io.BytesIO(png)).convert("RGB")
+
+    def pick_file(self, testid: str, name: str, data: bytes) -> None:
+        """Picks a file `name` holding `data` through the file input inside `testid`, the way this platform picks
+        one. The web hands the bytes to the input; the desktop and Android builds read a picked file by its path, so
+        their targets go through the real picker."""
+        self.page.locator(f"[data-testid={testid}] input[type=file]").set_input_files(
+            files=[{"name": name, "mimeType": "application/json", "buffer": data}]
+        )
+
+    def quit(self) -> None:
+        raise NotImplementedError
+
+
+def open_target(name: str, playwright, scratch: Path) -> Target:
+    if name == "windows":
+        from rs_windows import WindowsTarget
+
+        return WindowsTarget(playwright, scratch)
+    if name == "web":
+        from rs_web import WebTarget
+
+        return WebTarget(playwright)
+    if name == "android":
+        from rs_android import AndroidTarget
+
+        return AndroidTarget(playwright, scratch)
+    raise ValueError(name)

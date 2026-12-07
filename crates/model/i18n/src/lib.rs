@@ -1,0 +1,21 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/02 22:31:33.825325
++ Revised: 	2026/12/05 21:44:38.419147
+*/
+
+//! timtapper's languages, as the Python app's `i18n` package: every text is keyed by its English wording, so a text
+//! missing from a table shows in English rather than as a raw key, and a test catches it. The labels that need logic
+//! (event types, new event names, standings, brackets, card colours) give the Python app's texts.
+
+mod labels;
+mod lang;
+mod locales;
+
+pub use labels::{
+    BRACKETS, UNRANKED_EVENT_TYPES, bracket_label, color_label, event_name_template, event_type_label, standing_label,
+};
+pub use lang::{Lang, fill, pick};
+
+/// Looks a text up in the reader's language by its English wording.
+pub type Translate<'a> = &'a dyn Fn(&str) -> String;

@@ -1,0 +1,96 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/05 22:38:29.061520
++ Revised: 	2026/12/07 14:59:22.299786
+*/
+
+//! Starting the UI on each platform: on the desktop a phone-shaped window like the Python app's (412 x 892 with
+//! its frame, at least 360 x 640) without Dioxus's default menu bar; elsewhere the platform's own surface. The
+//! webview always loads [`INDEX`]: Dioxus's own page for debug builds imports a web font from Google, so a debug
+//! build would neither look nor behave like a release.
+
+use dioxus::prelude::*;
+
+/// How the test driver changes the start; a release starts with [`Start::RELEASE`].
+#[derive(Debug, Clone, Copy)]
+pub struct Start {
+    /// The webview's developer tools are on (the rendered tests drive the app through them).
+    pub devtools: bool,
+    /// The window is shown at once (the driver shows a cloaked one itself).
+    pub visible: bool,
+}
+
+impl Start {
+    /// A release: no developer tools, the window shown.
+    #[cfg_attr(
+        feature = "test-driver",
+        expect(dead_code, reason = "a driven build always starts as the driver says")
+    )]
+    pub const RELEASE: Self = Self {
+        devtools: false,
+        visible: true,
+    };
+}
+
+/// The window's client area in dp: the Python window's 412 x 892 less Windows' frame.
+#[cfg(feature = "desktop")]
+const CLIENT: (f64, f64) = (396.0, 853.0);
+/// The smallest client area: the Python window's 360 x 640 less the frame.
+#[cfg(feature = "desktop")]
+const MIN_CLIENT: (f64, f64) = (344.0, 601.0);
+
+/// The page the webview starts from: Dioxus's release page with the app's title.
+#[cfg(any(feature = "desktop", feature = "mobile"))]
+const INDEX: &str = r#"<!DOCTYPE html>
+<html>
+    <head>
+        <title>timtapper</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+        <!-- CUSTOM HEAD -->
+    </head>
+    <body>
+        <div id="main"></div>
+        <!-- MODULE LOADER -->
+    </body>
+</html>
+"#;
+
+/// Starts `app`.
+pub fn launch(app: fn() -> Element, start: Start) {
+    #[cfg(feature = "desktop")]
+    {
+        use dioxus::desktop::{Config, LogicalSize, WindowBuilder};
+        let window = WindowBuilder::new()
+            .with_title("timtapper")
+            .with_inner_size(LogicalSize::new(CLIENT.0, CLIENT.1))
+            .with_min_inner_size(LogicalSize::new(MIN_CLIENT.0, MIN_CLIENT.1))
+            .with_visible(start.visible);
+        let mut config = Config::new()
+            .with_window(window)
+            .with_menu(None)
+            .with_custom_index(INDEX.to_owned())
+            .with_disable_context_menu(!start.devtools)
+            .with_custom_event_handler(|event, _| {
+                if matches!(event, dioxus::desktop::tao::event::Event::LoopDestroyed) {
+                    crate::shutdown::run();
+                }
+            });
+        if let Some(folder) = crate::data_folder::webview_folder() {
+            config = config.with_data_directory(folder);
+        }
+        dioxus::LaunchBuilder::desktop().with_cfg(config).launch(app);
+    }
+    #[cfg(feature = "mobile")]
+    {
+        let _ = start.visible; // a phone always shows the app's surface
+        let config = dioxus::mobile::Config::new()
+            .with_custom_index(INDEX.to_owned())
+            .with_disable_context_menu(!start.devtools);
+        dioxus::LaunchBuilder::mobile().with_cfg(config).launch(app);
+    }
+    #[cfg(not(any(feature = "desktop", feature = "mobile")))]
+    {
+        let _ = (start.devtools, start.visible); // a browser tab: its own developer tools, always shown
+        dioxus::launch(app);
+    }
+}

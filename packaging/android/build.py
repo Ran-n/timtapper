@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""
+Authors: Ran# <ran.hash@proton.me>
+Created: 2026/12/06 01:30:05.296947
+Revised: 2026/12/06 15:58:05.610304
+
+Build every Android release artifact in one command: an APK per ABI, the universal APK and the AAB, each signed
+with the upload key, scanned for build-machine paths, and given a BLAKE3 checksum and a release signature.
+
+dx 0.7.10 builds one ABI at a time into one Gradle project, writes `versionCode = 1` and signs nothing. So this
+runs dx once per ABI (with packaging/release_env.py's path remaps) and keeps each `libmain.so`, then puts the
+app's own Android parts in (activity.py) and runs Gradle once per artifact with the ABIs and version code it
+needs. Version codes follow the Python build (scripts/build_android.py): major, minor and patch two digits each,
+times 10 000, plus the ABI's offset (none for the universal APK and the AAB), so every artifact installs over the
+Python app and keeps its data.
+
+Usage: python packaging/android/build.py [version] [--unsigned]   (default: the workspace version)
+Writes dist/timtapper-<version>-<abi>.apk, -universal.apk and .aab, each with its .b3 and .minisig (release_files.py;
+--unsigned leaves the .minisig out, for a local test build).
+Signing: the upload key (signing.py says where it lives).
+"""
+
+import logging
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tomllib
+from collections.abc import Iterable
+from dataclasses import dataclass
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import release_env  # noqa: E402 - packaging/, found through the path above
+from activity import install_activity  # noqa: E402
+from release_files import finish  # noqa: E402
+from signing import UploadKey, sdk, sign_apk, sign_bundle  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+APP = ROOT / "crates" / "app" / "timtapper"
+GRADLE_PROJECT = ROOT / "target" / "dx" / "timtapper" / "release" / "android" / "app"
+JNI_LIBS = GRADLE_PROJECT / "app" / "src" / "main" / "jniLibs"
+STAGE = ROOT / "target" / "android-release"
+DIST = ROOT / "dist"
+TRIPLES = {
+    "arm64-v8a": "aarch64-linux-android",
+    "armeabi-v7a": "armv7-linux-androideabi",
+    "x86_64": "x86_64-linux-android",
+}
+ABI_OFFSET = {"armeabi-v7a": 1000, "arm64-v8a": 2000, "x86_64": 4000}  # as Flutter's --split-per-abi adds
+ABI_ROOM = 10_000
+_log = logging.getLogger("packaging.android.build")
+
+
+@dataclass(frozen=True)
+class Artifact:
+    """One release file: the ABIs it carries, and how Gradle makes it."""
+
+    label: str  # an ABI, "universal" or "bundle"
+    abis: tuple[str, ...]
+    task: str  # assembleRelease or bundleRelease
+
+    def name(self, version: str) -> str:
+        if self.label == "bundle":
+            return f"timtapper-{version}.aab"
+        return f"timtapper-{version}-{self.label}.apk"
+
+    def version_code(self, version: str) -> int:
+        return version_code(version, self.label)
+
+
+ARTIFACTS = (
+    *(Artifact(abi, (abi,), "assembleRelease") for abi in TRIPLES),
+    Artifact("universal", tuple(TRIPLES), "assembleRelease"),
+    Artifact("bundle", tuple(TRIPLES), "bundleRelease"),
+)
+
+
+def version_code(version: str, label: str) -> int:
+    """1.5.0 on arm64-v8a -> 105002000; the universal APK and the bundle get no ABI offset."""
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version)
+    if not match:
+        raise SystemExit(f"version {version}: expected MAJOR.MINOR.PATCH")
+    major, minor, patch = map(int, match.groups())
+    if minor > 99 or patch > 99:
+        raise SystemExit(f"version {version}: minor and patch must stay below 100")
+    return (major * 10_000 + minor * 100 + patch) * ABI_ROOM + ABI_OFFSET.get(label, 0)
+
+
+def workspace_version() -> str:
+    workspace = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
+    return workspace["workspace"]["package"]["version"]
+
+
+def ndk() -> Path:
+    if os.environ.get("ANDROID_NDK_HOME"):
+        return Path(os.environ["ANDROID_NDK_HOME"])
+    versions = sorted((sdk() / "ndk").iterdir(), key=lambda p: [int(x) for x in re.findall(r"\d+", p.name)])
+    return versions[-1]
+
+
+def build_env() -> dict[str, str]:
+    return release_env.release_env({**os.environ, "ANDROID_HOME": str(sdk()), "ANDROID_NDK_HOME": str(ndk())})
+
+
+def build_libraries(env: dict[str, str]) -> None:
+    """dx's release build for each ABI (`TIMTAPPER_RELEASE_TARGET` set, so its updater fetches this ABI's APK),
+    each `libmain.so` kept in STAGE (the next dx build rewrites the project)."""
+    shutil.rmtree(STAGE, ignore_errors=True)
+    for abi, triple in TRIPLES.items():
+        command = ["dx", "build", "--platform", "android", "--release", "--target", triple]
+        _log.info("+ %s", " ".join(command))
+        # a release build knows its target, so its updater fetches this ABI's APK
+        subprocess.run(command, cwd=APP, check=True, env={**env, "TIMTAPPER_RELEASE_TARGET": f"android-{abi}"})
+        stage(abi)
+
+
+def stage(abi: str) -> None:
+    """The library dx just built for `abi`, kept in STAGE without the workspace's path."""
+    built = JNI_LIBS / abi / "libmain.so"
+    if not built.exists():
+        raise SystemExit(f"{built} is missing: dx changed where it puts the library")
+    (STAGE / abi).mkdir(parents=True)
+    shutil.copy2(built, STAGE / abi / "libmain.so")
+    release_env.scrub(STAGE / abi / "libmain.so")
+
+
+def use_abis(abis: Iterable[str]) -> None:
+    """The Gradle project's jniLibs holding exactly `abis`."""
+    shutil.rmtree(JNI_LIBS, ignore_errors=True)
+    for abi in abis:
+        shutil.copytree(STAGE / abi, JNI_LIBS / abi)
+
+
+def set_version(code: int, version: str) -> None:
+    gradle = GRADLE_PROJECT / "app" / "build.gradle.kts"
+    text = gradle.read_text(encoding="utf-8")
+    text = re.sub(r"versionCode = \d+", f"versionCode = {code}", text)
+    text = re.sub(r'versionName = "[^"]*"', f'versionName = "{version}"', text)
+    gradle.write_text(text, encoding="utf-8")
+
+
+def gradle(task: str, env: dict[str, str]) -> Path:
+    """Runs `task` and returns the unsigned artifact it made."""
+    outputs = GRADLE_PROJECT / "app" / "build" / "outputs"
+    shutil.rmtree(outputs, ignore_errors=True)
+    gradlew = GRADLE_PROJECT / ("gradlew.bat" if os.name == "nt" else "gradlew")
+    subprocess.run([str(gradlew), task, "--quiet"], cwd=GRADLE_PROJECT, check=True, env=env)
+    pattern = "bundle/release/*.aab" if task == "bundleRelease" else "apk/release/*.apk"
+    found = sorted(outputs.glob(pattern))
+    if len(found) != 1:
+        raise SystemExit(f"gradle {task} made {[p.name for p in found]}, expected one file")
+    return found[0]
+
+
+def make(artifact: Artifact, version: str, env: dict[str, str], key: UploadKey) -> Path:
+    use_abis(artifact.abis)
+    code = artifact.version_code(version)
+    set_version(code, version)
+    unsigned = gradle(artifact.task, env)
+    release_env.check(unsigned)  # before it is signed: a leaked path never gets a signature
+    out = DIST / artifact.name(version)
+    (sign_bundle if artifact.task == "bundleRelease" else sign_apk)(unsigned, out, key)
+    _log.info("%s (versionCode %d)", out, code)
+    return out
+
+
+def main(argv: list[str]) -> None:
+    signed = "--unsigned" not in argv
+    argv = [a for a in argv if a != "--unsigned"]
+    version = argv[0] if argv else workspace_version()
+    key = UploadKey.load()
+    env = build_env()
+    build_libraries(env)
+    install_activity(GRADLE_PROJECT)
+    DIST.mkdir(exist_ok=True)
+    try:
+        made = [make(artifact, version, env, key) for artifact in ARTIFACTS]
+    finally:
+        gradlew = GRADLE_PROJECT / ("gradlew.bat" if os.name == "nt" else "gradlew")
+        subprocess.run([str(gradlew), "--stop", "--quiet"], cwd=GRADLE_PROJECT, check=False, env=env)
+        shutil.rmtree(STAGE, ignore_errors=True)
+    finish(made, signed)
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    main(sys.argv[1:])

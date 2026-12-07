@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""
+Authors: Ran# <ran.hash@proton.me>
+Created: 2026/12/05 22:51:40.942497
+Revised: 2026/12/05 22:51:40.942497
+
+Every screen as rendered, against reviewed baselines (rs_checks.py), in light and dark, at the narrowest window and in
+the longest locales (Spanish and Galician); and every text on each at a 4.5:1 contrast or better.
+"""
+
+import pytest
+
+from rs_checks import low_contrast, matches_baseline
+
+pytestmark = pytest.mark.snapshot
+
+# name: (route, mode, window width, language)
+STATES = {
+    "events-dark": ("/events", "dark", 0, "en"),
+    "events-light": ("/events", "light", 0, "en"),
+    "events-dark-narrow": ("/events", "dark", 360, "en"),
+    "event-dark": ("/event/{newest}", "dark", 0, "en"),
+    "event-light-narrow": ("/event/{newest}", "light", 360, "en"),
+    "stats-dark": ("/stats", "dark", 0, "en"),
+    "stats-light-narrow": ("/stats", "light", 360, "en"),
+    "settings-dark": ("/settings", "dark", 0, "en"),
+    "settings-light-narrow": ("/settings", "light", 360, "en"),
+    "settings-dark-narrow-es": ("/settings", "dark", 360, "es"),
+    "settings-light-narrow-gl": ("/settings", "light", 360, "gl"),
+    "events-dark-narrow-es": ("/events", "dark", 360, "es"),
+    "events-light-narrow-gl": ("/events", "light", 360, "gl"),
+    "event-dark-narrow-es": ("/event/{newest}", "dark", 360, "es"),
+    "event-light-narrow-gl": ("/event/{newest}", "light", 360, "gl"),
+    "stats-dark-narrow-es": ("/stats", "dark", 360, "es"),
+    "stats-light-narrow-gl": ("/stats", "light", 360, "gl"),
+}
+
+MODES = ["light", "dark"]
+
+
+def check(app, name, tmp_path):
+    problems = low_contrast(app.page)
+    matches_baseline(app.name, name, app.capture(), tmp_path)
+    assert not problems, f"{name}: text below 4.5:1: {problems}"
+
+
+@pytest.mark.parametrize("name", list(STATES))
+def test_screen_matches_baseline_and_reads_clearly(shown, name, tmp_path):
+    route, mode, width, lang = STATES[name]
+    shown.show(route, mode=mode, width=width, lang=lang)
+    check(shown, name, tmp_path)
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_open_event_filters(shown, mode, tmp_path):
+    shown.show("/events", mode=mode)
+    shown.tap("event-filter-toggle")
+    shown.page.wait_for_selector("[data-testid=filter-dropdowns]")
+    check(shown, f"events-filters-{mode}", tmp_path)
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_the_leader_picker(shown, mode, tmp_path):
+    shown.show("/event/{newest}", mode=mode, width=360)
+    shown.tap("add-round")
+    shown.page.wait_for_selector("[data-testid=leader-picker]")
+    check(shown, f"picker-{mode}-narrow", tmp_path)
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_an_open_round(shown, mode, tmp_path):
+    shown.show("/event/{newest}", mode=mode)
+    shown.page.locator("[data-testid=round-1] [data-testid=round-head]").click(position={"x": 14, "y": 14})
+    shown.page.wait_for_selector("[data-testid=round-1].open")
+    shown.page.locator("[data-testid=round-1]").scroll_into_view_if_needed()
+    check(shown, f"round-open-{mode}", tmp_path)
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_the_top_cut_best_of_3_and_the_bye(shown, mode, tmp_path):
+    thursday = shown.show("/event/{newest}", mode=mode) - 1
+    shown.go(f"/event/{thursday}")
+    shown.page.locator("[data-testid=round-5]").scroll_into_view_if_needed()
+    check(shown, f"round-top-cut-{mode}", tmp_path)
+    shown.go(f"/event/{thursday - 2}")  # Treasure Cup Madrid opens with a bye
+    check(shown, f"round-bye-{mode}", tmp_path)
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_the_delete_dialog(shown, mode, tmp_path):
+    shown.show("/event/{newest}", mode=mode)
+    shown.tap("event-menu")
+    shown.tap("delete-event")
+    shown.page.wait_for_selector("[data-testid=confirm]")
+    check(shown, f"delete-dialog-{mode}", tmp_path)
+
+
+@pytest.mark.parametrize("route", ["/events", "/stats"])
+@pytest.mark.parametrize("mode", MODES)
+def test_empty_screens(shown, route, mode, tmp_path):
+    shown.show(route, mode=mode)
+    shown.call("clear")
+    shown.wait_state(lambda s: not s["events"])
+    check(shown, f"empty{route.replace('/', '-')}-{mode}", tmp_path)

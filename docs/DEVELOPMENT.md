@@ -1,8 +1,8 @@
-[//]: # ( ---------------------------------------------------------------------- )
-[//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
-[//]: # (+ Created: 	2026/10/13 16:19:34.144622 )
-[//]: # (+ Revised: 	2026/10/15 01:26:05.498810 )
-[//]: # ( ---------------------------------------------------------------------- )
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/10/13 16:19:34.144622
++ Revised: 	2026/12/07 15:44:07.846659
+-->
 
 # Development
 
@@ -25,6 +25,475 @@ Building, testing and maintaining timtapper. See [CONTRIBUTING.md](../CONTRIBUTI
 - For Android builds: the Flutter/Android toolchain that `flet build` uses
 - For Windows builds: Visual Studio's C++ desktop workload (what `flet build windows` needs) and
   [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`) for the installer
+
+## The Rust rewrite (branch `rust-rewrite`)
+
+The app is being rewritten in Rust + Dioxus 0.7 for speed (numbers below). Until it reaches parity it lives on this
+branch next to the Python tree, which stays the shipped app.
+
+| Layer   | Technology                                                                         |
+|---------|------------------------------------------------------------------------------------|
+| UI      | Dioxus 0.7.10 (WebView2 on Windows, the system WebView on Android, wasm on the web) |
+| Storage | SQLite via rusqlite (bundled); on the web SQLite in wasm, file bytes in IndexedDB  |
+| Images  | tiny-skia + ab_glyph, with the Poppins font bundled (OFL)                          |
+| Tooling | cargo, clippy, rustfmt, dx (dioxus-cli)                                            |
+
+Ported so far, each crate with the Python tests of what it replaces:
+
+| Crate                     | Replaces                                                                    |
+|---------------------------|-----------------------------------------------------------------------------|
+| `crates/model/events`     | `events/domain.py`, `events/naming.py`, the rules of `events/repository.py` |
+| `crates/model/stats`      | `stats/compute.py` (leaders keyed by card code, not database id)            |
+| `crates/model/catalog`    | `core/card_colors.py`; the rules of `catalog/repository.py` and `catalog/sync.py`; parsing of `catalog/optcgapi.py` and `catalog/limitless.py`; cropping of `catalog/portraits.py` |
+| `crates/platform/catalog_fetch` | the downloads of `catalog/*.py`, `ui/leader_updates.py`'s daily check, the downloaded-portrait folder |
+| `crates/platform/prefs`   | Flet's `SharedPreferences` (a JSON file; local storage on the web)          |
+| `crates/tools/leaders`    | `scripts/build_leaders.py`, fetching only through a `socks5h://` proxy      |
+| `crates/model/backup`     | `backup/json_backup.py` (export byte for byte as Python's)                  |
+| `crates/model/i18n`       | `i18n/__init__.py` and `i18n/translations.py` (Spanish and Galician tables) |
+| `crates/model/share`      | the event, matchups and summary cards of `share/render.py`                  |
+| `crates/platform/storage` | `events/repository.py`, `catalog/repository.py`'s tables, restoring backups, the web's IndexedDB copy; `SharedStore`, the one database every screen shares |
+| `crates/platform/clock`   | the clock: now (backup stamps, the leader check) and today's local date, the browser's on the web |
+| `crates/ui/shared`        | `ui/theme.py`, `ui/widgets.py`, the notifier and confirm dialog; `Services`, what the app wires and screens use; the translated sentence of every store error |
+| `crates/ui/workspace`     | `ui/app.py`: the routes, the top and navigation bars, the theme on the page |
+| `crates/ui/settings`      | `ui/settings_view.py` (language, theme and mode, leader update, backup) |
+| `crates/ui/events`        | `ui/events_view.py`, `ui/filters.py` (the Events tab: search, filters, new event) |
+| `crates/ui/event`         | `ui/event_view.py`, `ui/leader_picker.py`'s use (the event screen: header, rounds, games, share) |
+| `crates/ui/stats`         | `ui/stats_view.py` (the Stats tab and its two share cards) |
+| `crates/ui/event`         | `ui/event_view.py` (the event screen, edited in place); the leader picker (`ui/leader_picker.py`) is in `crates/ui/shared` |
+
+Requirements:
+
+- The Rust toolchain `rust-toolchain.toml` pins (1.95.0, with the wasm and Android targets); rustup installs it.
+- `dx` at the same version as the `dioxus` crate: `cargo install dioxus-cli --version 0.7.10 --locked`.
+- Web builds compile SQLite's C code for wasm: point `CC_wasm32_unknown_unknown` and `AR_wasm32_unknown_unknown`
+  at a clang that has the WebAssembly target, e.g. the NDK's `toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe`
+  and `llvm-ar.exe`.
+- Android builds: `ANDROID_HOME` (the SDK), `NDK_HOME` (an NDK, 28.2 tested) and `JAVA_HOME` (JDK 21), and Python
+  for `packaging/android/ndk_link.py`. dx 0.7.10 on Windows hands the NDK clang its argument file with backslashes
+  that clang drops, so `.cargo/config.toml` routes Android links through that wrapper; on another host set
+  `CARGO_TARGET_<TRIPLE>_LINKER` to the NDK clang instead.
+
+Build (from `crates/app/timtapper`):
+
+```sh
+dx build --release --platform desktop                                     # target/dx/timtapper/release/windows/app
+dx build --release --platform web                                         # target/dx/timtapper/release/web/public
+dx build --release --platform android --target x86_64-linux-android       # an emulator; aarch64-linux-android for phones
+```
+
+dx 0.7.10 builds one Android ABI at a time, writes `versionCode = 1` and signs nothing, so Android would refuse
+its APK as an update of the Python app. The Android release is one command from the repository root instead:
+
+```sh
+python packaging/android/build.py 1.6.0      # default: the workspace version
+```
+
+It writes `dist/timtapper-<version>-<abi>.apk` for arm64-v8a, armeabi-v7a and x86_64,
+`dist/timtapper-<version>-universal.apk` (all three) and `dist/timtapper-<version>.aab`, each with a `.b3`
+checksum (`b3sum --check` reads it). Each gets the Python build's version code
+(`(major*10000 + minor*100 + patch)*10000`, plus 1000/2000/4000 for armeabi-v7a/arm64-v8a/x86_64, nothing for the
+universal APK and the AAB) and is signed with the upload key (`../secrets/timtapper-upload.jks`, alias `upload`;
+`TIMTAPPER_KEYSTORE`, `TIMTAPPER_KEY_ALIAS` and `TIMTAPPER_KEY_PASSWORD` override): APKs with apksigner, the AAB
+with jarsigner. The version must be above the installed Python release's.
+
+armeabi-v7a builds only through a patched copy of Dioxus's `manganis` (`vendor/manganis`, wired by
+`[patch.crates-io]` in `Cargo.toml`): 0.7.10 refuses every 32-bit Android target in a callback nothing here uses.
+`vendor/manganis/PATCHED.md` says what changed and what to do on a Dioxus upgrade; `vendor/` stays out of the
+workspace, so its code is built as published and not linted.
+
+On the way it puts the app's own Android parts into dx's Gradle project (`packaging/android/activity.py`): the
+activity (`MainActivity.kt`: the back button, and sharing) and the `FileProvider` shares go through. A shared card is
+written to the app's cache folder (`shared/`, only the latest kept) and handed over as a `content://` URI, so it
+never lands in the gallery, and a failed write leaves nothing behind.
+
+**No build-machine path in a release.** A Rust binary keeps the source path of every panic location, which names
+the user who built it. `packaging/release_env.py` gives release builds `RUSTFLAGS` with `--remap-path-prefix` for
+the home folder, `RUSTUP_HOME`, `CARGO_HOME` and the workspace (to `/home`, `/rustup`, `/cargo`, `/timtapper`).
+Dioxus's `asset!` also keeps each asset's absolute source path in the binary, which no remap reaches: dx reads it to
+bundle the file (canonicalized, so a `subst` drive or a junction doesn't hide it). A bundled app finds its assets by
+their bundled path and never reads it again, so the build scripts then overwrite the workspace's path in the built
+binary with `////…/timtapper` of the same length (`release_env.scrub`), which keeps the binary's layout; it does
+the same to the home folder's path, which C dependencies (aws-lc, under the cargo registry) keep in their assertion
+messages as `__FILE__`, in UTF-8 and, built by MSVC, in UTF-16. Then
+`release_env`'s `scan` looks through an artifact (zips, APKs and AABs nested to any depth, UTF-8 and UTF-16 text) for the home
+folder or the user name; the build refuses to sign an artifact it finds them in. Check any file by hand with
+`python packaging/release_env.py scan <file or folder>`.
+
+The upgrade from the Python app is tested on the emulator (`packaging/tests/test_android_upgrade.py`, marker
+`rust_android`): the Python 1.5.0 APK makes an event, the Rust APK installs over it, the event is listed and Share
+opens Android's share sheet.
+
+Data compatibility, kept by design and covered by `crates/platform/storage/tests/python_database.rs`:
+
+- The database is the Python app's file at Alembic revision 0006, opened in place. A fresh install creates exactly
+  that schema (`crates/platform/storage/src/schema.sql`), so either app opens it.
+- The data folder is `%APPDATA%\Breren\timtapper\data` on Windows. The Python app (Flet's runner left Flutter's
+  template company name) and the first Rust builds kept it in `%APPDATA%\Your Company\Timtapper\data`; the first
+  start after the upgrade moves it, before anything opens it (`timtapper_paths::prepare`, `migrate.rs`): a rename, else
+  every file copied and checked by size and BLAKE3, then the old folder and its empty parents deleted. A failed move
+  leaves the old folder whole and nothing new behind; that run uses the old folder, logs the error and shows it as a
+  notice, and the next start tries again. When both folders exist the new one is used and a warning names the old.
+  WebView2 keeps its own folder (a browser cache) in `%LOCALAPPDATA%\Breren\timtapper` (Dioxus's default,
+  `%LOCALAPPDATA%\timtapper\EBWebView`, is deleted), unless `WEBVIEW2_USER_DATA_FOLDER` names one. The move is tested
+  in the real app by `packaging/tests/test_data_folder_move.py` (marker `rust_windows`). On Android the folder is the
+  app's files folder + `data`, the IDBFS record
+  `/home/pyodide/.timtapper/timtapper.db` in IndexedDB on the web. `TIMTAPPER_DATA_DIR` overrides it.
+- Leaders: the bundled `assets/data/leaders.json` is installed on every start (new leaders arrive with an app
+  update); once a day, after the events load, a background check asks optcgapi.com for the set ids and updates the
+  catalogue when one is new (`crates/app/timtapper/src/catalog.rs`). Its state is `leaders_checked` and
+  `leader_sources` in `settings.json` in the data folder (local storage on the web); the Python app's values in
+  Flet's preferences aren't carried over, so the first Rust start checks once. Downloaded portraits go to
+  `<data folder>/leaders/<code>.webp` (as the Python app kept them; lossless WebP), on the web to local storage.
+- Backups: every format the Python app wrote (versions 1 to 3) restores, and an export is byte for byte what the
+  Python app writes (`tests/writes/export.rs` against a Python-made export).
+- The schema stays at 0006 until the switch, so the Python app can still open a database the Rust app wrote.
+- Languages: `crates/model/i18n` keeps the Python app's scheme: every text is keyed by its English wording, and
+  `src/locales/es.rs` and `gl.rs` hold the Spanish and Galician texts sorted by key (generated once from
+  `translations.py`, edited by hand since). The app speaks the language saved in Settings (`lang` in the settings
+  file), else the system's (the browser's on the web), else English. To add a text, write it where it is shown as
+  `tr("English wording")` (or `ctx.t` / `ctx.tf` in a card, with `{name}` placeholders), and add it to `es.rs` and
+  `gl.rs` in the same change, in key order; `cargo test -p timtapper-i18n` fails on a text the code looks up that a
+  table lacks, on tables that differ in keys or order, and on a translation whose placeholders differ.
+- Share cards: `crates/model/share` draws the three cards of `share/render.py` with the same layout, fonts and
+  colours, and leaves out its last-resort "…": text shrinks, then wraps, and pushes the layout down. At the smallest
+  row height a round's pill shrinks with its row and a bye shows "Bye" alone, so nothing sticks out of its panel. The
+  app looks each leader's face up as the Python app did: a downloaded portrait first, else the bundled one
+  (`dioxus::asset_resolver::read_asset_bytes`, which reads the bundle on every target); a leader without one is an
+  empty framed tile. `tests/cards/` pins each card against its own reviewed image in `tests/golden/` (the Python
+  suite's tolerance: at most 400 pixels off by more than 48) and against the Python goldens copied into
+  `tests/fixtures/python/` at layout level (downscaled tenfold, under 3% of pixels off by more than 40), since two
+  rasterisers never agree pixel for pixel. After an intended change, run
+  `TIMTAPPER_UPDATE_BASELINES=1 cargo test -p timtapper-share --test cards`, look at every rewritten image, and keep
+  it. The drawing crates are optimised even in debug builds (`[profile.dev.package.*]` in `Cargo.toml`), so the
+  tests take seconds.
+- Web: the database lives in memory; after every write `Services::write` (or `Services::changed`) calls
+  `SharedStore::keep`, which saves the bytes to IndexedDB, and shows the person an error when that fails (the change
+  is then only in memory).
+
+The UI (`crates/ui/*`) follows Dioxus's one-way flow. The app (`crates/app/timtapper/src/app.rs`) opens the database
+once and provides `timtapper_ui_shared::Services`: the `SharedStore`, the settings, leader pictures, the leader update
+and the share cards, the last four behind traits so tests wire stand-ins. A screen reads with `services.read(|store|
+…)`, which subscribes it to the revision counter, and writes with `services.write(|store| …)`, which bumps it so every
+reader redraws. The shell (`crates/ui/workspace`) provides the language, theme and mode (`Appearance`, three signals
+remembered under `lang`, `theme` and `theme_mode`), the `Notifier` and the `Confirmer`, and remembers the last tab under
+`tab`. The look is CSS: `crates/ui/shared/assets/shared.css` uses only the theme's variables (`--bg`, `--surface`,
+`--surface-low`, `--surface-high`, `--surface-highest`, `--fg`, `--fg-muted`, `--outline`, `--outline-variant`,
+`--primary`, `--primary-container`, `--primary-soft`, `--nav-indicator`, `--secondary`, `--tertiary`, `--error`,
+`--error-soft`, `--success`, `--success-soft`, `--on-accent`), which the shell writes from `Scheme::css_vars` for the
+mode, so a theme or mode change restyles without redrawing; System mode leaves the choice to `prefers-color-scheme`, and
+the page root carries `mode-<mode>` for styles that preview other palettes. Each screen crate keeps its own stylesheet
+(`crates/ui/<screen>/assets/<screen>.css`, exported as `<SCREEN>_CSS`), and the shell loads them all from the start, so
+a tab opened for the first time is never drawn unstyled; a new screen's stylesheet joins that list in
+`crates/ui/workspace/src/lib.rs`. The fonts and pictures a screen shows are bundled with `crates/ui/shared/assets/`
+(copies of the root `assets/`, which the share cards use; a test fails when they differ). UI tests render components to
+HTML with dioxus-ssr inside `timtapper_ui_shared::test_support::Harness` (feature `test-support`): a real SQLite
+database in memory, settings in a map, and stand-ins for the network and the cards.
+
+Tests: `cargo test --workspace`. The browser tests (`tests/browser.rs` in `timtapper-storage`, `timtapper-prefs` and
+`timtapper-catalog-fetch`) run in headless
+Chrome: install `wasm-bindgen-cli` at the `wasm-bindgen` version in `Cargo.lock` (0.2.130:
+`cargo install wasm-bindgen-cli --version 0.2.130 --locked`), unzip the chromedriver for your Chrome's version from
+Chrome for Testing (`https://storage.googleapis.com/chrome-for-testing-public/<version>/win64/chromedriver-win64.zip`)
+into `target/tools/`, then, with the wasm `CC`/`AR` variables above:
+
+```sh
+CHROMEDRIVER=target/tools/chromedriver-win64/chromedriver.exe \
+  cargo test --target wasm32-unknown-unknown -p timtapper-storage -p timtapper-prefs -p timtapper-catalog-fetch --test browser
+```
+
+Lint every target, since Android and web code doesn't compile on the host (the
+web one needs the `CC_wasm32_…` variables above, the Android one `CC_x86_64_linux_android` and
+`AR_x86_64_linux_android` pointing at the NDK's `x86_64-linux-android28-clang.cmd` and `llvm-ar.exe`):
+
+```sh
+cargo clippy --workspace --all-targets --features timtapper/desktop -- -D warnings
+cargo clippy -p timtapper --all-targets --features timtapper/desktop,timtapper/test-driver -- -D warnings  # the driver
+cargo clippy --workspace --exclude timtapper-leaders --exclude timtapper-sign --target x86_64-linux-android --features timtapper/mobile -- -D warnings
+cargo clippy --workspace --exclude timtapper-leaders --exclude timtapper-sign --target wasm32-unknown-unknown --features timtapper/web -- -D warnings
+# the model crates' property tests (proptest) run natively only, so their wasm lint leaves the tests out
+cargo clippy --target wasm32-unknown-unknown -p timtapper-stats -p timtapper-backup -p timtapper-events   -p timtapper-catalog -p timtapper-catalog-fetch -- -D warnings
+```
+
+### Logging (Rust)
+
+`crates/app/timtapper/src/logging.rs` (with `logging/format.rs` and `logging/native.rs`) does what the Python app's
+`core/logging.py` does:
+
+- **Level:** `LOG_LEVEL` (`trace`, `debug`, `info`, `warn`/`warning`, `error`, any case), INFO when unset; a misspelt
+  one means INFO and a warning naming it. It applies to the `timtapper*` crates; every other crate logs WARNING and
+  above. A debug build also takes the value it was compiled with (`LOG_LEVEL=debug dx serve …`), since an Android app
+  and a web page get no environment; a release reads only the run-time variable.
+- **Line:** `2026-12-02 10:15:00 [INFO    ] timtapper.storage.write_round: round added event_id=3`: local time,
+  Python's level names, the logger named after the crate and module (`timtapper_storage::write_round` reads
+  `timtapper.storage.write_round`), then the message and its fields.
+- **Where:** standard output (a release on Windows has no console) and, on Windows and Android, the file
+  `<data folder>/logs/timtapper.<yyyy-mm-dd>.log`: a new file each day, the last 7 kept, for a person to attach to a
+  bug report. On Windows that is `%APPDATA%\Breren\timtapper\data\logs`; on Android it is in the app's private files,
+  reachable with `adb shell run-as com.breren.timtapper ls files/data/logs` on a debug build. The file opens only
+  after the data folder's one-time move (an open file in the old folder would stop it); lines from before wait in
+  memory (1 MiB at most) and go first. With no data folder the file is given up and the lines are dropped. The web
+  logs to the browser's console.
+- **Privacy:** lines never carry what a person typed (`Filters::for_log` says only whether there is a search, the
+  share sheet logs the file's type and size, not its name). They do carry folder paths, so the Windows account name.
+
+`packaging/tests/test_data_folder_move.py` checks it in the real app: `LOG_LEVEL=debug` shows DEBUG lines, the move is
+logged on standard output and in the file. It points `ALL_PROXY`, `HTTPS_PROXY` and `HTTP_PROXY` at a closed local
+port as an `http://` proxy, so the start-up leader check fetches nothing (reqwest honours them; ureq, the updater's
+client, would ignore a `socks5h://` one, as it lacks its `socks-proxy` feature, and connect directly).
+
+### Quitting (Rust)
+
+Closing the window (its button, Alt+F4) and the Windows session ending both end tao's event loop; its last event
+(`LoopDestroyed`, seen through `with_custom_event_handler` in `launch.rs`) runs `shutdown::run`, and so does restarting
+into an update. Background work on its own thread registers with `timtapper_lifecycle` (today the update's download and
+install, `updates/work.rs`) with the flag it watches; quitting raises every flag and waits up to 1.5 s for the work to
+end (a cancelled download removes its partial file; an exe swap finishes), then logs `stopped`, or `stopped, with work
+still running` naming what was cut off. The process is gone within 2 s.
+
+What needs nothing: the database and settings are written on the UI thread, so a write ends before the close is even
+handled, and each write is atomic (SQLite's transaction; settings and portraits go to a temporary file, then a
+rename). The leader check is a future on the UI's runtime that ends with it, and the update timers only sleep.
+
+On Android the app never finishes its activity (the back button moves it to the background), so it is destroyed
+only when the app is swiped away in Recents or Android destroys it: `MainActivity.onDestroy` calls the app's
+`stopBackgroundWork` (JNI, `shutdown.rs`) before tao tears the activity down. tao doesn't survive that yet, so the
+next open starts fresh. The web has nothing
+to stop: the database is saved after each write, and the page's fetches end with it.
+
+`packaging/tests/test_shutdown.py` (marker `rust_windows`) runs the plain app (`packaging/tests/plain_app.py`) with the
+leader check's download held open by a local proxy that never answers, then closes the window (posted `WM_CLOSE`: the
+process is gone within 2 s, the log ends with `stopped`) or ends the session (`WM_QUERYENDSESSION` and `WM_ENDSESSION`
+sent to each of its windows, as Windows does: `stopped` within 2 s).
+`tests/rendered_rust/test_rs_android_system.py::test_removing_the_app_from_recents_stops_its_work_first` removes the
+app's task as Recents does (`cmd activity stack remove`) and finds `stopped` in its log file.
+`crates/app/timtapper/tests/cli.rs` runs `timtapper --version`.
+
+### Coverage and mutants (Rust)
+
+Three commands, one file of settings (`packaging/rust_coverage.toml`). They need `cargo install cargo-llvm-cov
+--version 0.9.1 --locked`, `cargo install cargo-mutants --locked` and, for branches, `rustup toolchain install nightly
+--component llvm-tools-preview`.
+
+```sh
+python packaging/rust_coverage.py lines      # every test under coverage, pinned compiler; fails under the line gate
+python packaging/rust_coverage.py branches   # the same on nightly with --branch; fails under the branch gate
+python packaging/rust_coverage.py raise lines   # after new tests: writes the whole-number total as the gate
+python packaging/rust_mutants.py             # before each release: cargo mutants over the logic crates
+```
+
+- **Gates** (2026-12-07): 76 % lines, 77 % branches. A gate only goes up (`raise` refuses a lower one). The two
+  compilers count different lines as code, so the line gate is measured on the pinned one and the branch gate on
+  nightly; never lower one to match the other. Each mode has its own target folder (`target/llvm-cov-stable`,
+  `target/llvm-cov-nightly`): the report reads every test program in its folder, so a nightly run left in the pinned
+  one skews the figure. CI runs `lines` in place of `cargo test`.
+- **Left out**: whole files no `cargo test` can run (the entry point, the window's launch, the Save As dialog, the UAC
+  helper, the real registry, the leader tool's command line), each with its reason in the file. Everything else
+  counts, reached or not: most of what isn't is the app's wiring and the UI's event handlers, which the rendered and
+  end-to-end tests drive. The figure was 89.7 % before the updater, the web release and the data folder's move came
+  in; their logic has tests, their wiring doesn't.
+- **A test that needs its own environment** (the data folder, the updater's debug overrides) runs its case in a
+  child copy of its own test program with the variables set (`tests/environment.rs` in `paths` and `updater`):
+  `std::env::set_var` is unsafe, and the workspace denies unsafe code. `share_sheet`'s own tests record shares
+  through a dev-dependency on itself with its `test-driver` feature; a build never turns it on (dev-dependencies'
+  features reach only what tests build).
+- **Mutants** run in a copy of the workspace (an interrupted run can leave a mutant in the source it runs in), three
+  at a time, over the crates the file lists; every other crate is skipped there with why (the app's wiring, JNI, the
+  Dioxus components: the rendered tests drive those). Nothing is narrowed with `--test`, so every test program of a
+  mutated crate runs; narrowing would count a mutant another program catches as missed. A missed mutant gets a test,
+  or goes under `[[mutants.accept]]` with why. A proptest failure's seed (`proptest-regressions/`) becomes a named
+  test.
+
+### Releases (Rust)
+
+Every release carries these files, each with a `.b3` (BLAKE3, `b3sum --check` reads it) and a `.minisig` (minisign's
+format, by the release key); one function names them all (`crates/platform/updater/src/target.rs`), and
+`cargo run -p timtapper-updater --bin timtapper-asset-name -- <asset> [version]` prints a name for scripts and CI:
+
+| Asset key                 | File                                              | Made by                                   |
+|---------------------------|---------------------------------------------------|-------------------------------------------|
+| `windows-x86_64-portable` | `timtapper-<v>-windows-x86_64-portable.exe`       | `packaging/windows/build-installer.py`    |
+| `windows-x86_64-setup`    | `timtapper-<v>-windows-x86_64-setup.exe`          | `packaging/windows/build-installer.py`    |
+| `android-<abi>`           | `timtapper-<v>-<abi>.apk` (arm64-v8a, armeabi-v7a, x86_64) | `packaging/android/build.py`     |
+| `android-universal`       | `timtapper-<v>-universal.apk`                     | `packaging/android/build.py`              |
+| `android-bundle`          | `timtapper-<v>.aab`                               | `packaging/android/build.py`              |
+| `web`                     | `timtapper-<v>-web.zip`                           | `packaging/web/build.py`                  |
+
+```sh
+python packaging/windows/build-installer.py            # dist/: portable exe + installer, .b3, .minisig
+python packaging/windows/test-installer.py             # install, reinstall, uninstall in a scratch folder
+python packaging/windows/test-installer.py --over ../timtapper/dist/timtapper-1.5.0-windows-x64-setup.exe  # from Python
+python packaging/android/build.py                      # dist/: three APKs, the universal APK, the AAB
+python packaging/web/build.py                          # dist/: the site zip, .b3, .minisig (the site: target/web-site)
+uv run pytest packaging/tests/test_web_release.py -m rust_web   # first visit, offline, a new release takes over
+```
+
+**The web release** (`packaging/web/build.py`): dx's web build with the size profile `web-release` (`opt-level =
+"z"`) and no debug symbols, the asset paths Dioxus keeps in the wasm scrubbed (`release_env.scrub`) before anything is
+compressed, brotli and gzip copies beside every file that compresses (GitLab Pages and Codeberg Pages serve them;
+GitHub Pages compresses by itself), and a service worker (`packaging/web/sw.js`, registered by `register.js` once the
+first screen is drawn) that keeps the build for repeat and offline visits. A new release's worker installs on a visit
+and takes over on the next one, which reloads once. It sits where the Python site's did, with the same cache prefix and
+"activate" message, and drops the Python app's own cache, so Python visitors move over like to any new build; the data
+stays in IndexedDB on the same origin. The page preloads the wasm beside the script. At 18 Mbit/s a first visit is
+ready in 0.91 s (median of five, 2026-12-06), against the Rust slice's 1.47 s. There is no `wasm-opt` pass: it isn't
+installed here. The browser tests reach only their own server: Edge resolves no other host, since the app's daily
+leader check would otherwise ask optcgapi.com and Limitless TCG from this machine.
+
+Both build scripts give release builds `TIMTAPPER_RELEASE_TARGET` (so the app's updater knows which file is its own;
+a build without it is a build from source and never offers updates) and `release_env`'s path remaps, refuse an
+artifact that still names the builder, and `--unsigned` leaves the `.minisig` out for a local test build. The
+installer (`packaging/windows/timtapper.iss`, Inno Setup 6) is per user, into `%LOCALAPPDATA%\Programs\Timtapper`,
+with the Python installer's `AppId`, so it upgrades a Python install in place (an all-users one where it is).
+`timtapper --version` prints `Timtapper X.Y.Z`.
+
+**The updater** (`crates/platform/updater`, wired in `crates/app/timtapper/src/updates.rs`): GitHub and GitLab are
+asked at once for the latest release; a newer one with this target's file, `.b3` and `.minisig` is offered; the
+signature's trusted comment (`timtapper-release-v2 version:<v> file:<name> blake3:<hash>`) must hold for a built-in
+key before a byte of the file is fetched, and the bytes must match both hashes after. Windows swaps the running exe
+(an all-users install through an elevated copy of itself, `--replace-installed`) and restarts; Android hands the APK
+to the package installer through the app's `FileProvider`. Debug builds read `TIMTAPPER_RELEASE_TARGET`,
+`TIMTAPPER_UPDATE_SOURCES=<github-url>|<gitlab-url>`, `TIMTAPPER_UPDATE_KEY` and `TIMTAPPER_UPDATE_DIR`, so tests run
+it against a local server (`crates/platform/updater/tests/support/server.rs`); release builds ignore them. An
+Android app gets no environment, so its debug build also takes `TIMTAPPER_UPDATE_SOURCES` and `TIMTAPPER_UPDATE_KEY`
+as they were at compile time. A handed-over APK isn't deleted at once: Android's installer reads it after the
+hand-over returns (deleting it made every update fail with "There was a problem parsing the package"); a later
+start's tidy-up removes it once it is 40 minutes old.
+
+**The whole update, end to end** (opt-in; the first run builds for several minutes into `target/e2e`, apart from the
+rendered suite's builds): a 0.0.1 build finds 0.0.2 on a local release server, downloads and checks it, and restarts
+into it, as a portable copy and as an installed one whose installed-app record then says 0.0.2 (Windows), or through
+Android's installer with the data kept (Android). The versions come from `TIMTAPPER_TEST_VERSION`, which only a debug
+build reads at compile time (`target::VERSION`, used by `--version` too); the release is signed with a key made for
+the run.
+
+```sh
+uv run pytest packaging/tests/test_self_update.py -m rust_windows                                          # Windows
+TIMTAPPER_AVD=timtapper_rendered uv run pytest packaging/tests/test_self_update_android.py -m rust_android  # Android
+```
+
+**Keys.** The two public keys are built in (`RELEASE_KEYS` in `crates/platform/updater/src/signature.rs`, the signing
+key first, then the backup) and printed in the README. The signing key lives GPG-encrypted in
+`~/.release-keys/timtapper-release-signing.key.gpg` (decrypted only into the pipe), with a copy in the maintainer's
+KeePass; the backup key lives only in KeePass. Neither goes to CI or a forge. Sign by hand with either pipe:
+
+```sh
+gpg --batch -q -d ~/.release-keys/timtapper-release-signing.key.gpg | cargo run -q --release -p timtapper-sign -- sign - dist/timtapper-<v>-*
+keepassxc-cli show -s -a Password <db.kdbx> "timtapper release signing" | cargo run -q --release -p timtapper-sign -- sign - dist/timtapper-<v>-*
+cargo run -q -p timtapper-sign -- verify dist/timtapper-<v>-*         # against the built-in keys
+```
+
+A lost or stolen signing key: sign the next release with the backup, and in it replace the built-in keys with the
+backup and a new key. Losing both means everyone downloads the next version by hand. Known limits: no operating-system
+code signing (the first download is checked only by hand), no rollback.
+
+**Releasing.** Bump the version and write its `CHANGELOG.md` section, then push the tag `vX.Y.Z`. CI
+(`.github/workflows/release.yml`, the `windows` and `release` jobs of `.gitlab-ci.yml`) refuses a tag that isn't the
+workspace version or a version without a CHANGELOG section (`packaging/release_notes.py`), runs the tests, builds the
+portable exe and the installer, runs the installer test, builds the web zip and runs its browser tests (GitHub only:
+GitLab's runner has no NDK, so the maintainer adds the web zip there with the Android files), checks the `.b3` files with a pinned `b3sum`, attests the
+build (GitHub) and drafts the release `Timtapper X.Y.Z` with that section as its text (GitLab has no drafts: its
+release is dated a year ahead, so it isn't the latest until its date is set). The release key and the Android upload
+key never go to CI, so the maintainer then, from the tag's checkout: downloads the drafted Windows files into `dist/`
+and signs them with the pipe above; builds Android with `packaging/android/build.py` (checks, signs the APKs,
+checksums, `.minisig`); uploads the `.minisig` files, the Android files and (GitLab) the web zip with its `.b3` to both
+releases; publishes. Codeberg
+mirrors the code only (no CI there: its runners stop at 10 minutes). Every push and merge request runs the lint and
+tests (`.github/workflows/ci.yml`: all three targets; GitLab: the desktop one).
+
+### Rendered tests (Rust)
+
+`tests/rendered_rust/` drives the real app as rendered, the same cases on three targets: the Windows build in its
+WebView2 window (marker `rust_windows`), the web build in headless Edge (`rust_web`) and the APK on an Android
+emulator (`rust_android`). All three go through Playwright over the Chrome DevTools Protocol: WebView2's debugging
+port, Edge's, and the Android WebView's developer-tools socket forwarded by adb (through `rs_cdp_relay.py`, which
+answers the one browser-wide call the WebView refuses). Input is posted to the page, never the person's mouse or
+keyboard; state comes from the app, never from pixels. None of them run by default.
+
+The app's `test-driver` feature (never in a release) makes this possible:
+
+- it refuses to start on real data: on Windows without a `TIMTAPPER_DATA_DIR`, on Android unless it is the separate
+  `com.breren.timtapper.driven` package, on the web unless it is served from this machine;
+- it never goes online (the leader check and "Update leaders" fail as offline ones do), and shares are recorded
+  instead of opening a dialog;
+- the Windows window is cloaked (painted, never on screen) unless `TIMTAPPER_SHOW_TEST_WINDOW=1`;
+- `window.timtapperDriver({cmd})` answers commands (`appearance`, `reset` to the demo events, `clear`, `event`, `go`,
+  `close`, `dialogs`, `shared`, `shared_file` for a recorded share's bytes, `real_share` to hand shares to the real
+  platform sheet) and `#timtapper-state` holds the screen, its generation, the events, the language, theme, mode, the
+  latest notice and a count of store writes, so a test can prove an unchanged field saved nothing
+  (`crates/ui/workspace/src/driver/`).
+
+```sh
+python tests/rendered_rust/build_driven.py              # windows, web and android; or name the ones to build
+uv run pytest tests/rendered_rust -m "rust_windows or rust_web or rust_android"
+uv run pytest tests/rendered_rust -m desktop_real       # opt-in: real mouse and keyboard on a shown window
+```
+
+The Android target boots `TIMTAPPER_AVD` headless when no emulator runs. Use a fresh AVD: the old
+`generic_phone_api34` one boots with its user stuck locked, where no app can start. Make one once with
+`avdmanager create avd -n timtapper_rendered -k "system-images;android-34;google_apis;x86_64" -d pixel_7`, then
+run with `TIMTAPPER_AVD=timtapper_rendered`.
+
+A freshly booted emulator's launcher often stops answering, and its "Application Not Responding" dialog then takes
+the back key and the touches meant for the app: every later Android test failed after it. `scripts/android_phone.py`
+closes another app's error dialog before each key and touch (`Phone.clear_way`, logged as a warning); one of the app
+under test's own fails the test.
+
+Every screen is compared with a reviewed baseline in `tests/rendered_rust/baselines/<target>/`, in light and dark, at
+the narrowest window (360) and in the longest locales, and every text on it must read at 4.5:1 (icons 3:1). After an
+intended visual change, rewrite them with `TIMTAPPER_UPDATE_BASELINES=1`, look at every changed picture, keep them;
+`test_rs_checks.py` shows a broken baseline fails. Colours meet the contrast rule by construction:
+`Scheme::inks` (`crates/ui/shared/src/legible.rs`) moves each palette's secondary text and accents toward its text
+colour just far enough, and a unit test checks all eight themes in both modes.
+
+Dioxus 0.7 quirks these tests caught, to keep in mind:
+
+- a `style: "..."` string that changes keeps or drops properties the new one doesn't name (and a `var()` inside a
+  shorthand such as `background`): give changing values as per-property attributes (`background: "{fill}"`);
+- `document::Style` is inserted once and never updated: the theme is a plain `style` element;
+- `document::Stylesheet` adds a file's link once, on its first mount, and never removes it: a screen's stylesheet
+  mounted with the screen arrives after the screen is drawn (an unstyled first frame), so the shell mounts them all
+  at start (`test_every_screens_stylesheet_is_there_from_the_start_and_stays` checks they stay).
+- the router keeps the page's one scroll position when it swaps screens (the desktop and Android web views; the
+  web's history resets it): `crates/ui/workspace/src/scroll.rs` opens an event at its top and a tab where it was
+  left;
+- `key` counts only on the first node of an `rsx!` block: a keyed component deeper inside needs its own block
+  (`{rsx! { Body { key: "{n}" } }}`).
+
+Cases of the Python suite (`tests/rendered/`) the Rust one doesn't port, and why:
+
+- the date picker's zones and dismissal: the Rust app uses the platform's own date input, which draws outside the page;
+- a store that fails (refused delete, failed add, failed write): the driven app runs on a real database that doesn't
+  fail; not covered yet (a failing store for the SSR tests is a TODO item);
+- layout-only checks (sizes, gaps): the baselines cover them;
+- the leader picker's asynchronous `on_pick`: the Rust picker picks synchronously.
+
+Android's back button is the app's to answer: `packaging/android/MainActivity.kt` (copied over dx's own by
+`packaging/android/activity.py` before Gradle runs) asks the page through `window.timtapperBack()`
+(`crates/ui/workspace/src/back.rs`): an event returns to the screen before it, a tab says "Press back again to exit"
+and a second press within two seconds moves the app to the background (the activity is never finished: tao
+can't survive its activity being destroyed).
+
+Android destroys and recreates an activity for every configuration change it doesn't declare, and tao can't survive
+that either: dx declares only rotation and the keyboard, so a SIM or network change, a new language, dark mode or the
+font size aborted the app (seen at start on a freshly booted emulator, when the SIM's MCC/MNC arrive).
+`packaging/android/activity.py` declares them all (`CONFIG_CHANGES`). Dark mode then needs telling: the WebView takes
+`prefers-color-scheme` from the app's light theme, never the phone, so the page root's `data-system` carries the
+phone's setting (the activity's `systemDark`, read at start by `crates/platform/android/src/system.rs`, and set again
+by its `onConfigurationChanged`), and System mode's CSS follows it (`Theme::css`).
+
+The update banner sits in each screen's sticky top area with the title bar (`.top-area`: the tabs' shell and the
+event page), so it stays in view as the page scrolls.
+
+Start-up, measured 2026-12-02 from launch to the events list on Python-era data (Python 1.5.0 against the Rust slice;
+Android on the `generic_phone_api34` emulator, web throttled to 18 Mbit/s, medians of five):
+
+| Target                              | Python | Rust   |
+|-------------------------------------|--------|--------|
+| Android, cold start                 | 2.95 s | 2.38 s |
+| Android, first launch after install | 28.4 s | 4.5 s  |
+| Windows, cold start                 | 1.33 s | 0.43 s |
+| Web, first visit                    | 16.2 s | 1.47 s |
+| Web, repeat visit                   | 5.2 s  | 1.34 s |
 
 ## Run on desktop
 
@@ -320,3 +789,30 @@ tests/              mirrors src/timtapper; rendered/ drives the real app on ever
 The jester standing in for a bye's opponent is adapted from Microsoft's
 [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) "Joker" (MIT License, © Microsoft Corporation; the notice
 ships as `src/timtapper/assets/LICENSE-fluent-emoji.txt`).
+
+The Rust app's icons are Google's [Material Icons](https://fonts.google.com/icons), the same glyphs the Python app drew
+through Flet: `packaging/icons/subset_icons.py` cuts the font Flutter ships (`bin/cache/artifacts/material_fonts`)
+down to the names in `packaging/icons/icons.txt` and writes `crates/app/timtapper/assets/fonts/material-icons.woff2`
+and the constants in `crates/ui/shared/src/icons.rs`; the licence Flutter ships with the font travels beside it as
+`material-icons-LICENSE.txt`. To add an icon, add its Flutter name to `icons.txt` and run, from the repository root:
+
+```sh
+uv run --no-project --with fonttools --with brotli python -I packaging/icons/subset_icons.py <flutter>/bin/cache/artifacts/material_fonts
+```
+
+### The leader catalogue builder
+
+Before a release, refresh the bundled catalogue and portraits so fresh installs start current:
+
+```sh
+cargo run -p timtapper-leaders -- --proxy socks5h://127.0.0.1:9050          # only missing portraits
+cargo run -p timtapper-leaders -- --proxy socks5h://127.0.0.1:9050 --force  # re-crop every portrait
+```
+
+It fetches only through a `socks5h://` proxy (Tor's, for one; `TIMTAPPER_PROXY` instead of `--proxy`), never from
+this machine's own address, and refuses to run without one: `socks5h` also leaves the name lookups to the proxy. It
+writes `assets/data/leaders.json` (laid out byte for byte as the Python builder did) and
+`crates/app/timtapper/assets/leaders/<code>.webp` (inside the app crate, the only place `asset!` bundles from)
+(quality 82, as before), cropping each card at its face in `crates/tools/leaders/data/portrait_crops.json` and
+lifting the "SAMPLE" watermark placed in `portrait_overlays.json` (`watermark.png` is the word's mask). A card with
+no placed face gets the default crop and a warning: add it to `portrait_crops.json` and run with `--force`.

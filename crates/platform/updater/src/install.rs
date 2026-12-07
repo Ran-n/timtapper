@@ -1,0 +1,129 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/06 02:05:28.736922
++ Revised: 	2026/12/06 03:07:36.391085
+*/
+
+//! Putting a verified download in place: on the desktop the running program is replaced (a [`Replacer`], so tests
+//! swap a scratch file instead of the test binary) and started again; on Android the APK goes to the system's
+//! package installer. Also the download folder and the start-up cleanup of what earlier updates left.
+
+#[cfg(target_os = "android")]
+mod android;
+#[cfg(windows)]
+mod elevated;
+mod swap;
+
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+#[cfg(target_os = "android")]
+pub use android::hand_to_installer;
+#[cfg(windows)]
+pub use elevated::{HELPER_ARG, HelperOutcome, elevate, run_helper};
+pub use swap::{Replacer, SwapExe, clean_old_copies, needs_elevation};
+
+use crate::download::{PREFIX, WHOLE, remove};
+
+/// Why the program couldn't be replaced.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{0}")]
+pub struct InstallError(pub String);
+
+/// Where downloads go: `<cache>/updates`, or a debug build's `TIMTAPPER_UPDATE_DIR` (tests never write the real one).
+///
+/// # Errors
+/// [`InstallError`] when the system names no cache folder.
+pub fn download_folder() -> Result<PathBuf, InstallError> {
+    #[cfg(debug_assertions)]
+    if let Ok(folder) = std::env::var("TIMTAPPER_UPDATE_DIR") {
+        return Ok(PathBuf::from(folder));
+    }
+    cache_folder().map(|c| c.join("updates"))
+}
+
+#[cfg(target_os = "android")]
+fn cache_folder() -> Result<PathBuf, InstallError> {
+    android::cache_dir()
+}
+
+#[cfg(not(target_os = "android"))]
+fn cache_folder() -> Result<PathBuf, InstallError> {
+    let local = std::env::var_os("LOCALAPPDATA")
+        .or_else(|| std::env::var_os("XDG_CACHE_HOME"))
+        .ok_or_else(|| InstallError("the system names no cache folder".into()))?;
+    Ok(PathBuf::from(local).join("Timtapper"))
+}
+
+/// Deletes downloads older than 40 minutes (the download limit plus ten) from `folder`; younger ones may be another
+/// window's live download, and other files stay.
+pub fn clean_leftovers(folder: &Path) {
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let old = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.elapsed().ok())
+            .is_some_and(|age| age > WHOLE + Duration::from_mins(10));
+        if entry.file_name().to_string_lossy().starts_with(PREFIX) && old {
+            remove(&entry.path());
+        }
+    }
+}
+
+/// Starts `exe` again with `args`, detached from this process (no shared console or input), for the restart.
+///
+/// # Errors
+/// [`InstallError`] when it couldn't be started.
+pub fn relaunch(exe: &Path, args: &[String]) -> Result<(), InstallError> {
+    let mut command = std::process::Command::new(exe);
+    command
+        .args(args)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const DETACHED_PROCESS: u32 = 0x0000_0008;
+        const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+        command.creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP);
+    }
+    command
+        .spawn()
+        .map(drop)
+        .map_err(|e| InstallError(format!("{} couldn't be started: {e}", exe.display())))
+}
+
+/// `args` as one Windows command line, each quoted as the C runtime reads it back (for `ShellExecuteExW`).
+#[must_use]
+pub fn command_line(args: &[String]) -> String {
+    args.iter()
+        .map(|arg| {
+            let mut quoted = String::from('"');
+            let mut backslashes = 0;
+            for c in arg.chars() {
+                match c {
+                    '\\' => backslashes += 1,
+                    '"' => {
+                        quoted.push_str(&"\\".repeat(backslashes * 2 + 1));
+                        quoted.push('"');
+                        backslashes = 0;
+                    }
+                    _ => {
+                        quoted.push_str(&"\\".repeat(backslashes));
+                        quoted.push(c);
+                        backslashes = 0;
+                    }
+                }
+            }
+            quoted.push_str(&"\\".repeat(backslashes * 2));
+            quoted.push('"');
+            quoted
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}

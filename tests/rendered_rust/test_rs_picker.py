@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""
+Authors: Ran# <ran.hash@proton.me>
+Created: 2026/12/06 01:12:03.681427
+Revised: 2026/12/06 01:48:03.150745
+
+The leader picker, tapped and typed as a person does: its colour dots, set and search narrow the list together and
+reset on every opening. The cases of the Python app's tests/ui/test_leader_picker.py.
+"""
+
+import re
+
+import pytest
+from playwright.sync_api import expect
+
+pytestmark = pytest.mark.regression
+
+
+@pytest.fixture
+def picker(shown):
+    shown.show("/event/{newest}")
+    shown.tap("add-round")
+    shown.page.wait_for_selector("[data-testid^=pick-]")
+    return shown
+
+
+def matches(app) -> int:
+    """How many leaders the list holds: those shown, or the total the "more" line names."""
+    app.settle()
+    more = app.page.locator("[data-testid=more-leaders]")
+    if more.count():
+        return int(re.findall(r"\d+", more.inner_text())[1])
+    return app.page.locator("[data-testid^=pick-]").count()
+
+
+def dot(app, colour):
+    return app.page.locator(f"[data-testid=color-{colour}]")
+
+
+def search(app, text):
+    app.page.locator("input[data-testid=leader-search]").fill(text)
+    app.settle()
+
+
+def test_a_colour_dot_narrows_the_list_and_shows_its_ring_and_check(picker):
+    everyone = matches(picker)
+    dot(picker, "Red").click()
+    assert 0 < matches(picker) < everyone
+    expect(dot(picker, "Red")).to_have_attribute("aria-pressed", "true")
+    assert dot(picker, "Red").locator(".icon").count() == 1, "the check mark"
+    assert dot(picker, "Green").locator(".icon").count() == 0
+
+
+def test_two_colours_need_both(picker):
+    dot(picker, "Red").click()
+    red = matches(picker)
+    dot(picker, "Red").click()
+    dot(picker, "Green").click()
+    green = matches(picker)
+    dot(picker, "Red").click()
+    assert matches(picker) <= min(red, green)
+
+
+def test_unselecting_a_dot_restores_the_list_and_leaves_the_others(picker):
+    everyone = matches(picker)
+    dot(picker, "Red").click()
+    dot(picker, "Green").click()
+    dot(picker, "Red").click()
+    expect(dot(picker, "Green")).to_have_attribute("aria-pressed", "true")  # waits for the re-render
+    expect(dot(picker, "Red")).to_have_attribute("aria-pressed", "false")
+    dot(picker, "Green").click()
+    assert matches(picker) == everyone
+
+
+def test_the_set_dropdown_narrows_the_list(picker):
+    everyone = matches(picker)
+    select = picker.page.locator("[data-testid=set-filter] select")
+    first_set = select.locator("option").nth(1).get_attribute("value")
+    select.select_option(first_set)
+    assert 0 < matches(picker) < everyone
+
+
+def test_filters_and_text_combine(picker):
+    search(picker, "Luffy")
+    luffys = matches(picker)
+    dot(picker, "Red").click()
+    assert 0 < matches(picker) <= luffys
+    assert all("Luffy" in t for t in picker.page.locator("[data-testid^=pick-]").all_inner_texts())
+
+
+def test_no_match_shows_a_message(picker):
+    search(picker, "zzzz-no-such-leader")
+    assert picker.page.locator("[data-testid=leader-results]").inner_text().strip() == "No leader matches"
+
+
+def test_dots_and_search_reset_independently(picker):
+    dot(picker, "Red").click()
+    search(picker, "Luffy")
+    search(picker, "")
+    expect(dot(picker, "Red")).to_have_attribute("aria-pressed", "true")
+
+
+def test_every_opening_starts_with_no_filter(picker):
+    everyone = matches(picker)
+    dot(picker, "Red").click()
+    search(picker, "Luffy")
+    picker.call("close")
+    picker.tap("add-round")
+    picker.page.wait_for_selector("[data-testid^=pick-]")
+    assert picker.page.locator("input[data-testid=leader-search]").input_value() == ""
+    expect(dot(picker, "Red")).to_have_attribute("aria-pressed", "false")
+    assert matches(picker) == everyone
+
+
+def test_a_pick_adds_the_round_and_closes_the_sheet(picker):
+    newest = picker.state()["events"][0]["id"]
+    before = len(picker.event(newest)["rounds"])
+    picker.page.locator("[data-testid^=pick-]").first.click()
+    picker.settle()
+    assert picker.call("dialogs")["picker"] is None
+    assert len(picker.event(newest)["rounds"]) == before + 1
+
+
+def test_every_dot_is_named_in_the_readers_language(shown):
+    shown.show("/event/{newest}", lang="es")
+    shown.tap("add-round")
+    shown.page.wait_for_selector("[data-testid=color-filters]")
+    names = [dot(shown, c).get_attribute("title") for c in ["Red", "Green", "Blue", "Purple", "Black", "Yellow"]]
+    assert names == ["Rojo", "Verde", "Azul", "Morado", "Negro", "Amarillo"], names

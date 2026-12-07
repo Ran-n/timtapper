@@ -1,0 +1,137 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/02 11:02:26.993127
++ Revised: 	2026/12/07 14:21:30.431259
+*/
+
+//! Event filters: leader, type, set and the name search.
+
+use proptest::prelude::*;
+use timtapper_events::{Event, EventType};
+use timtapper_stats::{Filters, filter_events, summarize};
+
+use crate::builders::{L, W, ev, leader, of_type, won_lost};
+
+fn named(id: i64, name: &str) -> Event {
+    Event {
+        name: name.into(),
+        ..ev(id, vec![])
+    }
+}
+
+#[test]
+fn filters_match_leader_type_and_name() {
+    let e = named(1, "Sunday Locals");
+    let query = |q: &str| Filters {
+        query: q.into(),
+        ..Filters::default()
+    };
+    let of = |key: &str| Filters {
+        event_type: Some(of_type(key)),
+        ..Filters::default()
+    };
+    let own = |n| Filters {
+        own_leader: Some(leader(n).code),
+        ..Filters::default()
+    };
+    assert!(Filters::default().matches(&e) && !Filters::default().active());
+    assert!(query("  sunday ").matches(&e), "trimmed, case-insensitive");
+    assert!(!query("regional").matches(&e));
+    assert!(of("locals").matches(&e) && !of("treasure_cup").matches(&e));
+    assert!(own(1).matches(&e) && !own(99).matches(&e));
+    assert!(query("x").active() && of("treasure_cup").active() && own(1).active());
+    assert!(!query("   ").active());
+}
+
+#[test]
+fn filtering_keeps_the_order() {
+    let evs: Vec<Event> = ["Locals A", "Online", "Locals B"]
+        .iter()
+        .zip(1..)
+        .map(|(n, id)| named(id, n))
+        .collect();
+    let f = Filters {
+        query: "locals".into(),
+        ..Filters::default()
+    };
+    let names: Vec<&str> = filter_events(&evs, &f).iter().map(|e| e.name.as_str()).collect();
+    assert_eq!(names, ["Locals A", "Locals B"]);
+}
+
+#[test]
+fn filters_by_set() {
+    let a = Event {
+        set_code: Some("OP16".into()),
+        ..ev(1, vec![])
+    };
+    let b = Event {
+        set_code: Some("OP15".into()),
+        ..ev(2, vec![])
+    };
+    let evs = [a.clone(), b];
+    let f = Filters {
+        set_code: Some("OP16".into()),
+        ..Filters::default()
+    };
+    assert_eq!(filter_events(&evs, &f), [&a]);
+    assert!(f.active());
+}
+
+#[test]
+fn the_search_folds_case_beyond_ascii() {
+    let f = Filters {
+        query: "STRASSE".into(),
+        ..Filters::default()
+    };
+    assert!(f.matches(&named(1, "Große Straße cup")));
+    let accent = Filters {
+        query: "LIÑA".into(),
+        ..Filters::default()
+    };
+    assert!(accent.matches(&named(2, "En liña #7")));
+}
+
+proptest! {
+    #[test]
+    fn filtering_is_an_ordered_subset_that_all_match(names in prop::collection::vec(".{0,12}", 0..12), q in ".{0,4}") {
+        let evs: Vec<Event> = names.iter().zip(1..).map(|(n, id)| named(id, n)).collect();
+        let f = Filters { query: q, ..Filters::default() };
+        let out = filter_events(&evs, &f);
+        prop_assert!(out.iter().all(|e| f.matches(e)));
+        let expected: Vec<&Event> = evs.iter().filter(|e| f.matches(e)).collect();
+        prop_assert_eq!(out, expected);
+        prop_assert_eq!(filter_events(&evs, &Filters::default()).len(), evs.len());
+    }
+
+    #[test]
+    fn summarizing_with_filters_is_summarizing_the_filtered_events(
+        specs in prop::collection::vec((1u32..=3, prop::bool::ANY, prop::collection::vec(prop::bool::ANY, 0..5)), 0..8),
+        own in prop_oneof![Just(None), Just(Some(1u32)), Just(Some(2))],
+        kind in prop_oneof![Just(None), Just(Some("locals")), Just(Some("regional"))],
+    ) {
+        let events: Vec<Event> = specs.iter().zip(1..).map(|((who, regional, results), id)| Event {
+            leader: Some(leader(*who)),
+            event_type: of_type(if *regional { "regional" } else { "locals" }),
+            ..ev(id, (1..).zip(results).map(|(no, won)| won_lost(no, 4 + no % 3, if *won { W } else { L })).collect())
+        }).collect();
+        let f = Filters {
+            own_leader: own.map(|n| leader(n).code),
+            event_type: kind.map(of_type),
+            ..Filters::default()
+        };
+        let kept: Vec<Event> = filter_events(&events, &f).into_iter().cloned().collect();
+        prop_assert_eq!(summarize(&events, &f), summarize(&kept, &Filters::default()));
+    }
+}
+
+#[test]
+fn the_log_names_what_is_picked_but_never_the_search_text() {
+    let picked = Filters {
+        own_leader: Some("OP01-001".into()),
+        event_type: EventType::from_key("locals"),
+        query: "Sunday at Ana's".into(),
+        set_code: None,
+    };
+    assert_eq!(picked.for_log(), "leader=OP01-001 type=locals set=- search=yes");
+    assert_eq!(Filters::default().for_log(), "leader=- type=- set=- search=no");
+}

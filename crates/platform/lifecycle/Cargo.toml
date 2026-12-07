@@ -1,0 +1,19 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/07 14:52:13.612028
+#+ Revised: 	2026/12/07 14:52:13.612028
+# ------------------------------------------------------------------------------
+
+# Stopping cleanly: background work registers here, and quitting cancels it and waits a while for it.
+[package]
+name = "timtapper-lifecycle"
+description = "timtapper's clean shutdown: background work cancelled and awaited on quit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

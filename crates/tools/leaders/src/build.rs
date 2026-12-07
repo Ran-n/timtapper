@@ -1,0 +1,162 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/02 21:15:23.206413
++ Revised: 	2026/12/05 22:26:55.205261
+*/
+
+//! The build itself: fetch the leaders, set ids and release days, write `assets/data/leaders.json`, then the
+//! bundled portraits that are missing (or all, with `--force`), cropped at their placed faces with the watermark
+//! lifted, as lossy WebP like the ones already bundled.
+
+use std::path::{Path, PathBuf};
+
+use image::GrayImage;
+use timtapper_catalog::{
+    Bundled, CatalogError, day_from_unix,
+    portrait::{DEFAULT_FACE, Face, SIZE, crop_image, filename},
+};
+use timtapper_catalog_fetch::CatalogSource;
+
+use crate::{overlay, placements};
+
+/// The bundled WebP quality, as the Python builder wrote them.
+const WEBP_QUALITY: f32 = 82.0;
+
+/// Where the build reads and writes.
+pub struct Paths {
+    /// `assets/data/leaders.json`.
+    pub catalogue: PathBuf,
+    /// `crates/app/timtapper/assets/leaders/`: inside the app crate, where `asset!` can bundle them.
+    pub portraits: PathBuf,
+    /// The builder's `data/` folder: placements and the glyph mask.
+    pub data: PathBuf,
+}
+
+impl Paths {
+    /// The workspace's own folders.
+    #[must_use]
+    pub fn workspace() -> Self {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+        Self {
+            catalogue: root.join("assets/data/leaders.json"),
+            portraits: root.join("crates/app/timtapper/assets/leaders"),
+            data: Path::new(env!("CARGO_MANIFEST_DIR")).join("data"),
+        }
+    }
+}
+
+/// What a build did.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Report {
+    /// Leaders written to the catalogue.
+    pub leaders: usize,
+    /// Portraits written.
+    pub written: usize,
+    /// Cards whose portrait failed.
+    pub failed: Vec<String>,
+}
+
+/// Builds the catalogue from `source` into `paths`, every portrait again when `force`.
+///
+/// # Errors
+/// The leaders, set ids or release days can't be fetched, or a file can't be read or written.
+pub async fn run(source: &impl CatalogSource, paths: &Paths, force: Force, today_secs: i64) -> Result<Report, String> {
+    let fetch = |e: CatalogError| format!("could not build the leader list: {e}");
+    let leaders = source.leaders().await.map_err(fetch)?;
+    let sources = source.sources().await.map_err(fetch)?;
+    let releases = source.release_dates().await.map_err(fetch)?;
+    let bundled = Bundled {
+        generated: Some(day_from_unix(today_secs)),
+        sources: sources.into_iter().collect(),
+        releases,
+        leaders,
+    };
+    write(
+        &paths.catalogue,
+        bundled.to_json().map_err(|e| e.to_string())?.as_bytes(),
+    )?;
+    tracing::info!(count = bundled.leaders.len(), path = %paths.catalogue.display(), "wrote the leader list");
+    let crops = Crops::load(&paths.data)?;
+    let mut report = Report {
+        leaders: bundled.leaders.len(),
+        ..Report::default()
+    };
+    for leader in &bundled.leaders {
+        let target = paths.portraits.join(filename(&leader.code).map_err(|e| e.to_string())?);
+        if force == Force::No && target.is_file() {
+            continue;
+        }
+        match portrait(source, &crops, &leader.code)
+            .await
+            .and_then(|webp| write(&target, &webp))
+        {
+            Ok(()) => report.written += 1,
+            Err(e) => {
+                tracing::error!(code = %leader.code, error = %e, "portrait failed");
+                report.failed.push(leader.code.clone());
+            }
+        }
+    }
+    Ok(report)
+}
+
+/// Whether portraits already bundled are made again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Force {
+    /// Only missing portraits.
+    No,
+    /// Every portrait.
+    Yes,
+}
+
+/// The placements and glyph mask.
+struct Crops {
+    faces: std::collections::BTreeMap<String, Vec<Face>>,
+    overlays: std::collections::BTreeMap<String, overlay::Overlay>,
+    glyphs: GrayImage,
+}
+
+impl Crops {
+    fn load(data: &Path) -> Result<Self, String> {
+        let read = |name: &str| std::fs::read_to_string(data.join(name)).map_err(|e| format!("{name}: {e}"));
+        let faces = placements::parse_faces(&read("portrait_crops.json")?)?;
+        let overlays = placements::parse_overlays(&read("portrait_overlays.json")?)?;
+        let glyphs = image::open(data.join("watermark.png")).map_err(|e| format!("watermark.png: {e}"))?;
+        Ok(Self {
+            faces,
+            overlays,
+            glyphs: glyphs.to_luma8(),
+        })
+    }
+}
+
+async fn portrait(source: &impl CatalogSource, crops: &Crops, code: &str) -> Result<Vec<u8>, String> {
+    let card = source.card_image(code).await.map_err(|e| e.to_string())?;
+    let mut card = image::load_from_memory(&card)
+        .map_err(|e| format!("{code}: not an image: {e}"))?
+        .to_rgb8();
+    if let Some(watermark) = crops.overlays.get(code) {
+        card = overlay::lift(&card, watermark, Some(&crops.glyphs))?;
+    }
+    let faces = crops.faces.get(code).map_or(&[DEFAULT_FACE][..], Vec::as_slice);
+    if !crops.faces.contains_key(code) {
+        tracing::warn!(
+            code,
+            "no face placed: default crop used; add it to data/portrait_crops.json"
+        );
+    }
+    let portrait = crop_image(&card, faces, SIZE).map_err(|e| e.to_string())?;
+    let encoder = webp::Encoder::from_rgb(portrait.as_raw(), portrait.width(), portrait.height());
+    Ok(encoder.encode(WEBP_QUALITY).to_vec())
+}
+
+/// Writes `bytes` to `path` whole: a `.part` file first, then moved into place.
+fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
+    let partial = path.with_extension("part");
+    std::fs::write(&partial, bytes)
+        .and_then(|()| std::fs::rename(&partial, path))
+        .map_err(|e| format!("{}: {e}", path.display()))
+}

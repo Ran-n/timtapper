@@ -1,0 +1,72 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/05 21:44:44.972051
++ Revised: 	2026/12/06 02:44:24.177550
+*/
+
+//! The sentence a person reads when the store refuses or fails: one per [`Refusal`] and [`StoreError`] variant, in
+//! their language, worded as the Python app's `EventError` texts (`events/repository.py`) inside its "Could not …"
+//! lines. Screens show these, never an error's own `Display` text, which is English and meant for the log.
+
+use timtapper_events::{COUNT_MAX, EVENT_NAME_MAX, Refusal, StoreError};
+use timtapper_i18n::{Translate, fill};
+
+/// What went wrong with a change, as one translated sentence: "Could not save: <reason>".
+#[must_use]
+pub fn store_error_sentence(error: &StoreError, tr: Translate<'_>) -> String {
+    match error {
+        StoreError::Refused(refusal) => fill(
+            &tr("Could not save: {error}"),
+            &[("error", &refusal_reason(refusal, tr))],
+        ),
+        StoreError::Database(detail) => fill(&tr("Could not save the change ({error})"), &[("error", detail)]),
+        StoreError::Incompatible(detail) => fill(
+            &tr("timtapper could not open its database: {error}"),
+            &[("error", detail)],
+        ),
+        StoreError::Newer(_) => tr("Your data was saved by a newer version of timtapper. Update timtapper to open it."),
+    }
+}
+
+/// Why a change was refused, translated, as the Python app words it (the reason alone, no "Could not save").
+#[must_use]
+pub fn refusal_reason(refusal: &Refusal, tr: Translate<'_>) -> String {
+    let max = COUNT_MAX.to_string();
+    match refusal {
+        Refusal::NameRequired => tr("event name is required"),
+        Refusal::NameTooLong => fill(
+            &tr("event name is longer than {max} characters"),
+            &[("max", &EVENT_NAME_MAX.to_string())],
+        ),
+        Refusal::InvalidDate => tr("date must be a date"),
+        Refusal::InvalidPlacement => fill(
+            &tr("placement must be a whole number from 1 to {max}"),
+            &[("max", &max)],
+        ),
+        Refusal::InvalidPlayers => fill(&tr("players must be a whole number from 1 to {max}"), &[("max", &max)]),
+        Refusal::PlacementPastPlayers { placement, players } => fill(
+            &tr("placement {placement} is past the {players} players"),
+            &[("placement", &placement.to_string()), ("players", &players.to_string())],
+        ),
+        Refusal::UnknownLeader(code) => fill(&tr("unknown leader id {leader_id}"), &[("leader_id", code)]),
+        Refusal::UnknownSet(code) => fill(&tr("unknown set {code!r}"), &[("code!r", &quoted(code))]),
+        Refusal::InvalidBestOf => tr("best_of must be 1 or 3"),
+        Refusal::ByeHasNoOpponent => tr("a bye has no opponent"),
+        Refusal::OpponentRequired => tr("a played round needs an opponent"),
+        Refusal::ByeHasNoGames => tr("a bye has no games"),
+        Refusal::NoSuchGame { game_no, best_of } => fill(
+            &tr("game {game_no} is not part of a best of {best_of}"),
+            &[("game_no", &game_no.to_string()), ("best_of", &best_of.to_string())],
+        ),
+        Refusal::EventNotFound(id) => fill(&tr("event {event_id} not found"), &[("event_id", &id.to_string())]),
+        Refusal::RoundNotFound { round_no, .. } => fill(
+            &tr("round {round_id} not found"),
+            &[("round_id", &round_no.to_string())],
+        ),
+    }
+}
+
+/// `text` in single quotes, as Python's `{value!r}` shows a string.
+fn quoted(text: &str) -> String {
+    format!("'{text}'")
+}

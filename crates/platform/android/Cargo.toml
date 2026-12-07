@@ -1,0 +1,24 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/02 08:35:25.318486
+#+ Revised: 	2026/12/05 21:44:40.625390
+# ------------------------------------------------------------------------------
+
+# The JNI bridge to the Android activity: one place for the VM, the context and their errors.
+[package]
+name = "timtapper-android"
+description = "timtapper's JNI access to the Android activity"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni.workspace = true
+ndk-context = "0.1"
+tracing.workspace = true
+
+[lints]
+workspace = true

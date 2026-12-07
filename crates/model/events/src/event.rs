@@ -1,0 +1,98 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/02 08:35:24.634479
++ Revised: 	2026/12/05 21:44:37.287713
+*/
+
+//! An event, its tier, and the record derived from its rounds.
+
+use crate::{Record, Round};
+
+/// Bandai's event tiers, casual to world level, plus testing and other, in display order. The order is also the
+/// seeded `event_type` ids of the Python database.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EventType(&'static str);
+
+impl EventType {
+    /// Every event type, in display order.
+    pub const ALL: [&'static str; 15] = [
+        "testing",
+        "pirates_party",
+        "locals",
+        "release",
+        "sealed",
+        "heroines_battle",
+        "team",
+        "store_championship",
+        "treasure_cup",
+        "flagship",
+        "extra_battle",
+        "regional",
+        "national",
+        "worlds",
+        "other",
+    ];
+
+    /// The type with this stored key; `None` for an unknown key.
+    #[must_use]
+    pub fn from_key(key: &str) -> Option<Self> {
+        Self::ALL.iter().find(|k| **k == key).map(|k| Self(k))
+    }
+
+    /// The stored key, e.g. `"locals"`.
+    #[must_use]
+    pub fn key(self) -> &'static str {
+        self.0
+    }
+}
+
+/// A leader as the event list shows it: its card code and name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct LeaderRef {
+    /// The card code, e.g. `"OP01-001"`.
+    pub code: String,
+    /// The card name.
+    pub name: String,
+}
+
+/// One event you played: a tournament, a locals night, or testing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Event {
+    /// The database id.
+    pub id: i64,
+    /// Its name.
+    pub name: String,
+    /// Its tier.
+    pub event_type: EventType,
+    /// The day it was played, `YYYY-MM-DD`.
+    pub date: String,
+    /// Your leader; `None` when not noted.
+    pub leader: Option<LeaderRef>,
+    /// Free text.
+    pub notes: String,
+    /// Its rounds, in order.
+    pub rounds: Vec<Round>,
+    /// Where you finished (1 = won); `None` when unknown.
+    pub placement: Option<u32>,
+    /// How many entered; `None` when unknown.
+    pub players: Option<u32>,
+    /// You left before it ended.
+    pub dropped: bool,
+    /// The set it was played in (its newest legal set, e.g. `"OP16"`).
+    pub set_code: Option<String>,
+}
+
+impl Event {
+    /// The rounds won and lost, as the event's standing counts them: a bye is a win, rounds still being played
+    /// count for neither.
+    #[must_use]
+    pub fn record(&self) -> Record {
+        Record::of(self.rounds.iter().filter_map(Round::result))
+    }
+
+    /// The games won and lost, every decided game of every round.
+    #[must_use]
+    pub fn games_record(&self) -> Record {
+        Record::of(self.rounds.iter().flat_map(Round::played).filter_map(|g| g.result))
+    }
+}

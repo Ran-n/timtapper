@@ -1,0 +1,33 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/05 21:44:44.301774
++ Revised: 	2026/12/06 02:44:23.962711
+*/
+
+/* Settings: the theme previews. Each swatch carries its theme's light (--l-*) and dark (--d-*) colours; the rules
+   below show the set the mode puts on screen, and for System the one the platform asks for. */
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.swatch { --s-bg: var(--l-bg); --s-fg: var(--l-fg); --s-outline: var(--l-outline); --s-primary: var(--l-primary);
+          --s-secondary: var(--l-secondary); --s-tertiary: var(--l-tertiary); --s-success: var(--l-success);
+          --s-error: var(--l-error);
+          display: flex; flex-direction: column; justify-content: space-between; height: 84px; padding: 12px;
+          border-radius: 16px; border: 1px solid var(--s-outline); background: var(--s-bg); color: var(--s-fg);
+          cursor: pointer; text-align: left; }
+.swatch.selected { border: 2.5px solid var(--primary); padding: 10.5px; }
+.mode-dark .swatch { --s-bg: var(--d-bg); --s-fg: var(--d-fg); --s-outline: var(--d-outline);
+  --s-primary: var(--d-primary); --s-secondary: var(--d-secondary); --s-tertiary: var(--d-tertiary);
+  --s-success: var(--d-success); --s-error: var(--d-error); }
+@media (prefers-color-scheme: dark) {
+  .mode-system .swatch { --s-bg: var(--d-bg); --s-fg: var(--d-fg); --s-outline: var(--d-outline);
+    --s-primary: var(--d-primary); --s-secondary: var(--d-secondary); --s-tertiary: var(--d-tertiary);
+    --s-success: var(--d-success); --s-error: var(--d-error); }
+}
+.swatch-head { display: flex; align-items: center; gap: 6px; }
+.swatch-name { flex: 1; font-weight: 600; }
+.swatch-dots { display: flex; gap: 4px; }
+.swatch-dot { width: 14px; height: 14px; border-radius: 7px; }
+
+/* Updates: the daily-check switch and a failure (crates/ui/settings/src/updates.rs) */
+.switch-row { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
+.switch-row input { width: 20px; height: 20px; accent-color: var(--primary); }
+.text.error { color: var(--error); font-weight: 600; }

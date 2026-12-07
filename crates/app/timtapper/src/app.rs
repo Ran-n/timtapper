@@ -1,0 +1,138 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/05 21:44:32.945049
++ Revised: 	2026/12/06 23:59:16.581321
+*/
+
+//! The root component: opens the database once, wires the real services (settings, pictures, the leader update,
+//! the share cards) and hands them to the workspace, the UI. While the database opens it shows a line; if it can't
+//! be opened it says why, in the language the app would have spoken.
+
+use std::rc::Rc;
+
+use dioxus::prelude::*;
+use timtapper_i18n::fill;
+use timtapper_storage::SharedStore;
+use timtapper_ui_shared::{Appearance, SHARED_CSS, Services, SettingsStore, UpdateBanner, font_faces};
+use timtapper_ui_workspace::{Opening, Workspace};
+
+use crate::{cards::AppCards, catalog::AppLeaderUpdates, portraits::AppPortraits, settings::AppSettings};
+
+/// The app.
+#[component]
+pub fn App() -> Element {
+    let settings: Rc<dyn SettingsStore> = use_hook(|| Rc::new(AppSettings::open()));
+    #[cfg(not(target_arch = "wasm32"))]
+    crate::updates::use_updater(Rc::clone(&settings));
+    let opened = use_resource(crate::store::open_shared);
+    let opening = use_hook(|| {
+        let (lang, theme, mode) = Appearance::remembered(settings.as_ref(), crate::lang::system().as_deref());
+        Opening {
+            lang,
+            theme,
+            mode,
+            problem: start_problem(lang),
+        }
+    });
+    let state = opened.read().clone();
+    match state {
+        None => rsx! {
+            StartLine { opening, text: opening.lang.translate("Opening…") }
+        },
+        Some(Err(err)) => rsx! {
+            StartLine {
+                opening,
+                text: fill(&opening.lang.translate("timtapper could not open its database: {error}"), &[("error", &err)]),
+            }
+        },
+        Some(Ok(store)) => rsx! { Ready { store: Shared(store), settings: Settings(settings), opening } },
+    }
+}
+
+/// What went wrong before the UI ran, in `lang`, kept for the run (the workspace shows it once).
+fn start_problem(lang: timtapper_i18n::Lang) -> Option<&'static str> {
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(err) = crate::data_folder::problem() {
+        let text = fill(
+            &lang.translate("Couldn't move your data to {to} ({reason}): using {from} until the next start"),
+            &[
+                ("to", &err.to.display().to_string()),
+                ("reason", &err.reason),
+                ("from", &err.from.display().to_string()),
+            ],
+        );
+        return Some(Box::leak(text.into_boxed_str()));
+    }
+    let _ = lang;
+    None
+}
+
+/// A line on its own before the workspace runs (opening, or why the database can't be opened), in the theme and
+/// mode the app opens in.
+#[component]
+fn StartLine(opening: Opening, text: String) -> Element {
+    let css = format!("{} {}", font_faces(), opening.theme.css(opening.mode));
+    rsx! {
+        // a plain link, not `document::Stylesheet`: Dioxus keeps one of those per file, and this one going away
+        // with the line would take the workspace's own with it
+        link { rel: "stylesheet", href: SHARED_CSS }
+        style { {css} }
+        // an update can still be offered when this copy can't open newer data
+        UpdateBanner { fallback: opening.lang }
+        main { class: "screen start-line", "data-testid": "start-line",
+            p { class: "text", "{text}" }
+        }
+    }
+}
+
+/// A prop that is the same app-wide handle on every render.
+#[derive(Clone)]
+struct Shared(SharedStore);
+
+impl PartialEq for Shared {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+/// A prop that is the same settings on every render.
+#[derive(Clone)]
+struct Settings(Rc<dyn SettingsStore>);
+
+impl PartialEq for Settings {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+#[component]
+fn Ready(store: Shared, settings: Settings, opening: Opening) -> Element {
+    let services = use_hook(|| {
+        let bundled = crate::catalog::bundled()
+            .map(|b| b.leaders.into_iter().map(|l| l.code).collect())
+            .unwrap_or_default();
+        Services {
+            store: store.0.clone(),
+            settings: Rc::clone(&settings.0),
+            portraits: Rc::new(AppPortraits::new(bundled)),
+            leader_updates: Rc::new(AppLeaderUpdates {
+                settings: Rc::clone(&settings.0),
+            }),
+            cards: Rc::new(AppCards { store: store.0.clone() }),
+            revision: Signal::new(0),
+        }
+    });
+    use_context_provider(|| services.clone());
+    use_hook(|| {
+        #[cfg(feature = "test-driver")]
+        crate::driver::after_load(&services.store, opening.lang);
+        let services = services.clone();
+        spawn(async move {
+            tracing::info!("ready");
+            if crate::catalog::check_in_background(services.store.clone(), Rc::clone(&services.settings)).await {
+                services.changed();
+            }
+        });
+    });
+    rsx! { Workspace { opening } }
+}

@@ -1,0 +1,22 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/05 21:44:41.711869
+#+ Revised: 	2026/12/05 21:44:41.711869
+# ------------------------------------------------------------------------------
+
+# The clock: now, and today's date where the person is (the browser's clock on the web).
+[package]
+name = "timtapper-clock"
+description = "timtapper's clock on every target"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "wasmbind"] }
+
+[lints]
+workspace = true

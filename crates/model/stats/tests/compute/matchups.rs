@@ -1,0 +1,81 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/02 11:02:27.093754
++ Revised: 	2026/12/05 21:44:40.502020
+*/
+
+//! Matchups and the best and worst of them.
+
+use timtapper_events::{Kind, Record};
+use timtapper_stats::{Filters, MIN_MATCHUP_GAMES, best_and_worst, matchups};
+
+use crate::builders::{L, W, ev, leader, rnd, won_lost};
+
+fn results(opp: u32, from: u32, letters: &str) -> Vec<timtapper_events::Round> {
+    (from..)
+        .zip(letters.chars())
+        .map(|(no, c)| won_lost(no, opp, if c == 'W' { W } else { L }))
+        .collect()
+}
+
+#[test]
+fn matchups_are_sorted_by_matches_then_win_rate() {
+    let events = [ev(
+        1,
+        vec![
+            rnd(1, 5, (W, Some(true), None), Kind::Swiss),
+            rnd(2, 5, (L, Some(false), None), Kind::Swiss),
+            won_lost(3, 6, W),
+            won_lost(4, 7, L),
+            won_lost(5, 5, W),
+        ],
+    )];
+    let ms = matchups(&events, &Filters::default());
+    let order: Vec<_> = ms.iter().map(|m| m.opponent.clone()).collect();
+    assert_eq!(order, [Some(leader(5)), Some(leader(6)), Some(leader(7))]);
+    assert_eq!(ms[0].record, Record { wins: 2, losses: 1 });
+    assert_eq!(ms[0].first, Record { wins: 1, losses: 0 });
+    assert_eq!(ms[0].second, Record { wins: 0, losses: 1 });
+}
+
+#[test]
+fn best_and_worst_need_enough_matches() {
+    let mut rounds = results(5, 1, "WWWL");
+    rounds.extend(results(6, 5, "LLW"));
+    let ms = matchups(&[ev(1, rounds)], &Filters::default());
+    let (best, worst) = best_and_worst(&ms, MIN_MATCHUP_GAMES);
+    assert_eq!(best.and_then(|m| m.opponent.clone()), Some(leader(5)));
+    assert_eq!(worst.and_then(|m| m.opponent.clone()), Some(leader(6)));
+    assert_eq!(
+        best_and_worst(&ms, 4),
+        (Some(&ms[0]), None),
+        "only one eligible: no separate worst"
+    );
+    assert_eq!(best_and_worst(&ms, 10), (None, None));
+}
+
+#[test]
+fn matchups_at_the_same_rate_are_not_a_best_and_a_worst() {
+    // regression: two 2-1 matchups showed one as the best and the other as the worst
+    let mut rounds = results(5, 1, "WWL");
+    rounds.extend(results(6, 4, "WLW"));
+    let ms = matchups(&[ev(1, rounds)], &Filters::default());
+    let (best, worst) = best_and_worst(&ms, MIN_MATCHUP_GAMES);
+    assert!(best.is_some() && worst.is_none());
+}
+
+#[test]
+fn on_equal_rates_more_matches_win_the_best_and_the_worst() {
+    let mut rounds = results(5, 1, "WWLL");
+    rounds.extend(results(6, 5, "WLL"));
+    rounds.extend(results(7, 8, "WWWWWW"));
+    rounds.extend(results(8, 14, "WWW"));
+    let ms = matchups(&[ev(1, rounds)], &Filters::default());
+    let (best, worst) = best_and_worst(&ms, MIN_MATCHUP_GAMES);
+    assert_eq!(best.and_then(|m| m.opponent.clone()), Some(leader(7)), "6-0 over 3-0");
+    assert_eq!(
+        worst.and_then(|m| m.opponent.clone()),
+        Some(leader(6)),
+        "1-2 is below 2-2"
+    );
+}

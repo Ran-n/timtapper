@@ -1,0 +1,14 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/02 08:35:22.816250
+#+ Revised: 	2026/12/02 08:35:22.816250
+# ------------------------------------------------------------------------------
+
+# The clean-code numbers: functions 40 lines, 4 parameters, nesting 3 inside a body, no bool parameters.
+too-many-lines-threshold = 40
+too-many-arguments-threshold = 4
+excessive-nesting-threshold = 4
+max-fn-params-bools = 0
+max-struct-bools = 3
+# Product names the docs write as names, not code; ".." keeps Clippy's own list.
+doc-valid-idents = ["SQLite", "IndexedDB", "WebView2", "MediaStore", "..", ".."]

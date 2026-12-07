@@ -1,0 +1,68 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/05 21:44:41.771305
++ Revised: 	2026/12/07 00:45:40.385254
+*/
+
+//! The clock, the same on every target (on the web, the browser's): the time now for stamps (a backup's
+//! `exported`, the leader check) and today's date where the person is (a new event's default day). Formatting dates
+//! for people is the model's and the screens' business.
+
+use chrono::{Local, SecondsFormat, Utc};
+
+/// Seconds since the Unix epoch.
+#[must_use]
+pub fn now_unix() -> i64 {
+    Utc::now().timestamp()
+}
+
+/// Now in UTC as ISO 8601 to the second, e.g. `2026-12-02T10:15:00+00:00` (as the Python app stamps backups).
+#[must_use]
+pub fn now_iso_utc() -> String {
+    Utc::now().to_rfc3339_opts(SecondsFormat::Secs, false)
+}
+
+/// Today in the local time zone as `YYYY-MM-DD`.
+#[must_use]
+pub fn today_local() -> String {
+    Local::now().date_naive().format("%Y-%m-%d").to_string()
+}
+
+/// Now in the local time zone to the second, e.g. `2026-12-02 10:15:00`, as a log line starts.
+#[must_use]
+pub fn now_local_stamp() -> String {
+    Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
+}
+
+/// The local time of `unix` seconds as `HH:MM`, as the updater's "checked 14:02" says it.
+#[must_use]
+pub fn local_time_hm(unix: i64) -> String {
+    chrono::DateTime::from_timestamp(unix, 0)
+        .map(|t| t.with_timezone(&Local).format("%H:%M").to_string())
+        .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stamps_have_the_python_shape() {
+        let stamp = now_iso_utc();
+        assert_eq!(stamp.len(), "2026-12-02T10:15:00+00:00".len(), "{stamp}");
+        assert!(stamp.ends_with("+00:00"), "{stamp}");
+        assert_eq!(today_local().len(), 10);
+        let logged = now_local_stamp();
+        assert_eq!(logged.len(), "2026-12-02 10:15:00".len(), "{logged}");
+        assert_eq!((logged.as_bytes()[10], logged.as_bytes()[13]), (b' ', b':'), "{logged}");
+        assert!(now_unix() > 1_700_000_000);
+    }
+
+    #[test]
+    fn a_time_of_day_is_hours_and_minutes_and_an_impossible_one_is_empty() {
+        let shown = local_time_hm(1_764_670_500);
+        assert_eq!(shown.len(), 5, "{shown}");
+        assert_eq!(shown.as_bytes()[2], b':', "{shown}");
+        assert_eq!(local_time_hm(i64::MAX), "");
+    }
+}

@@ -1,0 +1,29 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/02 11:02:26.035041
+#+ Revised: 	2026/12/05 21:44:34.204892
+# ------------------------------------------------------------------------------
+
+# The leader catalogue: leaders, sets and the card colours leaders are drawn in.
+[package]
+name = "timtapper-catalog"
+description = "timtapper's leader catalogue: leaders, sets and card colours"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+image.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

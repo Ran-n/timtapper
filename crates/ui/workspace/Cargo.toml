@@ -1,0 +1,47 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/05 21:44:46.731411
+#+ Revised: 	2026/12/06 17:17:35.469340
+# ------------------------------------------------------------------------------
+
+# The shell every screen sits in: the routes, the top and navigation bars, notices and the confirm dialog.
+[package]
+name = "timtapper-ui-workspace"
+description = "timtapper's shell, navigation and routes (Dioxus)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+timtapper-events.workspace = true
+timtapper-i18n.workspace = true
+timtapper-prefs.workspace = true
+timtapper-stats.workspace = true
+timtapper-share-sheet.workspace = true
+timtapper-ui-shared.workspace = true
+timtapper-ui-events.workspace = true
+timtapper-ui-settings.workspace = true
+timtapper-ui-event.workspace = true
+timtapper-ui-stats.workspace = true
+dioxus = { workspace = true, features = ["macro", "html", "signals", "hooks", "router"] }
+tracing.workspace = true
+serde_json = { workspace = true, optional = true }
+base64 = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+timtapper-android.workspace = true
+
+[features]
+# the hidden state element the rendered tests read (src/driver_state.rs); never in a release
+test-driver = ["dep:serde_json", "dep:base64", "timtapper-share-sheet/test-driver", "timtapper-ui-shared/test-hooks"]
+
+[dev-dependencies]
+dioxus-ssr.workspace = true
+timtapper-prefs.workspace = true
+timtapper-ui-shared = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

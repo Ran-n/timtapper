@@ -1,0 +1,125 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/02 08:35:22.762340
+#+ Revised: 	2026/12/07 14:52:30.872969
+# ------------------------------------------------------------------------------
+
+# The Rust rewrite of timtapper: one workspace, layers as crate groups (docs/DEVELOPMENT.md, "The Rust rewrite").
+[workspace]
+resolver = "3"
+members = ["crates/*/*"]
+exclude = ["vendor/*"]  # patched copies of dependencies (vendor/*/PATCHED.md), kept as published
+
+[workspace.package]
+version = "1.5.0"
+edition = "2024"
+rust-version = "1.95"
+authors = ["Ran#"]
+license-file = "LICENSE"
+publish = false
+
+[workspace.dependencies]
+timtapper-events = { path = "crates/model/events" }
+timtapper-backup = { path = "crates/model/backup" }
+timtapper-share = { path = "crates/model/share" }
+timtapper-stats = { path = "crates/model/stats" }
+timtapper-i18n = { path = "crates/model/i18n" }
+timtapper-catalog = { path = "crates/model/catalog" }
+timtapper-storage = { path = "crates/platform/storage" }
+timtapper-paths = { path = "crates/platform/paths" }
+timtapper-share-sheet = { path = "crates/platform/share_sheet" }
+timtapper-android = { path = "crates/platform/android" }
+timtapper-catalog-fetch = { path = "crates/platform/catalog_fetch" }
+timtapper-prefs = { path = "crates/platform/prefs" }
+timtapper-clock = { path = "crates/platform/clock" }
+timtapper-lifecycle = { path = "crates/platform/lifecycle" }
+timtapper-updater = { path = "crates/platform/updater" }
+timtapper-ui-events = { path = "crates/ui/events" }
+timtapper-ui-shared = { path = "crates/ui/shared" }
+timtapper-ui-workspace = { path = "crates/ui/workspace" }
+timtapper-ui-settings = { path = "crates/ui/settings" }
+timtapper-ui-event = { path = "crates/ui/event" }
+timtapper-ui-stats = { path = "crates/ui/stats" }
+dioxus = { version = "=0.7.10" }
+dioxus-ssr = "=0.7.10"
+rusqlite = { version = "0.43", features = ["bundled", "serialize"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+windows-sys = { version = "0.61", features = ["Win32_Graphics_Dwm"] }
+thiserror = "2"
+tracing = "0.1"
+# the app's logger: the line format and filter (fmt), the daily log file (appender)
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std", "registry"] }
+tracing-appender = "0.2"
+tiny-skia = "0.12"
+ab_glyph = "0.2"
+jni = "0.21"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = "0.3"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+base64 = "0.22"
+sys-locale = "0.3"
+proptest = { version = "1", default-features = false, features = ["std"] }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+too_many_lines = "warn"
+too_many_arguments = "warn"
+excessive_nesting = "warn"
+fn_params_excessive_bools = "warn"
+struct_excessive_bools = "warn"
+mod_module_files = "warn"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+
+# Drawing and decoding pictures unoptimised makes every card test and share take seconds; these few crates are
+# optimised even in debug builds.
+[profile.dev.package.tiny-skia]
+opt-level = 2
+
+[profile.dev.package.tiny-skia-path]
+opt-level = 2
+
+[profile.dev.package.ab_glyph]
+opt-level = 2
+
+[profile.dev.package.ab_glyph_rasterizer]
+opt-level = 2
+
+[profile.dev.package.image]
+opt-level = 2
+
+[profile.dev.package.png]
+opt-level = 2
+
+[profile.dev.package.fdeflate]
+opt-level = 2
+
+[profile.dev.package.image-webp]
+opt-level = 2
+
+[profile.dev.package.timtapper-share]
+opt-level = 2
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = "s"
+strip = true
+
+# Dioxus's asset crate refuses 32-bit Android; the copy builds armeabi-v7a (vendor/manganis/PATCHED.md)
+[patch.crates-io]
+manganis = { path = "vendor/manganis" }
+
+# The web build (packaging/web/build.py): the release profile tuned for size, since every visitor downloads the wasm
+[profile.web-release]
+inherits = "release"
+opt-level = "z"

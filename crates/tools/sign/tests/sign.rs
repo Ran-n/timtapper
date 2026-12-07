@@ -1,0 +1,208 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/06 02:33:13.609066
++ Revised: 	2026/12/07 00:24:10.702106
+*/
+
+//! `timtapper-sign` end to end: a generated key signs a release file that the updater's check and an independent
+//! minisign verifier both accept; keygen never overwrites; wrong inputs are refused with a reason; the README
+//! publishes the built-in keys.
+
+use std::path::Path;
+
+use timtapper_sign::{run, sign_all, signature_path};
+use timtapper_updater::signature::hashes;
+use timtapper_updater::signature::minisign::{Signature, Statement};
+use timtapper_updater::signature::{PublicKey, RELEASE_KEYS, SecretKey};
+use timtapper_updater::target::VERSION;
+
+fn args(list: &[&str]) -> Vec<String> {
+    list.iter().map(|s| (*s).to_owned()).collect()
+}
+
+fn key_file(dir: &Path) -> (std::path::PathBuf, PublicKey) {
+    let file = dir.join("signing.key");
+    let printed = run(&args(&["keygen", file.to_str().expect("utf-8")])).expect("keygen");
+    let hex = printed.lines().next().expect("the public key");
+    (file, PublicKey::from_hex(hex).expect("a key"))
+}
+
+#[test]
+fn a_generated_key_signs_what_both_verifiers_accept() {
+    let dir = tempfile::tempdir().expect("dir");
+    let (file, public) = key_file(dir.path());
+    let secret = SecretKey::from_hex(&std::fs::read_to_string(&file).expect("read")).expect("secret");
+    let asset = dir.path().join(format!("timtapper-{VERSION}-x86_64.apk"));
+    std::fs::write(&asset, b"apk bytes").expect("write");
+    sign_all(&secret, &[asset.display().to_string()], VERSION).expect("signed");
+    let text = std::fs::read_to_string(signature_path(&asset)).expect("minisig");
+
+    let signature = Signature::parse(&text).expect("parsed");
+    let digests = hashes::of(b"apk bytes");
+    let statement = Statement {
+        version: VERSION.into(),
+        file: format!("timtapper-{VERSION}-x86_64.apk"),
+        blake3: digests.blake3,
+    };
+    let signer = signature.accept(&[public], &statement).expect("the updater accepts it");
+    signature.check_file(&signer, &digests.blake2b).expect("and the bytes");
+
+    let minisign = minisign_verify::PublicKey::from_base64(&public.to_minisign()).expect("key");
+    let decoded = minisign_verify::Signature::decode(&text).expect("signature");
+    minisign
+        .verify(b"apk bytes", &decoded, false)
+        .expect("minisign accepts it");
+}
+
+#[test]
+fn keygen_never_overwrites_a_key() {
+    let dir = tempfile::tempdir().expect("dir");
+    let (file, _) = key_file(dir.path());
+    let before = std::fs::read(&file).expect("read");
+    assert!(run(&args(&["keygen", file.to_str().expect("utf-8")])).is_err());
+    assert_eq!(std::fs::read(&file).expect("read"), before);
+}
+
+#[test]
+fn a_file_of_another_release_is_refused_and_nothing_written() {
+    let dir = tempfile::tempdir().expect("dir");
+    let (file, _) = key_file(dir.path());
+    let secret = SecretKey::from_hex(&std::fs::read_to_string(&file).expect("read")).expect("secret");
+    let good = dir.path().join(format!("timtapper-{VERSION}-web.zip"));
+    let other = dir.path().join("timtapper-0.0.1-web.zip");
+    for path in [&good, &other] {
+        std::fs::write(path, b"zip").expect("write");
+    }
+    let refused = sign_all(
+        &secret,
+        &[good.display().to_string(), other.display().to_string()],
+        VERSION,
+    );
+    assert!(refused.expect_err("refused").0.contains("isn't a file of release"));
+    assert!(
+        !signature_path(&good).exists(),
+        "nothing is written unless every file can be signed"
+    );
+}
+
+#[test]
+fn wrong_inputs_give_a_reason() {
+    for bad in [
+        &[][..],
+        &["sign"][..],
+        &["verify"][..],
+        &["keys", "extra"][..],
+        &["frobnicate"][..],
+    ] {
+        let refusal = run(&args(bad)).expect_err("refused");
+        assert!(refusal.0.starts_with("usage:"), "{bad:?}: {refusal}");
+    }
+    let refusal = run(&args(&["public", "no-such-file"])).expect_err("refused");
+    assert!(refusal.0.contains("no-such-file"), "{refusal}");
+}
+
+#[test]
+fn the_readme_publishes_the_built_in_keys() {
+    let readme =
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../README.md")).expect("README.md");
+    for hex in RELEASE_KEYS {
+        let key = PublicKey::from_hex(hex).expect("a key").to_minisign();
+        assert!(readme.contains(&key), "README.md lacks {key}");
+    }
+}
+
+#[test]
+fn a_piped_key_works_with_its_trailing_newline() {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    let dir = tempfile::tempdir().expect("dir");
+    let (file, public) = key_file(dir.path());
+    let secret = std::fs::read_to_string(&file).expect("read");
+    let mut child = Command::new(env!("CARGO_BIN_EXE_timtapper-sign"))
+        .args(["public", "-"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("started");
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(format!("{secret}\r\n").as_bytes())
+        .expect("piped");
+    let out = child.wait_with_output().expect("finished");
+    assert!(out.status.success());
+    assert!(String::from_utf8_lossy(&out.stdout).starts_with(&public.to_hex()));
+}
+
+/// Runs the real program with `args`, trusting `key` instead of the built-in ones when given (a debug build's
+/// `TIMTAPPER_UPDATE_KEY`); whether it succeeded, and what it printed.
+fn program(args: &[&str], key: Option<&PublicKey>) -> (bool, String) {
+    let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_timtapper-sign"));
+    command.args(args).env_remove("TIMTAPPER_UPDATE_KEY");
+    if let Some(key) = key {
+        command.env("TIMTAPPER_UPDATE_KEY", key.to_hex());
+    }
+    let out = command.output().expect("ran");
+    let text = String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
+    (out.status.success(), text)
+}
+
+/// Two assets of this release, signed with a new key; their paths and the key.
+fn signed_assets(dir: &Path) -> (Vec<String>, PublicKey) {
+    let (file, public) = key_file(dir);
+    let secret = SecretKey::from_hex(&std::fs::read_to_string(&file).expect("read")).expect("secret");
+    let assets: Vec<String> = ["x86_64.apk", "web.zip"]
+        .iter()
+        .map(|end| {
+            let asset = dir.join(format!("timtapper-{VERSION}-{end}"));
+            std::fs::write(&asset, end.as_bytes()).expect("write");
+            asset.display().to_string()
+        })
+        .collect();
+    sign_all(&secret, &assets, VERSION).expect("signed");
+    (assets, public)
+}
+
+#[test]
+fn verify_names_every_good_file_and_the_key_it_holds_for() {
+    let dir = tempfile::tempdir().expect("dir");
+    let (assets, public) = signed_assets(dir.path());
+    let (ok, out) = program(&["verify", &assets[0], &assets[1]], Some(&public));
+    assert!(ok, "{out}");
+    for asset in &assets {
+        assert!(
+            out.contains(&format!("good: {asset} (key {})", public.to_minisign())),
+            "{out}"
+        );
+    }
+}
+
+#[test]
+fn verify_refuses_another_key_and_changed_bytes_naming_each_file() {
+    let dir = tempfile::tempdir().expect("dir");
+    let (assets, _) = signed_assets(dir.path());
+    // the built-in keys never signed these
+    let (ok, out) = program(&["verify", &assets[0]], None);
+    assert!(!ok && out.contains(&assets[0]), "{out}");
+    std::fs::create_dir(dir.path().join("other")).expect("dir");
+    let (_, public) = key_file(&dir.path().join("other"));
+    std::fs::write(&assets[1], b"changed").expect("tamper");
+    let (ok, out) = program(&["verify", &assets[0], &assets[1]], Some(&public));
+    assert!(!ok && out.contains(&assets[0]) && out.contains(&assets[1]), "{out}");
+    std::fs::remove_file(signature_path(Path::new(&assets[0]))).expect("unsigned");
+    let (ok, out) = program(&["verify", &assets[0]], Some(&public));
+    assert!(!ok && out.contains(".minisig"), "{out}");
+}
+
+#[test]
+fn keys_lists_the_built_in_keys_in_minisign_form() {
+    let (ok, out) = program(&["keys"], None);
+    assert!(ok, "{out}");
+    let expected: Vec<String> = RELEASE_KEYS
+        .iter()
+        .map(|hex| PublicKey::from_hex(hex).expect("a key").to_minisign())
+        .collect();
+    assert_eq!(out.lines().collect::<Vec<_>>(), expected);
+}

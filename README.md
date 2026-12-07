@@ -1,8 +1,8 @@
-[//]: # ( ---------------------------------------------------------------------- )
-[//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
-[//]: # (+ Created: 	2026/10/11 15:48:36.910831 )
-[//]: # (+ Revised: 	2026/10/14 17:09:23.531551 )
-[//]: # ( ---------------------------------------------------------------------- )
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/10/11 15:48:36.910831
++ Revised: 	2026/12/06 02:33:13.548294
+-->
 
 # timtapper
 
@@ -71,6 +71,20 @@ uv run flet run
 ```
 
 Android builds, tests, screenshots and the leader catalogue: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+## Check that a download is genuine
+
+Every release file comes with a `.b3` checksum and a `.minisig` signature. With
+[minisign](https://jedisct1.github.io/minisign/), check a file against timtapper's release key:
+
+```sh
+minisign -Vm timtapper-<version>-<file> -P RWRCUK2o46xEXa+P4Nq04bTt6KE9jIKCiJs6Thawp4xGrLKbRtzfhwlD
+```
+
+"Signature and comment signature verified" and a trusted comment naming that version and file mean it is the file
+the release was made with. If that key is ever lost or stolen, releases are signed with the backup key instead:
+`RWSt6eIS21dQ3mk3buyf+X3/PawIBMel7ND2XnyOp5HhdMS/aqplvXjK`. The app checks every update the same way before it
+installs it.
 
 ## Privacy
 

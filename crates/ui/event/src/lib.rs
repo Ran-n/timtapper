@@ -1,0 +1,24 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/05 22:13:56.833804
++ Revised: 	2026/12/06 03:28:22.143602
+*/
+
+//! The event screen (`ui/event_view.py`): everything edited in place. The header holds the name, type, date,
+//! standing, set, your leader and notes; each round is an expandable tile (Swiss, top cut or a bye, a best of 1 or 3
+//! whose games note who chose the turn order, the turn order and the result). Rounds start collapsed, the row's
+//! badges cycle their values with a tap, and a change that would drop noted games asks first. Leaders are chosen in
+//! the shared leader picker.
+
+mod badges;
+mod edits;
+mod header;
+mod page;
+mod round_editors;
+mod round_tile;
+mod share;
+
+pub use badges::{RESULT_CYCLE, TRISTATE_CYCLE};
+pub use edits::{Edits, next_in, next_kind};
+pub use page::{EVENT_CSS, EventPage};
+pub use share::slug;

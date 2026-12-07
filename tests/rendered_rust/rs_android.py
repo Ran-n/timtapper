@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""
+Authors: Ran# <ran.hash@proton.me>
+Created: 2026/12/05 22:51:40.750907
+Revised: 2026/12/06 03:32:52.695387
+
+The driven APK (`com.breren.timtapper.driven`) on an Android emulator, driven through its WebView's developer
+tools socket, forwarded by adb. scripts/android_phone.py boots the emulator headless when none runs; everything
+this changes on the phone (the installed app, the port forward, a booted emulator) is undone in quit(). The AVD is
+TIMTAPPER_AVD's, else scripts/android_phone.py's default; `timtapper_rendered` is a fresh Pixel 7, API 34 one made for
+these tests (docs/DEVELOPMENT.md says how to make it)."""
+
+import logging
+import time
+from pathlib import Path
+
+from rs_cdp_relay import CdpRelay
+from rs_targets import BOOT_TIMEOUT, DX_OUT, DriverError, Target, free_port
+
+APK = DX_OUT / "android" / "app" / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
+_log = logging.getLogger("tests.rendered_rust.android")
+
+PACKAGE = "com.breren.timtapper.driven"
+ACTIVITY = f"{PACKAGE}/dev.dioxus.main.MainActivity"  # dx's activity, whatever the package is called
+
+
+class AndroidTarget(Target):
+    name = "android"
+    scale_factor = 0  # the phone's own density
+
+    def __init__(self, playwright, scratch: Path) -> None:
+        from android_phone import Phone
+
+        if not APK.exists():
+            raise DriverError(f"{APK} is missing: run python tests/rendered_rust/build_driven.py android")
+        self.phone = Phone(scratch / "emulator.log")
+        self.scratch = scratch
+        self.pushed: list[str] = []  # files put in the phone's Downloads, removed in quit()
+        self.playwright = playwright
+        self.port = None
+        self.relay = None
+        self.browser = None
+        try:
+            self._wait_unlocked()
+            self.phone.run("logcat", "-b", "crash", "-c")  # only this run's crashes are reported in quit()
+            self.phone.install(APK)
+            self.phone.clear(PACKAGE)
+            self._start(playwright)
+        except Exception:
+            self.quit()
+            raise
+
+    def _start(self, playwright) -> None:
+        """The app started, its WebView's developer tools forwarded and relayed, and Playwright on its page."""
+        self.phone.shell("am", "start", "-W", "-n", ACTIVITY)
+        socket_name = self._devtools_socket()
+        self.port = free_port()
+        self.phone.run("forward", f"tcp:{self.port}", f"localabstract:{socket_name}")
+        self.relay = CdpRelay(self.port)
+        self.browser = self._connect(playwright)
+        self.page = self._app_page()
+        self.wait_ready()
+
+    def _disconnect(self) -> None:
+        if self.browser is not None:
+            self.browser.close()
+            self.browser = None
+        if self.relay is not None:
+            self.relay.close()
+            self.relay = None
+        if self.port is not None:
+            self.phone.run("forward", "--remove", f"tcp:{self.port}", check=False)
+            self.port = None
+
+    def restart(self) -> None:
+        """The app stopped and started again on the same data."""
+        self._disconnect()
+        for pushed in self.pushed:
+            self.phone.shell("rm", "-f", pushed, check=False)
+        self.phone.stop(PACKAGE)
+        self._start(self.playwright)
+
+    def _wait_unlocked(self) -> None:
+        """Until the phone's user is unlocked: before that no ordinary app can start ("activity does not exist")."""
+        deadline = time.monotonic() + BOOT_TIMEOUT
+        while time.monotonic() < deadline:
+            if "State: RUNNING_UNLOCKED" in self.phone.shell("dumpsys", "user"):
+                return
+            time.sleep(2)
+        raise DriverError("the phone's user never unlocked: use another AVD (TIMTAPPER_AVD), e.g. a fresh one")
+
+    def _devtools_socket(self) -> str:
+        """The socket the app's WebView serves its developer tools on, once the app runs."""
+        deadline = time.monotonic() + BOOT_TIMEOUT
+        while time.monotonic() < deadline:
+            pid = self.phone.shell("pidof", PACKAGE, check=False).strip()
+            if pid:
+                sockets = self.phone.shell("cat", "/proc/net/unix")
+                if f"webview_devtools_remote_{pid}" in sockets:
+                    return f"webview_devtools_remote_{pid}"
+            time.sleep(0.5)
+        raise DriverError(f"{PACKAGE} never opened its WebView developer tools")
+
+    def _connect(self, playwright):
+        """Playwright on the relay, once the WebView's endpoint answers (it opens before it serves)."""
+        deadline = time.monotonic() + BOOT_TIMEOUT
+        while True:
+            try:
+                return playwright.chromium.connect_over_cdp(f"http://127.0.0.1:{self.relay.port}", timeout=20_000)
+            except Exception:
+                if time.monotonic() > deadline:
+                    raise
+                time.sleep(1)
+
+    def _app_page(self):
+        deadline = time.monotonic() + BOOT_TIMEOUT
+        while time.monotonic() < deadline:
+            pages = [p for c in self.browser.contexts for p in c.pages]
+            if pages:
+                return pages[0]
+            time.sleep(0.5)
+        raise DriverError("the WebView shows no page")
+
+    def pick_file(self, testid: str, name: str, data: bytes) -> None:
+        """Through Android's own file picker: the file goes to the phone's Downloads, then is picked there."""
+        host = self.scratch / name
+        host.write_bytes(data)
+        on_phone = f"/sdcard/Download/{name}"
+        self.phone.run("push", str(host), on_phone)
+        # DocumentsUI lists a pushed file only once the media scanner has seen it
+        self.phone.shell(
+            "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", f"file://{on_phone}"
+        )
+        # the app reads the file after the picker closes, so it is removed only in quit()
+        self.pushed.append(on_phone)
+        host.unlink()
+        # a real touch, found by its label: the WebView opens its file chooser only for one (a click sent over CDP
+        # doesn't)
+        label = self.page.locator(f"[data-testid={testid}]")
+        label.scroll_into_view_if_needed()
+        words = label.inner_text().splitlines()[-1].strip()  # the words, not the icon
+        self.phone.tap_on_screen(words, exact=True)
+        if self.phone.wait_on_screen(name, timeout=5) is None:
+            self.phone.tap_on_screen("Show roots")
+            self.phone.tap_on_screen("Downloads")
+        self.phone.tap_on_screen(name)
+
+    def press_back(self) -> None:
+        self.phone.keys("back")
+        time.sleep(0.5)
+
+    def bring_back(self) -> None:
+        """The app to the front again (after back sent it to the background); fails if it died meanwhile."""
+        pid = self.phone.shell("pidof", PACKAGE, check=False).strip()
+        if not pid:
+            raise DriverError("the app is no longer running")
+        self.phone.shell("am", "start", "-W", "-n", ACTIVITY)
+        if self.phone.shell("pidof", PACKAGE, check=False).strip() != pid:
+            raise DriverError("the app was started again: it had died")
+        self.settle()
+
+    def quit(self) -> None:
+        crash = self.phone.run("logcat", "-d", "-b", "crash", check=False)
+        if crash.strip():
+            _log.error("the app crashed on the phone:\n%s", crash[-4000:])
+        self._disconnect()
+        self.phone.stop(PACKAGE)
+        self.phone.uninstall(PACKAGE)
+        self.phone.close()

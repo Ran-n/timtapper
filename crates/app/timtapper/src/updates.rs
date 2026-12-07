@@ -1,0 +1,238 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/06 03:07:35.366145
++ Revised: 	2026/12/06 03:07:35.366145
+*/
+
+//! The in-app updater, wired into the app: it keeps the screens' [`UpdateState`] current and does what Settings
+//! and the banner ask, over `timtapper-updater`. The network and disk work runs on its own named threads
+//! ([`work`]); this module holds the state, the schedule and the remembered settings.
+//!
+//! Schedule: the first automatic check a minute after start, then a day after the last successful one, an hour after
+//! a failed one; turning the daily check off or on starts the schedule again. Data written by a newer version
+//! ([`met_newer_data`]) makes it check at once, whatever the setting, the skipped version or a hidden banner.
+//! Under the test driver nothing runs on its own.
+
+mod actions;
+mod schedule;
+mod work;
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use dioxus::prelude::*;
+use timtapper_ui_shared::{SettingsStore, UpdateActions, UpdateError, UpdateState, UpdateStatus, UpdateTask, Updates};
+use timtapper_updater::check::{Offer, Status};
+use timtapper_updater::target::{self, Target, VERSION};
+
+use self::work::Installed;
+
+const AUTOMATIC: &str = "update_check_automatically";
+const LAST_CHECK: &str = "update_last_check";
+const SKIPPED: &str = "update_skipped_version";
+
+static NEWER_DATA: AtomicBool = AtomicBool::new(false);
+
+/// Says data written by a newer version was met (a newer database): the updater checks at once.
+pub fn met_newer_data() {
+    NEWER_DATA.store(true, Ordering::SeqCst);
+}
+
+/// The updater's state and actions, provided to every screen.
+pub fn use_updater(settings: Rc<dyn SettingsStore>) -> Updates {
+    let updates = use_hook(|| {
+        let target = target::release_target();
+        let state = Signal::new(initial_state(target, settings.as_ref()));
+        let inner = Rc::new(Inner {
+            state,
+            settings,
+            target,
+            offer: RefCell::default(),
+            cancel: RefCell::default(),
+            exe: RefCell::default(),
+            generation: Cell::new(0),
+        });
+        if target.is_some() {
+            work::tidy_up();
+            schedule::start(&Handle(Rc::clone(&inner)));
+        }
+        Updates {
+            state,
+            actions: Rc::new(Handle(inner)),
+        }
+    });
+    use_context_provider(|| updates.clone());
+    updates
+}
+
+fn initial_state(target: Option<Target>, settings: &dyn SettingsStore) -> UpdateState {
+    UpdateState {
+        version: VERSION.into(),
+        status: if target.is_some() {
+            UpdateStatus::NotChecked
+        } else {
+            UpdateStatus::SourceBuild
+        },
+        task: UpdateTask::Idle,
+        automatic: automatic(settings),
+        hidden: None,
+        error: None,
+    }
+}
+
+/// The daily check's setting: on unless turned off; always off under the test driver.
+fn automatic(settings: &dyn SettingsStore) -> bool {
+    !cfg!(feature = "test-driver") && settings.get(AUTOMATIC).as_deref() != Some("0")
+}
+
+struct Inner {
+    state: Signal<UpdateState>,
+    settings: Rc<dyn SettingsStore>,
+    target: Option<Target>,
+    offer: RefCell<Option<Offer>>,
+    cancel: RefCell<Option<Arc<AtomicBool>>>,
+    /// The program as it was found before an update replaced it, to start again.
+    exe: RefCell<Option<std::path::PathBuf>>,
+    /// Bumped when the schedule starts again; an older timer then does nothing.
+    generation: Cell<u64>,
+}
+
+/// The actions' handle: cheap to clone into tasks.
+#[derive(Clone)]
+pub(crate) struct Handle(Rc<Inner>);
+
+/// Why a check runs: a person asked (a failure is shown), the schedule, or newer data (skips nothing).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Why {
+    Asked,
+    Scheduled,
+    NewerData,
+}
+
+impl Handle {
+    fn remember(&self, key: &str, value: &str) {
+        if let Err(err) = self.0.settings.set(key, value) {
+            tracing::warn!(target: "timtapper::update", %err, key, "an update setting wasn't saved");
+        }
+    }
+
+    fn set_state(&self, change: impl FnOnce(&mut UpdateState)) {
+        let mut state = self.0.state;
+        change(&mut state.write());
+    }
+
+    /// Asks the forges and shows what they said.
+    pub(crate) fn check(&self, why: Why) {
+        let Some(target) = self.0.target else {
+            return;
+        };
+        let skipped = if why == Why::NewerData {
+            None
+        } else {
+            self.0
+                .settings
+                .get(SKIPPED)
+                .and_then(|v| semver::Version::parse(&v).ok())
+        };
+        self.set_state(|s| {
+            if !matches!(s.status, UpdateStatus::Available { .. }) {
+                s.status = UpdateStatus::Checking;
+            }
+            if why == Why::Asked {
+                s.error = None;
+            }
+        });
+        let handle = self.clone();
+        spawn(async move {
+            let status = work::check(target, skipped).await;
+            handle.checked(status, why);
+        });
+    }
+
+    fn checked(&self, status: Status, why: Why) {
+        let now = timtapper_clock::now_unix();
+        let at = timtapper_clock::local_time_hm(now);
+        if let Status::Failed(reasons) = status {
+            tracing::warn!(target: "timtapper::update", ?reasons, "the update check failed");
+            // a failed check never takes away an offer already known
+            let status = match &self.0.state.peek().status {
+                offer @ UpdateStatus::Available { .. } => offer.clone(),
+                _ => UpdateStatus::Failed {
+                    reasons: reasons.clone(),
+                },
+            };
+            self.set_state(|s| {
+                s.status = status;
+                s.error = (why == Why::Asked)
+                    .then_some(UpdateError::Check { reasons })
+                    .or(s.error.take());
+            });
+            schedule::after(self, schedule::AFTER_FAILURE);
+            return;
+        }
+        self.remember(LAST_CHECK, &now.to_string());
+        tracing::info!(target: "timtapper::update", ?status, "the update check finished");
+        let shown = self.shown_status(status, at);
+        self.set_state(|s| {
+            if why == Why::NewerData {
+                s.hidden = None;
+            }
+            s.status = shown;
+        });
+        schedule::after(self, schedule::AFTER_SUCCESS);
+    }
+
+    fn shown_status(&self, status: Status, at: String) -> UpdateStatus {
+        *self.0.offer.borrow_mut() = None;
+        match status {
+            Status::SourceBuild => UpdateStatus::SourceBuild,
+            Status::UpToDate => UpdateStatus::UpToDate { at },
+            Status::NoBuild(version) => UpdateStatus::NoBuild {
+                version: version.to_string(),
+            },
+            // newer data asks with nothing skipped, so this is a skip the person chose
+            Status::Skipped(version) => UpdateStatus::Skipped {
+                version: version.to_string(),
+                at,
+            },
+            Status::Available(offer) => {
+                let version = offer.release.version.to_string();
+                *self.0.offer.borrow_mut() = Some(*offer);
+                UpdateStatus::Available { version, at }
+            }
+            Status::Failed(reasons) => UpdateStatus::Failed { reasons },
+        }
+    }
+
+    fn installed(&self, outcome: Result<Installed, UpdateError>, version: String) {
+        *self.0.cancel.borrow_mut() = None;
+        match outcome {
+            Ok(Installed::Replaced(exe)) => {
+                tracing::info!(target: "timtapper::update", version, "update installed");
+                *self.0.exe.borrow_mut() = Some(exe);
+                self.set_state(|s| s.task = UpdateTask::Installed { version });
+                self.restart_now(); // nothing in the app is ever mid-way: edits are saved as they are made
+            }
+            Ok(Installed::HandedOver) => self.set_state(|s| s.task = UpdateTask::HandedOver { version }),
+            Err(error) => {
+                tracing::error!(target: "timtapper::update", ?error, "update not installed");
+                self.set_state(|s| {
+                    s.task = UpdateTask::Idle;
+                    s.error = Some(error);
+                });
+            }
+        }
+    }
+}
+
+/// Whether newer data was met since the last look (and forgets it).
+pub(crate) fn take_newer_data() -> bool {
+    NEWER_DATA.swap(false, Ordering::SeqCst)
+}
+
+/// When the last successful check ran (seconds since the epoch), if it is remembered.
+pub(crate) fn last_check(settings: &dyn SettingsStore) -> Option<i64> {
+    settings.get(LAST_CHECK).and_then(|v| v.parse().ok())
+}

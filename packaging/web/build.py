@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""
+Authors: Ran# <ran.hash@proton.me>
+Created: 2026/12/06 23:36:35.614171
+Revised: 2026/12/06 23:36:35.614171
+
+Build the web release: `dx build` for the web with the release environment (packaging/release_env.py), the asset
+paths Dioxus keeps scrubbed, a service worker that keeps the build for repeat and offline visits (sw.js, register.js),
+brotli and gzip copies beside every file that compresses (GitLab Pages and Codeberg Pages serve them), and
+`timtapper-<version>-web.zip` with its `.b3` and `.minisig`, checked to name nobody.
+
+The site lives under /timtapper/ (Dioxus.toml's base_path), as the Python web build did, and its worker sits where
+the Python one did, so the data (IndexedDB, same origin) carries over and visitors move to the new build.
+
+Usage: python packaging/web/build.py [--version X.Y.Z] [--out DIR] [--unsigned]
+  --version   default: the workspace's (Cargo.toml)
+  --out       default: dist/
+  --unsigned  a local test build: no .minisig (the release key isn't needed)
+Needs dx 0.7.10, Node (its zlib makes the brotli copies) and the NDK's clang for SQLite's C code (ANDROID_NDK_HOME,
+else ~/Android/sdk's newest NDK). The built site is also left in target/web-site for the tests.
+"""
+
+import argparse
+import gzip
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+import blake3
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "packaging"))
+
+import release_env  # noqa: E402
+import release_files  # noqa: E402
+from release_notes import workspace_version  # noqa: E402
+
+APP = ROOT / "crates" / "app" / "timtapper"
+OUTPUT = ROOT / "target" / "dx" / "timtapper" / "release" / "web"
+SITE = ROOT / "target" / "web-site"
+HERE = Path(__file__).resolve().parent
+BASE = "/timtapper/"
+COMPRESSIBLE = {".html", ".js", ".wasm", ".css", ".svg", ".json", ".ttf"}  # PNG and WOFF2 are compressed already
+DX = ["dx", "build", "--release", "--platform", "web", "--debug-symbols", "false", "--profile", "web-release"]
+
+
+def newest_ndk() -> Path:
+    versions = (Path.home() / "Android" / "sdk" / "ndk").iterdir()
+    return max(versions, key=lambda p: [int(x) for x in re.findall(r"\d+", p.name)])
+
+
+def wasm_compiler(env: dict[str, str]) -> dict[str, str]:
+    """`env` with the NDK's clang and llvm-ar for SQLite's C code in wasm."""
+    ndk = Path(env.get("ANDROID_NDK_HOME") or newest_ndk())
+    tools = ndk / "toolchains" / "llvm" / "prebuilt" / "windows-x86_64" / "bin"
+    return dict(
+        env, CC_wasm32_unknown_unknown=str(tools / "clang.exe"), AR_wasm32_unknown_unknown=str(tools / "llvm-ar.exe")
+    )
+
+
+def build(env: dict[str, str]) -> Path:
+    """dx's web release, from a clean output folder (dx leaves earlier builds' files in it); returns the site."""
+    if OUTPUT.exists():
+        shutil.rmtree(OUTPUT)
+    subprocess.run(DX, cwd=APP, env=env, check=True)
+    return OUTPUT / "public"
+
+
+def site_files(site: Path) -> list[str]:
+    """Every file of the site, as paths relative to it, sorted."""
+    return sorted(p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file())
+
+
+def build_id(site: Path, files: list[str]) -> str:
+    """A digest of every file's name and bytes: a new build is a new id, so its worker fills a new cache."""
+    digest = blake3.blake3()
+    for name in files:
+        digest.update(name.encode() + b"\0" + (site / name).read_bytes())
+    return digest.hexdigest()[:16]
+
+
+def add_worker(site: Path, version: str) -> None:
+    """index.html says its version, preloads the wasm, and registers sw.js, which lists the build's files."""
+    index = site / "index.html"
+    page = index.read_text(encoding="utf-8")
+    wasm = next(name for name in site_files(site) if name.endswith(".wasm"))
+    head = (
+        f'<meta name="timtapper-version" content="{version}">\n'
+        f'<link rel="preload" as="fetch" type="application/wasm" href="{BASE}{wasm}" crossorigin>\n'
+    )
+    register = (HERE / "register.js").read_text(encoding="utf-8")
+    body = f'<script data-sw="{BASE}sw.js">\n{register}</script>\n'
+    if page.count("</head>") != 1 or page.count("</body>") != 1:
+        raise SystemExit(f"{index}: dx changed its page (no single </head> and </body>)")
+    page = page.replace("</head>", head + "</head>").replace("</body>", body + "</body>")
+    index.write_text(page, encoding="utf-8", newline="\n")
+    files = site_files(site)
+    manifest = {"id": build_id(site, files), "files": ["./", *[f for f in files if f != "index.html"]]}
+    worker = f"const BUILD = {json.dumps(manifest, separators=(',', ':'))};\n" + (HERE / "sw.js").read_text("utf-8")
+    (site / "sw.js").write_text(worker, encoding="utf-8", newline="\n")
+
+
+BROTLI = """
+const fs = require("fs"), zlib = require("zlib");
+const quality = { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: zlib.constants.BROTLI_MAX_QUALITY } };
+for (const file of fs.readFileSync(0, "utf8").split(/\\r?\\n/).filter(Boolean)) {
+  fs.writeFileSync(file + ".br", zlib.brotliCompressSync(fs.readFileSync(file), quality));
+}
+"""
+
+
+def compress(site: Path) -> list[Path]:
+    """`<file>.gz` and `<file>.br` beside every file that compresses; returns the files compressed."""
+    files = [p for p in site.rglob("*") if p.is_file() and p.suffix in COMPRESSIBLE]
+    for file in files:
+        file.with_name(file.name + ".gz").write_bytes(gzip.compress(file.read_bytes(), compresslevel=9, mtime=0))
+    listing = "\n".join(str(f) for f in files)
+    subprocess.run(["node", "-e", BROTLI], input=listing, text=True, check=True)
+    return files
+
+
+def zip_site(site: Path, out: Path, version: str) -> Path:
+    """The site as `timtapper-<version>-web.zip`, its files in a fixed order with fixed times."""
+    archive = out / f"timtapper-{version}-web.zip"
+    out.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zipped:
+        for name in site_files(site):
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            zipped.writestr(info, (site / name).read_bytes())
+    return archive
+
+
+def stage(public: Path, version: str) -> Path:
+    """The built site copied to target/web-site, scrubbed of build-machine paths, with its worker and copies."""
+    if SITE.exists():
+        shutil.rmtree(SITE)
+    shutil.copytree(public, SITE)
+    for file in SITE.rglob("*"):
+        if file.suffix in {".wasm", ".js"}:
+            release_env.scrub(file)
+    add_worker(SITE, version)
+    compress(SITE)
+    return SITE
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build the web release.")
+    parser.add_argument("--version", default=workspace_version())
+    parser.add_argument("--out", type=Path, default=ROOT / "dist")
+    parser.add_argument("--unsigned", action="store_true")
+    args = parser.parse_args()
+    if not re.fullmatch(r"\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?", args.version):
+        raise SystemExit(f"not a version: {args.version}")
+    site = stage(build(release_env.release_env(wasm_compiler(dict(os.environ)))), args.version)
+    archive = zip_site(site, args.out, args.version)
+    release_env.check(archive)
+    release_files.finish([archive], signed=not args.unsigned)
+    print(archive)
+
+
+if __name__ == "__main__":
+    main()

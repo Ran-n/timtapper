@@ -1,0 +1,177 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/05 21:44:45.954965
++ Revised: 	2026/12/05 22:26:56.310193
+*/
+
+//! What the app hands every screen (`ui/context.py`'s repositories, preferences and leader updates): the one
+//! database, remembered settings, where leader pictures come from and the leader update. The app wires the real
+//! ones in its composition root; tests wire stand-ins. Screens never open a database or a file themselves.
+//!
+//! Data flows one way: a screen reads through [`Services::read`] (which subscribes it to changes) and writes through
+//! [`Services::write`], which bumps the revision every reader watches and keeps the database for the next run.
+
+use std::{future::Future, pin::Pin, rc::Rc};
+
+use dioxus::prelude::*;
+use timtapper_events::{Event, StoreError};
+use timtapper_i18n::Lang;
+use timtapper_stats::Filters;
+use timtapper_storage::SharedStore;
+
+/// Remembered settings: text values by key (`timtapper-prefs` in the app).
+pub trait SettingsStore {
+    /// The value under `key`, if one was saved and can be read.
+    fn get(&self, key: &str) -> Option<String>;
+
+    /// Remember `value` under `key`.
+    ///
+    /// # Errors
+    /// A sentence for the log when it can't be written; the caller tells the person it applies until a restart.
+    fn set(&self, key: &str, value: &str) -> Result<(), String>;
+}
+
+/// Where a leader's picture comes from: the downloaded portrait, else the one bundled with the build.
+pub trait Portraits {
+    /// An image source (a URL or a data URL) for the leader with card code `code`; `None` when there is no picture.
+    fn src(&self, code: &str) -> Option<String>;
+}
+
+/// A future the UI awaits on its own thread.
+pub type LocalFuture<T> = Pin<Box<dyn Future<Output = T>>>;
+
+/// What an on-demand leader update did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LeadersUpdated {
+    /// Leaders that weren't in the catalogue.
+    pub added: usize,
+    /// Leaders whose name or colours changed.
+    pub updated: usize,
+    /// New leaders whose picture couldn't be downloaded.
+    pub failed_portraits: usize,
+}
+
+/// Why a leader update failed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LeaderUpdateError {
+    /// The download failed: no connection, or the server refused.
+    Network(String),
+    /// Anything else (the data, the database); the text is for the log and the notice's detail.
+    Other(String),
+}
+
+/// The leader catalogue update Settings runs on demand (`ui/leader_updates.py`).
+pub trait LeaderUpdates {
+    /// Download the catalogue and bring the database up to date.
+    fn run(&self, store: SharedStore) -> LocalFuture<Result<LeadersUpdated, LeaderUpdateError>>;
+}
+
+/// Which stats card to draw.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StatsCardKind {
+    /// The overall summary.
+    Summary,
+    /// The matchup table.
+    Matchups,
+}
+
+/// A stats card: which one, over which events, narrowed how, and in which language.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StatsCardRequest {
+    /// Summary or matchups.
+    pub kind: StatsCardKind,
+    /// Every event; the card applies `filters`.
+    pub events: Vec<Event>,
+    /// The Stats tab's filters.
+    pub filters: Filters,
+    /// The filters in words, e.g. "Playing Nami · Locals".
+    pub scope: String,
+    /// The reader's language.
+    pub lang: Lang,
+}
+
+/// The share cards, drawn with the catalogue's colours and the leaders' pictures (`share/render.py`).
+pub trait CardPainter {
+    /// `event`'s result card as PNG bytes, worded in `lang`.
+    fn event_card(&self, event: Event, lang: Lang) -> LocalFuture<Result<Vec<u8>, String>>;
+
+    /// A stats card as PNG bytes.
+    fn stats_card(&self, request: StatsCardRequest) -> LocalFuture<Result<Vec<u8>, String>>;
+}
+
+/// Everything a screen reaches outside itself. Provided once by the app; read with [`use_services`].
+#[derive(Clone)]
+pub struct Services {
+    /// The app's one database.
+    pub store: SharedStore,
+    /// Remembered settings.
+    pub settings: Rc<dyn SettingsStore>,
+    /// Leader pictures.
+    pub portraits: Rc<dyn Portraits>,
+    /// The on-demand leader update.
+    pub leader_updates: Rc<dyn LeaderUpdates>,
+    /// The share cards.
+    pub cards: Rc<dyn CardPainter>,
+    /// Bumped after every write; every reader watches it.
+    pub revision: Signal<u64>,
+}
+
+impl Services {
+    /// Reads from the database, subscribing the calling component to later writes.
+    pub fn read<T>(&self, read: impl FnOnce(&SharedStore) -> T) -> T {
+        let _ = (self.revision)();
+        read(&self.store)
+    }
+
+    /// Writes to the database: every reader redraws, and the database is kept for the next run (in the browser's
+    /// storage on the web; [`Services::keep`] reports a failure there).
+    ///
+    /// # Errors
+    /// What the store refused or failed with; nothing was changed then.
+    pub fn write<T>(&self, write: impl FnOnce(&mut SharedStore) -> Result<T, StoreError>) -> Result<T, StoreError> {
+        let mut store = self.store.clone();
+        let out = write(&mut store)?;
+        self.changed();
+        Ok(out)
+    }
+
+    /// Tells every reader the database changed (after a write made outside [`Services::write`], e.g. a leader
+    /// update) and keeps it.
+    pub fn changed(&self) {
+        let mut revision = self.revision;
+        revision += 1;
+        let store = self.store.clone();
+        spawn(async move {
+            if let Err(e) = store.keep().await {
+                tracing::error!(error = %e, "database not kept");
+                report_not_kept();
+            }
+        });
+    }
+}
+
+/// Tells the person the browser didn't keep the change, so they export a backup before leaving.
+fn report_not_kept() {
+    let (Some(notifier), Some(appearance)) = (
+        try_consume_context::<crate::Notifier>(),
+        try_consume_context::<crate::Appearance>(),
+    ) else {
+        return;
+    };
+    notifier.error(appearance.tr("Could not save to this browser's storage — export a backup before closing the page"));
+}
+
+/// The app's [`Services`].
+///
+/// # Panics
+/// Outside the app, which provides them.
+#[must_use]
+pub fn use_services() -> Services {
+    use_context()
+}
+
+/// The leader pictures.
+#[must_use]
+pub fn use_portraits() -> Rc<dyn Portraits> {
+    use_services().portraits
+}

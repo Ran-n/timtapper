@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/13 23:45:47.987338
-Revised: 2026/10/14 01:08:30.495036
+Revised: 2026/12/06 16:39:39.545906
 
 The local stand-in for the static hosts (scripts/serve_site.py): the site under /timtapper/ only, and the channel
 a driven app polls for its commands, over real HTTP.
@@ -70,6 +70,7 @@ def test_serves_the_site_under_its_base_path_only(site):
         with pytest.raises(urllib.error.HTTPError) as outside:
             urllib.request.urlopen(f"http://127.0.0.1:{server.port}/index.html", timeout=10)
         assert outside.value.code == 404  # as on GitHub Pages: the app lives under /timtapper/
+        outside.value.close()  # an HTTPError holds the response open
     finally:
         server.stop()
 
@@ -90,6 +91,7 @@ def test_without_a_channel_polls_are_refused(site):
         with pytest.raises(urllib.error.HTTPError) as refused:
             post(f"http://127.0.0.1:{server.port}/driver", {"seq": None})
         assert refused.value.code == 404
+        refused.value.close()  # an HTTPError holds the response open
     finally:
         server.stop()
 
@@ -100,5 +102,6 @@ def test_without_a_site_nothing_is_served():
         with pytest.raises(urllib.error.HTTPError) as missing:
             urllib.request.urlopen(server.url, timeout=10)
         assert missing.value.code == 404
+        missing.value.close()  # an HTTPError holds the response open
     finally:
         server.stop()

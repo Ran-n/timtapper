@@ -1,8 +1,8 @@
-[//]: # ( ---------------------------------------------------------------------- )
-[//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
-[//]: # (+ Created: 	2026/10/13 16:19:34.068656 )
-[//]: # (+ Revised: 	2026/10/15 01:26:05.592309 )
-[//]: # ( ---------------------------------------------------------------------- )
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/10/13 16:19:34.068656
++ Revised: 	2026/12/07 14:37:57.689275
+-->
 
 # Features in detail
 
@@ -68,7 +68,8 @@ leader's portrait framed in its colors.
 ## Look and language
 
 - **Themes**: Gruvbox (default), Catppuccin, Dracula, Nord, Rosé Pine, Solarized, Tokyo Night and Classic, each with a
-  light and a dark palette. Follow the system or force light or dark. Typeset in Poppins.
+  light and a dark palette. Follow the system (it changes with the phone's or computer's dark mode, even with the app
+  open) or force light or dark. Typeset in Poppins.
 - **Languages**: English, Español, Galego.
 - **Desktop**: the window opens phone-shaped (412 × 892), so the layout matches a phone; resize it freely down to
   360 × 640.
@@ -85,6 +86,24 @@ next start. *Settings → Update leaders* forces a refresh.
 
 Leaders downloaded this way get a default upper-middle crop until a release ships their hand-framed portraits (see
 [DEVELOPMENT.md](DEVELOPMENT.md#leader-catalogue-and-portraits)).
+
+## Updates
+
+The Windows and Android apps update themselves. Once a day (a minute after you open the app, then a day after the last
+check) they ask GitHub and GitLab whether a newer version is out; the request carries only the app's name and version.
+A new version shows as a banner at the top of every screen, staying in view as you scroll: *Update and restart*
+downloads it, *Skip this version* stays quiet until a newer one, and × hides it until the next start.
+
+Nothing is installed unless it is genuine: the app first fetches the file's checksum and its signature, checks that
+the signature is by timtapper's release key and names this exact version and file, and only then downloads the file
+and checks its bytes against both. On Windows the program is replaced and starts again; on Android the update goes to
+Android's own installer, which asks you (the first time, Android asks you to allow timtapper to install apps).
+
+*Settings → Updates* shows the version, the last check, *Check now* and the switch for the daily check. A copy built
+from source never checks: update it with `git pull` and a new build. The web version updates itself when you reload.
+
+If timtapper meets data saved by a newer version (after you went back to an older one), it checks for an update at
+once, so the banner offers the version that can open it.
 
 ## In the browser
 
@@ -112,3 +131,10 @@ the app's Python runs in the page itself.
 
 Export every event to a JSON file and restore it on any install. The format is versioned: every older backup still
 restores.
+
+## Logs
+
+The Windows and Android apps keep a log of what they did, a file a day for the last week, to attach to a bug report.
+On Windows it is in `%APPDATA%\Breren\timtapper\data\logs` (paste that into File Explorer's address bar). It never
+holds what you typed (the names of events and players, your searches), but it names folders, which on Windows
+include your account name. Set `LOG_LEVEL=debug` before starting the app for more detail.
