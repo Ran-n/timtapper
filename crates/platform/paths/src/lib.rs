@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:25.617542
-+ Revised: 	2026/12/06 23:55:35.619801
++ Revised: 	2026/12/08 06:36:16.996311
 */
 
 //! Where the app keeps its files.
@@ -23,5 +23,5 @@ mod resolve;
 pub use migrate::{MigrateError, Migration};
 pub use resolve::{
     DB_FILENAME, DataDir, Env, OVERRIDE_ENV, PathError, data_dir, data_dir_from, db_path, legacy_dir, prepare,
-    prepare_from,
+    prepare_from, python_settings, python_settings_from,
 };

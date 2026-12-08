@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/07 14:59:22.084222
-Revised: 2026/12/07 15:10:23.492754
+Revised: 2026/12/08 12:35:07.190679
 
 The plain debug app (no test driver) on Windows, for the tests that need what the driven build changes: the real data
 folder (`test_data_folder_move.py`) and a real quit (`test_shutdown.py`). Built into `target/e2e` by the `program`
@@ -14,6 +14,7 @@ updates): a closed port by default, or the test's own listener. http://, since u
 socks5h:// proxy and connects directly.
 """
 
+import logging
 import os
 import shutil
 import subprocess
@@ -30,6 +31,8 @@ sys.path.insert(0, str(ROOT / "tests" / "rendered_rust"))
 
 from rs_targets import BOOT_TIMEOUT, free_port  # noqa: E402
 from rs_windows import remove_folder  # noqa: E402, F401 - conftest.py's scratch folder uses it
+
+_log = logging.getLogger("packaging.tests.plain_app")
 
 E2E = ROOT / "target" / "e2e"
 SW_SHOWMINNOACTIVE = 7
@@ -88,8 +91,19 @@ def running(program: Path, scratch: Path, proxy_port: int | None = None) -> Gene
             wait_port(proc, port)
             yield PlainApp(proc, port, log_path)
         finally:
-            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, check=False)
-            proc.wait(15)
+            stop(proc)
+
+
+def stop(proc: subprocess.Popen) -> None:
+    """Ends the app and its WebView2 processes; when `taskkill` can't (it fails on a machine short of resources, and
+    the app would be left running), ends the app itself, so no run leaves one behind."""
+    tree = subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, text=True, check=False)
+    try:
+        proc.wait(15)
+    except subprocess.TimeoutExpired:
+        _log.warning("taskkill left the app running (%s): ending it directly", tree.stderr.strip() or tree.returncode)
+        proc.kill()
+        proc.wait(15)
 
 
 def wait_port(proc: subprocess.Popen, port: int) -> None:

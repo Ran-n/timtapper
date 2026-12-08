@@ -160,6 +160,17 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   in the real app by `packaging/tests/test_data_folder_move.py` (marker `rust_windows`). On Android the folder is the
   app's files folder + `data`, the IDBFS record
   `/home/pyodide/.timtapper/timtapper.db` in IndexedDB on the web. `TIMTAPPER_DATA_DIR` overrides it.
+- Settings: the Python app kept the language, theme and mode through Flutter's `shared_preferences` (legacy API) as
+  `flutter.timtapper.lang`, `flutter.timtapper.palette` and `flutter.timtapper.theme` (the mode): on Windows in
+  `%APPDATA%\Your Company\Timtapper\shared_preferences.json` (the data folder's move leaves it there), on Android in
+  `shared_prefs/FlutterSharedPreferences.xml` beside the files folder, on the web in local storage, each value
+  JSON-encoded. The first start of the Rust app with none of its own `lang`, `theme` and `theme_mode` reads them and
+  saves each value it knows under its own key (`timtapper_prefs::legacy`, called from `settings.rs`); an unknown value
+  is logged and skipped, a missing or unreadable store is logged at info. It then sets `python_settings_checked`, so
+  later starts never look again. The formats are recorded in `legacy.rs` and in `crates/platform/prefs/tests/fixtures/`
+  (the Windows one copied from a real Python install; the Android and web ones from the plugin's source,
+  `LegacySharedPreferencesPlugin.kt` and `shared_preferences_web.dart`). The Windows carry-over is tested in the real
+  app by `packaging/tests/test_settings_carry_over.py` (marker `rust_windows`).
 - Leaders: the bundled `assets/data/leaders.json` is installed on every start (new leaders arrive with an app
   update); once a day, after the events load, a background check asks optcgapi.com for the set ids and updates the
   catalogue when one is new (`crates/app/timtapper/src/catalog.rs`). Its state is `leaders_checked` and

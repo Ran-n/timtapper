@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:25.675616
-+ Revised: 	2026/12/06 23:55:35.582691
++ Revised: 	2026/12/08 06:35:36.988187
 */
 
 //! Resolving the data folder from the environment, per target.
@@ -133,6 +133,34 @@ pub fn legacy_dir(env: Env) -> Option<PathBuf> {
             .join("Timtapper")
             .join("data"),
     )
+}
+
+/// Where the Python app kept its settings (the language, theme and mode; `timtapper_prefs::legacy` reads them):
+/// Windows, `shared_preferences.json` beside the old data folder; Android, `FlutterSharedPreferences.xml` in
+/// `shared_prefs`, beside the files folder. `None` where there is no such place.
+#[must_use]
+pub fn python_settings() -> Option<PathBuf> {
+    python_settings_from(&|name| std::env::var_os(name))
+}
+
+/// [`python_settings`], reading the environment through `env`.
+#[cfg(target_os = "android")]
+#[must_use]
+pub fn python_settings_from(_env: Env) -> Option<PathBuf> {
+    let files = crate::android::files_dir().ok()?;
+    Some(
+        files
+            .parent()?
+            .join("shared_prefs")
+            .join("FlutterSharedPreferences.xml"),
+    )
+}
+
+/// [`python_settings`], reading the environment through `env`.
+#[cfg(not(target_os = "android"))]
+#[must_use]
+pub fn python_settings_from(env: Env) -> Option<PathBuf> {
+    Some(legacy_dir(env)?.parent()?.join("shared_preferences.json"))
 }
 
 #[cfg(target_os = "android")]

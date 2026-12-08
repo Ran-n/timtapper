@@ -1,0 +1,177 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/08 06:33:36.370475
++ Revised: 	2026/12/08 06:33:36.370475
+*/
+
+//! The Python app's settings carried over once: each platform's recorded store (`tests/fixtures/`, Español, Nord and
+//! Dark, as the plugin wrote them) carries all three values; a missing store, an unreadable one, an unknown theme, a
+//! second start and an install with its own choices each change nothing more.
+
+#![cfg(not(target_arch = "wasm32"))]
+
+use std::path::{Path, PathBuf};
+
+use timtapper_prefs::legacy::{self, CarryOver, PYTHON_CHECKED};
+use timtapper_prefs::{LANGUAGE, Prefs, THEME, THEME_MODE};
+
+fn fixture(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join("fixtures")
+        .join(name)
+}
+
+/// What the app knows: the three languages, two of the themes, the three modes.
+fn known(key: &str, value: &str) -> bool {
+    match key {
+        LANGUAGE => ["en", "es", "gl"].contains(&value),
+        THEME => ["gruvbox", "nord"].contains(&value),
+        THEME_MODE => ["system", "light", "dark"].contains(&value),
+        _ => false,
+    }
+}
+
+fn fresh(dir: &Path) -> Prefs {
+    Prefs::open(&dir.join("settings.json")).expect("no file yet")
+}
+
+fn values(dir: &Path) -> [Option<String>; 3] {
+    let prefs = fresh(dir);
+    [prefs.get(LANGUAGE), prefs.get(THEME), prefs.get(THEME_MODE)]
+}
+
+fn chosen() -> [Option<String>; 3] {
+    [Some("es".into()), Some("nord".into()), Some("dark".into())]
+}
+
+#[test]
+fn the_windows_store_carries_all_three() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let found = legacy::read_file(&fixture("python-windows.json"));
+    let outcome = legacy::carry_over(&mut fresh(dir.path()), found, &known);
+    assert_eq!(
+        outcome,
+        CarryOver::Carried {
+            saved: vec![LANGUAGE, THEME, THEME_MODE],
+            skipped: vec![]
+        }
+    );
+    assert_eq!(values(dir.path()), chosen());
+    assert_eq!(fresh(dir.path()).get(PYTHON_CHECKED).as_deref(), Some("1"));
+}
+
+#[test]
+fn the_android_store_carries_all_three() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let found = legacy::read_file(&fixture("python-android.xml"));
+    legacy::carry_over(&mut fresh(dir.path()), found, &known);
+    assert_eq!(values(dir.path()), chosen());
+}
+
+#[test]
+fn the_web_store_s_values_are_json_strings() {
+    assert_eq!(legacy::from_web_value("\"es\"").as_deref(), Some("es"));
+    assert_eq!(legacy::from_web_value("true"), None);
+}
+
+#[test]
+fn a_missing_store_changes_nothing_but_is_not_looked_for_again() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let found = legacy::read_file(&dir.path().join("shared_preferences.json"));
+    assert_eq!(found, Ok(None));
+    assert_eq!(
+        legacy::carry_over(&mut fresh(dir.path()), found, &known),
+        CarryOver::NoStore
+    );
+    assert_eq!(values(dir.path()), [None, None, None]);
+    assert!(!legacy::wanted(&fresh(dir.path())));
+}
+
+#[test]
+fn an_unreadable_store_changes_nothing() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let broken = dir.path().join("shared_preferences.json");
+    std::fs::write(&broken, "{not json").expect("written");
+    let found = legacy::read_file(&broken);
+    assert!(found.is_err(), "{found:?}");
+    let outcome = legacy::carry_over(&mut fresh(dir.path()), found, &known);
+    assert!(matches!(outcome, CarryOver::Unreadable(_)), "{outcome:?}");
+    assert_eq!(values(dir.path()), [None, None, None]);
+}
+
+#[test]
+fn an_unknown_theme_is_skipped_and_the_rest_carried() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let found = Ok(Some(
+        [
+            ("flutter.timtapper.lang", "gl"),
+            ("flutter.timtapper.palette", "sepia"),
+            ("flutter.timtapper.theme", "light"),
+        ]
+        .map(|(k, v)| (k.to_owned(), v.to_owned()))
+        .into(),
+    ));
+    let outcome = legacy::carry_over(&mut fresh(dir.path()), found, &known);
+    assert_eq!(
+        outcome,
+        CarryOver::Carried {
+            saved: vec![LANGUAGE, THEME_MODE],
+            skipped: vec![(THEME, "sepia".to_owned())]
+        }
+    );
+    assert_eq!(values(dir.path()), [Some("gl".into()), None, Some("light".into())]);
+}
+
+#[test]
+fn a_second_start_never_looks_again() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    legacy::carry_over(&mut fresh(dir.path()), Ok(None), &known);
+    let found = legacy::read_file(&fixture("python-windows.json"));
+    assert_eq!(
+        legacy::carry_over(&mut fresh(dir.path()), found, &known),
+        CarryOver::AlreadyDone
+    );
+    assert_eq!(values(dir.path()), [None, None, None]);
+}
+
+#[test]
+fn an_install_with_its_own_choices_keeps_them() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    fresh(dir.path()).set(THEME, "gruvbox").expect("saved");
+    let found = legacy::read_file(&fixture("python-windows.json"));
+    assert_eq!(
+        legacy::carry_over(&mut fresh(dir.path()), found, &known),
+        CarryOver::AlreadyDone
+    );
+    assert_eq!(values(dir.path()), [None, Some("gruvbox".into()), None]);
+}
+
+#[test]
+fn values_that_cannot_be_saved_are_reported() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    // a folder where the settings file should be: every write fails
+    let blocked = dir.path().join("settings.json");
+    std::fs::create_dir(&blocked).expect("folder made");
+    let mut prefs = Prefs::empty(&blocked);
+    let found = legacy::read_file(&fixture("python-windows.json"));
+    let outcome = legacy::carry_over(&mut prefs, found, &known);
+    assert!(matches!(outcome, CarryOver::SaveFailed(_)), "{outcome:?}");
+}
+
+#[test]
+fn xml_entities_and_empty_values_are_read() {
+    let text =
+        "<map><string name=\"flutter.a\">R&amp;D &#233;&#x41;&bogus;</string><string name=\"flutter.b\" /></map>";
+    let values = legacy::from_xml(text).expect("a settings file");
+    assert_eq!(values.get("flutter.a").map(String::as_str), Some("R&D éA&bogus;"));
+    assert_eq!(values.get("flutter.b").map(String::as_str), Some(""));
+    assert!(legacy::from_xml("<html/>").is_err());
+}
+
+#[test]
+fn json_values_that_are_not_text_are_left_out() {
+    let values = legacy::from_json(r#"{"flutter.a":"x","flutter.n":3,"flutter.l":["y"]}"#).expect("an object");
+    assert_eq!(values.len(), 1);
+    assert!(legacy::from_json("[1]").is_err());
+}

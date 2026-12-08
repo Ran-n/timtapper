@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:25.734359
-+ Revised: 	2026/12/06 23:59:16.641221
++ Revised: 	2026/12/08 06:36:53.053402
 */
 
 //! The data folder: the override wins, else the platform's (on Windows Breren's, moved from the Python app's).
@@ -66,6 +66,22 @@ fn the_old_windows_folder_is_the_flet_app_s() {
                 .join("data")
         )
     );
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn the_python_app_s_settings_sit_beside_its_old_data_folder() {
+    let env = env_of(vec![("APPDATA", "C:/roaming".into())]);
+    assert_eq!(
+        timtapper_paths::python_settings_from(&env),
+        Some(
+            std::path::PathBuf::from("C:/roaming")
+                .join("Your Company")
+                .join("Timtapper")
+                .join("shared_preferences.json")
+        )
+    );
+    assert_eq!(timtapper_paths::python_settings_from(&env_of(vec![])), None);
 }
 
 #[cfg(target_os = "windows")]

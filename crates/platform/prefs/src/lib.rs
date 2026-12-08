@@ -1,13 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.240194
-+ Revised: 	2026/12/05 21:44:42.186549
++ Revised: 	2026/12/08 06:34:16.350748
 */
 
 //! Small remembered values (the leader check's state now; every setting later): text by key, kept in
 //! `<data>/settings.json` on Windows and Android, in the browser's local storage on the web. Each change is written
 //! at once, whole.
 
+pub mod legacy;
 #[cfg(not(target_arch = "wasm32"))]
 mod native;
 #[cfg(target_arch = "wasm32")]

@@ -1,17 +1,20 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:33.412544
-+ Revised: 	2026/12/05 22:26:54.242264
++ Revised: 	2026/12/08 06:38:07.863784
 */
 
 //! Remembered settings for this install: a JSON file in the data folder, or the browser's local storage on the web.
 //! A settings file that can't be read is logged and started over, so the app still opens (in the system's
-//! language and the default look); the first setting saved replaces the broken file.
+//! language and the default look); the first setting saved replaces the broken file. On the first start after the
+//! upgrade from the Python app, the language, theme and mode it kept are carried over (`timtapper_prefs::legacy`).
 
 use std::cell::RefCell;
 
 use timtapper_prefs::Prefs;
+use timtapper_prefs::legacy::{self, CarryOver};
 use timtapper_ui_shared::SettingsStore;
+use timtapper_ui_shared::{Mode, themes};
 
 /// The app's [`SettingsStore`].
 pub struct AppSettings(RefCell<Prefs>);
@@ -19,7 +22,11 @@ pub struct AppSettings(RefCell<Prefs>);
 impl AppSettings {
     /// This install's settings.
     pub fn open() -> Self {
-        Self(RefCell::new(open_prefs()))
+        let mut prefs = open_prefs();
+        if legacy::wanted(&prefs) {
+            log_carry_over(&legacy::carry_over(&mut prefs, python_settings(), &known));
+        }
+        Self(RefCell::new(prefs))
     }
 }
 
@@ -54,4 +61,47 @@ fn open_prefs() -> Prefs {
         tracing::warn!(error = %e, "browser storage unavailable: settings last only for this visit");
         Prefs
     })
+}
+
+/// Whether this app knows `value` for the setting `key`: a language, theme or mode it offers.
+fn known(key: &str, value: &str) -> bool {
+    match key {
+        timtapper_prefs::LANGUAGE => timtapper_i18n::Lang::from_code(value).is_some(),
+        timtapper_prefs::THEME => themes().iter().any(|theme| theme.key == value),
+        timtapper_prefs::THEME_MODE => Mode::ALL.iter().any(|mode| mode.key() == value),
+        _ => false,
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn python_settings() -> legacy::Found {
+    timtapper_paths::python_settings().map_or(Ok(None), |path| legacy::read_file(&path))
+}
+
+#[cfg(target_arch = "wasm32")]
+fn python_settings() -> legacy::Found {
+    legacy::read_web()
+}
+
+fn log_carry_over(outcome: &CarryOver) {
+    match outcome {
+        CarryOver::AlreadyDone => {}
+        CarryOver::NoStore => tracing::info!("no settings from the Python app to carry over"),
+        CarryOver::Unreadable(why) => {
+            tracing::info!(error = %why, "the Python app's settings could not be read: none carried over");
+        }
+        CarryOver::Carried { saved, skipped } => {
+            for (key, value) in skipped {
+                tracing::warn!(
+                    key,
+                    value,
+                    "a setting from the Python app this version doesn't know: skipped"
+                );
+            }
+            tracing::info!(?saved, "settings carried over from the Python app");
+        }
+        CarryOver::SaveFailed(why) => {
+            tracing::error!(error = %why, "the Python app's settings could not be saved: tried again next start");
+        }
+    }
 }
