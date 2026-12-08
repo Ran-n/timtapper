@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:22.043957
-+ Revised: 	2026/12/06 03:28:22.198718
++ Revised: 	2026/12/08 12:37:39.695073
 */
 
 //! The Events tab (`ui/events_view.py`'s `build`): the list, or a welcome when there are no events yet, and the
@@ -10,8 +10,8 @@
 use dioxus::prelude::*;
 use timtapper_events::EventStore;
 use timtapper_ui_shared::{
-    EmptyState, IconView, Logo, event_path, icons, store_error_sentence, use_appearance, use_draft, use_notifier,
-    use_services,
+    Appearance, Draft, EmptyState, IconView, Logo, Notifier, Services, event_path, icons, store_error_sentence,
+    use_appearance, use_draft, use_notifier, use_services,
 };
 
 use crate::{list::EventList, new_event::create_new_event};
@@ -31,18 +31,8 @@ pub fn EventsTab() -> Element {
     let new_event = {
         let services = services.clone();
         move |_| {
-            let today = timtapper_clock::today_local();
-            match services.write(|store| appearance.with_tr(|t| create_new_event(store, &today, t))) {
-                Ok(event) => {
-                    tracing::info!(id = event.id, "new event from the events tab");
-                    let id = event.id;
-                    draft.made(event);
-                    navigator().push(event_path(id));
-                }
-                Err(e) => {
-                    tracing::error!(error = %e, "new event not created");
-                    notifier.error(appearance.with_tr(|t| store_error_sentence(&e, t)));
-                }
+            if let Some(id) = make_new_event(&services, appearance, notifier, draft) {
+                navigator().push(event_path(id));
             }
         }
     };
@@ -68,6 +58,25 @@ pub fn EventsTab() -> Element {
         button { class: "fab", "data-testid": "new-event", onclick: new_event,
             IconView { icon: icons::ADD }
             {tr("New event")}
+        }
+    }
+}
+
+/// "New event": makes today's new event and keeps it as the draft; its id, to open. A failure is told to the person
+/// in their language, and nothing is made.
+pub fn make_new_event(services: &Services, appearance: Appearance, notifier: Notifier, draft: Draft) -> Option<i64> {
+    let today = timtapper_clock::today_local();
+    match services.write(|store| appearance.with_tr(|t| create_new_event(store, &today, t))) {
+        Ok(event) => {
+            tracing::info!(id = event.id, "new event from the events tab");
+            let id = event.id;
+            draft.made(event);
+            Some(id)
+        }
+        Err(e) => {
+            tracing::error!(error = %e, "new event not created");
+            notifier.error(appearance.with_tr(|t| store_error_sentence(&e, t)));
+            None
         }
     }
 }

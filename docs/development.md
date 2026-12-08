@@ -526,11 +526,15 @@ Dioxus 0.7 quirks these tests caught, to keep in mind:
 - `key` counts only on the first node of an `rsx!` block: a keyed component deeper inside needs its own block
   (`{rsx! { Body { key: "{n}" } }}`).
 
+A store that fails (a refused delete, a failed new event or round, a failed write) is covered by the SSR tests
+instead (`crates/ui/events/tests/events/failures.rs`, `crates/ui/event/tests/event/failures.rs`): the storage
+crate's feature `test-failures`, which the UI crates' `test-support` turns on and the app never does, adds
+`SharedStore::fail_next(Write::DeleteEvent, StoreError::Database(…))`, and the next such write answers that
+error and changes nothing.
+
 Cases of the Python suite (`tests/rendered/`) the Rust one doesn't port, and why:
 
 - the date picker's zones and dismissal: the Rust app uses the platform's own date input, which draws outside the page;
-- a store that fails (refused delete, failed add, failed write): the driven app runs on a real database that doesn't
-  fail; not covered yet (a failing store for the SSR tests is a TODO item);
 - layout-only checks (sizes, gaps): the baselines cover them;
 - the leader picker's asynchronous `on_pick`: the Rust picker picks synchronously.
 
