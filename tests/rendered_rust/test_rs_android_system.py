@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 18:08:55.348068
-Revised: 2026/12/08 13:42:48.025014
+Revised: 2026/12/08 16:50:57.099084
 
 Android's own parts of the shell, on the phone: the back key, the phone's dark mode switched with the app open, the
 log file, and the app removed from Recents.
@@ -79,8 +79,8 @@ def test_removing_the_app_from_recents_stops_its_work_ends_it_cleanly_and_it_reo
     low memory or "Don't keep activities" do. `MainActivity.onDestroy` stops the background work, and the log says
     "stopped" (crates/app/timtapper/src/shutdown.rs); then it ends the process, since tao can't outlive its activity
     (the app's threads aborted on a destroyed mutex). Opening the app again starts it fresh on the tab it was left on.
-    ("Don't keep activities" itself can't be switched from adb on API 34: Android reads the setting only through
-    Developer options' own switch, or at boot.)"""
+    ("Don't keep activities" itself couldn't be switched from adb on the API 34 emulator: the setting written with
+    `settings put` left the activity alive, and the Developer options page opened as disabled.)"""
     if shown.name != "android":
         pytest.skip("Android's Recents")
     shown.show("/events")

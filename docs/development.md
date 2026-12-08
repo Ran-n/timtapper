@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/08 16:45:44.548344
++ Revised: 	2026/12/08 16:50:57.006918
 -->
 
 # Development guide
@@ -412,11 +412,11 @@ first screen is drawn) that keeps the build for repeat and offline visits. A new
 and takes over on the next one, which reloads once. It sits where the Python site's did, with the same cache prefix and
 "activate" message, and drops the Python app's own cache, so Python visitors move over like to any new build; the data
 stays in IndexedDB on the same origin. The page preloads the wasm beside the script. At 18 Mbit/s a first visit is
-ready in 0.91 s (median of five, 2026-12-06), against the Rust slice's 1.47 s. dx runs Binaryen's `wasm-opt` on the
-release wasm itself, with its own copy in `~/.dx/tools`; a second `-Oz` pass (Binaryen 134) took 4.8 KB off 3.61 MB
-and 3.3 KB off the 1.30 MB brotli copy (2026-12-08), and dx's `[web.wasm_opt] level = "z"` changed no byte, so the
-build adds neither. The browser tests reach only their own server: Edge resolves no other host, since the app's daily
-leader check would otherwise ask optcgapi.com and Limitless TCG from this machine.
+ready in 0.91 s (median of five, 2026-12-06), against the Rust slice's 1.47 s. The wasm dx hands over is already
+optimised: dx keeps its own Binaryen in `~/.dx/tools` (`binaryen-129`), a second `-Oz` pass (Binaryen 134) took only
+4.8 KB off 3.61 MB and 3.3 KB off the 1.30 MB brotli copy (2026-12-08), and dx's `[web.wasm_opt] level = "z"` changed no
+byte; so the build adds neither. The browser tests reach only their own server: Edge resolves no other host, since the
+app's daily leader check would otherwise ask optcgapi.com and Limitless TCG from this machine.
 
 Both build scripts give release builds `TIMTAPPER_RELEASE_TARGET` (so the app's updater knows which file is its own;
 a build without it is a build from source and never offers updates) and `release_env`'s path remaps, refuse an
@@ -581,8 +581,8 @@ open is a fresh start, on the tab last shown (saved on every tab change, `prefs:
 reopened. `test_removing_the_app_from_recents_stops_its_work_ends_it_cleanly_and_it_reopens_on_its_tab`
 (`tests/rendered_rust/test_rs_android_system.py`) removes the app's task as Recents does and checks "stopped" in the
 log, the process gone with none of its lines in `logcat -b crash`, and the app reopened on its tab. "Don't keep
-activities" itself can't be switched from adb on API 34: `settings put global always_finish_activities 1` is read
-only at boot or through Developer options' own switch.
+activities" itself couldn't be switched from adb on the API 34 emulator (2026-12-08): after `settings put global
+always_finish_activities 1`, Home left the activity alive, and the Developer options page opened as disabled.
 
 The update banner sits in each screen's sticky top area with the title bar (`.top-area`: the tabs' shell and the
 event page), so it stays in view as the page scrolls.
