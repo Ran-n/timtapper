@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:26:22.036357
-+ Revised: 	2026/12/05 22:26:54.639307
++ Revised: 	2026/12/08 16:42:30.949781
 */
 
 //! Drawing text: placed by Pillow's anchors and laid glyph by glyph with `ab_glyph`'s coverage over the canvas.
@@ -89,8 +89,8 @@ fn f32_from(v: u32) -> f32 {
 
 /// Mixes `color` into the pixel at `(x, y)` by `coverage` (0 to 1), over what is there.
 fn blend(pixmap: &mut Pixmap, (x, y): (f32, f32), color: Color, coverage: f32) {
-    if x < 0.0 || y < 0.0 || coverage <= 0.0 {
-        return;
+    if coverage <= 0.0 {
+        return; // nothing to mix (most of a glyph's box): skip the work; a point off the left or top is no index
     }
     let width = pixmap.width();
     let (Some(col), Some(row)) = (to_index(x), to_index(y)) else {
@@ -131,3 +131,6 @@ fn to_index(v: f32) -> Option<u32> {
 fn to_channel(v: f32) -> u8 {
     v.round().clamp(0.0, 255.0) as u8
 }
+
+#[cfg(test)]
+mod tests;

@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:25:07.819600
-#+ Revised: 	2026/12/07 15:11:44.009506
+#+ Revised: 	2026/12/08 16:45:44.520333
 # ------------------------------------------------------------------------------
 
 # The Rust workspace's coverage gates (python packaging/rust_coverage.py lines | branches). A gate only goes up:
@@ -90,3 +90,140 @@ why = "Dioxus components: their handlers run only in a drawn page, which tests/r
 [[mutants.skip]]
 package = "timtapper-ui-workspace"
 why = "Dioxus components: their handlers run only in a drawn page, which tests/rendered_rust drives"
+
+# Mutants no Windows host test can see: code built only for the browser, Android or Unix. Their own tests run there
+# (the wasm browser tests in docs/development.md, tests/rendered_rust's Android runs, CI's lints).
+[[mutants.accept]]
+mutant = 'crates/platform/storage/src/browser\.rs:'
+why = "IndexedDB, wasm only: tests/browser.rs runs it in headless Chrome"
+
+[[mutants.accept]]
+mutant = 'crates/platform/prefs/src/web\.rs:'
+why = "local storage, wasm only: tests/browser.rs runs it in headless Chrome"
+
+[[mutants.accept]]
+mutant = 'crates/platform/prefs/src/legacy/stores\.rs:.*\bread_web\b'
+why = "the Python web app's values in local storage, wasm only: tests/browser.rs reads them in headless Chrome"
+
+[[mutants.accept]]
+mutant = 'crates/platform/catalog_fetch/src/portraits\.rs:.*(web::|BrowserPortraits)'
+why = "portraits in local storage, wasm only: tests/browser.rs keeps one in headless Chrome"
+
+[[mutants.accept]]
+mutant = 'crates/platform/storage/src/shared\.rs:.*SharedStore::keep'
+why = "saving to IndexedDB on the web; elsewhere keep is Ok(()) itself, so the mutant is the code"
+
+[[mutants.accept]]
+mutant = 'crates/platform/share_sheet/src/(web|android)\.rs:'
+why = "the browser download and Android's share sheet: tests/rendered_rust shares a card on the web and Android targets"
+
+[[mutants.accept]]
+mutant = 'crates/platform/share_sheet/src/lib\.rs:.*replace platform_deliver'
+why = "Android's, the web's and other systems' versions aren't built here; Windows' opens Save As, which waits for a person (tests/rendered_rust/test_rs_share_backup.py)"
+
+[[mutants.accept]]
+mutant = 'crates/platform/share_sheet/src/lib\.rs:.*replace recording -> bool with true'
+why = "without test-driver, deliver opens the Windows Save As dialog, which waits for a person; a driven build records instead (tests/rendered_rust)"
+
+[[mutants.accept]]
+mutant = 'crates/platform/paths/src/android\.rs:'
+why = "Android's files folder through JNI: tests/rendered_rust's Android runs keep their data and log there"
+
+[[mutants.accept]]
+mutant = 'crates/platform/paths/src/resolve\.rs:(150|168|173):'
+why = "python_settings_from and platform_dir for Android (150, 168) and Unix (173), not built on Windows; the Windows versions are tested"
+
+[[mutants.accept]]
+mutant = 'crates/platform/updater/src/install/android\.rs:'
+why = "handing an APK to Android's installer: packaging/tests/test_self_update_android.py updates a real install"
+
+[[mutants.accept]]
+mutant = 'crates/platform/updater/src/install\.rs:47:5: replace cache_folder'
+why = "Android's cache folder, not built on Windows; the Windows one is tests/environment.rs's"
+
+[[mutants.accept]]
+mutant = 'crates/platform/updater/src/install/swap\.rs:68:5: replace make_executable'
+why = "chmod on Unix, not built on Windows"
+
+[[mutants.accept]]
+mutant = 'crates/platform/updater/src/target\.rs:.*match guard cfg!\(debug_assertions\)'
+why = "evaluated only in a build given TIMTAPPER_TEST_VERSION: packaging/tests/test_self_update.py builds 0.0.1 and 0.0.2 that way and updates one to the other"
+
+# Mutants that only change what is logged.
+[[mutants.accept]]
+mutant = 'crates/platform/catalog_fetch/src/portraits\.rs:.* in native::remove_partial'
+why = "only whether a half-written portrait that couldn't be deleted is logged"
+
+[[mutants.accept]]
+mutant = 'crates/platform/catalog_fetch/src/sync\.rs:.*delete ! in Updater<.*>::download_missing'
+why = "only whether the portrait count is logged"
+
+[[mutants.accept]]
+mutant = 'crates/platform/storage/src/leaders\.rs:.*replace > with (==|<|>=) in <impl LeaderStore for SqliteStore>::set_releases'
+why = "only whether stored release days are logged"
+
+[[mutants.accept]]
+mutant = 'crates/platform/updater/src/download\.rs:.*replace != with == in remove'
+why = "only whether a failed delete is logged (a file already gone is fine either way)"
+
+[[mutants.accept]]
+mutant = 'crates/platform/updater/src/install/swap\.rs:.* in clean_old_copies'
+why = "only how an old copy that stays is logged: info when it waits for an elevated update, a warning otherwise"
+
+[[mutants.accept]]
+mutant = 'crates/tools/leaders/src/build\.rs:.*delete ! in portrait'
+why = "only whether a card without a placed face is warned about"
+
+# Equivalent mutants: no input tells them from the code.
+[[mutants.accept]]
+mutant = 'crates/platform/storage/src/store\.rs:.*replace > with >= in SqliteStore::checked'
+why = "the same revision is caught by the arm before"
+
+[[mutants.accept]]
+mutant = 'crates/model/catalog/src/codes\.rs:.*replace \+ with \* in without_bracket'
+why = "open * 1 is open, and the bracket itself holds no ')'"
+
+[[mutants.accept]]
+mutant = 'crates/platform/updater/src/download\.rs:182:45: replace > with == '
+why = "a declared size past the limit is still refused as the bytes stream in, before any is kept"
+
+[[mutants.accept]]
+mutant = 'crates/platform/updater/src/download\.rs:201:34: replace > with >= '
+why = "an elapsed time exactly equal to the limit can't be produced"
+
+[[mutants.accept]]
+mutant = 'crates/platform/updater/src/install\.rs:70:36: replace > with >= in clean_leftovers'
+why = "a file aged exactly forty minutes to the nanosecond can't be produced"
+
+[[mutants.accept]]
+mutant = 'crates/platform/updater/src/install\.rs:.*replace \| with [&^] in relaunch'
+why = "the creation flags only detach the restarted app from this console (^ of disjoint bits is |); packaging/tests/test_self_update.py restarts a real install"
+
+# The share cards: everything else they draw is pinned by exact goldens (crates/model/share/tests/cards).
+[[mutants.accept]]
+mutant = 'crates/model/share/src/(glyphs|text)\.rs:.*replace \+= with -= in (glyphs|width)'
+why = "adding kerning: the bundled Poppins fonts have no kern table (only GPOS, which ab_glyph doesn't read), so kern is always 0"
+
+[[mutants.accept]]
+mutant = 'crates/model/share/src/glyphs\.rs:.*replace <= with (<|==|>) in blend'
+why = "the zero-coverage return only skips work: mixing at 0 leaves the pixel as it was"
+
+[[mutants.accept]]
+mutant = 'crates/model/share/src/canvas\.rs:.*replace \+ with \* in Canvas::rect_clipped'
+why = "a band one row shorter: the next band paints that row, and the last band runs past the tile's clip either way"
+
+[[mutants.accept]]
+mutant = 'crates/model/share/src/pieces\.rs:.*in portrait'
+why = "a band's right edge, past the tile's rounded clip either way"
+
+[[mutants.accept]]
+mutant = 'crates/model/share/src/canvas\.rs:.* in rounded_path'
+why = "the radius clamp never bites (no card draws a box narrower than twice its radius), and the start point lies on the top edge the path closes along, so moving it there encloses the same area"
+
+[[mutants.accept]]
+mutant = 'crates/model/share/src/pieces\.rs:.*replace - with / in bye_portrait'
+why = "the clip's corner radius on the jester, whose corners are transparent"
+
+[[mutants.accept]]
+mutant = 'crates/model/share/src/event\.rs:.*replace > with >= in rounds'
+why = "only rounds whose heights add up to the room to the pixel tell them apart"

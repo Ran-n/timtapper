@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:26:23.210971
-+ Revised: 	2026/12/05 22:26:54.817638
++ Revised: 	2026/12/08 16:46:10.486431
 */
 
 //! Text on the card: the bundled Poppins weights, sized by their em as Pillow sizes them (a 64 px font has a 64 px
 //! em), measured with kerning, placed by Pillow's anchors, and drawn glyph by glyph with `ab_glyph`'s coverage.
-//! Long text shrinks, then wraps between words; it is never cut with "…" (the project spec). Drawing is in
-//! [`crate::glyphs`].
+//! Long text shrinks, then wraps between words (a word wider than the room between its letters); it is never cut
+//! with "…" (the project spec). Drawing is in [`crate::glyphs`].
 
 use std::sync::OnceLock;
 
@@ -125,7 +125,8 @@ pub fn wrap(s: &str, weight: Weight, sizes: Sizes, (max_w, max_lines): (f32, usi
     (size, word_lines(s, weight, size, max_w))
 }
 
-/// `s` broken between words into lines no wider than `max_w` (a word wider than that gets a line of its own).
+/// `s` broken between words into lines no wider than `max_w`; a word wider than that is broken between its
+/// characters into lines of its own (a name with no space, 120 letters long, would otherwise run off the card).
 fn word_lines(s: &str, weight: Weight, size: f32, max_w: f32) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     for word in s.split_whitespace() {
@@ -134,7 +135,7 @@ fn word_lines(s: &str, weight: Weight, size: f32, max_w: f32) -> Vec<String> {
                 line.push(' ');
                 line.push_str(word);
             }
-            _ => lines.push(word.to_owned()),
+            _ => lines.extend(pieces(word, weight, size, max_w)),
         }
     }
     if lines.is_empty() {
@@ -142,3 +143,21 @@ fn word_lines(s: &str, weight: Weight, size: f32, max_w: f32) -> Vec<String> {
     }
     lines
 }
+
+/// `word` whole when it fits in `max_w`, else cut between characters into pieces that do (at least one character
+/// each).
+fn pieces(word: &str, weight: Weight, size: f32, max_w: f32) -> Vec<String> {
+    let mut pieces = vec![String::new()];
+    for c in word.chars() {
+        let last = pieces.last_mut().expect("never empty");
+        if !last.is_empty() && width(&format!("{last}{c}"), weight, size) > max_w {
+            pieces.push(c.to_string());
+        } else {
+            last.push(c);
+        }
+    }
+    pieces
+}
+
+#[cfg(test)]
+mod tests;

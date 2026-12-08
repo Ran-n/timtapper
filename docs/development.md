@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/08 13:52:44.161226
++ Revised: 	2026/12/08 16:45:44.548344
 -->
 
 # Development guide
@@ -360,14 +360,25 @@ python packaging/rust_mutants.py             # before each release: cargo mutant
 - **A test that needs its own environment** (the data folder, the updater's debug overrides) runs its case in a
   child copy of its own test program with the variables set (`tests/environment.rs` in `paths` and `updater`):
   `std::env::set_var` is unsafe, and the workspace denies unsafe code. `share_sheet`'s own tests record shares
-  through a dev-dependency on itself with its `test-driver` feature; a build never turns it on (dev-dependencies'
-  features reach only what tests build).
+  through a dev-dependency on itself with its `test-driver` feature, and `storage`'s drive its probes the same way
+  (`test-probes`); a build never turns either on (dev-dependencies' features reach only what tests build).
 - **Mutants** run in a copy of the workspace (an interrupted run can leave a mutant in the source it runs in), three
   at a time, over the crates the file lists; every other crate is skipped there with why (the app's wiring, JNI, the
   Dioxus components: the rendered tests drive those). Nothing is narrowed with `--test`, so every test program of a
   mutated crate runs; narrowing would count a mutant another program catches as missed. A missed mutant gets a test,
   or goes under `[[mutants.accept]]` with why. A proptest failure's seed (`proptest-regressions/`) becomes a named
-  test.
+  test. `--file <glob>` (repeatable) mutates only matching files, to check new tests in minutes; a release needs the
+  whole run. cargo mutants prints only the missed ones, so a quiet narrowed run is still working.
+- **Accepted mutants** fall in three groups, each written in the file: code built only for the browser, Android or
+  Unix (its own tests run there); a mutation that changes only what is logged; and an equivalent one no input tells
+  from the code. Where a function has the same name in several `cfg` versions, the pattern names its line, so a
+  moved line shows as missed again instead of hiding another mutant.
+- **The first whole run** (2026-12-08: 2,484 mutants, 2 h): 405 missed. Most were rules tested only through another
+  crate (cargo mutants runs the mutated crate's own tests): the event limits and checks, the round plans, the
+  shared store, the catalogue's parsers, backups. Others were edges a `+` sign showed (`u32`'s parser takes it, the
+  digit checks don't), and the share cards' 1-pixel layout mistakes, which the goldens' tolerance let through: they
+  now compare exactly (`crates/model/share/tests/cards/compare.rs`). The leader tool's overlay maths is pinned by two
+  exact goldens of synthetic cards (`crates/tools/leaders/tests/overlay.rs`).
 
 ### Releases (Rust)
 

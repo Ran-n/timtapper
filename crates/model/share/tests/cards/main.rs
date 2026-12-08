@@ -1,13 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:26:21.701673
-+ Revised: 	2026/12/05 22:26:54.872667
++ Revised: 	2026/12/08 16:42:30.978099
 */
 
 //! The share cards: pinned against reviewed goldens, laid out as the Python cards, and readable whatever the text.
 
 mod compare;
 mod fixtures;
+mod variants;
 
 use timtapper_events::Event;
 use timtapper_share::{Context, HEIGHT, Leaders, StatsCard, WIDTH, event_card, matchups_card, summary_card};

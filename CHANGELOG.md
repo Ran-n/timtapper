@@ -33,6 +33,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Fixed new release dates of leader sets showing only after a restart in the Rust version
 - Fixed the Rust version's Android app closing with an error when Android had to free its memory or the app was swiped away in Recents: it now closes cleanly and opens again on the tab you left
 - Fixed the Rust mutation run (`packaging/rust_mutants.py`) starting its hours-long run when asked for `--help`
+- Fixed a Rust share card's title running off the card when the event's name is one long word: it now breaks between letters
 
 ## [1.5.0] — 2026-10-19
 
