@@ -1,83 +1,130 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.910831
-+ Revised: 	2026/12/06 02:33:13.548294
++ Revised: 	2026/12/08 03:58:03.492925
 -->
 
-# timtapper
+<div align="center">
 
-<p align="center"><img src="docs/logo.png" alt="timtapper" width="420"></p>
+<img src="docs/logo.png" alt="The timtapper logo: the word timtapper in bold orange letters" width="420">
 
-<p align="center">
-  <b>Match tracker for the One Piece Trading Card Game.</b><br>
-  Log every round, see your matchups, share your results. Android, Windows and the browser, fully offline.
-</p>
+# Timtapper
 
-<p align="center">
-  <img src="docs/screenshots/events.png" alt="Events list" width="200">
-  <img src="docs/screenshots/event.png" alt="An event and its rounds" width="200">
-  <img src="docs/screenshots/stats.png" alt="Stats" width="200">
-  <img src="docs/screenshots/picker.png" alt="Leader picker with color and set filters" width="200">
-</p>
+### Every round you play, remembered
 
-<p align="center">
-  <a href="https://github.com/Ran-n/timtapper/releases/latest"><img src="https://img.shields.io/badge/Download-Android%20APK%20%C2%B7%20Windows-ea6c1a?style=for-the-badge&logo=github" alt="Download the latest release" height="40"></a>
-  <a href="https://timtapper.breren.com/"><img src="https://img.shields.io/badge/Open%20in%20browser-iPhone%20%C2%B7%20any%20device-2185d0?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open timtapper in your browser" height="40"></a>
-</p>
+A match tracker for One Piece Trading Card Game players. Log each round of an event as you play it, then see your win
+rate, your best and worst matchups and how you do going first or second. Android, Windows and the browser, with no
+account and no server.
 
-<p align="center"><sub>
-  Mirrors:
-  <a href="https://codeberg.org/ran-n/timtapper/releases/latest"><img src="https://img.shields.io/badge/Codeberg-2185D0?logo=codeberg&logoColor=white" alt="Codeberg" align="center"></a>
-  <a href="https://gitlab.com/Ran-n/timtapper/-/releases/permalink/latest"><img src="https://img.shields.io/badge/GitLab-FC6D26?logo=gitlab&logoColor=white" alt="GitLab" align="center"></a>
-  · browser:
-  <a href="https://ran-n.codeberg.page/timtapper/"><img src="https://img.shields.io/badge/Codeberg%20Pages-2185D0?logo=codeberg&logoColor=white" alt="timtapper on Codeberg Pages" align="center"></a>
-  <a href="https://ran-n.gitlab.io/timtapper/"><img src="https://img.shields.io/badge/GitLab%20Pages-FC6D26?logo=gitlab&logoColor=white" alt="timtapper on GitLab Pages" align="center"></a>
-</sub></p>
+<a href="https://github.com/Ran-n/timtapper/releases/latest"><img src="assets/badges/download.svg" alt="Download Timtapper" height="40"></a>
 
-No accounts, no server, no sync: your events live on your device, and a JSON backup moves them to another install.
-In the browser they stay in that browser's storage; export a backup now and then.
+<a href="https://github.com/Ran-n/timtapper/releases"><img src="assets/badges/github-releases.svg" alt="GitHub releases"></a>
+<a href="https://gitlab.com/Ran-n/timtapper/-/releases"><img src="assets/badges/gitlab-releases.svg" alt="GitLab releases"></a>
+<a href="https://codeberg.org/ran-n/timtapper/releases"><img src="assets/badges/codeberg-releases.svg" alt="Codeberg releases"></a>
+<a href="https://timtapper.breren.com/"><img src="assets/badges/open-in-browser.svg" alt="Open Timtapper in your browser"></a>
 
-On Windows, pick the `-setup.exe` installer (no admin prompt, Start-menu entry, upgrades in place and keeps your data)
-or the portable `.zip`.
+<a href="https://github.com/Ran-n/timtapper/releases/latest"><img src="https://img.shields.io/github/v/release/Ran-n/timtapper?label=version" alt="Latest version"></a>
+<a href="#download-and-install"><img src="assets/badges/platforms.svg" alt="Runs on Android, Windows and the web"></a>
+<a href="#questions"><img src="assets/badges/languages.svg" alt="In English, Español and Galego"></a>
+<a href="LICENSE"><img src="assets/badges/license.svg" alt="PayBack License v2.0"></a>
 
-## Features
+<img src="assets/screenshots/event.svg" alt="An event in Timtapper: the leader played, the record, and each round with its opponent, die roll, turn order and result" width="300">
 
-- **Every event type**: locals, Store Championships, Treasure Cups, regionals and the rest of the official calendar,
-  plus testing sessions. Track your leader, set and final standing ("Top 4 · #3 of 32").
-- **Fast round logging**: Swiss, best-of-3 top cut and byes. Tap the die roll, turn order or result to cycle it; no
-  forms.
-- **Stats that matter**: win rate, going 1st vs 2nd, die roll, best and worst matchups and a full matchup table,
-  filtered by leader, event type and set.
-- **Share cards**: event, matchup and summary images ready for the share sheet.
-- **Always-current leaders**: 138 leaders up to OP17 bundled with portraits; new sets download on their own.
-- **Themes and languages**: 8 themes (Gruvbox, Catppuccin, Dracula, Nord, Rosé Pine…) in light and dark; English,
-  Español, Galego.
+[Why](#why-timtapper) · [A closer look](#a-closer-look) · [Download](#download-and-install) ·
+[Getting started](#getting-started) · [Privacy](#privacy-and-your-data) · [Questions](#questions) ·
+[Run from source](#run-from-source)
 
-<p align="center">
-  <img src="docs/screenshots/share-card.png" alt="Event share card" width="280">
-  <img src="docs/screenshots/settings.png" alt="Settings in the light Gruvbox theme" width="200">
-  <img src="docs/screenshots/events-light.png" alt="Events list in the light Gruvbox theme" width="200">
-</p>
+</div>
 
-Every feature in detail: [docs/FEATURES.md](docs/FEATURES.md).
+> [!NOTE]
+> This branch holds the Rust version of Timtapper, which will replace the current app in one release once it matches
+> it everywhere (it is tested on all three platforms but not shipped yet). What's planned is in [TODO.md](TODO.md);
+> what changed is in [CHANGELOG.md](CHANGELOG.md).
 
-## Quick start
+---
 
-Requires Python ≥ 3.14 and [uv](https://docs.astral.sh/uv/).
+## Why Timtapper?
+
+After a locals you remember the last game, not the whole day. Timtapper keeps every round, so a season of events turns
+into numbers you can act on: which matchups you lose, whether you should choose to go first, how a leader really does.
+
+- **Logs a round in a few taps.** Tap the die roll, the turn order or the result to change it; there are no forms.
+- **Knows the formats.** Swiss rounds, best-of-3 top cut and byes, for every official event type and your testing
+  sessions.
+- **Shows what to fix.** Win rate, going first or second, the die roll and every matchup, filtered by leader, event
+  type and set.
+- **Keeps up with new sets.** Every leader up to the newest set ships with the app, and new sets arrive on their own.
+- **Shares your results.** Event, matchup and summary pictures, ready for your group chat.
+- **Your data stays yours.** No account, nothing sent anywhere; a backup file moves it to another device.
+
+---
+
+## A closer look
+
+The app has three tabs: **Events** for every event you played, **Stats** for what they add up to, and **Settings**.
+An event opens on its own screen, where its rounds are edited in place.
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/screenshots/events.svg" alt="The events list: each event with its leader, date, record and win rate" width="100%"><br><b>Events</b><br>Every event with its leader, record and win rate; search and filter them.</td>
+    <td width="50%"><img src="assets/screenshots/round.svg" alt="A top-cut round played best of 3, with each game's turn order and result, and a bye shown with a jester" width="100%"><br><b>Rounds</b><br>Swiss rounds, a best-of-3 top cut with each game, and byes.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/screenshots/stats.svg" alt="The stats tab: win rate, going first or second, die roll and the matchup table" width="100%"><br><b>Stats</b><br>Win rate, first or second, die roll and every matchup.</td>
+    <td width="50%"><img src="assets/screenshots/picker.svg" alt="The leader picker narrowed to one colour and one set" width="100%"><br><b>Leader picker</b><br>Find a leader by name, code, colour or set; your usual opponents come first.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/screenshots/settings.svg" alt="Settings: language, eight themes, light or dark mode, leader updates and backups" width="100%"><br><b>Settings</b><br>Three languages, eight themes in light and dark, backups.</td>
+    <td width="50%"></td>
+  </tr>
+</table>
+
+Every screenshot follows your light or dark mode, as the app does. The app reads the same on a phone and on a
+computer: on Windows its window opens phone-shaped and resizes freely.
+
+---
+
+## A locals in Timtapper
+
+1. Before round one, tap **New event**. It's named "Local #4" and starts in the set that's out today; pick your leader.
+2. After each round, add it and pick your opponent's leader: the ones you meet most are at the top.
+3. Tap the die to say whether you won the roll, then the turn order and the result. That's the round logged.
+4. You make the cut: switch the round to best of 3 and log each game. Who chooses the turn order is filled in for you.
+5. Enter your final standing ("Top 4 · #3 of 32") and share the event's picture with your group.
+6. At home, open **Stats** and filter by this leader to see which matchups to practise.
+
+---
+
+## Download and install
+
+Get the newest version from the [latest release](https://github.com/Ran-n/timtapper/releases/latest), also on
+[GitLab](https://gitlab.com/Ran-n/timtapper/-/releases) and [Codeberg](https://codeberg.org/ran-n/timtapper/releases).
+
+| System   | File                                              | What it is                                                                                                         |
+|----------|---------------------------------------------------|--------------------------------------------------------------------------------------------------------------------|
+| Windows  | `timtapper-<version>-windows-x86_64-setup.exe`    | **The installer. Pick this one on Windows.** Installs for you alone, with no administrator password; adds a Start-menu entry and an uninstaller. |
+| Windows  | `timtapper-<version>-windows-x86_64-portable.exe` | The portable app: runs from any folder, installs nothing.                                                          |
+| Android  | `timtapper-<version>-universal.apk`               | **Pick this one on Android.** Runs on every phone.                                                                 |
+| Android  | `timtapper-<version>-arm64-v8a.apk`, `-armeabi-v7a.apk`, `-x86_64.apk` | Smaller, each for one kind of processor (most phones are arm64-v8a).                         |
+| Any      | [timtapper.breren.com](https://timtapper.breren.com/) | In the browser, iPhones included; nothing to install.                                                          |
+
+The Windows and Android apps update themselves: they tell you when a new version is out and install it when you say
+so. Your events and settings survive every update, and on Windows uninstalling keeps them too; on Android uninstalling
+deletes them, so export a backup first.
+
+> [!NOTE]
+> Windows: Timtapper is not code-signed for Windows, so SmartScreen may say it "protected your PC"; choose
+> **More info › Run anyway**.<br>
+> Android: allow your browser or file manager to install apps when Android asks.
+
+<details>
+<summary><b>Check that a download is genuine</b></summary>
+
+Every release file comes with a `.b3` checksum and a `.minisig` signature. With [b3sum](https://github.com/BLAKE3-team/BLAKE3)
+and [minisign](https://jedisct1.github.io/minisign/):
 
 ```sh
-uv sync
-uv run flet run
-```
-
-Android builds, tests, screenshots and the leader catalogue: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
-
-## Check that a download is genuine
-
-Every release file comes with a `.b3` checksum and a `.minisig` signature. With
-[minisign](https://jedisct1.github.io/minisign/), check a file against timtapper's release key:
-
-```sh
+b3sum --check timtapper-<version>-<file>.b3
 minisign -Vm timtapper-<version>-<file> -P RWRCUK2o46xEXa+P4Nq04bTt6KE9jIKCiJs6Thawp4xGrLKbRtzfhwlD
 ```
 
@@ -86,17 +133,156 @@ the release was made with. If that key is ever lost or stolen, releases are sign
 `RWSt6eIS21dQ3mk3buyf+X3/PawIBMel7ND2XnyOp5HhdMS/aqplvXjK`. The app checks every update the same way before it
 installs it.
 
-## Privacy
+</details>
 
-timtapper collects nothing: your data stays on your device, and the app only downloads public card data. See
-[PRIVACY.md](PRIVACY.md).
+---
 
-## Disclaimer
+## Getting started
 
-timtapper is a fan-made tool, not affiliated with or endorsed by Bandai, Eiichiro Oda or Shueisha. Leader portraits
-are small crops of the official card art, which belongs to its owners. The bye jester is adapted from Microsoft's
-[Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT).
+1. Install Timtapper from the table above, or open it in your browser.
+2. Pick your language and theme in **Settings** if you like (it starts in your device's light or dark mode).
+3. On **Events**, tap **New event**, choose its type and your leader.
+4. Add a round for each opponent and tap the die, turn order and result.
+5. Open **Stats** once you have a few events.
+
+Every screen in detail: the [user guide](docs/user-guide.md).
+
+---
+
+## Privacy and your data
+
+- **No account, no tracking.** Timtapper has no analytics, no ads and no crash reports; the developer receives nothing.
+- **Your events stay on your device.** In the browser they stay in that browser; clearing the site's data deletes
+  them.
+- **What goes over the network:** the list of One Piece TCG sets and new leaders from optcgapi.com, set release dates
+  from Limitless TCG, and once a day whether a new version is out (GitHub and GitLab; turn it off in **Settings ›
+  Updates**). None of it carries anything about you or your matches.
+- **Backups and share pictures** are files the app makes for you; they leave your device only if you send them.
+
+The full policy: [PRIVACY.md](PRIVACY.md).
+
+> [!WARNING]
+> Uninstalling the Android app or clearing the browser's site data deletes your events for good. Export a backup now
+> and then (**Settings › Export backup**).
+
+---
+
+## Questions
+
+<details><summary><b>Is it free?</b></summary>
+
+Yes, for personal and non-commercial use. Using it commercially means sharing revenue with its contributors, as the
+[PayBack License v2.0](LICENSE) explains.
+</details>
+
+<details><summary><b>Do I need an account?</b></summary>
+
+No. There is no account and no server; everything stays on your device.
+</details>
+
+<details><summary><b>Which devices does it run on?</b></summary>
+
+Android phones and tablets, Windows 10 and 11 (64-bit), and any modern browser, iPhones and Macs included.
+</details>
+
+<details><summary><b>Which languages is it in?</b></summary>
+
+English, Español and Galego. It starts in your device's language when it's one of them, else in English; change it
+in **Settings**.
+</details>
+
+<details><summary><b>Can I move my events to a new phone or computer?</b></summary>
+
+Yes: **Export backup** in **Settings** writes a file; **Import backup** on the other device restores it. Every older backup still
+restores.
+</details>
+
+<details><summary><b>How do I update it?</b></summary>
+
+The app tells you when a new version is out: tap **Update and restart**. **Settings › Updates › Check now** asks at
+once. The browser version updates when you reload the page.
+</details>
+
+<details><summary><b>A new set is out but its leaders are missing</b></summary>
+
+The app checks for new sets once a day when it starts; **Settings › Update leaders** checks now. More in the user
+guide's [Troubleshooting](docs/user-guide.md#troubleshooting).
+</details>
+
+<details><summary><b>Is it made by Bandai?</b></summary>
+
+No. Timtapper is a fan-made tool, not affiliated with or endorsed by Bandai, Eiichiro Oda or Shueisha. Leader
+portraits are small crops of the official card art, which belongs to its owners.
+</details>
+
+<details><summary><b>How do I report a problem?</b></summary>
+
+Open an issue on [GitHub](https://github.com/Ran-n/timtapper/issues), [GitLab](https://gitlab.com/Ran-n/timtapper/-/issues)
+or [Codeberg](https://codeberg.org/ran-n/timtapper/issues); [CONTRIBUTING.md](CONTRIBUTING.md#reporting-bugs) says
+what to include. **Settings › About** has a link too.
+</details>
+
+---
+
+## Run from source
+
+You need [Rust](https://rustup.rs/) (`rust-toolchain.toml` picks the version) and the Dioxus CLI
+(`cargo install dioxus-cli --version 0.7.10 --locked`).
+
+```sh
+git clone https://github.com/Ran-n/timtapper.git
+cd timtapper/crates/app/timtapper
+dx serve --platform desktop
+```
+
+**Test it:** `cargo test --workspace --features timtapper/desktop`
+
+**Build it:** `dx build --release --platform desktop` (or `web`, or `android`)
+
+Android, the web, the rendered tests and releases: the [development guide](docs/development.md).
+
+---
+
+## Contributing
+
+Contributions are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) explains how. Contributors are recorded in
+[CONTRIBUTORS](CONTRIBUTORS), which is also the licence's revenue-share record.
+
+---
+
+## Technical details
+
+| Document                                   | What's in it                                                         |
+|--------------------------------------------|----------------------------------------------------------------------|
+| [User guide](docs/user-guide.md)           | Every screen in detail, troubleshooting and where to get help       |
+| [Development guide](docs/development.md)   | Building, testing and releasing on every platform                   |
+| [TODO.md](TODO.md)                         | Planned work, in order                                               |
+| [CONTRIBUTING.md](CONTRIBUTING.md)         | How to report bugs, suggest features and send changes                |
+| [CHANGELOG.md](CHANGELOG.md)               | What changed in each version                                         |
+| [CONTRIBUTORS](CONTRIBUTORS)               | Who contributed, and the revenue-share record                        |
+| [PRIVACY.md](PRIVACY.md)                   | The privacy policy                                                   |
+
+**Built with** Rust, [Dioxus](https://dioxuslabs.com/), SQLite and tiny-skia.
+
+**Credits:** [Poppins](https://fonts.google.com/specimen/Poppins) (SIL Open Font License),
+[Material Icons](https://fonts.google.com/icons) (Apache 2.0), the bye jester from Microsoft's
+[Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT), card data from [optcgapi.com](https://optcgapi.com)
+and [Limitless TCG](https://onepiece.limitlesstcg.com/), badges by [shields.io](https://shields.io) with logos from
+[Simple Icons](https://simpleicons.org) (CC0). Every licence is readable in **Settings › About**.
+
+---
 
 ## License
 
-[PayBack License (PBL)](LICENSE). Contributions welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+[PayBack License v2.0](LICENSE): free for personal and non-commercial use; commercial use shares revenue with the
+contributors.
+
+---
+
+<div align="center">
+
+<a href="https://breren.com"><img src="assets/breren-logo.svg" alt="The Breren logo" width="56"></a>
+
+Made by **[Breren](https://breren.com)**
+
+</div>

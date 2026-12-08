@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.077524
-#+ Revised: 	2026/12/07 00:39:49.886593
+#+ Revised: 	2026/12/08 03:36:07.042304
 # ------------------------------------------------------------------------------
 
 stages: [check, build, release]
@@ -54,7 +54,7 @@ rust:
     - if (-not $?) { exit 1 }
 
 # A tag vX.Y.Z: the Windows files with their .b3 checksums, path-checked; the release key never comes here, so the
-# maintainer signs them by hand (docs/DEVELOPMENT.md, "Releases (Rust)").
+# maintainer signs them by hand (docs/development.md, "Releases (Rust)").
 windows:
   stage: build
   extends: .windows

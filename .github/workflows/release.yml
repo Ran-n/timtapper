@@ -1,13 +1,13 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/06 03:13:08.448130
-#+ Revised: 	2026/12/06 23:52:30.130689
+#+ Revised: 	2026/12/08 03:35:34.228737
 # ------------------------------------------------------------------------------
 
 # A tag vX.Y.Z builds, tests and drafts the release "Timtapper X.Y.Z" with the Windows files and the web zip, their
 # .b3 checksums and a build attestation, and that version's CHANGELOG section as its text. The release key never comes here: the
 # maintainer signs the drafted files and builds the Android ones (the upload key is local too) before publishing
-# (docs/DEVELOPMENT.md, "Releases (Rust)").
+# (docs/development.md, "Releases (Rust)").
 name: release
 
 on:

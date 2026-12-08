@@ -1,0 +1,9 @@
+<div class="crate-licences">
+{{#each licenses}}
+<section>
+<h4>{{name}}</h4>
+<p class="crates">{{#each used_by}}{{#if @first}}{{else}}, {{/if}}{{crate.name}} {{crate.version}}{{/each}}</p>
+<pre>{{text}}</pre>
+</section>
+{{/each}}
+</div>

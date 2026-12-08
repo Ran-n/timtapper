@@ -1,0 +1,12 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/08 04:04:29.656366
+#+ Revised: 	2026/12/08 09:30:03.084655
+# ------------------------------------------------------------------------------
+
+assets/screenshots/*.svg -diff
+# every text file is LF in the repository and in a checkout, as the tools write them (the About section's Breren
+# logo must stay byte-identical to the original); Windows command scripts keep CRLF
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf

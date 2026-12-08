@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/05 21:44:44.233917
-#+ Revised: 	2026/12/06 02:29:08.574126
+#+ Revised: 	2026/12/07 23:29:12.106357
 # ------------------------------------------------------------------------------
 
 # The Settings tab: language, theme and mode, the leader update, and backups.
@@ -26,10 +26,11 @@ timtapper-storage.workspace = true
 timtapper-ui-shared.workspace = true
 dioxus = { workspace = true, features = ["macro", "html", "signals", "hooks"] }
 tracing.workspace = true
+# About reads its licence texts through the page's fetch
+serde_json.workspace = true
 
 [target.'cfg(target_os = "android")'.dependencies]
 base64.workspace = true
-serde_json.workspace = true
 timtapper-android.workspace = true
 
 [dev-dependencies]

@@ -1,12 +1,18 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/07 14:37:57.689275
++ Revised: 	2026/12/08 03:59:48.892775
 -->
 
-# Features in detail
+# User guide
 
-What every screen does and why it behaves the way it does. The [README](../README.md) has the short version.
+[README](../README.md) · **User guide** · [Development guide](development.md) · [Contributing](../CONTRIBUTING.md) · [Changelog](../CHANGELOG.md)
+
+What every screen does and why it behaves the way it does. New to Timtapper? The README's
+[Getting started](../README.md#getting-started) takes five steps; come back here for the details.
+
+[Events](#events) · [Rounds](#rounds) · [Stats](#stats) · [Share images](#share-images) · [Updates](#updates) ·
+[In the browser](#in-the-browser) · [Backup](#backup) · [Troubleshooting](#troubleshooting) · [Help](#help)
 
 ## Events
 
@@ -85,7 +91,7 @@ and is asked for again at each daily check while a main set still lacks one. Fai
 next start. *Settings → Update leaders* forces a refresh.
 
 Leaders downloaded this way get a default upper-middle crop until a release ships their hand-framed portraits (see
-[DEVELOPMENT.md](DEVELOPMENT.md#leader-catalogue-and-portraits)).
+[development guide](development.md#leader-catalogue-and-portraits)).
 
 ## Updates
 
@@ -132,9 +138,39 @@ the app's Python runs in the page itself.
 Export every event to a JSON file and restore it on any install. The format is versioned: every older backup still
 restores.
 
+## About
+
+Settings › About says which version you run and which build it is (a release for your platform, or built from
+source), who makes the app (Ran#, published by Breren), its licence and the licences of everything it ships with,
+each readable in place, and links to the source code, the releases, the changelog and where to report a problem.
+
 ## Logs
 
 The Windows and Android apps keep a log of what they did, a file a day for the last week, to attach to a bug report.
 On Windows it is in `%APPDATA%\Breren\timtapper\data\logs` (paste that into File Explorer's address bar). It never
 holds what you typed (the names of events and players, your searches), but it names folders, which on Windows
 include your account name. Set `LOG_LEVEL=debug` before starting the app for more detail.
+
+## Troubleshooting
+
+| What you see | What to do |
+|--------------|------------|
+| A new set is out but its leaders are missing | The app checks once a day when it starts, and a set's leaders arrive when optcgapi.com lists them. **Settings › Update leaders** checks now. |
+| "Could not update leaders (…)" | The app is offline or the card site is down; it tries again at the next start. Your events are untouched. |
+| "This copy was built from source." in **Settings › Updates** | Copies built from source never check for updates: `git pull` and build again. |
+| "The download of Timtapper … didn't match its checksum" or "… isn't signed with Timtapper's release key, so it wasn't installed" | Nothing was installed. Try again later; if it keeps happening, report it (below): a download was changed on its way. |
+| "Your data was saved by a newer version of timtapper." | You went back to an older version. Install the newest one (the update banner offers it) to open the data. |
+| In the browser, your events are gone | The browser's site data was cleared, or it was a private window. Import your last backup (**Settings › Import backup**). |
+| In the browser, "Could not save to this browser's storage" | The browser's storage is full or refused the write. Export a backup at once, then free some space. |
+| Windows says it "protected your PC" | Timtapper is not code-signed for Windows: choose **More info › Run anyway**. |
+
+**Collecting a log for a report:** the Windows and Android apps keep a log a day for the last week (see
+[Logs](#logs)). On Windows, close the app, start it again from a command prompt with `set LOG_LEVEL=debug` first, do
+what went wrong, and attach the newest file from `%APPDATA%\Breren\timtapper\data\logs`. Look through it first:
+it never holds what you typed, but it names folders, which include your Windows account name.
+
+## Help
+
+Report a problem or ask a question on [GitHub](https://github.com/Ran-n/timtapper/issues),
+[GitLab](https://gitlab.com/Ran-n/timtapper/-/issues) or [Codeberg](https://codeberg.org/ran-n/timtapper/issues);
+[CONTRIBUTING.md](../CONTRIBUTING.md#reporting-bugs) says what to include. **Settings › About** links there too.

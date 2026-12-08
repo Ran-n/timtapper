@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.014930
-+ Revised: 	2026/12/05 22:26:56.337057
++ Revised: 	2026/12/07 23:28:34.527614
 */
 
 //! Stand-ins for the services the app wires (feature `test-support`, for the UI crates' tests only): a real SQLite
@@ -21,9 +21,9 @@ use timtapper_i18n::Lang;
 use timtapper_storage::{SharedStore, SqliteStore};
 
 use crate::{
-    AppTheme, Appearance, CardPainter, ConfirmDialog, Confirmer, Draft, LeaderPickerSheet, LeaderUpdateError,
-    LeaderUpdates, LeadersUpdated, LocalFuture, Mode, Notices, Notifier, Picker, Portraits, Services, SettingsStore,
-    get_theme,
+    AppFacts, AppTheme, Appearance, Build, CardPainter, ConfirmDialog, Confirmer, Draft, LeaderPickerSheet,
+    LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, Mode, Notices, Notifier, Picker, Portraits,
+    Services, SettingsStore, get_theme,
 };
 
 /// Settings kept in a map; `refuse` makes every save fail, as a full disk would.
@@ -95,6 +95,8 @@ pub struct Setup {
     pub theme: &'static AppTheme,
     /// The mode.
     pub mode: Mode,
+    /// The version and build About shows.
+    pub facts: AppFacts,
 }
 
 impl Setup {
@@ -115,6 +117,10 @@ impl Setup {
             lang: Lang::En,
             theme: get_theme(None),
             mode: Mode::System,
+            facts: AppFacts {
+                version: "1.2.3",
+                build: Build::Source,
+            },
         }
     }
 
@@ -154,6 +160,7 @@ pub fn Harness(setup: Setup, children: Element) -> Element {
         theme: Signal::new(setup.theme),
         mode: Signal::new(setup.mode),
     });
+    use_context_provider(|| setup.facts.clone());
     use_context_provider(Notifier::new);
     use_context_provider(Confirmer::new);
     use_context_provider(Draft::new);

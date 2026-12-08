@@ -1,12 +1,34 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/07 15:44:07.846659
++ Revised: 	2026/12/08 07:51:22.333315
 -->
 
-# Development
+# Development guide
 
-Building, testing and maintaining timtapper. See [CONTRIBUTING.md](../CONTRIBUTING.md) for how to submit changes.
+[README](../README.md) · [User guide](user-guide.md) · **Development guide** · [Contributing](../CONTRIBUTING.md) · [Changelog](../CHANGELOG.md)
+
+Building, testing and releasing Timtapper on every platform. New here? Get the code, then read
+[The Rust rewrite](#the-rust-rewrite-branch-rust-rewrite) (the app being built) and [Tests](#tests);
+[CONTRIBUTING.md](../CONTRIBUTING.md) says how to send a change.
+
+[Get the code](#get-the-code) · [Rust rewrite](#the-rust-rewrite-branch-rust-rewrite) ·
+[Releases](#releases-rust) · [Rendered tests](#rendered-tests-rust) · [Tests](#tests) · [Backlog](#backlog) ·
+[Project layout](#project-layout)
+
+## Get the code
+
+| Forge    | HTTPS                                        | SSH                                    |
+|----------|----------------------------------------------|----------------------------------------|
+| GitHub   | `https://github.com/Ran-n/timtapper.git`     | `git@github.com:Ran-n/timtapper.git`   |
+| GitLab   | `https://gitlab.com/Ran-n/timtapper.git`     | `git@gitlab.com:Ran-n/timtapper.git`   |
+| Codeberg | `https://codeberg.org/ran-n/timtapper.git`   | `git@codeberg.org:ran-n/timtapper.git` |
+
+The Rust app lives on the `rust-rewrite` branch until it ships (`git switch rust-rewrite`).
+
+## Backlog
+
+Planned work lives in [TODO.md](../TODO.md), one self-contained item each, in priority order (first = next).
 
 ## Stack
 
@@ -241,6 +263,33 @@ logged on standard output and in the file. It points `ALL_PROXY`, `HTTPS_PROXY` 
 port as an `http://` proxy, so the start-up leader check fetches nothing (reqwest honours them; ureq, the updater's
 client, would ignore a `socks5h://` one, as it lacks its `socks-proxy` feature, and connect directly).
 
+### About and licences (Rust)
+
+Settings › About (`crates/ui/settings/src/about.rs`) follows the global About standard: the app's mark, name and line,
+`Version X · <platform> release` or `Built from source` (`AppFacts`, provided by the app from the updater's
+`release_target`, or `TIMTAPPER_RELEASE_TARGET` compiled in on the web), the author, Breren's logo linking
+breren.com, the licence and the third-party ones, and links to the source, the releases, the changelog and
+CONTRIBUTING's "Reporting Bugs". External links open in the system browser (Dioxus's navigation handler on Windows
+and Android, `target=_blank` on the web).
+
+- **Logo:** `assets/breren-logo.svg` is the company's file unchanged (the About test compares it when the `breren`
+  site repository sits beside this one); `breren-logo-light.svg` and `-dark.svg` keep its shapes with one palette
+  each, since an SVG picks its colours by the system's scheme and the app's theme can differ. The stylesheet shows the
+  one for the brightness on screen (the root's `mode-*` class, and in System mode the platform's scheme or Android's
+  `data-system`).
+- **Licence texts** are assets in `crates/ui/settings/assets/licences/`, fetched when their section first opens, so
+  none weighs on the start (the PayBack License alone is 125 KB): copies of `LICENSE`, Poppins' OFL, the Material
+  Icons' CC BY 4.0 and the bye jester's Fluent Emoji MIT notice, and `rust-crates.html`, every shipped crate's
+  licence by `cargo about` (settings and template in `packaging/licences/`: the release targets, no build or dev
+  dependencies, our own unpublished crates left out; every licence met on 2026-12-07 is permissive or MPL-2.0).
+  `packaging/tests/test_licences.py` fails while a copy differs from its source. After `cargo update`, a new
+  dependency or a changed licence file:
+
+```sh
+cargo install cargo-about --locked --features cli   # once
+python packaging/licences.py
+```
+
 ### Quitting (Rust)
 
 Closing the window (its button, Alt+F4) and the Windows session ending both end tao's event loop; its last event
@@ -437,6 +486,13 @@ A freshly booted emulator's launcher often stops answering, and its "Application
 the back key and the touches meant for the app: every later Android test failed after it. `scripts/android_phone.py`
 closes another app's error dialog before each key and touch (`Phone.clear_way`, logged as a warning); one of the app
 under test's own fails the test.
+
+The Windows baselines are drawn at 96 DPI: WebView2 lays the page out at its monitor's scale whatever the tests
+emulate, so the driver moves its cloaked window to a monitor at 100 % when it starts on a scaled one, and logs an error
+when there is none (`crates/app/timtapper/src/driver/window.rs`). On 2026-12-08 the `timtapper_rendered` emulator's
+pages came out 8 px taller (2210 px, the system bar shorter, its settings at their defaults, cause not found) and the
+Android baselines were drawn again; the web's scrolled screens moved by 1 px the same day (a scroll offset rounded
+differently; cause not found either).
 
 Every screen is compared with a reviewed baseline in `tests/rendered_rust/baselines/<target>/`, in light and dark, at
 the narrowest window (360) and in the longest locales, and every text on it must read at 4.5:1 (icons 3:1). After an
@@ -721,13 +777,22 @@ every rewritten image and commit it.
 ## README screenshots
 
 ```sh
-uv run python scripts/make_screenshots.py
+python packaging/screenshots.py
 ```
 
-Opens the app on a throwaway database seeded with demo events (`scripts/demo_driver.py`, shared with the rendered
-tests), walks the screens and saves them to `docs/screenshots/`, plus an event share card. Your own data is never
-touched. Windows only (Flet's page capture returns nothing on desktop, so Pillow grabs the window); keep it uncovered
-while it runs.
+Writes `assets/screenshots/<screen>.svg` from the reviewed Android baselines (`tests/rendered_rust/baselines/android/`,
+listed in the script's `SHOTS`): each SVG holds the light and the dark capture, scaled to 540 px wide and reduced to
+256 colours, and shows the one the reader's colour scheme asks for, on GitHub, GitLab and Codeberg alike (a
+`<picture>` would show only the light one on the last two). Run it after updating those baselines:
+`packaging/tests/test_screenshots.py` fails while an SVG is older than its baselines. The SVGs are marked `-diff`
+in `.gitattributes`.
+
+The README's fixed badges are shields.io's output saved once in `assets/badges/` (GitHub's image proxy sometimes
+timed out on shields.io); only the version badge loads live. To change one, fetch the new badge through a proxy
+(`curl -x socks5h://127.0.0.1:9050 -o assets/badges/<name>.svg "https://img.shields.io/badge/..."`). The footer's
+`assets/breren-logo.svg` is Breren's original logo, unchanged (the same file as the About section's).
+
+The Python app's `scripts/make_screenshots.py` still writes `docs/screenshots/` for the main branch's README.
 
 ## Leader catalogue and portraits
 
@@ -779,7 +844,9 @@ scripts/            build_leaders, build_android, build_windows (+ timtapper.iss
                     make_bye_joker, demo_driver (the demo data and driver commands), app_driver + app_window
                     (desktop), driven_main + serve_site (web, Android), android_phone (adb), ci.sh;
                     shell/ (the web shell's script and style, inlined into index.html by build_web)
-docs/               logo, screenshots, these docs
+docs/               logo.png (the README's header), screenshots (the main branch's README), these docs
+assets/             screenshots/ (the README's light/dark SVGs), badges/ (its fixed badges), breren-logo.svg
+                    (its footer), licences/, data/ (leaders.json), fonts/
 tests/              mirrors src/timtapper; rendered/ drives the real app on every target (markers `desktop`,
                     `web`, `android`); desktop/, web/ and android/ check each platform's own build
 ```

@@ -1,10 +1,10 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/06 01:38:08.710852
-#+ Revised: 	2026/12/06 01:38:08.710852
+#+ Revised: 	2026/12/08 03:40:06.208505
 # ------------------------------------------------------------------------------
 
-# timtapper-sign: makes the release keys and signs every release file in minisign's format (docs/DEVELOPMENT.md,
+# timtapper-sign: makes the release keys and signs every release file in minisign's format (docs/development.md,
 # "Releases"). The secret key never goes to CI or a forge.
 [package]
 name = "timtapper-sign"

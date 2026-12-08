@@ -1,0 +1,159 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/07 23:29:58.190556
++ Revised: 	2026/12/07 23:29:58.190556
+*/
+
+//! Settings › About rendered to HTML (dioxus-ssr): the version and build, the author and Breren, every licence and
+//! link, in each language; and the logo files beside it.
+
+use std::path::Path;
+
+use dioxus::prelude::*;
+use timtapper_i18n::Lang;
+use timtapper_ui_settings::{BREREN_LOGO_ORIGINAL, SettingsTab, build_line};
+use timtapper_ui_shared::{
+    AppFacts, Build,
+    test_support::{Harness, Setup, render_with},
+};
+
+fn settings_page(setup: Setup) -> String {
+    render_with(|setup: Setup| rsx! { Harness { setup, SettingsTab {} } }, setup)
+}
+
+fn built(build: Build) -> Setup {
+    let mut setup = Setup::new();
+    setup.facts = AppFacts {
+        version: "1.2.3",
+        build,
+    };
+    setup
+}
+
+#[test]
+fn a_build_from_source_says_so_with_its_version() {
+    let page = settings_page(built(Build::Source));
+    assert!(page.contains("Version 1.2.3 · Built from source"), "{page}");
+}
+
+#[test]
+fn a_release_names_its_platform() {
+    for (target, platform) in [
+        ("windows-x86_64", "Windows x86_64"),
+        ("android-arm64-v8a", "Android arm64-v8a"),
+        ("web", "Web"),
+    ] {
+        let page = settings_page(built(Build::from_target(Some(target.into()))));
+        assert!(
+            page.contains(&format!("Version 1.2.3 · {platform} release")),
+            "{target}: {page}"
+        );
+    }
+    assert_eq!(
+        Build::from_target(Some(String::new())),
+        Build::Source,
+        "an empty target is no release"
+    );
+}
+
+#[test]
+fn about_names_the_author_breren_the_licences_and_the_links() {
+    let page = settings_page(Setup::new());
+    for text in [
+        "Timtapper",
+        "By Ran#",
+        "mailto:ran.hash@proton.me",
+        "href=\"https://breren.com\"",
+        "Made by Breren",
+        "Licence: PayBack License v2.0",
+        "Poppins font: SIL Open Font License 1.1",
+        "Material Icons: Creative Commons Attribution 4.0",
+        "Bye jester: Microsoft&#39;s Fluent Emoji, MIT License",
+        "Rust libraries the app is built with",
+        "https://github.com/Ran-n/timtapper/releases",
+        "CHANGELOG.md",
+        "CONTRIBUTING.md#reporting-bugs",
+        "Not affiliated with or endorsed by Bandai",
+    ] {
+        assert!(page.contains(text), "{text} missing: {page}");
+    }
+    // both palettes of the logo are on the page; the stylesheet shows the one for the brightness on screen
+    assert!(
+        page.contains("breren-logo-light") && page.contains("breren-logo-dark"),
+        "{page}"
+    );
+    // no licence text is fetched until its section opens
+    assert_eq!(page.matches("Opening…").count(), 5, "{page}");
+}
+
+#[test]
+fn about_speaks_every_language() {
+    for lang in [Lang::Es, Lang::Gl] {
+        let page = settings_page(Setup::new().speaking(lang));
+        for text in [
+            "Made by Breren",
+            "Third-party licences",
+            "Report a problem",
+            "Built from source",
+        ] {
+            let said = lang.translate(text);
+            assert_ne!(said, text, "{} has no {text}", lang.code());
+            assert!(page.contains(&said), "{said} missing: {page}");
+        }
+    }
+    let gl = |s: &str| Lang::Gl.translate(s);
+    assert_eq!(
+        build_line(&Build::Release("windows-x86_64".into()), gl),
+        "versión oficial para Windows x86_64"
+    );
+}
+
+/// The SVG with its `<style>` block cut out: the shapes alone.
+fn shapes(svg: &str) -> String {
+    let start = svg.find("  <style>").expect("a style block");
+    let end = svg.find("</style>").expect("its end") + "</style>".len();
+    format!("{}{}", &svg[..start], &svg[end..])
+}
+
+fn asset(name: &str) -> String {
+    std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("assets").join(name)).expect("the asset")
+}
+
+#[test]
+fn the_logo_is_breren_s_original_and_each_palette_keeps_its_shapes() {
+    // the company's file, where the site's repository sits beside this one (not on CI)
+    let original = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../breren/public/icons/breren-logo.svg");
+    if let Ok(theirs) = std::fs::read_to_string(original) {
+        assert_eq!(
+            BREREN_LOGO_ORIGINAL, theirs,
+            "the app's breren-logo.svg is the original, unchanged"
+        );
+    }
+    for (name, colours, other) in [
+        (
+            "breren-logo-dark.svg",
+            ["#b0a696", "#a39d95", "#928878", "#c9944f"],
+            "#33302e",
+        ),
+        (
+            "breren-logo-light.svg",
+            ["#33302e", "#4a4542", "#635d59", "#6b4423"],
+            "#b0a696",
+        ),
+    ] {
+        let variant = asset(name);
+        let without_comment = variant.replacen(variant.lines().nth(8).expect("the comment line"), "", 1);
+        assert_eq!(
+            shapes(&without_comment).replace("\n\n", "\n"),
+            shapes(BREREN_LOGO_ORIGINAL).replace("\n\n", "\n"),
+            "{name} has the original's shapes"
+        );
+        for colour in colours {
+            assert!(variant.contains(colour), "{name} lacks {colour}");
+        }
+        assert!(
+            !variant.contains(other) && !variant.contains("@media"),
+            "{name} has one palette only"
+        );
+    }
+}

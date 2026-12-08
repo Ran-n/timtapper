@@ -1,19 +1,22 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.485142
-+ Revised: 	2026/12/06 03:28:22.279347
++ Revised: 	2026/12/07 23:26:58.135375
 */
 
 //! The Settings tab (`ui/settings_view.py`): language, theme and mode; the leader catalogue update; backup export
-//! and import; Updates (the in-app updater's section). Each section is its own component,
+//! and import; Updates (the in-app updater's section); About. Each section is its own component,
 //! reading the shared [`timtapper_ui_shared::Services`] and posting notices; none changes another.
 
+mod about;
 mod backup;
 mod leaders;
 mod look;
 mod updates;
 
 use dioxus::prelude::*;
+
+pub use about::{BREREN_LOGO_ORIGINAL, build_line};
 
 /// Settings' stylesheet; the shell loads it up front, so the tab never shows unstyled.
 pub const SETTINGS_CSS: Asset = asset!("/assets/settings.css");
@@ -27,5 +30,6 @@ pub fn SettingsTab() -> Element {
         leaders::Leaders {}
         backup::Backup {}
         updates::Updates {}
+        about::About {}
     }
 }

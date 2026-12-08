@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 01:38:07.826517
-+ Revised: 	2026/12/06 22:29:59.674883
++ Revised: 	2026/12/08 03:39:31.240857
 */
 
 //! Which release build this is, and the name of every release file: one function builds them all
@@ -11,7 +11,7 @@ use std::fmt;
 
 /// The version this copy runs: the workspace's, or the `TIMTAPPER_TEST_VERSION` a debug build was compiled with (the
 /// end-to-end update test builds a 0.0.1 and a 0.0.2, `packaging/tests/test_self_update.py`). Release builds ignore
-/// it, like every other test override (`docs/DEVELOPMENT.md`, "Releases (Rust)").
+/// it, like every other test override (`docs/development.md`, "Releases (Rust)").
 pub const VERSION: &str = match option_env!("TIMTAPPER_TEST_VERSION") {
     Some(version) if cfg!(debug_assertions) => version,
     _ => env!("CARGO_PKG_VERSION"),

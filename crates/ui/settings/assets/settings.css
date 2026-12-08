@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.301774
-+ Revised: 	2026/12/06 02:44:23.962711
++ Revised: 	2026/12/07 23:41:31.946869
 */
 
 /* Settings: the theme previews. Each swatch carries its theme's light (--l-*) and dark (--d-*) colours; the rules
-   below show the set the mode puts on screen, and for System the one the platform asks for. */
+   below show the set the mode puts on screen, and for System the one the platform asks for (or Android's
+   `data-system`). */
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .swatch { --s-bg: var(--l-bg); --s-fg: var(--l-fg); --s-outline: var(--l-outline); --s-primary: var(--l-primary);
           --s-secondary: var(--l-secondary); --s-tertiary: var(--l-tertiary); --s-success: var(--l-success);
@@ -18,10 +19,14 @@
   --s-primary: var(--d-primary); --s-secondary: var(--d-secondary); --s-tertiary: var(--d-tertiary);
   --s-success: var(--d-success); --s-error: var(--d-error); }
 @media (prefers-color-scheme: dark) {
-  .mode-system .swatch { --s-bg: var(--d-bg); --s-fg: var(--d-fg); --s-outline: var(--d-outline);
-    --s-primary: var(--d-primary); --s-secondary: var(--d-secondary); --s-tertiary: var(--d-tertiary);
-    --s-success: var(--d-success); --s-error: var(--d-error); }
+  .mode-system:not([data-system=light]) .swatch { --s-bg: var(--d-bg); --s-fg: var(--d-fg);
+    --s-outline: var(--d-outline); --s-primary: var(--d-primary); --s-secondary: var(--d-secondary);
+    --s-tertiary: var(--d-tertiary); --s-success: var(--d-success); --s-error: var(--d-error); }
 }
+/* Android says the phone's brightness on the page root (its WebView's scheme follows the app's light theme) */
+.mode-system[data-system=dark] .swatch { --s-bg: var(--d-bg); --s-fg: var(--d-fg); --s-outline: var(--d-outline);
+  --s-primary: var(--d-primary); --s-secondary: var(--d-secondary); --s-tertiary: var(--d-tertiary);
+  --s-success: var(--d-success); --s-error: var(--d-error); }
 .swatch-head { display: flex; align-items: center; gap: 6px; }
 .swatch-name { flex: 1; font-weight: 600; }
 .swatch-dots { display: flex; gap: 4px; }
@@ -31,3 +36,31 @@
 .switch-row { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
 .switch-row input { width: 20px; height: 20px; accent-color: var(--primary); }
 .text.error { color: var(--error); font-weight: 600; }
+
+/* About (crates/ui/settings/src/about.rs). Breren's logo in the palette on screen: one file per brightness, shown by
+   the mode on the page root, and in System mode by the platform's scheme or the page's `data-system` (Android). */
+.about { display: flex; flex-direction: column; gap: 10px; }
+.about-head { display: flex; align-items: center; gap: 14px; }
+.about-name { font-weight: 600; font-size: 18px; margin: 0; }
+.about-head .text { margin: 2px 0 0; }
+.about-company { display: inline-flex; align-items: center; gap: 12px; color: var(--fg); text-decoration: none;
+                 font-weight: 600; min-height: 48px; }
+.brand-logo { width: 48px; height: 48px; flex: none; }
+.brand-logo.on-dark, .mode-dark .brand-logo.on-light { display: none; }
+.mode-dark .brand-logo.on-dark { display: inline-block; }
+@media (prefers-color-scheme: dark) {
+  .mode-system:not([data-system=light]) .brand-logo.on-light { display: none; }
+  .mode-system:not([data-system=light]) .brand-logo.on-dark { display: inline-block; }
+}
+.mode-system[data-system=dark] .brand-logo.on-light { display: none; }
+.mode-system[data-system=dark] .brand-logo.on-dark { display: inline-block; }
+.about-sub { font-size: 15px; font-weight: 600; margin: 8px 0 0; }
+/* a summary keeps its disclosure triangle: it shows the text opens */
+.licence summary { cursor: pointer; padding: 10px 0; color: var(--primary); font-weight: 600; }
+.licence-body { max-height: 320px; overflow: auto; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere;
+                background: var(--surface-low); border-radius: 10px; padding: 10px; }
+.licence-body h4 { margin: 12px 0 4px; font-size: 13px; }
+.licence-body .crates { margin: 0 0 6px; color: var(--fg-muted); }
+.about-links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.about-links a, .about a[href^="mailto"] { color: var(--primary); font-weight: 600; }
+.about-links a { min-height: 40px; display: inline-flex; align-items: center; }

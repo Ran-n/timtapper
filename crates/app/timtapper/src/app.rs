@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:32.945049
-+ Revised: 	2026/12/06 23:59:16.581321
++ Revised: 	2026/12/07 23:28:34.464259
 */
 
 //! The root component: opens the database once, wires the real services (settings, pictures, the leader update,
@@ -13,7 +13,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 use timtapper_i18n::fill;
 use timtapper_storage::SharedStore;
-use timtapper_ui_shared::{Appearance, SHARED_CSS, Services, SettingsStore, UpdateBanner, font_faces};
+use timtapper_ui_shared::{AppFacts, Appearance, Build, SHARED_CSS, Services, SettingsStore, UpdateBanner, font_faces};
 use timtapper_ui_workspace::{Opening, Workspace};
 
 use crate::{cards::AppCards, catalog::AppLeaderUpdates, portraits::AppPortraits, settings::AppSettings};
@@ -123,6 +123,7 @@ fn Ready(store: Shared, settings: Settings, opening: Opening) -> Element {
         }
     });
     use_context_provider(|| services.clone());
+    use_context_provider(app_facts);
     use_hook(|| {
         #[cfg(feature = "test-driver")]
         crate::driver::after_load(&services.store, opening.lang);
@@ -135,4 +136,17 @@ fn Ready(store: Shared, settings: Settings, opening: Opening) -> Element {
         });
     });
     rsx! { Workspace { opening } }
+}
+
+/// The version and build Settings › About shows: the release target the updater goes by on Windows and Android, the
+/// one compiled in on the web.
+fn app_facts() -> AppFacts {
+    #[cfg(not(target_arch = "wasm32"))]
+    let target = timtapper_updater::target::release_target().map(|t| t.to_string());
+    #[cfg(target_arch = "wasm32")]
+    let target = option_env!("TIMTAPPER_RELEASE_TARGET").map(str::to_owned);
+    AppFacts {
+        version: crate::VERSION,
+        build: Build::from_target(target),
+    }
 }

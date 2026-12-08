@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/06 23:59:16.729550
++ Revised: 	2026/12/07 23:28:13.463848
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary
@@ -39,10 +39,17 @@ pub static GL: &[(&str, &str)] = &[
     ("Best of 3", "Ao mellor de 3"),
     ("Black", "Negro"),
     ("Blue", "Azul"),
+    ("Built from source", "Compilada desde o código fonte"),
+    ("By {author}", "Por {author}"),
     ("Bye", "Bye"),
+    (
+        "Bye jester: Microsoft's Fluent Emoji, MIT License",
+        "Bufón do bye: Fluent Emoji de Microsoft, licenza MIT",
+    ),
     ("Byes", "Byes"),
     ("Cancel", "Cancelar"),
     ("Change opponent", "Cambiar rival"),
+    ("Changelog", "Rexistro de cambios"),
     (
         "Check for updates automatically",
         "Buscar actualizacións automaticamente",
@@ -64,6 +71,7 @@ pub static GL: &[(&str, &str)] = &[
         "Could not open the file picker ({error})",
         "Non se puido abrir o selector de ficheiros ({error})",
     ),
+    ("Could not open this text", "Non se puido abrir este texto"),
     ("Could not read that file", "Non se puido ler ese ficheiro"),
     (
         "Could not restore the backup ({error})",
@@ -138,11 +146,16 @@ pub static GL: &[(&str, &str)] = &[
     ("Hide", "Agochar"),
     ("Import backup", "Importar copia"),
     ("Language", "Idioma"),
+    (
+        "Leader portraits are small crops of the official card art, which belongs to its owners.",
+        "Os retratos dos líderes son pequenos recortes da arte oficial das cartas, que pertence aos seus donos.",
+    ),
     ("Leaders", "Líderes"),
     (
         "Leaders updated: {added} new, {updated} changed",
         "Líderes actualizados: {added} novos, {updated} cambiados",
     ),
+    ("Licence: {licence}", "Licenza: {licence}"),
     ("Light", "Claro"),
     ("Local #{n}", "Local #{n}"),
     ("Locals", "Locais"),
@@ -153,7 +166,16 @@ pub static GL: &[(&str, &str)] = &[
     ("Loss", "Derrota"),
     ("Lost die roll", "Perdín o dado"),
     ("Lost the die roll", "Perdendo o dado"),
+    ("Made by Breren", "Feito por Breren"),
+    (
+        "Match tracker for the One Piece Trading Card Game.",
+        "Rexistro de partidas para o One Piece Trading Card Game.",
+    ),
     ("Matchups", "Enfrontamentos"),
+    (
+        "Material Icons: Creative Commons Attribution 4.0",
+        "Iconas Material: Creative Commons Attribution 4.0",
+    ),
     ("More options", "Máis opcións"),
     ("Name, code or color", "Nome, código ou cor"),
     ("National", "Nacional"),
@@ -187,8 +209,13 @@ pub static GL: &[(&str, &str)] = &[
     ("Players", "Xogadores"),
     ("Playing", "Xogando"),
     ("Playing {leader}", "Xogando {leader}"),
+    (
+        "Poppins font: SIL Open Font License 1.1",
+        "Fonte Poppins: SIL Open Font License 1.1",
+    ),
     ("Press back again to exit", "Preme atrás outra vez para saír"),
     ("Purple", "Morado"),
+    ("Read the licence", "Ler a licenza"),
     ("Recent form", "Forma recente"),
     ("Record", "Récord"),
     ("Red", "Vermello"),
@@ -196,8 +223,10 @@ pub static GL: &[(&str, &str)] = &[
     ("Regional #{n}", "Rexional #{n}"),
     ("Release #{n}", "Lanzamento #{n}"),
     ("Release event", "Evento de lanzamento"),
+    ("Releases", "Versións publicadas"),
     ("Remove", "Quitar"),
     ("Remove noted games?", "Quitar partidas anotadas?"),
+    ("Report a problem", "Informar dun problema"),
     ("Restart now", "Reiniciar agora"),
     ("Restore", "Restaurar"),
     ("Restore this backup?", "Restaurar esta copia?"),
@@ -208,6 +237,10 @@ pub static GL: &[(&str, &str)] = &[
         "Rolda {n}: as partidas que este cambio quita teñen resultados ou quendas anotadas, que se eliminarán.",
     ),
     ("Rounds", "Roldas"),
+    (
+        "Rust libraries the app is built with",
+        "Bibliotecas de Rust coas que está feita a app",
+    ),
     ("Saved", "Gardado"),
     ("Sealed", "Selado"),
     ("Sealed #{n}", "Selado #{n}"),
@@ -218,6 +251,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Share result", "Compartir resultado"),
     ("Share summary", "Compartir resumo"),
     ("Skip this version", "Omitir esta versión"),
+    ("Source code", "Código fonte"),
     ("Stats", "Estatísticas"),
     ("Stop skipping {version}", "Deixar de omitir {version}"),
     ("Store Championship", "Store Championship"),
@@ -245,6 +279,7 @@ pub static GL: &[(&str, &str)] = &[
     ),
     ("Theme", "Tema"),
     ("They chose turn", "Escolleu o rival"),
+    ("Third-party licences", "Licenzas de terceiros"),
     (
         "This copy was built from source. Update it with git pull and a new build.",
         "Esta copia compilouse desde o código fonte. Actualízaa con git pull e unha nova compilación.",
@@ -553,6 +588,7 @@ pub static GL: &[(&str, &str)] = &[
         "{n} imaxes non se puideron descargar",
     ),
     ("{n} rounds", "{n} roldas"),
+    ("{platform} release", "versión oficial para {platform}"),
     ("{players} players", "{players} xogadores"),
     ("{rate} win rate", "{rate} de vitorias"),
     ("{shown} of {total} events", "{shown} de {total} eventos"),

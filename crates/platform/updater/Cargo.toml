@@ -1,11 +1,11 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/06 01:38:07.457438
-#+ Revised: 	2026/12/06 16:52:38.880829
+#+ Revised: 	2026/12/08 03:38:51.988334
 # ------------------------------------------------------------------------------
 
 # The in-app updater: release keys and signatures, asset names, the check against GitHub and GitLab, the verified
-# download and the install per target (docs/DEVELOPMENT.md, "Releases").
+# download and the install per target (docs/development.md, "Releases").
 [package]
 name = "timtapper-updater"
 description = "timtapper's in-app updater: two-forge check, minisign-format signatures, verified download, install"

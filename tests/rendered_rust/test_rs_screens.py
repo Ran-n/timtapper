@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.942497
-Revised: 2026/12/05 22:51:40.942497
+Revised: 2026/12/07 23:31:10.235698
 
 Every screen as rendered, against reviewed baselines (rs_checks.py), in light and dark, at the narrowest window and in
 the longest locales (Spanish and Galician); and every text on each at a 4.5:1 contrast or better.
@@ -102,3 +102,36 @@ def test_empty_screens(shown, route, mode, tmp_path):
     shown.call("clear")
     shown.wait_state(lambda s: not s["events"])
     check(shown, f"empty{route.replace('/', '-')}-{mode}", tmp_path)
+
+
+# Settings › About: both brightnesses, the three languages, at the narrowest window
+ABOUT = [("light", "en"), ("dark", "en"), ("dark", "es"), ("light", "gl")]
+
+
+@pytest.mark.parametrize(("mode", "lang"), ABOUT)
+def test_the_about_section(shown, mode, lang, tmp_path):
+    shown.show("/settings", mode=mode, width=360, lang=lang)
+    shown.page.locator("[data-testid=about]").scroll_into_view_if_needed()
+    shown_logo = shown.page.evaluate(
+        "[...document.querySelectorAll('.brand-logo')].filter(i => getComputedStyle(i).display !== 'none')"
+        ".map(i => i.className)"
+    )
+    assert shown_logo == [f"brand-logo on-{mode}"], shown_logo
+    check(shown, f"about-{mode}-{lang}-narrow", tmp_path)
+
+
+def test_every_licence_opens_in_place(shown):
+    """Each licence text is fetched from the app's own assets when its section opens, on every target."""
+    shown.show("/settings", mode="light")
+    for testid, words in [
+        ("licence-app", "PayBack"),
+        ("licence-poppins", "SIL OPEN FONT LICENSE"),
+        ("licence-icons", "Attribution 4.0 International"),
+        ("licence-jester", "MIT License"),
+        ("licence-crates", "Apache License"),
+    ]:
+        section = shown.page.locator(f"[data-testid={testid}]")
+        section.locator("summary").click()
+        body = section.locator(".licence-body")
+        body.wait_for(timeout=15_000)
+        assert words in body.inner_text(), f"{testid}: {body.inner_text()[:300]}"

@@ -1,11 +1,11 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 08:35:23.251793
-#+ Revised: 	2026/12/05 21:44:32.882145
+#+ Revised: 	2026/12/08 03:37:09.120297
 # ------------------------------------------------------------------------------
 
 # dx's settings for every target. The Android id and the Windows data folder are the Python (Flet) app's, so an
-# upgrade keeps each person's data (docs/DEVELOPMENT.md, "The Rust rewrite").
+# upgrade keeps each person's data (docs/development.md, "The Rust rewrite").
 [application]
 name = "timtapper"
 asset_dir = "assets"

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:39:45.657496
-Revised: 2026/12/06 23:50:17.320164
+Revised: 2026/12/08 03:41:14.638649
 
 The web release as a visitor meets it, in headless Edge against the built site (target/web-site, from
 packaging/web/build.py): a first visit at 18 Mbit/s is ready no slower than the Rust slice's 1.47 s (medians of
@@ -36,7 +36,7 @@ SITE = ROOT / "target" / "web-site"
 DX_SITE = ROOT / "target" / "dx" / "timtapper" / "release" / "web" / "public"
 PREFIX = "/timtapper/"
 MBIT_18 = 18_000_000 / 8  # bytes a second
-SLICE_FIRST_VISIT = 1.47  # seconds, docs/DEVELOPMENT.md's start-up table
+SLICE_FIRST_VISIT = 1.47  # seconds, docs/development.md's start-up table
 READY = "[data-testid=nav-events]"
 # every host but the test's own fails to resolve: no request leaves the machine, and nothing is intercepted
 # (Playwright's request routing held up a new service worker's install)
