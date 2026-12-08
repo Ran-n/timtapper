@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:20.281481
-+ Revised: 	2026/12/05 21:44:40.874312
++ Revised: 	2026/12/08 12:36:24.386759
 */
 
 //! The daily background check (`ui/leader_updates.py`'s `run_if_due`): ask for the set ids, update only when one is
@@ -27,8 +27,12 @@ pub struct CheckState {
 pub enum CheckOutcome {
     /// Checked less than a day ago.
     NotDue,
-    /// No new set; release days were asked again for main sets without one.
-    Current,
+    /// No new set; release days were asked again for main sets without one, and `new_release_days` says whether
+    /// that dated any (the screens then show the new days at once).
+    Current {
+        /// A main set without a release day has one now.
+        new_release_days: bool,
+    },
     /// New sets were out and the catalogue was updated.
     Updated(SyncResult),
     /// The check or the update failed; the next start tries again.
@@ -55,9 +59,9 @@ impl<So: CatalogSource, P: PortraitFolder> Updater<'_, So, P> {
         let fresh = new_sources(&known, &remote);
         if fresh.is_empty() {
             tracing::info!(sets = remote.len(), "leader catalogue is current");
-            self.date_undated_sets(store).await;
+            let new_release_days = self.date_undated_sets(store).await;
             state.checked = Some(now);
-            return CheckOutcome::Current;
+            return CheckOutcome::Current { new_release_days };
         }
         tracing::info!(new = %fresh.join(", "), "new sets out, updating leaders");
         match self.sync(store).await {
@@ -72,24 +76,35 @@ impl<So: CatalogSource, P: PortraitFolder> Updater<'_, So, P> {
         }
     }
 
-    /// Asks again for main sets synced before Limitless TCG dated them. Never fails: a failure is logged.
-    async fn date_undated_sets<St: LeaderStore>(&self, store: &mut St)
+    /// Asks again for main sets synced before Limitless TCG dated them; whether one has a day now. Never fails: a
+    /// failure is logged.
+    async fn date_undated_sets<St: LeaderStore>(&self, store: &mut St) -> bool
     where
         St::Error: std::fmt::Display,
     {
-        let undated = match (store.leaders(), store.release_dates()) {
-            (Ok(leaders), Ok(releases)) => undated_main_sets(&set_codes(&leaders), &releases),
-            (Err(e), _) | (_, Err(e)) => {
-                tracing::warn!(error = %e, "could not read the catalogue to find undated sets");
-                return;
-            }
-        };
-        if undated.is_empty() {
-            return;
+        let Some(before) = undated(store) else { return false };
+        if before.is_empty() {
+            return false;
         }
-        tracing::info!(sets = %undated.join(", "), "no release date yet, asking again");
+        tracing::info!(sets = %before.join(", "), "no release date yet, asking again");
         if let Err(e) = self.refresh_release_dates(store).await {
             tracing::warn!(error = %e, "set release dates not refreshed");
+            return false;
+        }
+        undated(store).is_some_and(|still| still.len() < before.len())
+    }
+}
+
+/// The main sets in `store` without a release day; `None` (logged) when the catalogue can't be read.
+fn undated<St: LeaderStore>(store: &St) -> Option<Vec<String>>
+where
+    St::Error: std::fmt::Display,
+{
+    match (store.leaders(), store.release_dates()) {
+        (Ok(leaders), Ok(releases)) => Some(undated_main_sets(&set_codes(&leaders), &releases)),
+        (Err(e), _) | (_, Err(e)) => {
+            tracing::warn!(error = %e, "could not read the catalogue to find undated sets");
+            None
         }
     }
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:33.071367
-+ Revised: 	2026/12/05 23:06:57.380189
++ Revised: 	2026/12/08 12:36:24.419151
 */
 
 //! The leader catalogue in the app: the bundled list is installed into the database on every start (an app update
@@ -75,7 +75,10 @@ pub async fn check_in_background(mut store: SharedStore, settings: Rc<dyn Settin
         ),
         other => tracing::debug!(outcome = ?other, "leader check"),
     }
-    matches!(outcome, CheckOutcome::Updated(_))
+    matches!(
+        outcome,
+        CheckOutcome::Updated(_) | CheckOutcome::Current { new_release_days: true }
+    )
 }
 
 async fn check(store: &mut SharedStore, settings: &dyn SettingsStore) -> Result<CheckOutcome, String> {
@@ -89,7 +92,7 @@ async fn check(store: &mut SharedStore, settings: &dyn SettingsStore) -> Result<
         bundled: &bundled,
     };
     let outcome = updater.run_if_due(store, &mut state, timtapper_clock::now_unix()).await;
-    if matches!(outcome, CheckOutcome::Current | CheckOutcome::Updated(_)) {
+    if matches!(outcome, CheckOutcome::Current { .. } | CheckOutcome::Updated(_)) {
         remember(settings, &state)?;
     }
     Ok(outcome)

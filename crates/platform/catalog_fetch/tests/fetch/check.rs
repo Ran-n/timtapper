@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:21.109392
-+ Revised: 	2026/12/05 22:26:54.927658
++ Revised: 	2026/12/08 12:36:24.452133
 */
 
 //! The daily check: not due, current (and asking again for missing release days), updated on a new set, and a
@@ -53,7 +53,8 @@ async fn no_new_set_is_current_and_asks_again_only_for_undated_main_sets() {
     let mut state = CheckState::default();
     assert_eq!(
         updater.run_if_due(&mut store, &mut state, NOW).await,
-        CheckOutcome::Current
+        CheckOutcome::Current { new_release_days: true },
+        "OP01's day was found: the screens redraw"
     );
     assert_eq!(
         (state.checked, source.release_calls.get()),
@@ -64,7 +65,9 @@ async fn no_new_set_is_current_and_asks_again_only_for_undated_main_sets() {
         updater
             .run_if_due(&mut store, &mut state, NOW + CHECK_INTERVAL_SECS)
             .await,
-        CheckOutcome::Current
+        CheckOutcome::Current {
+            new_release_days: false
+        }
     );
     assert_eq!(source.release_calls.get(), 1, "dated now: not asked again");
 }
@@ -120,4 +123,29 @@ async fn a_failed_check_is_reported_and_retried_next_start() {
     };
     let outcome = updater.run_if_due(&mut FakeStore::default(), &mut state, NOW).await;
     assert!(matches!(outcome, CheckOutcome::Failed(_)) && state.checked.is_none());
+}
+
+#[tokio::test]
+async fn a_set_still_without_a_day_is_no_new_release_day() {
+    let dir = tempfile::tempdir().expect("dir");
+    let portraits = DirPortraits::open(dir.path()).expect("folder");
+    let mut source = FakeSource::new(&[]);
+    // Limitless TCG lists OP01 only; the catalogue's OP02 stays undated
+    source.releases = Some([("OP01".to_owned(), "2022-12-02".to_owned())].into());
+    let shipped = bundled(&[]);
+    let updater = Updater {
+        source: &source,
+        portraits: &portraits,
+        bundled: &shipped,
+    };
+    let mut store = FakeStore::default();
+    store.leaders.insert("OP02-001".into(), record("OP02-001"));
+    let outcome = updater.run_if_due(&mut store, &mut CheckState::default(), NOW).await;
+    assert_eq!(
+        outcome,
+        CheckOutcome::Current {
+            new_release_days: false
+        }
+    );
+    assert_eq!(source.release_calls.get(), 1, "asked, but OP02 has no day yet");
 }

@@ -27,6 +27,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Fixed
 
 - Fixed the Rust version's storage code missing from the repository: an ignore rule meant for the Python app's data folder hid it
+- Fixed new release dates of leader sets showing only after a restart in the Rust version
 ## [1.5.0] — 2026-10-19
 
 ### Added
