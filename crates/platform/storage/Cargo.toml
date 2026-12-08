@@ -1,0 +1,50 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/02 11:02:27.315301
+#+ Revised: 	2026/12/08 12:36:24.306762
+# ------------------------------------------------------------------------------
+
+# SQLite storage: opens the Python app's database (Alembic 0006) in place; on the web, its bytes in IndexedDB.
+[package]
+name = "timtapper-storage"
+description = "timtapper's SQLite storage, compatible with the Python app's database"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[features]
+# lets the UI crates' tests make a write fail (`SharedStore::fail_next`); never in the app
+test-failures = []
+
+[dependencies]
+timtapper-events.workspace = true
+timtapper-backup.workspace = true
+timtapper-catalog.workspace = true
+rusqlite.workspace = true
+tracing.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+js-sys.workspace = true
+# SQLite's sleep, clock, randomness and local time come from the browser through wasm-bindgen
+sqlite-wasm-rs = { version = "0.6", features = ["wasm-bindgen"] }
+
+[dev-dependencies]
+rusqlite.workspace = true
+timtapper-backup.workspace = true
+timtapper-catalog.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+tempfile = "3"
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+# the browser test: runs in headless Chrome through wasm-bindgen-test-runner and chromedriver
+wasm-bindgen-test = "0.3"
+
+[lints]
+workspace = true

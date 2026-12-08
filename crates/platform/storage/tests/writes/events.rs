@@ -1,0 +1,177 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/02 11:39:26.869196
++ Revised: 	2026/12/02 21:15:26.700445
+*/
+
+//! Adding, changing and deleting events.
+
+use timtapper_events::{EventChange, EventStore, Refusal};
+
+use crate::harness::{LEADERS, fresh, kind, new_event, refusal, sample_event};
+
+#[test]
+fn an_event_is_created_trimmed_and_read_back() {
+    let (_dir, mut store) = fresh();
+    let ev = store
+        .create_event(&new_event("  Regionals  ", "regional", "2026-09-01", Some(LEADERS[0])))
+        .expect("created");
+    assert_eq!(ev.name, "Regionals");
+    assert_eq!(ev.event_type, kind("regional"));
+    assert_eq!(ev.leader.as_ref().map(|l| l.code.as_str()), Some(LEADERS[0]));
+    assert!(ev.rounds.is_empty());
+    assert_eq!(store.event(ev.id).expect("reads"), ev);
+    let none = store
+        .create_event(&new_event("Test", "testing", "2026-09-01", None))
+        .expect("created");
+    assert_eq!(none.leader, None);
+}
+
+#[test]
+fn a_bad_new_event_is_refused_and_nothing_is_written() {
+    let (_dir, mut store) = fresh();
+    let long = "x".repeat(121);
+    let cases = [
+        (new_event("   ", "locals", "2026-01-01", None), Refusal::NameRequired),
+        (
+            new_event("x", "locals", "2026-01-01", Some("OP99-999")),
+            Refusal::UnknownLeader("OP99-999".into()),
+        ),
+        (new_event("x", "locals", "2026-02-30", None), Refusal::InvalidDate),
+        (new_event(&long, "locals", "2026-01-01", None), Refusal::NameTooLong),
+    ];
+    for (new, expected) in cases {
+        assert_eq!(refusal(store.create_event(&new)), expected);
+    }
+    assert!(store.events().expect("reads").is_empty());
+}
+
+#[test]
+fn the_list_is_newest_first() {
+    let (_dir, mut store) = fresh();
+    let old = store
+        .create_event(&new_event("old", "locals", "2026-01-01", None))
+        .expect("old");
+    let new = store
+        .create_event(&new_event("new", "locals", "2026-06-01", None))
+        .expect("new");
+    let later = store
+        .create_event(&new_event("later", "locals", "2026-06-01", None))
+        .expect("later");
+    let ids: Vec<i64> = store.events().expect("reads").iter().map(|e| e.id).collect();
+    assert_eq!(ids, [later.id, new.id, old.id]);
+}
+
+#[test]
+fn fields_change_and_clear() {
+    let (_dir, mut store) = fresh();
+    let ev = sample_event(&mut store);
+    let change = EventChange {
+        name: Some("Renamed".into()),
+        event_type: Some(kind("national")),
+        date: Some("2026-02-02".into()),
+        leader: Some(Some(LEADERS[2].into())),
+        ..EventChange::default()
+    };
+    let ev = store.update_event(ev.id, &change).expect("updated");
+    assert_eq!(
+        (ev.name.as_str(), ev.event_type, ev.date.as_str()),
+        ("Renamed", kind("national"), "2026-02-02")
+    );
+    assert_eq!(ev.leader.map(|l| l.code), Some(LEADERS[2].into()));
+    let notes = EventChange {
+        notes: Some("good run".into()),
+        ..EventChange::default()
+    };
+    assert_eq!(store.update_event(ev.id, &notes).expect("notes").notes, "good run");
+    let no_leader = EventChange {
+        leader: Some(None),
+        ..EventChange::default()
+    };
+    assert_eq!(store.update_event(ev.id, &no_leader).expect("cleared").leader, None);
+}
+
+#[test]
+fn a_missing_event_is_refused() {
+    let (_dir, mut store) = fresh();
+    let rename = EventChange {
+        name: Some("x".into()),
+        ..EventChange::default()
+    };
+    assert_eq!(
+        refusal(store.update_event(999_999, &rename)),
+        Refusal::EventNotFound(999_999)
+    );
+    assert_eq!(refusal(store.event(999_999)), Refusal::EventNotFound(999_999));
+    assert_eq!(refusal(store.delete_event(999_999)), Refusal::EventNotFound(999_999));
+}
+
+#[test]
+fn deleting_an_event_takes_its_rounds_and_games() {
+    let (_dir, mut store) = fresh();
+    let ev = sample_event(&mut store);
+    store.delete_event(ev.id).expect("deleted");
+    assert_eq!(refusal(store.event(ev.id)), Refusal::EventNotFound(ev.id));
+    let bytes = store.to_bytes().expect("serializes");
+    let mut check = rusqlite::Connection::open_in_memory().expect("sqlite");
+    check
+        .deserialize_read_exact(rusqlite::MAIN_DB, bytes.as_slice(), bytes.len(), true)
+        .expect("loads");
+    let left: i64 = check
+        .query_row(
+            "SELECT (SELECT COUNT(*) FROM \"match\") + (SELECT COUNT(*) FROM game)",
+            [],
+            |r| r.get(0),
+        )
+        .expect("counts");
+    assert_eq!(left, 0);
+}
+
+#[test]
+fn a_name_of_exactly_the_limit_is_kept() {
+    let (_dir, mut store) = fresh();
+    let ev = sample_event(&mut store);
+    let change = EventChange {
+        name: Some("x".repeat(120)),
+        ..EventChange::default()
+    };
+    assert_eq!(store.update_event(ev.id, &change).expect("kept").name, "x".repeat(120));
+}
+
+#[test]
+fn the_set_and_dropped_flag_change() {
+    let (_dir, mut store) = fresh();
+    let ev = sample_event(&mut store);
+    let change = EventChange {
+        set_code: Some(Some("ST36".into())),
+        dropped: Some(true),
+        ..EventChange::default()
+    };
+    let ev = store.update_event(ev.id, &change).expect("set");
+    assert_eq!((ev.set_code.as_deref(), ev.dropped), (Some("ST36"), true));
+    let clear = EventChange {
+        set_code: Some(None),
+        ..EventChange::default()
+    };
+    assert_eq!(store.update_event(ev.id, &clear).expect("cleared").set_code, None);
+    let unknown = EventChange {
+        set_code: Some(Some("OP99".into())),
+        ..EventChange::default()
+    };
+    let refused = refusal(store.update_event(ev.id, &unknown));
+    assert_eq!(refused.to_string(), "unknown set \"OP99\"");
+}
+
+#[test]
+fn a_refused_change_leaves_every_field_as_it_was() {
+    let (_dir, mut store) = fresh();
+    let before = sample_event(&mut store);
+    let change = EventChange {
+        name: Some("Changed".into()),
+        notes: Some("changed".into()),
+        leader: Some(Some("OP99-999".into())),
+        ..EventChange::default()
+    };
+    refusal(store.update_event(before.id, &change));
+    assert_eq!(store.event(before.id).expect("reads"), before);
+}

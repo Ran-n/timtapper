@@ -22,6 +22,10 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 - Rewrote the Rust version's README, contributing guide and docs to the standard layout: light and dark screenshots, a download table, a walk-through, questions and answers; the docs are now `docs/user-guide.md` (with troubleshooting) and `docs/development.md`
 
+
+### Fixed
+
+- Fixed the Rust version's storage code missing from the repository: an ignore rule meant for the Python app's data folder hid it
 ## [1.5.0] — 2026-10-19
 
 ### Added

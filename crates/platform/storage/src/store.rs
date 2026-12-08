@@ -1,0 +1,103 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/02 11:39:26.318893
++ Revised: 	2026/12/06 02:44:24.234250
+*/
+
+//! Opening the database: a file on disk, or (on the web) bytes loaded from the browser's storage.
+
+use std::path::Path;
+
+use rusqlite::{Connection, OptionalExtension};
+use timtapper_events::StoreError;
+
+/// The Alembic revision the Python app's last release left its database at; the only schema this app reads.
+pub const SCHEMA_REVISION: &str = "0006";
+
+/// The schema a fresh install creates: the Python app's at [`SCHEMA_REVISION`], with its seeded lookup rows.
+const SCHEMA: &str = include_str!("schema.sql");
+
+/// The app's SQLite database.
+pub struct SqliteStore {
+    pub(crate) conn: Connection,
+}
+
+pub(crate) fn db_error(err: &rusqlite::Error) -> StoreError {
+    StoreError::Database(err.to_string())
+}
+
+impl SqliteStore {
+    /// Open the database file at `path` in place.
+    ///
+    /// # Errors
+    /// [`StoreError::Incompatible`] when it isn't a timtapper database at [`SCHEMA_REVISION`];
+    /// [`StoreError::Database`] when SQLite can't open it.
+    pub fn open(path: &Path) -> Result<Self, StoreError> {
+        let conn = Connection::open(path).map_err(|e| db_error(&e))?;
+        tracing::info!(path = %path.display(), "database opened");
+        Self::checked(conn)
+    }
+
+    /// Open the database at `path`, creating it with the 0006 schema when no file is there (a fresh install).
+    ///
+    /// # Errors
+    /// As [`SqliteStore::open`].
+    pub fn open_or_create(path: &Path) -> Result<Self, StoreError> {
+        if path.exists() {
+            return Self::open(path);
+        }
+        let conn = Connection::open(path).map_err(|e| db_error(&e))?;
+        conn.execute_batch(SCHEMA).map_err(|e| db_error(&e))?;
+        tracing::info!(path = %path.display(), "new database created");
+        Self::checked(conn)
+    }
+
+    /// A new, empty database in memory (the web build's first visit).
+    ///
+    /// # Errors
+    /// [`StoreError::Database`] when SQLite fails.
+    pub fn create_in_memory() -> Result<Self, StoreError> {
+        let conn = Connection::open_in_memory().map_err(|e| db_error(&e))?;
+        conn.execute_batch(SCHEMA).map_err(|e| db_error(&e))?;
+        Self::checked(conn)
+    }
+
+    /// A database held in memory, loaded from the bytes of a database file (the web build's IndexedDB copy).
+    ///
+    /// # Errors
+    /// As [`SqliteStore::open`].
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, StoreError> {
+        let mut conn = Connection::open_in_memory().map_err(|e| db_error(&e))?;
+        conn.deserialize_read_exact(rusqlite::MAIN_DB, bytes, bytes.len(), false)
+            .map_err(|e| db_error(&e))?;
+        Self::checked(conn)
+    }
+
+    /// The whole database as the bytes of a database file, to save back to the browser's storage.
+    ///
+    /// # Errors
+    /// [`StoreError::Database`] when SQLite can't write it out.
+    pub fn to_bytes(&mut self) -> Result<Vec<u8>, StoreError> {
+        let data = self.conn.serialize(rusqlite::MAIN_DB).map_err(|e| db_error(&e))?;
+        Ok(data.to_vec())
+    }
+
+    fn checked(conn: Connection) -> Result<Self, StoreError> {
+        conn.pragma_update(None, "foreign_keys", true)
+            .map_err(|e| db_error(&e))?;
+        let revision: Option<String> = conn
+            .query_row("SELECT version_num FROM alembic_version", [], |row| row.get(0))
+            .optional()
+            .map_err(|e| StoreError::Incompatible(e.to_string()))?;
+        match revision.as_deref() {
+            Some(SCHEMA_REVISION) => Ok(Self { conn }),
+            // revisions are four digits, so a later one sorts after this one
+            Some(later) if later.len() == SCHEMA_REVISION.len() && later > SCHEMA_REVISION => {
+                Err(StoreError::Newer(later.to_owned()))
+            }
+            other => Err(StoreError::Incompatible(format!(
+                "schema revision {other:?}, this app reads {SCHEMA_REVISION}"
+            ))),
+        }
+    }
+}

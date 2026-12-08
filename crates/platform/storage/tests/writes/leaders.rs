@@ -1,0 +1,117 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/02 21:15:27.232295
++ Revised: 	2026/12/05 22:26:55.177436
+*/
+
+//! The leader catalogue's tables: installing the bundled list, updating it, release days, and the picker's order.
+
+use std::collections::BTreeMap;
+
+use timtapper_catalog::{Bundled, LeaderRecord, LeaderStore, Upserted, install_bundled};
+
+use crate::harness::{LEADERS, fresh, sample_event};
+
+const BUNDLED: &str = include_str!("../../../../../assets/data/leaders.json");
+
+fn record(code: &str, name: &str, set_name: Option<&str>, colors: &[&str]) -> LeaderRecord {
+    LeaderRecord {
+        code: code.into(),
+        name: name.into(),
+        set_code: timtapper_catalog::set_code_of(code).expect("code").into(),
+        set_name: set_name.map(Into::into),
+        colors: colors.iter().map(|c| (*c).to_owned()).collect(),
+    }
+}
+
+fn days(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
+    pairs.iter().map(|(c, d)| ((*c).to_owned(), (*d).to_owned())).collect()
+}
+
+#[test]
+fn installing_the_bundled_list_over_the_python_database_changes_nothing() {
+    let (_dir, mut store) = fresh();
+    let bundled = Bundled::parse(BUNDLED).expect("parses");
+    assert_eq!(
+        install_bundled(&mut store, &bundled).expect("installs"),
+        Upserted::default()
+    );
+    assert_eq!(store.leaders().expect("reads").len(), bundled.leaders.len());
+    let stored = store.release_dates().expect("reads");
+    assert!(bundled.releases.iter().all(|(code, day)| stored.get(code) == Some(day)));
+}
+
+#[test]
+fn upserting_adds_new_leaders_and_updates_changed_ones_once() {
+    let (_dir, mut store) = fresh();
+    let new = record("OP99-001", "Future Leader", Some("The Future"), &["Purple", "Yellow"]);
+    let renamed = record(LEADERS[0], "Renamed", None, &["Blue"]);
+    let upserted = store.upsert_leaders(&[new.clone(), renamed.clone()]).expect("upserts");
+    assert_eq!(upserted, Upserted { added: 1, updated: 1 });
+    assert_eq!(
+        store.upsert_leaders(&[new, renamed]).expect("again"),
+        Upserted::default(),
+        "idempotent"
+    );
+    let leaders = store.leaders().expect("reads");
+    let future = leaders.iter().find(|l| l.code == "OP99-001").expect("added");
+    assert_eq!(
+        (future.set_code.as_deref(), future.colors.as_slice()),
+        (Some("OP99"), &["Purple".to_owned(), "Yellow".to_owned()][..])
+    );
+    let changed = leaders.iter().find(|l| l.code == LEADERS[0]).expect("kept");
+    assert_eq!(
+        (changed.name.as_str(), changed.colors.as_slice()),
+        ("Renamed", &["Blue".to_owned()][..])
+    );
+}
+
+#[test]
+fn colours_in_another_order_are_no_change_and_unknown_colours_are_dropped() {
+    let (_dir, mut store) = fresh();
+    store
+        .upsert_leaders(&[record("OP99-002", "Two", None, &["Red", "Green", "Grey"])])
+        .expect("adds");
+    let again = store
+        .upsert_leaders(&[record("OP99-002", "Two", None, &["Green", "Red"])])
+        .expect("same");
+    assert_eq!(again, Upserted::default());
+    let leader = store
+        .leaders()
+        .expect("reads")
+        .into_iter()
+        .find(|l| l.code == "OP99-002")
+        .expect("there");
+    assert_eq!(leader.colors, ["Red", "Green"], "the card's order, as first stored");
+}
+
+#[test]
+fn release_days_are_added_updated_and_kept() {
+    let (_dir, mut store) = fresh();
+    let before = store.release_dates().expect("reads");
+    let op01 = before.get("OP01").cloned().expect("dated");
+    let changed = store
+        .set_releases(&days(&[
+            ("OP01", &op01),
+            ("OP98", "2027-01-01"),
+            ("OP02", "2023-03-11"),
+        ]))
+        .expect("stores");
+    assert_eq!(changed, 2, "a new set and a moved day; the same day is no change");
+    let after = store.release_dates().expect("reads");
+    assert_eq!(after.get("OP98").map(String::as_str), Some("2027-01-01"));
+    assert_eq!(after.get("OP02").map(String::as_str), Some("2023-03-11"));
+    assert_eq!(after.len(), before.len() + 1, "sets left out keep their days");
+}
+
+#[test]
+fn leaders_come_most_played_opponents_first_then_by_name() {
+    let (_dir, mut store) = fresh();
+    sample_event(&mut store);
+    let leaders = store.leaders().expect("reads");
+    assert_eq!(leaders[0].code, LEADERS[1], "played twice");
+    let rest: Vec<&str> = leaders[3..].iter().map(|l| l.name.as_str()).collect();
+    let mut sorted = rest.clone();
+    sorted.sort_unstable();
+    assert_eq!(rest, sorted, "the never-played ones by name");
+}

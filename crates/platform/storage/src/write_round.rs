@@ -1,0 +1,140 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/02 11:39:26.609677
++ Revised: 	2026/12/02 21:15:25.900487
+*/
+
+//! Adding, changing and deleting rounds and changing games, as `EventRepository.add_round`, `update_round`,
+//! `update_game` and `delete_round` do in the Python app.
+
+use rusqlite::{Connection, ToSql, params};
+use timtapper_events::{
+    GameChange, GameResult, NewRound, Round, RoundAt, RoundChange, StoreError, check_game, plan_new_round,
+    plan_round_change,
+};
+
+use crate::lookup::{existing_event, optional_leader_id, round_id};
+use crate::store::db_error;
+
+/// Adds a last round to event `event_id`; returns its number.
+pub(crate) fn add(conn: &Connection, event_id: i64, new: &NewRound) -> Result<u32, StoreError> {
+    let plan = plan_new_round(new)?;
+    existing_event(conn, event_id)?;
+    let opponent = optional_leader_id(conn, plan.opponent.as_deref())?;
+    let last: u32 = conn
+        .query_row(
+            "SELECT COALESCE(MAX(round_no), 0) FROM \"match\" WHERE event_id = ?1",
+            [event_id],
+            |r| r.get(0),
+        )
+        .map_err(|e| db_error(&e))?;
+    conn.execute(
+        "INSERT INTO \"match\" (event_id, round_no, kind, opponent_leader_id, best_of) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![event_id, last + 1, plan.kind.key(), opponent, plan.best_of],
+    )
+    .map_err(|e| db_error(&e))?;
+    set_games(conn, conn.last_insert_rowid(), plan.games.unwrap_or(0))?;
+    tracing::info!(
+        event_id,
+        round_no = last + 1,
+        kind = plan.kind.key(),
+        best_of = plan.best_of,
+        "round added"
+    );
+    Ok(last + 1)
+}
+
+/// Changes the round at `at`, which reads `now` before the change.
+pub(crate) fn update(conn: &Connection, (at, now): (RoundAt, &Round), change: &RoundChange) -> Result<(), StoreError> {
+    let plan = plan_round_change(now, change)?;
+    let opponent = optional_leader_id(conn, plan.opponent.as_deref())?;
+    let id = round_id(conn, at)?;
+    conn.execute(
+        "UPDATE \"match\" SET kind = ?1, opponent_leader_id = ?2, best_of = ?3 WHERE id = ?4",
+        params![plan.kind.key(), opponent, plan.best_of, id],
+    )
+    .map_err(|e| db_error(&e))?;
+    if let Some(notes) = &change.notes {
+        conn.execute("UPDATE \"match\" SET notes = ?1 WHERE id = ?2", params![notes, id])
+            .map_err(|e| db_error(&e))?;
+    }
+    if let Some(games) = plan.games {
+        set_games(conn, id, games)?;
+    }
+    tracing::info!(event_id = at.event_id, round_no = at.round_no, "round updated");
+    Ok(())
+}
+
+/// Gives round `id` exactly games 1 to `count`: missing ones added empty, later ones (and what they held) removed.
+fn set_games(conn: &Connection, id: i64, count: u8) -> Result<(), StoreError> {
+    conn.execute(
+        "DELETE FROM game WHERE match_id = ?1 AND game_no > ?2",
+        params![id, count],
+    )
+    .map_err(|e| db_error(&e))?;
+    for game_no in 1..=count {
+        conn.execute(
+            "INSERT OR IGNORE INTO game (match_id, game_no) VALUES (?1, ?2)",
+            params![id, game_no],
+        )
+        .map_err(|e| db_error(&e))?;
+    }
+    Ok(())
+}
+
+/// Changes game `game_no` of the round at `at`, which reads `now` before the change.
+pub(crate) fn update_game(
+    conn: &Connection,
+    (at, now): (RoundAt, &Round),
+    game_no: u8,
+    change: GameChange,
+) -> Result<(), StoreError> {
+    check_game(now, game_no)?;
+    let id = round_id(conn, at)?;
+    // rounds stored before their games were created have none yet
+    conn.execute(
+        "INSERT OR IGNORE INTO game (match_id, game_no) VALUES (?1, ?2)",
+        params![id, game_no],
+    )
+    .map_err(|e| db_error(&e))?;
+    let mut sets: Vec<(&str, Box<dyn ToSql>)> = Vec::new();
+    if let Some(result) = change.result {
+        sets.push(("result", Box::new(result.map(GameResult::letter))));
+    }
+    if let Some(went_first) = change.went_first {
+        sets.push(("went_first", Box::new(went_first)));
+    }
+    if let Some(chose_turn) = change.chose_turn {
+        sets.push(("chose_turn", Box::new(chose_turn)));
+    }
+    for (column, value) in &sets {
+        let sql = format!("UPDATE game SET {column} = ?1 WHERE match_id = ?2 AND game_no = ?3");
+        conn.execute(&sql, params![value, id, game_no])
+            .map_err(|e| db_error(&e))?;
+    }
+    tracing::info!(event_id = at.event_id, round_no = at.round_no, game_no, "game updated");
+    Ok(())
+}
+
+/// Deletes the round at `at` and renumbers the later ones, so rounds stay 1 to n.
+pub(crate) fn delete(conn: &Connection, at: RoundAt) -> Result<(), StoreError> {
+    let id = round_id(conn, at)?;
+    conn.execute("DELETE FROM \"match\" WHERE id = ?1", [id])
+        .map_err(|e| db_error(&e))?;
+    let later: Vec<i64> = {
+        let mut stmt = conn
+            .prepare("SELECT id FROM \"match\" WHERE event_id = ?1 AND round_no > ?2 ORDER BY round_no")
+            .map_err(|e| db_error(&e))?;
+        let ids = stmt
+            .query_map(params![at.event_id, at.round_no], |r| r.get(0))
+            .map_err(|e| db_error(&e))?;
+        ids.collect::<Result<_, _>>().map_err(|e| db_error(&e))?
+    };
+    // one at a time, lowest first: each number is free when it's taken (round numbers are unique per event)
+    for id in later {
+        conn.execute("UPDATE \"match\" SET round_no = round_no - 1 WHERE id = ?1", [id])
+            .map_err(|e| db_error(&e))?;
+    }
+    tracing::info!(event_id = at.event_id, round_no = at.round_no, "round deleted");
+    Ok(())
+}
