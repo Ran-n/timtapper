@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.859612
-+ Revised: 	2026/12/06 23:59:16.611949
++ Revised: 	2026/12/08 13:00:08.886173
 */
 
 //! The shell every screen sits in (`ui/app.py`): it provides the appearance, notices and the confirm dialog to every
@@ -20,7 +20,7 @@ use dioxus::prelude::*;
 use timtapper_i18n::Lang;
 use timtapper_ui_shared::{
     AppTheme, Appearance, ConfirmDialog, Confirmer, Draft, LeaderPickerSheet, Mode, Notices, Notifier, Picker,
-    SHARED_CSS, font_faces, use_appearance,
+    SHARED_CSS, font_faces, provide_leaders, use_appearance,
 };
 
 pub use routes::{Route, Tab};
@@ -55,6 +55,7 @@ pub fn Workspace(opening: Opening) -> Element {
     use_context_provider(Confirmer::new);
     use_context_provider(Draft::new);
     use_context_provider(Picker::new);
+    provide_leaders();
     let generation = driver::use_driver();
     rsx! {
         Look {}

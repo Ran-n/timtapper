@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 11:02:27.315301
-#+ Revised: 	2026/12/08 12:36:24.306762
+#+ Revised: 	2026/12/08 13:00:09.001324
 # ------------------------------------------------------------------------------
 
 # SQLite storage: opens the Python app's database (Alembic 0006) in place; on the web, its bytes in IndexedDB.
@@ -16,8 +16,9 @@ license-file.workspace = true
 publish.workspace = true
 
 [features]
-# lets the UI crates' tests make a write fail (`SharedStore::fail_next`); never in the app
-test-failures = []
+# lets the UI crates' tests make a write fail (`SharedStore::fail_next`) and count catalogue reads
+# (`SharedStore::leader_reads`); never in the app
+test-probes = []
 
 [dependencies]
 timtapper-events.workspace = true

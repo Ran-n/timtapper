@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:26.653703
-+ Revised: 	2026/12/08 12:36:24.247622
++ Revised: 	2026/12/08 13:00:08.946929
 */
 
 //! One database for the whole app, shared by every screen and the background leader check. Each call borrows the
@@ -16,8 +16,8 @@ use timtapper_events::{
     StoreError,
 };
 
-#[cfg(feature = "test-failures")]
-use crate::failures::Failures;
+#[cfg(feature = "test-probes")]
+use crate::probes::{Failures, Reads};
 use crate::{SqliteStore, Write};
 
 /// A handle on the app's one [`SqliteStore`]; clones share it.
@@ -25,8 +25,11 @@ use crate::{SqliteStore, Write};
 pub struct SharedStore {
     store: Rc<RefCell<SqliteStore>>,
     /// The writes a test makes fail.
-    #[cfg(feature = "test-failures")]
+    #[cfg(feature = "test-probes")]
     failures: Failures,
+    /// How often a test saw the catalogue read.
+    #[cfg(feature = "test-probes")]
+    leader_reads: Reads,
 }
 
 impl SharedStore {
@@ -35,27 +38,36 @@ impl SharedStore {
     pub fn new(store: SqliteStore) -> Self {
         Self {
             store: Rc::new(RefCell::new(store)),
-            #[cfg(feature = "test-failures")]
+            #[cfg(feature = "test-probes")]
             failures: Failures::default(),
+            #[cfg(feature = "test-probes")]
+            leader_reads: Reads::default(),
         }
     }
 
-    /// Makes the next `write` of this kind fail with `error` and change nothing (feature `test-failures`, for the
+    /// Makes the next `write` of this kind fail with `error` and change nothing (feature `test-probes`, for the
     /// UI crates' tests).
-    #[cfg(feature = "test-failures")]
+    #[cfg(feature = "test-probes")]
     pub fn fail_next(&self, write: Write, error: StoreError) {
         self.failures.push(write, error);
     }
 
+    /// How many times the leader catalogue was read so far (feature `test-probes`, for the UI crates' tests).
+    #[cfg(feature = "test-probes")]
+    #[must_use]
+    pub fn leader_reads(&self) -> usize {
+        self.leader_reads.count()
+    }
+
     /// The error a test queued for `write`, if any; always `Ok` in the app.
     #[cfg_attr(
-        not(feature = "test-failures"),
+        not(feature = "test-probes"),
         expect(clippy::unused_self, clippy::unnecessary_wraps, reason = "only tests queue failures")
     )]
     fn check(&self, write: Write) -> Result<(), StoreError> {
-        #[cfg(feature = "test-failures")]
+        #[cfg(feature = "test-probes")]
         return self.failures.check(write);
-        #[cfg(not(feature = "test-failures"))]
+        #[cfg(not(feature = "test-probes"))]
         {
             let _ = write;
             Ok(())
@@ -167,6 +179,8 @@ impl LeaderStore for SharedStore {
     }
 
     fn leaders(&self) -> Result<Vec<Leader>, StoreError> {
+        #[cfg(feature = "test-probes")]
+        self.leader_reads.note();
         self.store.borrow().leaders()
     }
 }

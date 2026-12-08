@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/05 21:44:44.669809
-#+ Revised: 	2026/12/08 12:36:24.335976
+#+ Revised: 	2026/12/08 13:00:09.029275
 # ------------------------------------------------------------------------------
 
 # What every screen shares: the themes, the icons and the small building blocks of `ui/widgets.py`.
@@ -29,7 +29,7 @@ dioxus-ssr = { workspace = true, optional = true }
 
 [features]
 # the stand-ins of src/test_support.rs, for the UI crates' tests
-test-support = ["dep:dioxus-ssr", "test-hooks", "timtapper-storage/test-failures"]
+test-support = ["dep:dioxus-ssr", "test-hooks", "timtapper-storage/test-probes"]
 # answering the confirm dialog and the leader picker without clicks: the tests and the test driver
 test-hooks = []
 

@@ -1,17 +1,22 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 12:36:24.220470
-+ Revised: 	2026/12/08 12:36:24.220470
++ Revised: 	2026/12/08 13:00:08.918432
 */
 
-//! Writes a test makes fail, so the UI crates' tests can show what a person sees when the database refuses a change
-//! (feature `test-failures`, never in the app). [`SharedStore::fail_next`](crate::SharedStore::fail_next) queues an
-//! error for a kind of write; the next such write answers it and changes nothing.
+//! What the UI crates' tests can do to the shared store (feature `test-probes`, never in the app): make a write fail,
+//! so they show what a person sees when the database refuses a change
+//! ([`SharedStore::fail_next`](crate::SharedStore::fail_next) queues an error for a kind of write; the next such
+//! write answers it and changes nothing), and count the catalogue reads
+//! ([`SharedStore::leader_reads`](crate::SharedStore::leader_reads)).
 
-#[cfg(feature = "test-failures")]
-use std::{cell::RefCell, rc::Rc};
+#[cfg(feature = "test-probes")]
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
-#[cfg(feature = "test-failures")]
+#[cfg(feature = "test-probes")]
 use timtapper_events::StoreError;
 
 /// A kind of write the screens make.
@@ -34,11 +39,11 @@ pub enum Write {
 }
 
 /// The errors queued for the next writes of each kind, shared by every clone of the store.
-#[cfg(feature = "test-failures")]
+#[cfg(feature = "test-probes")]
 #[derive(Clone, Default)]
 pub(crate) struct Failures(Rc<RefCell<Vec<(Write, StoreError)>>>);
 
-#[cfg(feature = "test-failures")]
+#[cfg(feature = "test-probes")]
 impl Failures {
     pub(crate) fn push(&self, write: Write, error: StoreError) {
         self.0.borrow_mut().push((write, error));
@@ -51,5 +56,21 @@ impl Failures {
             Some(at) => Err(queue.remove(at).1),
             None => Ok(()),
         }
+    }
+}
+
+/// How many times the leader catalogue was read, shared by every clone of the store.
+#[cfg(feature = "test-probes")]
+#[derive(Clone, Default)]
+pub(crate) struct Reads(Rc<Cell<usize>>);
+
+#[cfg(feature = "test-probes")]
+impl Reads {
+    pub(crate) fn note(&self) {
+        self.0.set(self.0.get() + 1);
+    }
+
+    pub(crate) fn count(&self) -> usize {
+        self.0.get()
     }
 }

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/08 12:43:32.927475
++ Revised: 	2026/12/08 13:00:09.084631
 -->
 
 # Development guide
@@ -208,8 +208,9 @@ once and provides `timtapper_ui_shared::Services`: the `SharedStore`, the settin
 and the share cards, the last four behind traits so tests wire stand-ins. A screen reads with `services.read(|store|
 …)`, which subscribes it to the revision counter, and writes with `services.write(|store| …)`, which bumps it so every
 reader redraws. The shell (`crates/ui/workspace`) provides the language, theme and mode (`Appearance`, three signals
-remembered under `lang`, `theme` and `theme_mode`), the `Notifier` and the `Confirmer`, and remembers the last tab under
-`tab`. The look is CSS: `crates/ui/shared/assets/shared.css` uses only the theme's variables (`--bg`, `--surface`,
+remembered under `lang`, `theme` and `theme_mode`), the `Notifier` and the `Confirmer`, and the leader catalogue
+(`provide_leaders`: a memo on the revision, so a screen of many tiles reads the catalogue once per change, each tile
+through `use_leaders()`), and remembers the last tab under `tab`. The look is CSS: `crates/ui/shared/assets/shared.css` uses only the theme's variables (`--bg`, `--surface`,
 `--surface-low`, `--surface-high`, `--surface-highest`, `--fg`, `--fg-muted`, `--outline`, `--outline-variant`,
 `--primary`, `--primary-container`, `--primary-soft`, `--nav-indicator`, `--secondary`, `--tertiary`, `--error`,
 `--error-soft`, `--success`, `--success-soft`, `--on-accent`), which the shell writes from `Scheme::css_vars` for the
@@ -528,7 +529,7 @@ Dioxus 0.7 quirks these tests caught, to keep in mind:
 
 A store that fails (a refused delete, a failed new event or round, a failed write) is covered by the SSR tests
 instead (`crates/ui/events/tests/events/failures.rs`, `crates/ui/event/tests/event/failures.rs`): the storage
-crate's feature `test-failures`, which the UI crates' `test-support` turns on and the app never does, adds
+crate's feature `test-probes`, which the UI crates' `test-support` turns on and the app never does, adds
 `SharedStore::fail_next(Write::DeleteEvent, StoreError::Database(…))`, and the next such write answers that
 error and changes nothing.
 

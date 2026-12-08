@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.014930
-+ Revised: 	2026/12/07 23:28:34.527614
++ Revised: 	2026/12/08 13:00:08.851356
 */
 
 //! Stand-ins for the services the app wires (feature `test-support`, for the UI crates' tests only): a real SQLite
@@ -165,6 +165,7 @@ pub fn Harness(setup: Setup, children: Element) -> Element {
     use_context_provider(Confirmer::new);
     use_context_provider(Draft::new);
     use_context_provider(Picker::new);
+    crate::provide_leaders();
     rsx! {
         {children}
         Notices {}

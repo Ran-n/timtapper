@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.784322
-+ Revised: 	2026/12/07 23:18:49.135025
++ Revised: 	2026/12/08 13:00:08.817446
 */
 
 //! What every screen shares, as `ui/theme.py` and `ui/widgets.py`: the eight themes in light and dark, the colour
@@ -46,7 +46,7 @@ pub use fonts::font_faces;
 pub use icon::IconView;
 pub use icons::Icon;
 pub use leader_picker::{LeaderPickerSheet, MAX_RESULTS, PickRequest, Picker, use_picker};
-pub use leaders::{leader_of, use_leaders};
+pub use leaders::{leader_of, provide_leaders, use_leaders};
 pub use legible::{INK_AIM, Inks, MIN_TEXT_CONTRAST};
 pub use notifier::{Notice, NoticeKind, Notices, Notifier, use_notifier};
 pub use services::{
