@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/08 07:51:22.333315
++ Revised: 	2026/12/08 12:43:32.927475
 -->
 
 # Development guide
@@ -892,7 +892,10 @@ cargo run -p timtapper-leaders -- --proxy socks5h://127.0.0.1:9050 --force  # re
 ```
 
 It fetches only through a `socks5h://` proxy (Tor's, for one; `TIMTAPPER_PROXY` instead of `--proxy`), never from
-this machine's own address, and refuses to run without one: `socks5h` also leaves the name lookups to the proxy. It
+this machine's own address, and refuses to run without one: `socks5h` also leaves the name lookups to the proxy.
+`crates/platform/catalog_fetch/tests/fetch/proxy.rs` proves it with a stub SOCKS5 proxy: every request reaches it with
+the host's name (a `.test` name that never resolves here), never an address, and with the proxy down the fetch fails
+as a network error while the site, up on this machine, is never reached. It
 writes `assets/data/leaders.json` (laid out byte for byte as the Python builder did) and
 `crates/app/timtapper/assets/leaders/<code>.webp` (inside the app crate, the only place `asset!` bundles from)
 (quality 82, as before), cropping each card at its face in `crates/tools/leaders/data/portrait_crops.json` and
