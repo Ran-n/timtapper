@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/08 13:21:51.503428
++ Revised: 	2026/12/08 13:52:44.161226
 -->
 
 # Development guide
@@ -322,8 +322,8 @@ rename). The leader check is a future on the UI's runtime that ends with it, and
 
 On Android the app never finishes its activity (the back button moves it to the background), so it is destroyed
 only when the app is swiped away in Recents or Android destroys it: `MainActivity.onDestroy` calls the app's
-`stopBackgroundWork` (JNI, `shutdown.rs`) before tao tears the activity down. tao doesn't survive that yet, so the
-next open starts fresh. The web has nothing
+`stopBackgroundWork` (JNI, `shutdown.rs`) before tao tears the activity down, then ends the process (below). The web
+has nothing
 to stop: the database is saved after each write, and the page's fetches end with it.
 
 `packaging/tests/test_shutdown.py` (marker `rust_windows`) runs the plain app (`packaging/tests/plain_app.py`) with the
@@ -508,10 +508,11 @@ under test's own fails the test.
 
 The Windows baselines are drawn at 96 DPI: WebView2 lays the page out at its monitor's scale whatever the tests
 emulate, so the driver moves its cloaked window to a monitor at 100 % when it starts on a scaled one, and logs an error
-when there is none (`crates/app/timtapper/src/driver/window.rs`). On 2026-12-08 the `timtapper_rendered` emulator's
-pages came out 8 px taller (2210 px, the system bar shorter, its settings at their defaults, cause not found) and the
-Android baselines were drawn again; the web's scrolled screens moved by 1 px the same day (a scroll offset rounded
-differently; cause not found either).
+when there is none (`crates/app/timtapper/src/driver/window.rs`). The `timtapper_rendered` emulator's system bars
+differ by 8 px from one boot to the next, and the page takes the space between them (2202 or 2210 px), so the Android
+driver sizes the display until that space is the 1080 × 2210 px the baselines were drawn at (`APP_AREA` in
+`tests/rendered_rust/rs_android.py`, through `Phone.size_app`; `Phone.close` puts the size back). The web's scrolled
+screens moved by 1 px on 2026-12-08 (a scroll offset rounded differently; cause not found).
 
 Every screen is compared with a reviewed baseline in `tests/rendered_rust/baselines/<target>/`, in light and dark, at
 the narrowest window (360) and in the longest locales, and every text on it must read at 4.5:1 (icons 3:1). After an
@@ -559,6 +560,18 @@ font size aborted the app (seen at start on a freshly booted emulator, when the 
 `prefers-color-scheme` from the app's light theme, never the phone, so the page root's `data-system` carries the
 phone's setting (the activity's `systemDark`, read at start by `crates/platform/android/src/system.rs`, and set again
 by its `onConfigurationChanged`), and System mode's CSS follows it (`Theme::css`).
+
+Android can still destroy the activity without a configuration change: swiped away in Recents, low memory, or
+Developer options' "Don't keep activities". tao 0.34 can't outlive its activity: once `WryActivity.onDestroy` tears
+it down, the app's threads abort on a destroyed mutex (seen 2026-12-08 on a removed task), and a recreated activity
+would start the app's `main` again in the same process (tao's `create`; its destroy event is "not used by event loop
+yet"). So `MainActivity.onDestroy` stops the background work, then ends the process before that teardown: the next
+open is a fresh start, on the tab last shown (saved on every tab change, `prefs::TAB`); an open event's screen is not
+reopened. `test_removing_the_app_from_recents_stops_its_work_ends_it_cleanly_and_it_reopens_on_its_tab`
+(`tests/rendered_rust/test_rs_android_system.py`) removes the app's task as Recents does and checks "stopped" in the
+log, the process gone with none of its lines in `logcat -b crash`, and the app reopened on its tab. "Don't keep
+activities" itself can't be switched from adb on API 34: `settings put global always_finish_activities 1` is read
+only at boot or through Developer options' own switch.
 
 The update banner sits in each screen's sticky top area with the title bar (`.top-area`: the tabs' shell and the
 event page), so it stays in view as the page scrolls.

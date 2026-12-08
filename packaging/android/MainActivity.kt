@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:18.632521
-+ Revised: 	2026/12/07 15:44:07.816838
++ Revised: 	2026/12/08 13:42:48.060687
 */
 
 // timtapper's Android activity, copied over the one dx generates (packaging/android/activity.py) before Gradle runs.
@@ -25,7 +25,8 @@
 // through the same provider.
 //
 // `onDestroy` stops the app's background work first (`stopBackgroundWork`, crates/app/timtapper/src/shutdown.rs): the
-// app never finishes its activity, so this happens when it is swiped away in Recents or Android destroys it.
+// app never finishes its activity, so this happens when it is swiped away in Recents or Android destroys it. Then it
+// ends the process, since tao can't run a recreated activity: the next open starts fresh on the remembered tab.
 //
 // `shareFile` (called from crates/platform/share_sheet/src/android.rs) hands a file to Android's share sheet through
 // the app's FileProvider (the authority `<package>.files`, which activity.py adds to the manifest): the file lives in
@@ -37,6 +38,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
+import android.os.Process
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.Base64
@@ -65,9 +67,12 @@ class MainActivity : WryActivity() {
     private external fun stopBackgroundWork()
 
     override fun onDestroy() {
-        // before tao tears the activity down in WryActivity.onDestroy
         stopBackgroundWork()
-        super.onDestroy()
+        // tao 0.34 can't outlive its activity: once WryActivity.onDestroy tears it down, the app's threads abort on a
+        // destroyed mutex, and a recreated activity would start the app's main again in this process. So the process
+        // ends here, its work stopped and every write already saved: the next open starts fresh on the remembered tab.
+        Process.killProcess(Process.myPid())
+        super.onDestroy() // reached only if the kill is refused
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

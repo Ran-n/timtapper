@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 18:08:55.348068
-Revised: 2026/12/07 15:40:51.646380
+Revised: 2026/12/08 13:42:48.025014
 
 Android's own parts of the shell, on the phone: the back key, the phone's dark mode switched with the app open, the
 log file, and the app removed from Recents.
@@ -67,27 +67,42 @@ def test_the_app_keeps_its_log_file_in_its_data_folder(shown):
     assert "[INFO    ] timtapper: starting" in text, text[-2000:]
 
 
-def test_removing_the_app_from_recents_stops_its_work_first(shown):
-    """Removing the app's task, as swiping it away in Recents does, destroys its activity: `MainActivity.onDestroy`
-    stops the background work, and the log says "stopped" (crates/app/timtapper/src/shutdown.rs). The app is started
-    again after: tao doesn't survive its activity being destroyed yet."""
+def own_crashes(phone, package: str, pids: set[str]) -> list[str]:
+    """The crash buffer's lines from the app: its own processes' and its tombstones' (written by crash_dump, which
+    names the package); the emulator's other apps crash on their own (Messages, after a boot)."""
+    lines = phone.run("logcat", "-d", "-b", "crash", check=False).splitlines()
+    return [line for line in lines if package in line or (len(line.split()) > 2 and line.split()[2] in pids)]
+
+
+def test_removing_the_app_from_recents_stops_its_work_ends_it_cleanly_and_it_reopens_on_its_tab(shown):
+    """Removing the app's task, as swiping it away in Recents does, destroys its activity with the process kept, as
+    low memory or "Don't keep activities" do. `MainActivity.onDestroy` stops the background work, and the log says
+    "stopped" (crates/app/timtapper/src/shutdown.rs); then it ends the process, since tao can't outlive its activity
+    (the app's threads aborted on a destroyed mutex). Opening the app again starts it fresh on the tab it was left on.
+    ("Don't keep activities" itself can't be switched from adb on API 34: Android reads the setting only through
+    Developer options' own switch, or at boot.)"""
     if shown.name != "android":
         pytest.skip("Android's Recents")
     shown.show("/events")
+    shown.tap("nav-stats")
+    shown.wait_state(lambda s: s["screen"] == "/stats")
     package = "com.breren.timtapper.driven"
+    pid = shown.phone.shell("pidof", package).strip()
     activities = shown.phone.shell("dumpsys", "activity", "activities")
     task = re.search(rf"Task\{{\w+ #(\d+) type=standard A=\d+:{re.escape(package)}", activities)
     assert task, activities[-2000:]
-    try:
-        shown.phone.shell("cmd", "activity", "stack", "remove", task[1])
-        deadline = time.monotonic() + 15
-        log = ""
-        while "timtapper.shutdown: stopped" not in log and time.monotonic() < deadline:
-            time.sleep(0.5)
-            log = shown.phone.shell("run-as", package, "sh", "-c", "cat files/data/logs/*.log", check=False)
-        if "timtapper.shutdown: stopped" not in log:
-            crash = shown.phone.run("logcat", "-d", "-b", "crash", check=False)
-            events = shown.phone.run("logcat", "-d", "-b", "events", "-s", "wm_on_destroy_called", check=False)
-            pytest.fail("\n".join(["no 'stopped' in the log", log[-1500:], "crashes:", crash, "destroyed:", events]))
-    finally:
-        shown.restart()
+    shown.phone.run("logcat", "-b", "crash", "-c")
+    shown.phone.shell("cmd", "activity", "stack", "remove", task[1])
+    deadline = time.monotonic() + 15
+    while shown.phone.shell("pidof", package, check=False).strip() == pid and time.monotonic() < deadline:
+        time.sleep(0.5)
+    log = shown.phone.shell("run-as", package, "sh", "-c", "cat files/data/logs/*.log", check=False)
+    crashes = own_crashes(shown.phone, package, {pid})
+    assert not crashes, "the app crashed:\n" + "\n".join(crashes[-40:])
+    assert "timtapper.shutdown: stopped" in log, log[-1500:]
+    assert shown.phone.shell("pidof", package, check=False).strip() != pid, "the app still runs"
+    shown.reopen()
+    assert shown.state()["screen"] == "/stats", "the app didn't come back on the tab it was left on"
+    reopened = shown.phone.shell("pidof", package).strip()
+    crashes = own_crashes(shown.phone, package, {pid, reopened})
+    assert not crashes, "the app crashed on reopening:\n" + "\n".join(crashes[-40:])

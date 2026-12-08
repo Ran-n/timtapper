@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/08 04:03:20.645915
++ Revised: 	2026/12/08 13:58:39.656916
 -->
 
 # Changelog
@@ -30,7 +30,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 - Fixed the Rust version's storage code missing from the repository: an ignore rule meant for the Python app's data folder hid it
 - Fixed new release dates of leader sets showing only after a restart in the Rust version
-- - The web release test no longer prints a traceback when the browser drops a request as a new release takes over.
+- Fixed the Rust version's Android app closing with an error when Android had to free its memory or the app was swiped away in Recents: it now closes cleanly and opens again on the tab you left
 
 ## [1.5.0] — 2026-10-19
 

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.750907
-Revised: 2026/12/08 03:41:46.372783
+Revised: 2026/12/08 13:51:01.923505
 
 The driven APK (`com.breren.timtapper.driven`) on an Android emulator, driven through its WebView's developer
 tools socket, forwarded by adb. scripts/android_phone.py boots the emulator headless when none runs; everything
@@ -22,6 +22,9 @@ _log = logging.getLogger("tests.rendered_rust.android")
 
 PACKAGE = "com.breren.timtapper.driven"
 ACTIVITY = f"{PACKAGE}/dev.dioxus.main.MainActivity"  # dx's activity, whatever the package is called
+# the app's area between the system bars, in pixels, that the baselines were drawn at: left to the emulator, its
+# height moved by 8 px from one boot to the next (the bars' heights differ)
+APP_AREA = (1080, 2210)
 
 
 class AndroidTarget(Target):
@@ -42,6 +45,7 @@ class AndroidTarget(Target):
         self.browser = None
         try:
             self._wait_unlocked()
+            self.phone.size_app(APP_AREA[0] / self.phone.scale, APP_AREA[1] / self.phone.scale)
             self.phone.run("logcat", "-b", "crash", "-c")  # only this run's crashes are reported in quit()
             self.phone.install(APK)
             self.phone.clear(PACKAGE)
@@ -78,6 +82,11 @@ class AndroidTarget(Target):
         for pushed in self.pushed:
             self.phone.shell("rm", "-f", pushed, check=False)
         self.phone.stop(PACKAGE)
+        self._start(self.playwright)
+
+    def reopen(self) -> None:
+        """The app opened again as from its icon, after its process ended on its own (nothing is stopped here)."""
+        self._disconnect()
         self._start(self.playwright)
 
     def _wait_unlocked(self) -> None:

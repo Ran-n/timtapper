@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 23:40:57.861517
-Revised: 2026/12/05 23:40:57.861517
+Revised: 2026/12/08 13:57:04.406860
 
 A relay between Playwright and an Android WebView's developer tools. The WebView serves a browser endpoint but
 refuses the one browser-wide call Playwright makes on connecting (`Browser.setDownloadBehavior`: "Browser context
@@ -12,6 +12,7 @@ It serves Playwright's `/json/version` too, naming itself as the browser.
 
 import asyncio
 import json
+import logging
 import threading
 import urllib.request
 from http import HTTPStatus
@@ -19,7 +20,10 @@ from http import HTTPStatus
 from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
 from websockets.datastructures import Headers
+from websockets.exceptions import ConnectionClosed
 from websockets.http11 import Response
+
+_log = logging.getLogger("tests.rendered_rust.cdp_relay")
 
 # browser-wide calls the WebView refuses and the tests never need: answered with an empty result
 ANSWERED_HERE = {"Browser.setDownloadBehavior"}
@@ -86,9 +90,16 @@ class CdpRelay:
                         await upstream.send(message)
 
             tasks = [asyncio.create_task(down()), asyncio.create_task(up())]
-            _, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
             for task in pending:
                 task.cancel()
+            for task in done:
+                error = task.exception()
+                if isinstance(error, ConnectionClosed):
+                    # the app's process ended (Android destroyed its activity), or Playwright let go
+                    _log.info("a side of the relay closed: %s", error)
+                elif error is not None:
+                    raise error
 
     def close(self) -> None:
         self._loop.call_soon_threadsafe(self._stop.set)
