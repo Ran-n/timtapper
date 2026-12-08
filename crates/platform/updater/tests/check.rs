@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.632133
-+ Revised: 	2026/12/06 03:07:35.632133
++ Revised: 	2026/12/08 16:26:57.270059
 */
 
 //! The check: every source asked, the newest release considered, and the decision; plus the forges' answers.
@@ -297,4 +297,28 @@ proptest! {
         let expected = newer && (!candidate_pre || running_pre);
         prop_assert_eq!(matches!(status, Status::Available(_)), expected, "{} over {}", candidate, running);
     }
+}
+
+#[test]
+fn a_pre_release_tag_or_flag_makes_a_pre_release() {
+    let github = |tag: &str, flag: bool| {
+        parse_github(&format!(
+            r#"{{"tag_name": "{tag}", "html_url": "x", "assets": [], "prerelease": {flag}}}"#
+        ))
+        .expect("read")
+        .prerelease
+    };
+    assert!(!github("v1.7.0", false));
+    assert!(github("v1.7.0-rc.1", false), "the tag says so though the flag doesn't");
+    assert!(github("v1.7.0", true));
+    let gitlab = |tag: &str, flag: bool| {
+        parse_gitlab(&format!(
+            r#"{{"tag_name": "{tag}", "upcoming_release": {flag}, "assets": {{"links": []}}, "_links": {{"self": "x"}}}}"#
+        ))
+        .expect("read")
+        .prerelease
+    };
+    assert!(!gitlab("v1.7.0", false));
+    assert!(gitlab("v1.7.0-rc.1", false), "the tag says so though the flag doesn't");
+    assert!(gitlab("v1.7.0", true));
 }

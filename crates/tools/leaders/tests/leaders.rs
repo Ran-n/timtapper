@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:24.103538
-+ Revised: 	2026/12/07 00:28:11.056262
++ Revised: 	2026/12/08 16:26:45.336932
 */
 
-//! The catalogue builder: only through a socks5h proxy, the shipped placements read, watermarks lifted, and a build
-//! from a fake source writing the catalogue and the missing portraits.
+//! The catalogue builder: only through a socks5h proxy, the shipped placements read, and a build from a fake source
+//! writing the catalogue and the missing portraits. Lifting watermarks is `overlay.rs`.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -13,12 +13,11 @@ use std::{
     path::Path,
 };
 
-use image::{GrayImage, ImageFormat, Luma, Rgb, RgbImage};
+use image::{ImageFormat, Rgb, RgbImage};
 use timtapper_catalog::{Bundled, CatalogError, LeaderRecord};
 use timtapper_catalog_fetch::CatalogSource;
 use timtapper_leaders::{
     build::{Force, Paths, run},
-    overlay::{Overlay, WATERMARK_ALPHA, Word, lift},
     placements::{parse_faces, parse_overlays},
     proxy::checked,
 };
@@ -73,87 +72,6 @@ fn the_shipped_placements_read_and_every_overlay_card_has_faces() {
                 .is_file(),
             "{} has no portrait",
             leader.code
-        );
-    }
-}
-
-fn blended(colour: [u8; 3]) -> Rgb<u8> {
-    let blend = |c: u8| {
-        let v = (255.0 * WATERMARK_ALPHA + f64::from(c) * (1.0 - WATERMARK_ALPHA)).round();
-        (0..=255u8).find(|b| f64::from(*b) >= v).unwrap_or(255)
-    };
-    Rgb(colour.map(blend))
-}
-
-#[test]
-fn a_lifted_watermark_gives_back_the_art_and_leaves_the_rest() {
-    let art = [12u8, 200, 90];
-    let mut card = RgbImage::from_pixel(200, 280, Rgb(art));
-    for (x, y, p) in card.enumerate_pixels_mut() {
-        if (40..160).contains(&x) && (100..140).contains(&y) {
-            *p = blended(art);
-        }
-    }
-    let overlay = Overlay {
-        boxes: vec![[0.2, 0.5, 0.8, 0.7]],
-        word: None,
-        alpha: WATERMARK_ALPHA,
-    };
-    let lifted = lift(&card, &overlay, None).expect("lifts");
-    let centre = lifted.get_pixel(100, 120).0;
-    assert!(centre.iter().zip(art).all(|(a, b)| a.abs_diff(b) <= 2), "{centre:?}");
-    assert_eq!(lifted.get_pixel(5, 5).0, art, "far from the box: untouched");
-}
-
-#[test]
-fn a_solid_word_is_painted_from_the_art_around_it() {
-    let mut card = RgbImage::from_pixel(200, 280, Rgb([30, 60, 90]));
-    let glyphs = GrayImage::from_fn(50, 10, |x, _| Luma([if x % 10 < 6 { 255 } else { 0 }]));
-    for (x, y, p) in card.enumerate_pixels_mut() {
-        if (20..120).contains(&x) && (100..120).contains(&y) && (x - 20) % 20 < 12 {
-            *p = Rgb([255, 255, 255]);
-        }
-    }
-    let overlay = Overlay {
-        boxes: Vec::new(),
-        word: Some(Word {
-            x: 0.1,
-            y: 0.5,
-            width: 0.5,
-        }),
-        alpha: 1.0,
-    };
-    let filled = lift(&card, &overlay, Some(&glyphs)).expect("fills");
-    let p = filled.get_pixel(25, 105).0;
-    assert!(p.iter().zip([30u8, 60, 90]).all(|(a, b)| a.abs_diff(b) <= 8), "{p:?}");
-}
-
-#[test]
-fn impossible_overlays_are_refused() {
-    let card = RgbImage::new(10, 10);
-    let word = Overlay {
-        boxes: Vec::new(),
-        word: Some(Word {
-            x: 0.0,
-            y: 0.0,
-            width: 0.5,
-        }),
-        alpha: WATERMARK_ALPHA,
-    };
-    assert!(lift(&card, &word, None).is_err(), "a word needs its glyphs");
-    for alpha in [0.0, -0.1, 1.01] {
-        assert!(
-            lift(
-                &card,
-                &Overlay {
-                    boxes: Vec::new(),
-                    word: None,
-                    alpha
-                },
-                None
-            )
-            .is_err(),
-            "{alpha}"
         );
     }
 }

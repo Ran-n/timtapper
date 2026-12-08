@@ -25,7 +25,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Made the Rust version read the leader list once per change instead of once for every event on screen
 - Made the Windows scrollbar follow the theme
 - Checked that every text the Rust version shows is translated, the ones passed by name (themes, modes, tabs) included
-- Tested the Rust version's rules where a mutation run found them unchecked: event limits and round changes, the shared database, the leader list's parsers, backups and translations; share cards now match their reference images exactly
+- Tested the Rust version's rules where a mutation run found them unchecked: event limits and round changes, the shared database, the leader list's parsers, backups and translations, the settings carry-over, the data folder's move, the updater's download, signature and install steps, and the release tools; share cards now match their reference images exactly
 
 ### Fixed
 

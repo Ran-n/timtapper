@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 00:18:13.353451
-+ Revised: 	2026/12/07 00:18:13.353451
++ Revised: 	2026/12/08 16:18:05.681444
 */
 
 //! The calls that read this process's own environment (`data_dir`, `db_path`, `prepare`) and the run-long fallback a
@@ -11,7 +11,9 @@
 use std::path::Path;
 use std::process::Command;
 
-use timtapper_paths::{DataDir, Migration, OVERRIDE_ENV, data_dir, db_path, prepare};
+use timtapper_paths::{
+    DataDir, Migration, OVERRIDE_ENV, data_dir, db_path, prepare, python_settings, python_settings_from,
+};
 
 /// Which case the child runs; unset in a normal run, where `child` does nothing.
 const CASE: &str = "TIMTAPPER_PATHS_CASE";
@@ -50,6 +52,7 @@ fn child() {
             println!("ANSWER {}", err.from.display());
             println!("ANSWER {:?}", data_dir().expect("a data folder"));
         }
+        "python_settings" => println!("ANSWER {:?}", python_settings()),
         other => panic!("no case {other}"),
     }
 }
@@ -94,4 +97,19 @@ fn after_a_failed_move_the_old_folder_is_used_for_the_rest_of_the_run() {
         [old.display().to_string(), format!("{:?}", DataDir::Legacy(old.clone()))]
     );
     assert!(old.join("timtapper.db").is_file());
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn the_python_settings_are_looked_for_beside_the_old_data_folder_in_appdata() {
+    let tmp = tempfile::tempdir().expect("temp dir");
+    let answers = run_child("python_settings", &[("APPDATA", tmp.path())]);
+    let appdata = tmp.path().as_os_str().to_owned();
+    let expected = python_settings_from(&|name| (name == "APPDATA").then(|| appdata.clone()));
+    assert!(
+        expected
+            .as_ref()
+            .is_some_and(|p| p.starts_with(tmp.path()) && p.ends_with("shared_preferences.json"))
+    );
+    assert_eq!(answers, [format!("{expected:?}")]);
 }

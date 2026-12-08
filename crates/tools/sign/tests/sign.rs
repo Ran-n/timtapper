@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:33:13.609066
-+ Revised: 	2026/12/07 00:24:10.702106
++ Revised: 	2026/12/08 16:26:57.347505
 */
 
 //! `timtapper-sign` end to end: a generated key signs a release file that the updater's check and an independent
@@ -205,4 +205,17 @@ fn keys_lists_the_built_in_keys_in_minisign_form() {
         .map(|hex| PublicKey::from_hex(hex).expect("a key").to_minisign())
         .collect();
     assert_eq!(out.lines().collect::<Vec<_>>(), expected);
+}
+
+#[test]
+fn the_sign_command_signs_each_file_named_and_wants_at_least_one() {
+    let dir = tempfile::tempdir().expect("dir");
+    let (file, _) = key_file(dir.path());
+    let key = file.display().to_string();
+    let refusal = run(&args(&["sign", &key])).expect_err("no file to sign");
+    assert!(refusal.0.starts_with("usage:"), "{refusal}");
+    let asset = dir.path().join(format!("timtapper-{VERSION}-x86_64.apk"));
+    std::fs::write(&asset, b"apk bytes").expect("write");
+    run(&args(&["sign", &key, &asset.display().to_string()])).expect("signed");
+    assert!(signature_path(&asset).is_file());
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 01:38:59.789686
-+ Revised: 	2026/12/06 03:07:36.582637
++ Revised: 	2026/12/08 16:27:35.805279
 */
 
 //! The release signature: minisign's format checked by an independent implementation (`minisign-verify`), and
@@ -151,17 +151,20 @@ fn a_changed_key_id_is_refused() {
     );
 }
 
+/// `text` with its signature's algorithm bytes replaced by `bytes`.
+fn with_algorithm(text: &str, bytes: [u8; 2]) -> String {
+    use base64::Engine;
+    let lines: Vec<&str> = text.lines().collect();
+    let engine = base64::engine::general_purpose::STANDARD;
+    let mut first = engine.decode(lines[1]).expect("base64");
+    first[..2].copy_from_slice(&bytes);
+    format!("{}\n{}\n{}\n{}\n", lines[0], engine.encode(first), lines[2], lines[3])
+}
+
 #[test]
 fn malformed_signatures_are_named_unreadable() {
     let text = signed(&key(1), FILE);
     let lines: Vec<&str> = text.lines().collect();
-    let legacy = {
-        use base64::Engine;
-        let engine = base64::engine::general_purpose::STANDARD;
-        let mut first = engine.decode(lines[1]).expect("base64");
-        first[1] = b'd';
-        format!("{}\n{}\n{}\n{}\n", lines[0], engine.encode(first), lines[2], lines[3])
-    };
     let cases = [
         (String::new(), "no untrusted comment line"),
         (lines[..2].join("\n"), "no trusted comment line"),
@@ -183,7 +186,11 @@ comment: ",
             text.replacen(lines[3], "AAAA", 1),
             "the comment signature has the wrong length",
         ),
-        (legacy, "legacy (not prehashed) signatures aren't read"),
+        (
+            with_algorithm(&text, *b"Ed"),
+            "legacy (not prehashed) signatures aren't read",
+        ),
+        (with_algorithm(&text, *b"Xx"), "an unknown signature algorithm"),
     ];
     for (bad, why) in cases {
         assert_eq!(

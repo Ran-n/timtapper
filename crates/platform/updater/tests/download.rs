@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.702133
-+ Revised: 	2026/12/06 03:30:27.694450
++ Revised: 	2026/12/08 16:26:57.114145
 */
 
 //! The verified download against the fixture server: what is accepted, and every refusal, before a byte of the
@@ -266,4 +266,97 @@ fn a_truncated_body_and_a_cancel_leave_nothing() {
     run.cancelled = true;
     assert_eq!(run.go(&server), Err(DownloadError::Cancelled));
     assert_eq!(run.left_behind(), 0);
+}
+
+#[test]
+fn a_file_exactly_the_largest_size_is_accepted_and_its_progress_counted() {
+    let secret = key(1);
+    let server = serving(&secret, &statement("1.6.0", NAME, BYTES), BYTES);
+    let mut run = Run::new(&secret);
+    run.limits = Limits {
+        max_size: BYTES.len() as u64,
+        ..Limits::RELEASE
+    };
+    let download = Download {
+        http: &run.http,
+        keys: &run.keys,
+        folder: run.folder.path(),
+        cancel: Arc::new(AtomicBool::new(false)),
+        limits: run.limits,
+    };
+    let mut seen = Vec::new();
+    download
+        .run(&offer(&server), &mut |done, of| seen.push((done, of)))
+        .expect("the largest size is allowed");
+    let size = BYTES.len() as u64;
+    assert_eq!(seen.last(), Some(&(size, Some(size))));
+    run.limits.max_size = size;
+    server.route(
+        &format!("/{NAME}"),
+        Reply {
+            no_length: true,
+            ..Reply::ok(BYTES)
+        },
+    );
+    run.go(&server).expect("undeclared, at the largest size");
+}
+
+#[test]
+fn an_undeclared_body_past_the_largest_size_is_stopped() {
+    let secret = key(1);
+    let server = serving(&secret, &statement("1.6.0", NAME, BYTES), BYTES);
+    server.route(
+        &format!("/{NAME}"),
+        Reply {
+            no_length: true,
+            ..Reply::ok(BYTES)
+        },
+    );
+    let mut run = Run::new(&secret);
+    run.limits = Limits {
+        max_size: 10,
+        ..Limits::RELEASE
+    };
+    assert_eq!(run.go(&server), Err(DownloadError::TooLarge));
+    assert_eq!(run.left_behind(), 0);
+}
+
+#[test]
+fn a_download_past_its_whole_time_is_stopped() {
+    let secret = key(1);
+    let server = serving(&secret, &statement("1.6.0", NAME, BYTES), BYTES);
+    server.route(
+        &format!("/{NAME}"),
+        Reply {
+            pace: Some(Duration::from_millis(20)),
+            ..Reply::ok(BYTES)
+        },
+    );
+    let mut run = Run::new(&secret);
+    run.limits = Limits {
+        whole: Duration::from_nanos(1),
+        ..Limits::RELEASE
+    };
+    assert_eq!(run.go(&server), Err(DownloadError::TooSlow));
+    assert_eq!(run.left_behind(), 0);
+}
+
+#[test]
+fn a_text_answer_may_be_exactly_its_cap() {
+    let server = Server::start();
+    server.route("/notes", Reply::ok("12345"));
+    let http = Http::new(Transport::AllowHttp);
+    assert_eq!(
+        http.text(&server.url("/notes"), "text/plain", 5).expect("at the cap"),
+        "12345"
+    );
+    assert!(http.text(&server.url("/notes"), "text/plain", 4).is_err(), "past it");
+}
+
+#[test]
+fn a_failed_secure_connection_says_so() {
+    assert_eq!(
+        timtapper_updater::http::reason(&ureq::Error::Tls("bad certificate")),
+        "the secure connection failed"
+    );
 }

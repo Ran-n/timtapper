@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 01:38:59.911962
-+ Revised: 	2026/12/06 02:32:20.689379
++ Revised: 	2026/12/08 16:26:57.154236
 */
 
 //! Release keys and the two hashes: the built-in keys, key forms and parsing, reference vectors, `.b3` files.
@@ -34,6 +34,17 @@ fn malformed_keys_are_named() {
         SecretKey::from_hex(&format!("  {}\r\n", "0f".repeat(32))).is_ok(),
         "whitespace trimmed"
     );
+    assert_eq!(from_hex("abc"), None, "an odd length");
+    assert_eq!(from_hex("éé"), None, "not ASCII");
+    assert_eq!(from_hex("0aFf"), Some(vec![0x0a, 0xff]));
+}
+
+#[test]
+fn a_secret_key_is_stored_as_the_hex_it_was_read_from() {
+    let hex = to_hex(&[0x5a; 32]);
+    assert_eq!(hex.len(), 64);
+    let secret = SecretKey::from_hex(&hex).expect("a key");
+    assert_eq!(secret.to_hex(), hex);
 }
 
 #[test]

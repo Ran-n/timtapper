@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 23:55:35.658616
-+ Revised: 	2026/12/07 00:07:04.275480
++ Revised: 	2026/12/08 16:17:33.705531
 */
 
 //! Moving the data folder from where the Python app and early Rust builds kept it on Windows
@@ -197,3 +197,6 @@ fn remove_empty_parents(from: &Path) -> Vec<String> {
     }
     leftovers
 }
+
+#[cfg(test)]
+mod tests;

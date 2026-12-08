@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.792025
-+ Revised: 	2026/12/06 03:07:35.792025
++ Revised: 	2026/12/08 16:26:57.232729
 */
 
 //! Putting an update in place, on scratch files (never the test binary): the swap and its rollback, the start-up
@@ -175,4 +175,74 @@ fn the_record_key_is_the_installers_app_id() {
         timtapper_updater::registration::UNINSTALL_KEY
             .ends_with(&format!("{}_is1", timtapper_updater::registration::APP_ID))
     );
+}
+
+#[test]
+fn downloads_older_than_forty_minutes_are_cleaned_and_younger_ones_kept() {
+    let downloads = tempfile::tempdir().expect("dir");
+    let aged = |name: &str, minutes: u64| {
+        let path = downloads.path().join(name);
+        write(&path, b"x");
+        let then = std::time::SystemTime::now() - std::time::Duration::from_mins(minutes);
+        std::fs::File::options()
+            .write(true)
+            .open(&path)
+            .and_then(|f| f.set_modified(then))
+            .expect("dated");
+        path
+    };
+    let stale = aged("timtapper-update-1-1", 41);
+    let recent = aged("timtapper-update-1-2", 30);
+    let foreign = aged("other.bin", 90);
+    clean_leftovers(downloads.path());
+    assert!(!stale.exists(), "past the download limit and ten minutes");
+    assert!(recent.exists(), "within them");
+    assert!(foreign.exists(), "not ours");
+}
+
+#[test]
+fn backslashes_before_a_quote_are_doubled_and_the_quote_escaped() {
+    assert_eq!(command_line(&[r#"a\"b"#.to_owned()]), r#""a\\\"b""#);
+    assert_eq!(command_line(&[r#"a\\"b"#.to_owned()]), r#""a\\\\\"b""#);
+}
+
+/// A folder this user may not create files in, for as long as it lives (Windows: a deny entry on it).
+#[cfg(windows)]
+struct Locked(tempfile::TempDir);
+
+#[cfg(windows)]
+impl Locked {
+    fn new() -> Self {
+        let dir = tempfile::tempdir().expect("dir");
+        let done = std::process::Command::new("icacls")
+            .arg(dir.path())
+            .args(["/deny", "*S-1-1-0:(WD)"])
+            .output()
+            .expect("icacls runs");
+        assert!(done.status.success(), "{}", String::from_utf8_lossy(&done.stdout));
+        Self(dir)
+    }
+}
+
+#[cfg(windows)]
+impl Drop for Locked {
+    fn drop(&mut self) {
+        let done = std::process::Command::new("icacls")
+            .arg(self.0.path())
+            .args(["/remove:d", "*S-1-1-0"])
+            .output()
+            .expect("icacls runs");
+        assert!(
+            done.status.success(),
+            "the deny entry stays: {}",
+            String::from_utf8_lossy(&done.stdout)
+        );
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn a_folder_that_refuses_new_files_needs_elevation() {
+    let locked = Locked::new();
+    assert_eq!(needs_elevation(locked.0.path()), Ok(true));
 }

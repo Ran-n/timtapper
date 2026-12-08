@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 06:33:36.370475
-+ Revised: 	2026/12/08 06:33:36.370475
++ Revised: 	2026/12/08 16:17:50.150811
 */
 
 //! The Python app's settings carried over once: each platform's recorded store (`tests/fixtures/`, Español, Nord and
@@ -174,4 +174,19 @@ fn json_values_that_are_not_text_are_left_out() {
     let values = legacy::from_json(r#"{"flutter.a":"x","flutter.n":3,"flutter.l":["y"]}"#).expect("an object");
     assert_eq!(values.len(), 1);
     assert!(legacy::from_json("[1]").is_err());
+}
+
+#[test]
+fn androids_xml_entities_read_as_their_characters() {
+    let xml =
+        r#"<map><string name="flutter.x">&lt;a&gt; &amp; &quot;b&quot; &apos;c&apos; &#233; &#xE9;</string></map>"#;
+    let values = legacy::from_xml(xml).expect("reads");
+    assert_eq!(values.get("flutter.x").map(String::as_str), Some("<a> & \"b\" 'c' é é"));
+}
+
+#[test]
+fn a_store_that_is_a_folder_is_unreadable_not_missing() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let found = legacy::read_file(dir.path());
+    assert!(found.is_err(), "{found:?}");
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.865838
-+ Revised: 	2026/12/06 03:07:35.865838
++ Revised: 	2026/12/08 16:26:57.308972
 */
 
 //! A fixture release server for the updater's tests: canned replies by path, a declared length that may differ from
@@ -25,6 +25,8 @@ pub struct Reply {
     pub declared: Option<u64>,
     /// A pause before each 1 KiB of the body.
     pub pace: Option<Duration>,
+    /// No `Content-Length` at all: the body ends when the connection closes.
+    pub no_length: bool,
 }
 
 impl Reply {
@@ -128,10 +130,12 @@ fn serve(mut stream: TcpStream, routes: &Routes, hits: &Arc<Mutex<HashMap<String
         .cloned()
         .unwrap_or(Reply::status(404));
     let length = reply.declared.unwrap_or(reply.body.len() as u64);
-    let head = format!(
-        "HTTP/1.1 {} X\r\nContent-Length: {length}\r\nConnection: close\r\n\r\n",
-        reply.status
-    );
+    let length = if reply.no_length {
+        String::new()
+    } else {
+        format!("Content-Length: {length}\r\n")
+    };
+    let head = format!("HTTP/1.1 {} X\r\n{length}Connection: close\r\n\r\n", reply.status);
     if stream.write_all(head.as_bytes()).is_err() {
         return;
     }

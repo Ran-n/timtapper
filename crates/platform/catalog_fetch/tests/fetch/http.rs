@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:21.359932
-+ Revised: 	2026/12/05 22:26:54.985371
++ Revised: 	2026/12/08 16:18:05.372872
 */
 
 //! `HttpSource` against the test server: both card lists merged, errors named, set ids and release days read.
@@ -129,4 +129,23 @@ async fn release_days_and_card_images() {
 fn a_proxy_url_reqwest_refuses_is_an_error() {
     assert!(HttpSource::through_proxy(Endpoints::default(), "not a url").is_err());
     assert!(HttpSource::through_proxy(Endpoints::default(), "socks5h://127.0.0.1:9050").is_ok());
+}
+
+#[tokio::test]
+async fn a_list_that_is_something_else_says_what_it_was() {
+    for (body, said) in [
+        ("null", "null"),
+        ("true", "a flag"),
+        ("5", "a number"),
+        ("\"x\"", "text"),
+        ("{}", "an object"),
+    ] {
+        let src = source(vec![("/api/allSetCards/", ok(body))]).await;
+        match src.leaders().await {
+            Err(CatalogError::Invalid(message)) => {
+                assert_eq!(message, format!("allSetCards: expected a list, got {said}"));
+            }
+            other => panic!("{body}: {other:?}"),
+        }
+    }
 }
