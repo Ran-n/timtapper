@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:19.914971
-+ Revised: 	2026/12/05 21:44:36.899774
++ Revised: 	2026/12/08 16:14:39.649257
 */
 
 //! When a check is due, what is new, and which sets still need a date.
@@ -56,4 +56,90 @@ fn unix_seconds_name_their_utc_day() {
     assert_eq!(day_from_unix(1_798_761_599), "2026-12-31");
     assert_eq!(day_from_unix(1_798_761_600), "2027-01-01");
     assert_eq!(day_from_unix(-1), "1969-12-31");
+}
+
+#[test]
+fn a_day_is_86400_seconds() {
+    assert_eq!(CHECK_INTERVAL_SECS, 86_400);
+    assert!(is_due(Some(0), 86_400));
+    assert!(!is_due(Some(0), 86_399));
+}
+
+#[test]
+fn days_far_from_now_still_fall_on_the_right_date() {
+    use timtapper_catalog::day_from_unix;
+    // a century that isn't a leap year, and the last day of a 400-year cycle
+    assert_eq!(day_from_unix(4_107_456_000), "2100-02-28");
+    assert_eq!(day_from_unix(4_107_542_400), "2100-03-01");
+    assert_eq!(day_from_unix(4_139_078_400), "2101-03-01");
+    assert_eq!(day_from_unix(13_574_563_200), "2400-02-29");
+    assert_eq!(day_from_unix(13_574_649_600), "2400-03-01");
+}
+
+#[test]
+fn an_iso_day_is_shaped_yyyy_mm_dd_and_exists() {
+    use timtapper_catalog::is_iso_day;
+    for good in ["2024-02-29", "2000-02-29", "2024-04-30", "2024-12-31"] {
+        assert!(is_iso_day(good), "{good}");
+    }
+    for bad in [
+        "2023-02-29",
+        "1900-02-29",
+        "2024-04-31",
+        "2024x01-01",
+        "2024-01x01",
+        "2024-0a-01",
+        "2024-01-011",
+        "2024-1-1",
+        "2024-13-01",
+    ] {
+        assert!(!is_iso_day(bad), "{bad}");
+    }
+}
+
+/// A catalogue that only records what it is asked to write.
+#[derive(Default)]
+struct Recorded {
+    leaders: usize,
+    releases: usize,
+}
+
+impl timtapper_catalog::LeaderStore for Recorded {
+    type Error = std::convert::Infallible;
+
+    fn upsert_leaders(
+        &mut self,
+        records: &[timtapper_catalog::LeaderRecord],
+    ) -> Result<timtapper_catalog::Upserted, Self::Error> {
+        self.leaders += records.len();
+        Ok(timtapper_catalog::Upserted {
+            added: records.len(),
+            updated: 0,
+        })
+    }
+
+    fn set_releases(&mut self, releases: &BTreeMap<String, String>) -> Result<usize, Self::Error> {
+        self.releases += releases.len();
+        Ok(releases.len())
+    }
+
+    fn release_dates(&self) -> Result<BTreeMap<String, String>, Self::Error> {
+        Ok(BTreeMap::new())
+    }
+
+    fn leaders(&self) -> Result<Vec<timtapper_catalog::Leader>, Self::Error> {
+        Ok(Vec::new())
+    }
+}
+
+#[test]
+fn installing_the_bundled_list_writes_its_leaders_and_days_and_says_what_changed() {
+    let bundled = timtapper_catalog::Bundled::parse(crate::BUNDLED).expect("parses");
+    let mut store = Recorded::default();
+    let upserted = timtapper_catalog::install_bundled(&mut store, &bundled).expect("installs");
+    assert_eq!(upserted.added, bundled.leaders.len());
+    assert_eq!(
+        (store.leaders, store.releases),
+        (bundled.leaders.len(), bundled.releases.len())
+    );
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:19.739899
-+ Revised: 	2026/12/05 21:44:36.823769
++ Revised: 	2026/12/08 16:14:39.683150
 */
 
 //! Searching and filtering leaders, set order, main sets and the set an event was played in.
@@ -162,4 +162,19 @@ proptest! {
         let at = |d: &str| set_on(d, &codes, &bundled.releases).and_then(|c| bundled.releases.get(&c).cloned());
         prop_assert!(at(&early) <= at(&late));
     }
+}
+
+#[test]
+fn a_code_is_parsed_only_as_letters_then_digits() {
+    assert_eq!(
+        sort_set_codes(["123", "OP+1", "OP", "OP01"]),
+        ["OP01", "123", "OP", "OP+1"]
+    );
+}
+
+#[test]
+fn of_two_main_sets_out_the_same_day_the_newer_one_is_taken() {
+    let codes = owned(&["OP02", "OP03"]);
+    let releases = dates(&[("OP02", "2023-03-10"), ("OP03", "2023-03-10")]);
+    assert_eq!(set_on("2023-04-01", &codes, &releases).as_deref(), Some("OP03"));
 }

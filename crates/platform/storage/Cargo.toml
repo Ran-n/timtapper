@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 11:02:27.315301
-#+ Revised: 	2026/12/08 13:00:09.001324
+#+ Revised: 	2026/12/08 16:10:03.757331
 # ------------------------------------------------------------------------------
 
 # SQLite storage: opens the Python app's database (Alembic 0006) in place; on the web, its bytes in IndexedDB.
@@ -36,6 +36,8 @@ js-sys.workspace = true
 sqlite-wasm-rs = { version = "0.6", features = ["wasm-bindgen"] }
 
 [dev-dependencies]
+# its own tests drive the probes (`SharedStore::fail_next`, `leader_reads`)
+timtapper-storage = { path = ".", features = ["test-probes"] }
 rusqlite.workspace = true
 timtapper-backup.workspace = true
 timtapper-catalog.workspace = true

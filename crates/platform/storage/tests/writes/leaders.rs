@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:27.232295
-+ Revised: 	2026/12/05 22:26:55.177436
++ Revised: 	2026/12/08 16:10:52.872455
 */
 
 //! The leader catalogue's tables: installing the bundled list, updating it, release days, and the picker's order.
@@ -114,4 +114,53 @@ fn leaders_come_most_played_opponents_first_then_by_name() {
     let mut sorted = rest.clone();
     sorted.sort_unstable();
     assert_eq!(rest, sorted, "the never-played ones by name");
+}
+
+/// The name the catalogue keeps for set `code`.
+fn set_name(dir: &tempfile::TempDir, code: &str) -> Option<String> {
+    let conn = rusqlite::Connection::open(dir.path().join("timtapper.db")).expect("opens");
+    conn.query_row("SELECT name FROM card_set WHERE code = ?1", [code], |row| row.get(0))
+        .expect("the set is there")
+}
+
+#[test]
+fn a_leader_moved_to_another_set_or_recoloured_alone_is_an_update() {
+    let (_dir, mut store) = fresh();
+    let leader = record("OP99-003", "Three", Some("The Future"), &["Red"]);
+    store.upsert_leaders(std::slice::from_ref(&leader)).expect("adds");
+    let moved = LeaderRecord {
+        set_code: "OP98".into(),
+        set_name: Some("The Past".into()),
+        ..leader.clone()
+    };
+    let upserted = store.upsert_leaders(std::slice::from_ref(&moved)).expect("moves");
+    assert_eq!(upserted, Upserted { added: 0, updated: 1 }, "only the set changed");
+    let recoloured = LeaderRecord {
+        colors: vec!["Blue".into()],
+        ..moved
+    };
+    let upserted = store.upsert_leaders(&[recoloured]).expect("recolours");
+    assert_eq!(upserted, Upserted { added: 0, updated: 1 }, "only the colours changed");
+    let stored = store.leaders().expect("reads");
+    let three = stored.iter().find(|l| l.code == "OP99-003").expect("kept");
+    assert_eq!(
+        (three.set_code.as_deref(), three.colors.as_slice()),
+        (Some("OP98"), &["Blue".to_owned()][..])
+    );
+}
+
+#[test]
+fn a_sets_name_is_renamed_when_given_and_kept_when_not() {
+    let (dir, mut store) = fresh();
+    store
+        .upsert_leaders(&[record("OP99-004", "Four", Some("The Future"), &["Red"])])
+        .expect("adds");
+    store
+        .upsert_leaders(&[record("OP99-005", "Five", None, &["Red"])])
+        .expect("adds without a set name");
+    assert_eq!(set_name(&dir, "OP99").as_deref(), Some("The Future"), "kept");
+    store
+        .upsert_leaders(&[record("OP99-006", "Six", Some("Future Renamed"), &["Red"])])
+        .expect("adds");
+    assert_eq!(set_name(&dir, "OP99").as_deref(), Some("Future Renamed"));
 }

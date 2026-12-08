@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.504512
-+ Revised: 	2026/12/05 22:26:54.381314
++ Revised: 	2026/12/08 16:15:10.241969
 */
 
 //! Every backup format the Python app wrote reads back, using its own golden files (copied from
@@ -158,4 +158,86 @@ fn code_shapes_match_the_catalogue_rules() {
 #[test]
 fn the_error_reads_as_its_message() {
     assert_eq!(BackupError::with("x {n}", &[("n", "1")]).to_string(), "x 1");
+}
+
+#[test]
+fn an_exported_event_reads_back_whole() {
+    let event = timtapper_events::Event {
+        id: 7,
+        name: "Sunday locals".into(),
+        event_type: timtapper_events::EventType::from_key("locals").expect("known"),
+        date: "2026-10-05".into(),
+        leader: Some(timtapper_events::LeaderRef {
+            code: "OP01-001".into(),
+            name: "Roronoa Zoro".into(),
+        }),
+        notes: "rainy".into(),
+        rounds: Vec::new(),
+        placement: Some(3),
+        players: Some(32),
+        dropped: false,
+        set_code: Some("OP16".into()),
+    };
+    let file = timtapper_backup::export_backup(std::slice::from_ref(&event), "2026-12-08T00:00:00Z").expect("exports");
+    let back = parse_backup(&file).expect("reads back");
+    assert_eq!(back.len(), 1);
+    let read = &back[0];
+    assert_eq!(
+        (read.name.as_str(), read.date.as_str(), read.notes.as_str()),
+        ("Sunday locals", "2026-10-05", "rainy")
+    );
+    assert_eq!(
+        (read.leader.as_deref(), read.set.as_deref()),
+        (Some("OP01-001"), Some("OP16"))
+    );
+    assert_eq!((read.placement, read.players), (Some(3), Some(32)));
+}
+
+#[test]
+fn edges_the_rules_allow_are_read() {
+    let longest = "x".repeat(120);
+    let json = with_events(&format!(
+        r#"[{{"name": "{longest}", "event_type": "locals", "date": "2026-01-02", "placement": 8, "players": 8}}]"#
+    ));
+    let events = parse_backup(json.as_bytes()).expect("the longest name and last place read");
+    assert_eq!((events[0].name.len(), events[0].placement), (120, Some(8)));
+}
+
+#[test]
+fn required_fields_and_codes_are_checked() {
+    let base = r#""event_type": "locals", "date": "2026-01-02""#;
+    assert_eq!(
+        refused(&with_events(&format!("[{{{base}}}]"))),
+        "event 1: the name must be text, not None"
+    );
+    assert_eq!(
+        refused(&with_events(&format!(r#"[{{"name": "  ", {base}}}]"#))),
+        "event 1: the name must be text, not '  '"
+    );
+    assert!(
+        refused(&with_events(&format!(
+            r#"[{{"name": "x", {base}, "leader": "bogus"}}]"#
+        )))
+        .contains("'bogus'")
+    );
+    let round = |r: &str| refused(&with_events(&format!(r#"[{{"name": "x", {base}, "rounds": [{r}]}}]"#)));
+    assert_eq!(
+        round(r#"{"kind": "bogus", "opponent": "OP01-001"}"#),
+        "event 1, round 1: unknown kind of round 'bogus'"
+    );
+    assert_eq!(
+        round(r#"{"opponent": "OP01-001", "best_of": 2}"#),
+        "event 1, round 1: best of must be 1 or 3, not 2"
+    );
+}
+
+#[test]
+fn a_refusal_fills_its_values_into_the_translated_template() {
+    let error = parse_backup(
+        with_events(r#"[{"name": "x", "event_type": "locals", "date": "2026-01-02", "placement": 9, "players": 8}]"#)
+            .as_bytes(),
+    )
+    .expect_err("refused");
+    let marked = error.translated(&|template: &str| format!("<{template}>"));
+    assert_eq!(marked, "<event 1: placement 9 is past the 8 players>");
 }

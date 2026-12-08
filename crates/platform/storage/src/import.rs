@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.083729
-+ Revised: 	2026/12/05 21:53:26.445782
++ Revised: 	2026/12/08 16:11:29.230122
 */
 
 //! Restoring a backup: every event is replaced by the backup's, in one transaction, as `import_backup` in the
@@ -9,7 +9,7 @@
 
 use rusqlite::{OptionalExtension, Transaction, params};
 use timtapper_backup::{BackupError, BackupEvent, BackupRound, parse_backup};
-use timtapper_events::{Game, GameResult, Kind, StoreError};
+use timtapper_events::{GameResult, Kind, StoreError};
 
 use crate::SqliteStore;
 
@@ -103,10 +103,7 @@ fn insert_round(tx: &Transaction, event_id: i64, round_no: u32, round: &BackupRo
             .iter()
             .find(|g| g.game_no == game_no)
             .copied()
-            .unwrap_or(Game {
-                game_no,
-                ..Game::default()
-            });
+            .unwrap_or_default();
         tx.execute(
             "INSERT INTO game (match_id, game_no, result, went_first, chose_turn) VALUES (?1, ?2, ?3, ?4, ?5)",
             params![

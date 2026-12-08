@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.261361
-+ Revised: 	2026/12/08 13:11:58.441847
++ Revised: 	2026/12/08 16:14:39.574513
 */
 
 //! Every text the code looks up exists in every language with the same placeholders, and the labels read as the
@@ -167,4 +167,39 @@ fn placements_read_as_brackets() {
 fn placeholders_are_filled_by_name() {
     assert_eq!(fill("{a} of {b}, {a}", &[("a", "1"), ("b", "2")]), "1 of 2, 1");
     assert_eq!(fill("no names", &[("a", "1")]), "no names");
+}
+
+#[test]
+fn every_event_type_has_its_own_name_and_new_event_name() {
+    let en = tr(Lang::En);
+    for (key, label, template) in [
+        ("testing", "Testing", "Testing #{n}"),
+        ("pirates_party", "Pirates Party", "Pirates Party #{n}"),
+        ("locals", "Locals", "Local #{n}"),
+        ("release", "Release event", "Release #{n}"),
+        ("sealed", "Sealed", "Sealed #{n}"),
+        ("heroines_battle", "Heroines Battle", "Heroines Battle #{n}"),
+        ("team", "Team battle", "Team battle #{n}"),
+        ("store_championship", "Store Championship", "Store Championship #{n}"),
+        ("treasure_cup", "Treasure Cup", "Treasure Cup #{n}"),
+        ("flagship", "Flagship Battle", "Flagship #{n}"),
+        ("extra_battle", "Extra Grand Battle", "Extra Battle #{n}"),
+        ("regional", "Regional", "Regional #{n}"),
+        ("national", "National", "National #{n}"),
+        ("worlds", "World Championship", "Worlds #{n}"),
+    ] {
+        assert_eq!(event_type_label(&en, key), label, "{key}");
+        assert_eq!(event_name_template(&en, key), template, "{key}");
+    }
+}
+
+#[test]
+fn each_language_is_named_in_itself() {
+    let names: Vec<_> = Lang::ALL.iter().map(|lang| lang.native_name()).collect();
+    assert_eq!(names, ["English", "Español", "Galego"]);
+}
+
+#[test]
+fn a_text_marked_for_translation_is_returned_as_written() {
+    assert_eq!(timtapper_i18n::to_translate("Events"), "Events");
 }

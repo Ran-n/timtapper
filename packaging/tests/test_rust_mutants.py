@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/07 00:39:28.421967
-Revised: 2026/12/08 14:01:40.253798
+Revised: 2026/12/08 16:05:13.361820
 
 The mutation run's setup (packaging/rust_mutants.py): every crate is mutated or skipped with a reason, and the call
 names the crates, the left-out files and the accepted mutants.
@@ -92,3 +92,16 @@ def test_an_unknown_argument_is_refused_before_the_run(monkeypatch):
     with pytest.raises(SystemExit) as exited:
         main(["--fast"])
     assert exited.value.code == 2
+
+
+def test_files_narrow_the_call_to_their_globs(tmp_path):
+    call = mutants_command(config(mutated=("a",), skipped=()), tmp_path, ("crates/x/src/*.rs", "y.rs"))
+    assert call[-4:] == ["--file", "crates/x/src/*.rs", "--file", "y.rs"]
+    assert "--file" not in mutants_command(config(mutated=("a",), skipped=()), tmp_path)
+
+
+def test_file_arguments_reach_the_run(monkeypatch):
+    asked = {}
+    monkeypatch.setattr("rust_mutants.mutants", lambda config, files=(): asked.setdefault("files", files) and [])
+    assert main(["--file", "a.rs", "--file", "b.rs"]) == 0
+    assert asked["files"] == ("a.rs", "b.rs")

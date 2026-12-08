@@ -6042,6 +6042,7 @@ dependencies = [
  "timtapper-backup",
  "timtapper-catalog",
  "timtapper-events",
+ "timtapper-storage",
  "tracing",
  "wasm-bindgen",
  "wasm-bindgen-futures",

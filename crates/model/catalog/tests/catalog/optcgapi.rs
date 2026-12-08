@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:19.336992
-+ Revised: 	2026/12/05 21:44:36.664887
++ Revised: 	2026/12/08 16:14:39.715299
 */
 
 //! Reading optcgapi.com's card and set lists.
@@ -138,4 +138,15 @@ proptest! {
         prop_assert_eq!(&list, &sorted);
         prop_assert!(leaders.iter().all(|l| timtapper_catalog::is_card_code(&l.code) && !l.colors.is_empty()));
     }
+}
+
+#[test]
+fn without_a_base_print_the_first_alternate_art_is_kept() {
+    let cards = [
+        card("OP01-001", "Zoro (Alt 1)", "Red", Some("OP01-001_p1")),
+        card("OP01-001", "Zoro (Alt 2)", "Green", Some("OP01-001_p2")),
+    ];
+    let leaders = parse_leaders(&cards);
+    assert_eq!(codes(&leaders), ["OP01-001"]);
+    assert_eq!(leaders[0].colors, ["Red"]);
 }

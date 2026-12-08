@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:18.938174
-+ Revised: 	2026/12/05 21:44:36.506103
++ Revised: 	2026/12/08 16:14:39.749043
 */
 
 //! Reading set release dates off Limitless TCG's set list.
@@ -108,4 +108,36 @@ proptest! {
     fn tag_soup_never_panics(parts in prop::collection::vec(prop_oneof![Just("<tr>"), Just("<td>"), Just("</td>"), Just("<th"), Just("<!--"), Just("<script>"), Just("OP01"), Just("12 Jun 26"), Just("'"), Just(">")], 0..20)) {
         let _ = parse_release_dates(&parts.concat());
     }
+}
+
+#[test]
+fn a_date_cell_has_exactly_a_digit_day_a_month_and_a_two_digit_year() {
+    assert_eq!(parse_date("12 Jun 26").as_deref(), Some("2026-06-12"));
+    for bad in ["12 Jun 26 extra", "+1 Jun 26", "12 Jun +6", "123 Jun 26"] {
+        assert_eq!(parse_date(bad), None, "{bad}");
+    }
+}
+
+#[test]
+fn only_letters_then_digits_make_a_set_code_row() {
+    let html = format!(
+        "<table>{}{}{}{}</table>",
+        row("OP01", "Romance Dawn", "2 Dec 22"),
+        row("OP", "No number", "2 Dec 22"),
+        row("12", "No letters", "2 Dec 22"),
+        row("OP+1", "A sign", "2 Dec 22"),
+    );
+    let releases = parse_release_dates(&html);
+    assert_eq!(releases.keys().map(String::as_str).collect::<Vec<_>>(), ["OP01"]);
+}
+
+#[test]
+fn header_cells_count_and_tags_inside_a_cell_are_its_text() {
+    let rows = timtapper_catalog::table_rows(
+        "<table><tr><th>Code</th><td>a <b>bold</b> <i>c</i></td></tr><tr><td>x</td></tr></table>",
+    );
+    assert_eq!(
+        rows,
+        [vec!["Code".to_owned(), "a bold c".to_owned()], vec!["x".to_owned()]]
+    );
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:18.681012
-+ Revised: 	2026/12/05 21:44:35.585454
++ Revised: 	2026/12/08 16:14:39.614293
 */
 
 //! Card codes, set codes and clean names.
@@ -113,4 +113,15 @@ proptest! {
     fn text_without_a_dash_is_no_card_code(text in "[^-]{0,20}") {
         prop_assert!(!is_card_code(&text));
     }
+}
+
+#[test]
+fn only_a_last_bracket_with_no_bracket_inside_or_a_spaced_dash_code_is_a_suffix() {
+    assert_eq!(clean_name("Nami (a)(b)"), "Nami", "both brackets, the last first");
+    assert_eq!(
+        clean_name("Luffy- OP01-001"),
+        "Luffy- OP01-001",
+        "a dash with no space before it isn't a suffix"
+    );
+    assert_eq!(clean_name("Luffy - OP01-001"), "Luffy");
 }

@@ -1,20 +1,22 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:26:21.821189
-+ Revised: 	2026/12/05 21:44:39.626013
++ Revised: 	2026/12/08 16:15:20.670926
 */
 
-//! Comparing a rendered card with a checked-in image: Rust's own goldens pixel by pixel (the Python suite's
-//! tolerance), and the Python goldens at layout level, downscaled, since two rasterisers never agree pixel for pixel.
+//! Comparing a rendered card with a checked-in image: Rust's own goldens exactly, and the Python goldens at layout
+//! level, downscaled, since two rasterisers never agree pixel for pixel.
 
 use std::path::PathBuf;
 
 use image::{RgbImage, imageops::FilterType};
 
-/// A channel difference past this counts as changed (anti-aliasing jitter stays well below).
-const PIXEL_TOLERANCE: u8 = 48;
-/// Of 1080 × 1350: a moved or redrawn element changes thousands.
-const MAX_CHANGED: usize = 400;
+/// Rust's own goldens must match exactly: the cards are drawn in pure Rust, pixel for pixel the same on every run on
+/// Windows `x86_64`, where these tests run (here and in CI); a tolerance let 1-pixel layout mistakes through (a mutation
+/// run, 2026-12-08). Another host's rounding may differ: rewrite the goldens there only to compare, never to commit.
+const PIXEL_TOLERANCE: u8 = 0;
+/// Of 1080 × 1350.
+const MAX_CHANGED: usize = 0;
 /// The layout comparison's scale: each compared pixel averages a 10 × 10 block.
 const LAYOUT_SCALE: u32 = 10;
 
