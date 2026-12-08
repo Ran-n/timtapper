@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:39:45.657496
-Revised: 2026/12/08 03:41:14.638649
+Revised: 2026/12/08 13:20:55.866353
 
 The web release as a visitor meets it, in headless Edge against the built site (target/web-site, from
 packaging/web/build.py): a first visit at 18 Mbit/s is ready no slower than the Rust slice's 1.47 s (medians of
@@ -16,6 +16,7 @@ Marker `rust_web` (never in a default run). Build the site first: `python packag
 
 import http.server
 import importlib.util
+import logging
 import shutil
 import statistics
 import threading
@@ -31,6 +32,7 @@ web_build = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(web_build)
 
 pytestmark = pytest.mark.rust_web
+_log = logging.getLogger("packaging.tests.web_release")
 
 SITE = ROOT / "target" / "web-site"
 DX_SITE = ROOT / "target" / "dx" / "timtapper" / "release" / "web" / "public"
@@ -91,7 +93,11 @@ def _handler(server: PagesServer):
                 self.send_header("Content-Encoding", encoding)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
-            self.wfile.write(body)
+            try:
+                self.wfile.write(body)
+            except ConnectionError as dropped:
+                # Edge drops a request when the new release's worker takes over and reloads the page
+                _log.debug("%s dropped by the browser: %s", self.path, dropped)
 
         def log_message(self, *args) -> None:
             pass

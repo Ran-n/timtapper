@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/08 13:12:34.504902
++ Revised: 	2026/12/08 13:21:51.503428
 -->
 
 # Development guide
@@ -401,8 +401,10 @@ first screen is drawn) that keeps the build for repeat and offline visits. A new
 and takes over on the next one, which reloads once. It sits where the Python site's did, with the same cache prefix and
 "activate" message, and drops the Python app's own cache, so Python visitors move over like to any new build; the data
 stays in IndexedDB on the same origin. The page preloads the wasm beside the script. At 18 Mbit/s a first visit is
-ready in 0.91 s (median of five, 2026-12-06), against the Rust slice's 1.47 s. There is no `wasm-opt` pass: it isn't
-installed here. The browser tests reach only their own server: Edge resolves no other host, since the app's daily
+ready in 0.91 s (median of five, 2026-12-06), against the Rust slice's 1.47 s. dx runs Binaryen's `wasm-opt` on the
+release wasm itself, with its own copy in `~/.dx/tools`; a second `-Oz` pass (Binaryen 134) took 4.8 KB off 3.61 MB
+and 3.3 KB off the 1.30 MB brotli copy (2026-12-08), and dx's `[web.wasm_opt] level = "z"` changed no byte, so the
+build adds neither. The browser tests reach only their own server: Edge resolves no other host, since the app's daily
 leader check would otherwise ask optcgapi.com and Limitless TCG from this machine.
 
 Both build scripts give release builds `TIMTAPPER_RELEASE_TARGET` (so the app's updater knows which file is its own;
