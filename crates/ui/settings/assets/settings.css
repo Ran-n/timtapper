@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.301774
-+ Revised: 	2026/12/07 23:41:31.946869
++ Revised: 	2026/12/08 13:04:29.831750
 */
 
 /* Settings: the theme previews. Each swatch carries its theme's light (--l-*) and dark (--d-*) colours; the rules
@@ -57,8 +57,8 @@
 .about-sub { font-size: 15px; font-weight: 600; margin: 8px 0 0; }
 /* a summary keeps its disclosure triangle: it shows the text opens */
 .licence summary { cursor: pointer; padding: 10px 0; color: var(--primary); font-weight: 600; }
-.licence-body { max-height: 320px; overflow: auto; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere;
-                background: var(--surface-low); border-radius: 10px; padding: 10px; }
+.licence-body { max-height: 320px; overflow: auto; scrollbar-width: thin; font-size: 12px; white-space: pre-wrap;
+                overflow-wrap: anywhere; background: var(--surface-low); border-radius: 10px; padding: 10px; }
 .licence-body h4 { margin: 12px 0 4px; font-size: 13px; }
 .licence-body .crates { margin: 0 0 6px; color: var(--fg-muted); }
 .about-links { display: flex; flex-wrap: wrap; gap: 8px 16px; }

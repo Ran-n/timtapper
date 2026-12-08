@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.741561
-+ Revised: 	2026/12/06 18:44:40.428203
++ Revised: 	2026/12/08 13:04:29.802803
 */
 
 /*
@@ -13,6 +13,9 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+/* the scrollbars take the theme's colours (Windows' WebView2 draws grey ones otherwise); the colour is inherited by
+   every scrolling box, the thin width is set on each */
+html { scrollbar-color: var(--outline) transparent; scrollbar-width: thin; }
 body { background: var(--bg); color: var(--fg); font-family: "Poppins", system-ui, sans-serif; font-size: 15px;
        -webkit-tap-highlight-color: transparent; overflow-wrap: break-word; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -154,7 +157,7 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 .color-dot .dot { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
                   border-radius: 14px; border: 1px solid var(--outline-variant); }
 .color-dot.chosen .dot { border: 3px solid var(--fg); }
-.leader-results { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.leader-results { flex: 1; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; gap: 2px; }
 .leader-option { display: flex; width: 100%; padding: 8px 12px; border: 0; border-radius: 12px; background: none;
                  cursor: pointer; text-align: left; }
 .leader-option:hover { background: var(--surface-high); }
