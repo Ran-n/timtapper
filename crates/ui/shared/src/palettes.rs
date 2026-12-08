@@ -1,11 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.899407
-+ Revised: 	2026/12/05 21:44:45.899407
++ Revised: 	2026/12/08 13:11:01.417978
 */
 
 //! The eight themes of `ui/theme.py`, each a light and a dark palette as literal hex. Data only: this file is long
 //! because each palette has twelve colours, and splitting it would scatter one table.
+
+use timtapper_i18n::to_translate;
 
 use crate::theme::{AppTheme, Scheme, ThemeName};
 
@@ -251,7 +253,7 @@ pub static THEMES: [AppTheme; 8] = [
     },
     AppTheme {
         key: "classic",
-        name: ThemeName::Translated("Classic"),
+        name: ThemeName::Translated(to_translate("Classic")),
         light: Scheme {
             dark: false,
             bg: "#fff8f6",

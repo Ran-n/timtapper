@@ -1,13 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.974327
-+ Revised: 	2026/12/06 18:11:23.778149
++ Revised: 	2026/12/08 13:11:01.382758
 */
 
 //! The frame around the tabs (`ui/app.py`'s `build_view` and `navbar`): the top bar with the screen's title (the
 //! Events tab carries the logo), the screen, and the navigation bar. Showing a tab remembers it for the next start.
 
 use dioxus::prelude::*;
+use timtapper_i18n::to_translate;
 use timtapper_prefs::TAB;
 use timtapper_ui_shared::{IconView, Logo, UpdateBanner, icons, use_appearance, use_draft, use_services};
 
@@ -32,9 +33,9 @@ pub fn TabShell() -> Element {
         draft.drop_if_untouched(&services);
     }));
     let title = appearance.tr(match tab {
-        Tab::Events => "Events",
-        Tab::Stats => "Stats",
-        Tab::Settings => "Settings",
+        Tab::Events => to_translate("Events"),
+        Tab::Stats => to_translate("Stats"),
+        Tab::Settings => to_translate("Settings"),
     });
     rsx! {
         // the update banner and the title stay on top as the screen scrolls
@@ -63,9 +64,9 @@ fn NavBar(current: Tab) -> Element {
             for tab in Tab::ALL {
                 {
                     let (label, icon, selected_icon) = match tab {
-                        Tab::Events => ("Events", icons::STYLE_OUTLINED, icons::STYLE),
-                        Tab::Stats => ("Stats", icons::INSIGHTS_OUTLINED, icons::INSIGHTS),
-                        Tab::Settings => ("Settings", icons::SETTINGS_OUTLINED, icons::SETTINGS),
+                        Tab::Events => (to_translate("Events"), icons::STYLE_OUTLINED, icons::STYLE),
+                        Tab::Stats => (to_translate("Stats"), icons::INSIGHTS_OUTLINED, icons::INSIGHTS),
+                        Tab::Settings => (to_translate("Settings"), icons::SETTINGS_OUTLINED, icons::SETTINGS),
                     };
                     let selected = tab == current;
                     rsx! {

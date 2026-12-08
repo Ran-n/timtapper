@@ -1,13 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.261361
-+ Revised: 	2026/12/05 22:26:54.529696
++ Revised: 	2026/12/08 13:11:58.441847
 */
 
 //! Every text the code looks up exists in every language with the same placeholders, and the labels read as the
 //! Python app's (`tests/test_i18n.py`).
 
-use std::{collections::BTreeSet, path::Path};
+mod coverage;
+mod scan;
+
+use std::collections::BTreeSet;
 
 use timtapper_events::{Event, EventType};
 use timtapper_i18n::{
@@ -20,46 +23,6 @@ fn placeholders(text: &str) -> BTreeSet<&str> {
         .skip(1)
         .filter_map(|part| part.split_once('}').map(|(name, _)| name))
         .collect()
-}
-
-/// String literals passed to `t(…)`, `tf(…)`, `tr(…)` or `translate(…)` in every crate's sources. A text looked up
-/// through a variable is invisible to this scan, so the code passes every text to one of these at the call site.
-fn used_keys() -> BTreeSet<String> {
-    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut keys = BTreeSet::new();
-    let mut dirs = vec![crates];
-    while let Some(dir) = dirs.pop() {
-        for entry in std::fs::read_dir(&dir)
-            .expect("readable")
-            .map(|e| e.expect("entry").path())
-        {
-            let name = entry.file_name().and_then(|n| n.to_str()).unwrap_or_default();
-            if entry.is_dir() && name != "target" && name != "locales" && name != "tests" {
-                dirs.push(entry);
-            } else if entry.extension().is_some_and(|e| e == "rs") {
-                keys.extend(literals(&std::fs::read_to_string(&entry).expect("utf-8")));
-            }
-        }
-    }
-    keys
-}
-
-/// The first string argument of every `t(`, `tf(`, `tr(` and `translate(` call in `source`.
-fn literals(source: &str) -> Vec<String> {
-    let mut found = Vec::new();
-    for call in ["t(\"", "tf(\"", "tr(\"", "translate(\""] {
-        for (at, _) in source.match_indices(call) {
-            let before = source[..at].chars().next_back().unwrap_or(' ');
-            if before.is_alphanumeric() || before == '_' {
-                continue;
-            }
-            let rest = &source[at + call.len()..];
-            if let Some(end) = rest.find('"') {
-                found.push(rest[..end].to_owned());
-            }
-        }
-    }
-    found
 }
 
 fn tr(lang: Lang) -> impl Fn(&str) -> String {
@@ -83,23 +46,6 @@ fn every_text_keeps_its_placeholders() {
             assert_eq!(placeholders(key), placeholders(text), "{lang:?}: {key}");
         }
     }
-}
-
-#[test]
-fn every_text_the_code_looks_up_is_translated() {
-    let mut used = used_keys();
-    for key in EventType::ALL {
-        used.insert(event_type_label(&|s: &str| s.to_owned(), key));
-        used.insert(event_name_template(&|s: &str| s.to_owned(), key));
-    }
-    used.extend(
-        timtapper_catalog::CARD_COLORS
-            .iter()
-            .map(|(name, _)| (*name).to_owned()),
-    );
-    let known: BTreeSet<&str> = Lang::Es.table().into_iter().map(|(k, _)| k).collect();
-    let missing: Vec<&String> = used.iter().filter(|k| !known.contains(k.as_str())).collect();
-    assert!(missing.is_empty(), "missing from every table: {missing:?}");
 }
 
 #[test]

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:33.825325
-+ Revised: 	2026/12/05 21:44:38.419147
++ Revised: 	2026/12/08 13:11:58.468664
 */
 
 //! timtapper's languages, as the Python app's `i18n` package: every text is keyed by its English wording, so a text
@@ -19,3 +19,11 @@ pub use lang::{Lang, fill, pick};
 
 /// Looks a text up in the reader's language by its English wording.
 pub type Translate<'a> = &'a dyn Fn(&str) -> String;
+
+/// Marks an English text that reaches a translation through a variable (a label in a list, a theme's name): it
+/// returns `english` as it is, and the i18n test reads the literal given to it as a text the code looks up, as it
+/// reads the literals given to `tr`. Without it, a text passed by name would never be checked against the tables.
+#[must_use]
+pub const fn to_translate(english: &'static str) -> &'static str {
+    english
+}

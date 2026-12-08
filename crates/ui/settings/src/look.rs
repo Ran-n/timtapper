@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.554586
-+ Revised: 	2026/12/05 22:59:10.256832
++ Revised: 	2026/12/08 13:11:01.345648
 */
 
 //! Settings' Appearance section (`ui/settings_view.py`): the language, the theme (a preview of each, drawn in its own
 //! colours) and the mode. A choice applies at once and is remembered.
 
 use dioxus::prelude::*;
-use timtapper_i18n::Lang;
+use timtapper_i18n::{Lang, to_translate};
 use timtapper_ui_shared::{
     AppTheme, Caption, Flag, IconView, Mode, Scheme, Section, icons, themes, use_appearance, use_appearance_actions,
 };
@@ -57,9 +57,9 @@ fn ModeSegment(mode: Mode) -> Element {
     let actions = use_appearance_actions();
     let selected = (appearance.mode)() == mode;
     let (label, icon) = match mode {
-        Mode::System => ("System", icons::BRIGHTNESS_AUTO),
-        Mode::Light => ("Light", icons::LIGHT_MODE),
-        Mode::Dark => ("Dark", icons::DARK_MODE),
+        Mode::System => (to_translate("System"), icons::BRIGHTNESS_AUTO),
+        Mode::Light => (to_translate("Light"), icons::LIGHT_MODE),
+        Mode::Dark => (to_translate("Dark"), icons::DARK_MODE),
     };
     rsx! {
         button {

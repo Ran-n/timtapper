@@ -24,6 +24,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Checked that the Rust version tells you, in your language, when its database refuses a change (deleting an event, a new event or round, an edit) and keeps showing what is saved
 - Made the Rust version read the leader list once per change instead of once for every event on screen
 - Made the Windows scrollbar follow the theme
+- Checked that every text the Rust version shows is translated, the ones passed by name (themes, modes, tabs) included
 
 ### Fixed
 

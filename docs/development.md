@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/08 13:00:09.084631
++ Revised: 	2026/12/08 13:12:34.504902
 -->
 
 # Development guide
@@ -186,7 +186,12 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   file), else the system's (the browser's on the web), else English. To add a text, write it where it is shown as
   `tr("English wording")` (or `ctx.t` / `ctx.tf` in a card, with `{name}` placeholders), and add it to `es.rs` and
   `gl.rs` in the same change, in key order; `cargo test -p timtapper-i18n` fails on a text the code looks up that a
-  table lacks, on tables that differ in keys or order, and on a translation whose placeholders differ.
+  table lacks, on tables that differ in keys or order, and on a translation whose placeholders differ. A text that
+  reaches `tr` through a variable (a label in a list, a theme's name) is written as `to_translate("English
+  wording")` where it is defined, so the check reads it too; a lookup whose argument isn't a literal fails the test
+  unless its name is listed, with the reason it is still checked, in `crates/model/i18n/tests/i18n/scan.rs`
+  (`BY_NAME`: pass-throughs, `to_translate` values, the event types and colours the test adds, the backup errors
+  their own test walks).
 - Share cards: `crates/model/share` draws the three cards of `share/render.py` with the same layout, fonts and
   colours, and leaves out its last-resort "…": text shrinks, then wraps, and pushes the layout down. At the smallest
   row height a round's pill shrinks with its row and a bye shows "Bye" alone, so nothing sticks out of its panel. The
