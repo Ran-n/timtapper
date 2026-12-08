@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/07 00:39:28.393279
-Revised: 2026/12/07 00:39:28.393279
+Revised: 2026/12/08 14:01:39.920192
 
 The Rust workspace's mutation run, before each release: `cargo mutants` over the crates packaging/rust_coverage.toml
 mutates, in a copy of the workspace (an interrupted run can leave a mutant in the source it runs in), without the files
@@ -12,6 +12,7 @@ test, or is accepted in rust_coverage.toml with why.
 Usage: python packaging/rust_mutants.py
 """
 
+import argparse
 import logging
 import shutil
 import subprocess
@@ -68,6 +69,7 @@ def mutants(config: Config, root: Path = ROOT) -> list[str]:
     check_mutated(config, workspace_crates(root))
     with tempfile.TemporaryDirectory(prefix="timtapper-mutants-") as scratch:
         copy = Path(scratch) / "workspace"
+        _log.info("copying the workspace to %s (left behind if the run is killed)", copy)
         shutil.copytree(root, copy, ignore=NOT_COPIED)
         output = Path(scratch) / "out"
         done = subprocess.run(mutants_command(config, output), cwd=copy, check=False)
@@ -79,7 +81,9 @@ def mutants(config: Config, root: Path = ROOT) -> list[str]:
         return [line for line in missed if line.strip()]
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    """Runs the mutants; `--help` only says what the run does (it takes hours)."""
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args(argv)
     try:
         missed = mutants(load())
     except CoverageError as err:

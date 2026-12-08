@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/07 00:39:28.421967
-Revised: 2026/12/07 00:39:28.421967
+Revised: 2026/12/08 14:01:40.253798
 
 The mutation run's setup (packaging/rust_mutants.py): every crate is mutated or skipped with a reason, and the call
 names the crates, the left-out files and the accepted mutants.
@@ -15,7 +15,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rust_coverage import Config, CoverageError, load  # noqa: E402 - packaging/, found through the path above
-from rust_mutants import MUTANT_JOBS, check_mutated, mutants_command, workspace_crates  # noqa: E402
+from rust_mutants import MUTANT_JOBS, check_mutated, main, mutants_command, workspace_crates  # noqa: E402
 
 
 def config(**kwargs) -> Config:
@@ -76,3 +76,19 @@ def test_the_call_names_the_crates_left_out_files_and_accepted_mutants():
     assert ("--exclude-re", "replace c -> bool with true") in pairs
     assert ("--output", "out") in pairs
     assert "--test" not in call, "no test program is left out"
+
+
+def test_help_says_what_the_run_does_and_runs_nothing(monkeypatch, capsys):
+    """The run takes hours: `--help` must never start it."""
+    monkeypatch.setattr("rust_mutants.mutants", lambda *_: pytest.fail("--help started the run"))
+    with pytest.raises(SystemExit) as exited:
+        main(["--help"])
+    assert exited.value.code == 0
+    assert "cargo mutants" in capsys.readouterr().out
+
+
+def test_an_unknown_argument_is_refused_before_the_run(monkeypatch):
+    monkeypatch.setattr("rust_mutants.mutants", lambda *_: pytest.fail("an unknown argument started the run"))
+    with pytest.raises(SystemExit) as exited:
+        main(["--fast"])
+    assert exited.value.code == 2
