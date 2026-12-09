@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:19.739899
-+ Revised: 	2026/12/08 16:14:39.683150
++ Revised: 	2026/12/09 11:03:13.923246
 */
 
 //! Searching and filtering leaders, set order, main sets and the set an event was played in.
@@ -83,6 +83,12 @@ fn set_codes_sort_newest_main_sets_first_then_extra_starter_promo_other_and_unpa
         ["OP10", "OP02", "EB02", "EB01", "ST10", "ST01", "PRB01", "XY3", "weird"]
     );
     assert_eq!(set_codes(&catalogue()), ["OP01", "EB01", "ST10"]);
+}
+
+#[test]
+fn a_code_of_digits_alone_has_no_prefix_and_sorts_with_the_unparsable_ones() {
+    assert_eq!(sort_set_codes(["123", "XY3", "weird"]), ["XY3", "123", "weird"]);
+    assert!(!is_main_set("01"));
 }
 
 #[test]
