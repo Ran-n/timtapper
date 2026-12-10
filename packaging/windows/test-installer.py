@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 02:41:31.076937
-Revised: 2026/12/06 17:00:50.929123
+Revised: 2026/12/10 22:46:44.114130
 
 Test the Windows installer end to end: install silently into a scratch folder (desktop shortcut on), check the
 program, the installed-app record, both shortcuts and `timtapper --version`, install again over it, uninstall, and
@@ -25,8 +25,10 @@ import subprocess
 import sys
 import time
 import tomllib
-import winreg
 from pathlib import Path
+
+if sys.platform == "win32":  # imported by tests collected on the Linux CI too
+    import winreg
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRATCH = ROOT / "target" / "installer-test"
