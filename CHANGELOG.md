@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/10 22:02:52.985999
++ Revised: 	2026/12/10 22:08:51.361178
 -->
 
 # Changelog
@@ -12,6 +12,8 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [Unreleased]
 
+## [2.0.0] — 2026-12-10
+
 ### Changed
 
 - The app is now built in Rust: faster start on every platform; your data carries over. Your events, leaders and backups open as they were, and the app opens in the language, theme and light or dark mode you chose
@@ -21,7 +23,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Share cards: a long title or leader name shrinks and wraps instead of ending in "…", and a name that is one long word breaks between letters
 - The scrollbar follows the theme on Windows
 - The README, the user guide (with troubleshooting) and the development guide are rewritten; `docs/design-decisions.md` says why the app was rewritten and how the switch was rolled out
-- The build and test tooling keeps to the same size, complexity and argument limits as the app's code, checked by the linter.
 
 ### Added
 
@@ -33,7 +34,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Removed
 
 - The Python app and its formats: the Python wheel, the source archive and the Windows zip are no longer released
-- The Python app's leftover ignore rules (Flet storage, build logs, Python coverage).
 
 ## [1.5.0] — 2026-10-19
 

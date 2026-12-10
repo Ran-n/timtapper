@@ -11,7 +11,7 @@ members = ["crates/*/*"]
 exclude = ["vendor/*"]  # patched copies of dependencies (vendor/*/PATCHED.md), kept as published
 
 [workspace.package]
-version = "1.5.0"
+version = "2.0.0"
 edition = "2024"
 rust-version = "1.95"
 authors = ["Ran#"]
