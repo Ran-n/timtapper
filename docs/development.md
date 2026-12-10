@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/10 22:13:42.425530
++ Revised: 	2026/12/10 22:13:59.015251
 -->
 
 # Development guide
@@ -544,7 +544,7 @@ crate's feature `test-probes`, which the UI crates' `test-support` turns on and 
 `SharedStore::fail_next(Write::DeleteEvent, StoreError::Database(…))`, and the next such write answers that
 error and changes nothing.
 
-Cases of the Python suite (`tests/rendered/`) the Rust one doesn't port, and why:
+Cases of the Python app's rendered suite (`tests/rendered/` up to 1.5.0) the Rust one doesn't port, and why:
 
 - the date picker's zones and dismissal: the Rust app uses the platform's own date input, which draws outside the page;
 - layout-only checks (sizes, gaps): the baselines cover them;
