@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/07 14:59:22.118936
-Revised: 2026/12/07 14:59:22.118936
+Revised: 2026/12/10 23:09:17.743000
 
 The plain app's fixtures (`plain_app.py`), shared by the tests that start it.
 """
@@ -16,11 +16,13 @@ import pytest
 
 
 @pytest.fixture(scope="session")
-def plain_built() -> Path:
-    """The plain debug app, built once per run."""
-    from plain_app import build
+def plain_built(tmp_path_factory) -> Path:
+    """The plain debug app, built once per run and copied away at once: the self-update tests build the driven app
+    into the same dx output folder (target/e2e), and a later copy from there was the driven one, which refuses to
+    start on real data."""
+    from plain_app import build, copy_of
 
-    return build()
+    return copy_of(build(), tmp_path_factory.mktemp("plain") / "app").parent
 
 
 @pytest.fixture

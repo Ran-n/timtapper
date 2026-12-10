@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:39:45.657496
-Revised: 2026/12/10 22:06:56.819895
+Revised: 2026/12/10 23:12:12.637568
 
 The web release as a visitor meets it, in headless Edge against the built site (target/web-site, from
 packaging/web/build.py): a first visit at 18 Mbit/s is ready no slower than the Rust slice's 1.47 s (medians of
@@ -109,6 +109,9 @@ def _handler(server: PagesServer):
 def browser():
     if not (SITE / "sw.js").is_file():
         pytest.fail(f"no built site in {SITE}: run python packaging/web/build.py --unsigned")
+    built = (SITE / "index.html").read_text(encoding="utf-8")
+    if f'<meta name="timtapper-version" content="{web_build.workspace_version()}">' not in built:
+        pytest.fail(f"the site in {SITE} is from another version: run python packaging/web/build.py --unsigned")
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as pw:
