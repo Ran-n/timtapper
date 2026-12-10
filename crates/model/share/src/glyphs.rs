@@ -1,15 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:26:22.036357
-+ Revised: 	2026/12/08 16:42:30.949781
++ Revised: 	2026/12/10 21:42:40.545572
 */
 
-//! Drawing text: placed by Pillow's anchors and laid glyph by glyph with `ab_glyph`'s coverage over the canvas.
+//! Drawing text: placed by Pillow's anchors and laid glyph by glyph, each glyph's coverage ([`crate::face`]) mixed
+//! over the canvas.
 
-use ab_glyph::{Font, ScaleFont};
 use tiny_skia::{Color, Pixmap, PremultipliedColorU8};
 
-use crate::text::{Weight, font, metrics, scale, width};
+use crate::text::{Weight, font, metrics, width};
 
 /// Where a text's anchor point sits on it, as Pillow's two-letter anchors: horizontally its left end, middle or right
 /// end; vertically the ascender line, the middle between ascender and descender, or the baseline.
@@ -61,30 +61,15 @@ pub fn draw(pixmap: &mut Pixmap, s: &str, style: &Style, (x, y): (f32, f32)) -> 
 }
 
 fn glyphs(pixmap: &mut Pixmap, s: &str, style: &Style, (x, baseline): (f32, f32)) {
-    let px = scale(style.weight, style.size);
-    let scaled = font(style.weight).as_scaled(px);
+    let face = font(style.weight);
     let mut caret = x;
-    let mut last = None;
     for c in s.chars() {
-        let id = scaled.glyph_id(c);
-        if let Some(prev) = last {
-            caret += scaled.kern(prev, id);
-        }
-        let glyph = id.with_scale_and_position(px, ab_glyph::point(caret, baseline));
-        if let Some(outline) = scaled.outline_glyph(glyph) {
-            let bounds = outline.px_bounds();
-            outline.draw(|gx, gy, coverage| {
-                let at = (bounds.min.x + f32_from(gx), bounds.min.y + f32_from(gy));
-                blend(pixmap, at, style.color, coverage);
-            });
-        }
-        caret += scaled.h_advance(id);
-        last = Some(id);
+        let glyph = face.glyph(c);
+        face.draw((glyph, style.size), (caret, baseline), |px, py, coverage| {
+            blend(pixmap, (px, py), style.color, coverage);
+        });
+        caret += face.advance(glyph, style.size);
     }
-}
-
-fn f32_from(v: u32) -> f32 {
-    u16::try_from(v).map_or(f32::MAX, f32::from)
 }
 
 /// Mixes `color` into the pixel at `(x, y)` by `coverage` (0 to 1), over what is there.

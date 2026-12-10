@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.045403
-#+ Revised: 	2026/12/10 21:15:03.741882
+#+ Revised: 	2026/12/10 21:48:49.248534
 # ------------------------------------------------------------------------------
 
 name: ci
@@ -47,6 +47,9 @@ jobs:
           cargo clippy --workspace --exclude timtapper-leaders --exclude timtapper-sign --target wasm32-unknown-unknown --features timtapper/web -- -D warnings
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-llvm-cov@0.9.1
+          tool: cargo-llvm-cov@0.9.1,cargo-audit@0.22.2
+      # a known vulnerability in any dependency fails; the informational notices (unmaintained crates dioxus 0.7.10
+      # brings) are listed in docs/development.md, "Dependencies"
+      - run: cargo audit
       # every test, under coverage: fails on a failed test or under the line gate (packaging/rust_coverage.toml)
       - run: python packaging/rust_coverage.py lines

@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 21:15:23.060680
-#+ Revised: 	2026/12/05 21:44:43.372391
+#+ Revised: 	2026/12/10 21:42:40.696972
 # ------------------------------------------------------------------------------
 
 # The catalogue builder: refreshes assets/data/leaders.json and the bundled portraits, through a proxy only.
@@ -19,7 +19,7 @@ publish.workspace = true
 timtapper-catalog.workspace = true
 timtapper-catalog-fetch.workspace = true
 image.workspace = true
-imageproc = { version = "0.25", default-features = false }
+imageproc = { version = "0.27", default-features = false }
 serde.workspace = true
 serde_json.workspace = true
 tokio = { version = "1", features = ["rt", "macros"] }

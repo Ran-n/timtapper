@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 23:59:16.488227
-+ Revised: 	2026/12/07 00:18:40.438216
++ Revised: 	2026/12/10 21:44:36.653011
 */
 
-//! The one-time move of the data folder (`migrate`, `prepare_from`): every case of TODO item 26's behaviour, on real
+//! The one-time move of the data folder (`migrate`, `prepare_from`): every case the move must handle, on real
 //! folders in a temporary directory, with file operations failed on purpose where a case needs it.
 
 use std::cell::Cell;

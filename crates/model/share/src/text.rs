@@ -1,17 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:26:23.210971
-+ Revised: 	2026/12/08 16:46:10.486431
++ Revised: 	2026/12/10 21:42:40.516728
 */
 
 //! Text on the card: the bundled Poppins weights, sized by their em as Pillow sizes them (a 64 px font has a 64 px
-//! em), measured with kerning, placed by Pillow's anchors, and drawn glyph by glyph with `ab_glyph`'s coverage.
+//! em), measured by their advances (Poppins carries its kerning only in GPOS, which Pillow's basic layout and the
+//! cards leave out), placed by Pillow's anchors, and drawn glyph by glyph ([`crate::face`]).
 //! Long text shrinks, then wraps between words (a word wider than the room between its letters); it is never cut
 //! with "…" (the project spec). Drawing is in [`crate::glyphs`].
 
 use std::sync::OnceLock;
 
-use ab_glyph::{Font, FontRef, PxScale, ScaleFont};
+use crate::face::Face;
 
 /// The bundled Poppins weights.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,43 +32,23 @@ static EXTRA_BOLD: &[u8] = include_bytes!("../../../../assets/fonts/Poppins-Extr
 /// The smallest size text shrinks to when nothing else makes it fit.
 const FLOOR: f32 = 8.0;
 
-pub(crate) fn font(weight: Weight) -> &'static FontRef<'static> {
-    static FONTS: OnceLock<[FontRef<'static>; 3]> = OnceLock::new();
-    let fonts = FONTS.get_or_init(|| {
-        let load = |bytes| FontRef::try_from_slice(bytes).unwrap_or_else(|e| panic!("bundled font is valid: {e}"));
-        [load(REGULAR), load(SEMI_BOLD), load(EXTRA_BOLD)]
-    });
+pub(crate) fn font(weight: Weight) -> &'static Face {
+    static FONTS: OnceLock<[Face; 3]> = OnceLock::new();
+    let fonts = FONTS.get_or_init(|| [Face::new(REGULAR), Face::new(SEMI_BOLD), Face::new(EXTRA_BOLD)]);
     &fonts[weight as usize]
 }
 
-/// `ab_glyph` scales by the font's ascent-to-descent height; Pillow by its em. This is the scale whose em is `size`.
-pub(crate) fn scale(weight: Weight, size: f32) -> PxScale {
-    let f = font(weight);
-    let em = f.units_per_em().unwrap_or(1000.0);
-    PxScale::from(size * f.height_unscaled() / em)
-}
-
-/// How wide `s` is at `size` px, kerning included.
+/// How wide `s` is at `size` px: its glyphs' advances.
 #[must_use]
 pub fn width(s: &str, weight: Weight, size: f32) -> f32 {
-    let scaled = font(weight).as_scaled(scale(weight, size));
-    let mut last = None;
-    let mut w = 0.0;
-    for c in s.chars() {
-        let id = scaled.glyph_id(c);
-        if let Some(prev) = last {
-            w += scaled.kern(prev, id);
-        }
-        w += scaled.h_advance(id);
-        last = Some(id);
-    }
-    w
+    let face = font(weight);
+    s.chars().map(|c| face.advance(face.glyph(c), size)).sum()
 }
 
 /// The font's ascent and descent at `size`, both positive, rounded up as `FreeType` reports them to Pillow.
 pub(crate) fn metrics(weight: Weight, size: f32) -> (f32, f32) {
-    let scaled = font(weight).as_scaled(scale(weight, size));
-    (scaled.ascent().ceil(), (-scaled.descent()).ceil())
+    let (ascent, descent) = font(weight).ascent_descent(size);
+    (ascent.ceil(), (-descent).ceil())
 }
 
 /// The sizes text may take: the largest first, shrinking in steps of 4 down to the smallest.

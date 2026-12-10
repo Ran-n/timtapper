@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/10 21:15:16.456840
++ Revised: 	2026/12/10 21:49:01.563224
 -->
 
 # Changelog
@@ -41,6 +41,10 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Removed
 
 - Removed the Python version of the app (Flet): the Rust version replaces it on Windows, Android and the web, and the Python wheel and source archive are no longer released
+
+### Security
+
+- Updated serde_json past three advisories (RUSTSEC-2026-0649, -0650, -0659) and the signature check's ed25519 library to the version without the curve25519-dalek scalar bug (RUSTSEC-2026-0620); replaced the unmaintained chrono (clock) and ttf-parser (share cards' font reading, now skrifa, drawn with the same rasterizer, so cards look the same); CI now fails on a known vulnerability (cargo audit)
 
 ## [1.5.0] — 2026-10-19
 

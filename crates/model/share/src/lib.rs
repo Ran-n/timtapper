@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:25.097091
-+ Revised: 	2026/12/05 22:26:54.708041
++ Revised: 	2026/12/10 21:42:40.574320
 */
 
 //! timtapper's share cards: 1080×1350 PNGs (Instagram's 4:5 portrait) in a fixed dark "open sea" palette, so a
@@ -14,6 +14,7 @@ mod canvas;
 mod context;
 mod die;
 mod event;
+mod face;
 mod glyphs;
 mod header;
 mod palette;

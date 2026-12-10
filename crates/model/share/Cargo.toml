@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 08:35:24.985947
-#+ Revised: 	2026/12/05 21:44:38.773215
+#+ Revised: 	2026/12/10 21:42:40.603280
 # ------------------------------------------------------------------------------
 
 # Share cards: drawn in Rust with the bundled fonts, so they render the same on Android, Windows and the web.
@@ -22,7 +22,8 @@ timtapper-i18n.workspace = true
 timtapper-catalog.workspace = true
 image.workspace = true
 tiny-skia.workspace = true
-ab_glyph.workspace = true
+skrifa.workspace = true
+ab_glyph_rasterizer.workspace = true
 thiserror.workspace = true
 
 

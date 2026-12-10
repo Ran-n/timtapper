@@ -1,44 +1,44 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:41.771305
-+ Revised: 	2026/12/07 00:45:40.385254
++ Revised: 	2026/12/10 21:29:41.125638
 */
 
 //! The clock, the same on every target (on the web, the browser's): the time now for stamps (a backup's
 //! `exported`, the leader check) and today's date where the person is (a new event's default day). Formatting dates
 //! for people is the model's and the screens' business.
 
-use chrono::{Local, SecondsFormat, Utc};
+use jiff::{Timestamp, ZonedDateTime, tz::TimeZone};
 
 /// Seconds since the Unix epoch.
 #[must_use]
 pub fn now_unix() -> i64 {
-    Utc::now().timestamp()
+    Timestamp::now().as_second()
 }
 
 /// Now in UTC as ISO 8601 to the second, e.g. `2026-12-02T10:15:00+00:00` (as the Python app stamps backups).
 #[must_use]
 pub fn now_iso_utc() -> String {
-    Utc::now().to_rfc3339_opts(SecondsFormat::Secs, false)
+    Timestamp::now().strftime("%Y-%m-%dT%H:%M:%S+00:00").to_string()
 }
 
 /// Today in the local time zone as `YYYY-MM-DD`.
 #[must_use]
 pub fn today_local() -> String {
-    Local::now().date_naive().format("%Y-%m-%d").to_string()
+    ZonedDateTime::now().strftime("%Y-%m-%d").to_string()
 }
 
 /// Now in the local time zone to the second, e.g. `2026-12-02 10:15:00`, as a log line starts.
 #[must_use]
 pub fn now_local_stamp() -> String {
-    Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
+    ZonedDateTime::now().strftime("%Y-%m-%d %H:%M:%S").to_string()
 }
 
 /// The local time of `unix` seconds as `HH:MM`, as the updater's "checked 14:02" says it.
 #[must_use]
 pub fn local_time_hm(unix: i64) -> String {
-    chrono::DateTime::from_timestamp(unix, 0)
-        .map(|t| t.with_timezone(&Local).format("%H:%M").to_string())
+    Timestamp::from_second(unix)
+        .map(|t| t.to_zoned_datetime(TimeZone::system()).strftime("%H:%M").to_string())
         .unwrap_or_default()
 }
 

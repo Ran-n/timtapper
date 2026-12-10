@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/06 01:38:07.457438
-#+ Revised: 	2026/12/08 03:38:51.988334
+#+ Revised: 	2026/12/10 21:42:40.666293
 # ------------------------------------------------------------------------------
 
 # The in-app updater: release keys and signatures, asset names, the check against GitHub and GitLab, the verified
@@ -24,7 +24,7 @@ path = "src/bin/asset_name.rs"
 base64.workspace = true
 blake2 = "0.10"
 blake3 = "1.8"
-ed25519-dalek = "2.2"
+ed25519-dalek = "3.0"
 getrandom = "0.3"
 thiserror.workspace = true
 tracing.workspace = true
