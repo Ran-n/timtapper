@@ -1,14 +1,24 @@
-[//]: # ( ---------------------------------------------------------------------- )
-[//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
-[//]: # (+ Created: 	2026/10/11 15:48:36.981408 )
-[//]: # (+ Revised: 	2026/10/19 11:55:14.943196 )
-[//]: # ( ---------------------------------------------------------------------- )
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/10/11 15:48:36.981408
++ Revised: 	2026/12/02 19:12:37.170205
+-->
 
 # Changelog
 
 All notable changes to this project will be documented in this file.
 
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Changed
+
+- Made the web version download 3 MB less on a first visit: its Python code goes out without its built-in documentation, packed into one more tightly compressed file (4.0 MB instead of 7.1)
+
+### Fixed
+
+- Fixed the source release carrying two folders of local tool state (`.claude/`, `.flet/`) that hold nothing of the app
 
 ## [1.5.0] — 2026-10-19
 

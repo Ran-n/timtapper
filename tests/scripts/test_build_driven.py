@@ -65,6 +65,7 @@ def test_web_command_starts_the_driven_entry(tmp_path):
     assert command[command.index("--module-name") + 1] == "driven_main"
     assert command[command.index("--output") + 1] == str(tmp_path / "out")
     assert "--arch" not in command
+    assert {"--no-compile-app", "--no-compile-packages"} <= set(command)  # finish_site compiles it, without docstrings
 
 
 def test_apk_command_builds_its_own_x86_64_app(tmp_path):

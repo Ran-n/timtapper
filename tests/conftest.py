@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/11 16:23:45.015285
-Revised: 2026/10/14 10:32:27.275289
+Revised: 2026/12/02 21:04:58.091636
 
 Shared fixtures. Every DB test runs against a real, freshly migrated SQLite
 file (never mocks), seeded with the bundled leader catalogue.
@@ -52,6 +52,24 @@ def playwright():
     sync_api = pytest.importorskip("playwright.sync_api")
     with sync_api.sync_playwright() as p:
         yield p
+
+
+@pytest.fixture(autouse=True)
+def _dispose_databases(monkeypatch):
+    """Every Database a test opens is disposed when the test ends. An engine left open keeps a pooled sqlite3
+    connection until the garbage collector finds it, and Python then reports a ResourceWarning in whichever test
+    happens to be running (seen under --cov in test_events_repository, from a database opened tests earlier)."""
+    opened: list[Database] = []
+    real_init = Database.__init__
+
+    def tracking_init(self, *args, **kwargs) -> None:
+        real_init(self, *args, **kwargs)
+        opened.append(self)
+
+    monkeypatch.setattr(Database, "__init__", tracking_init)
+    yield
+    for database in opened:
+        database.dispose()
 
 
 @pytest.fixture

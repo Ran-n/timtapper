@@ -1,3 +1,9 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/02 19:12:26.517612
+#+ Revised: 	2026/12/02 19:12:26.517612
+# ------------------------------------------------------------------------------
+
 __pycache__/
 *.pyc
 .venv/
@@ -11,3 +17,7 @@ storage/
 build_apk.log
 build_aab.log
 dist/
+
+# local tool state (Claude Code, flet run): never packed into an sdist, which reads only this file
+.claude/
+.flet/

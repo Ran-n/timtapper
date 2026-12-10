@@ -105,7 +105,7 @@ the app's Python runs in the page itself.
   behind it (about a second; a few more on a first visit), then the app takes over on the screen you're on. Editing waits for the app: tapping a
   field or a button shows *Opening…* until it's ready, and *New event* opens the new event as soon as it is. A first
   visit shows the empty app the same way.
-- **First visit** downloads about 19 MB (the app and Python); after that the browser keeps it, and a new version
+- **First visit** downloads about 16 MB (the app and Python); after that the browser keeps it, and a new version
   arrives in the background, taking over on a later visit.
 
 ## Backup

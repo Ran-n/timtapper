@@ -105,6 +105,13 @@ changes after it, all in `finish_site`:
   first time a share card or a leader update needs it, and fetches the portraits from the site's `leaders/` in the
   background after startup (`portraits.fetch_listed`); the page itself shows them from there. 9.4 MB became 7.1 MB.
   SQLAlchemy's other dialects can't go: importing Alembic imports every one's DDL module.
+- **The archive goes out small** (`compile_sources`, `pack_archive`). flet is told not to compile the Python
+  (`FLET_WEB_ARGS`): the script compiles it as `-OO` does, without docstrings (a third of the libraries' bytecode)
+  or asserts, into sourceless `.pyc`s for Pyodide's Python, the same 3.14 as the build's. Not the docstrings alone:
+  SQLAlchemy asserts its event functions have theirs, a check it skips only under `-OO`. Then it packs the archive as one zstd-compressed tar, `assets/app/app.tar.zst`: flet's
+  zip compresses each file on its own, one stream compresses what the files share. Pyodide's Python unpacks it with
+  its own `compression.zstd` (shutil's `zstdtar`), as does flet's boot script, patched to know it, when it has to
+  fetch the archive itself. 7.1 MB became 4.0 MB; xz would be 0.3 MB smaller, but unpacks several times slower.
 - **Python starts with the page** (`prestart_python`, `scripts/prestart/`). flet's `python.js` starts the Python worker
   only once Flutter has started, and the worker then loads Pyodide and downloads the archive one after the other. The
   patched `python.js` starts the worker first thing; it loads Pyodide and fetches and unpacks the archive at once,

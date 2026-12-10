@@ -15,8 +15,8 @@ viewport's coordinates (412 x 892), and each step waits for the app's own log li
 import json
 import shutil
 import sys
+import tarfile
 import time
-import zipfile
 from pathlib import Path
 
 import pytest
@@ -45,11 +45,11 @@ RESTORE = (297, 503)
 
 
 def _site_built() -> bool:
-    archive = SITE / "assets" / "app" / "app.zip"
+    archive = SITE / "assets" / "app" / "app.tar.zst"
     if not archive.is_file():
         return False
-    with zipfile.ZipFile(archive) as z:
-        return "assets/data/leaders.json" in z.namelist()
+    with tarfile.open(archive, "r:zst") as tar:
+        return "assets/data/leaders.json" in tar.getnames()
 
 
 @pytest.fixture(scope="module")
@@ -241,7 +241,7 @@ def test_python_starts_with_the_page_and_fetches_the_archive_once(playwright, ba
     # the page's own requests: the service worker's (it keeps the site once the app has started) aren't the app's
     app.context.on(
         "request",
-        lambda r: "app.zip" in r.url and r.service_worker is None and archives.append(r.url),
+        lambda r: "app.tar.zst" in r.url and r.service_worker is None and archives.append(r.url),
     )
     try:
         lines = app.open()
@@ -361,7 +361,7 @@ def test_a_repeat_visit_comes_from_the_service_worker(playwright, base_url, tmp_
         app.reload()
         assert app.page.evaluate("!!navigator.serviceWorker.controller")
         by_name = {r.url.split("/timtapper/")[-1]: r for r in responses if "/timtapper/" in r.url}
-        for name in ("", "main.dart.js", "python.js", "python-worker.js", "assets/app/app.zip?v="):
+        for name in ("", "main.dart.js", "python.js", "python-worker.js", "assets/app/app.tar.zst?v="):
             hit = next(r for url, r in by_name.items() if url.startswith(name) and (name or url == ""))
             assert hit.from_service_worker, name
     finally:

@@ -26,7 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from build_android import ROOT, BuildError, project_version  # noqa: E402  (it puts the app on sys.path)
-from build_web import finish_site  # noqa: E402
+from build_web import FLET_WEB_ARGS, finish_site  # noqa: E402
 
 from core.logging import get_logger, setup_logging  # noqa: E402
 
@@ -60,6 +60,8 @@ def flet_command(target: str, version: str, staged: Path, output: Path) -> list[
         raise BuildError(f"unknown driven target {target!r}: one of {', '.join(TARGETS)}")
     command = ["flet", "build", target, str(staged), "--module-name", ENTRY, "--output", str(output), "--yes"]
     command += ["--build-version", version]
+    if target == "web":
+        command += FLET_WEB_ARGS
     if target == "apk":  # debug-signed: it only runs on the emulator
         command += ["--arch", ANDROID_ARCH, "--bundle-id", BUNDLE_ID, "--product", PRODUCT]
     return command
