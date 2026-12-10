@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/10 22:46:43.984562
++ Revised: 	2026/12/11 00:00:59.824213
 -->
 
 # Development guide
@@ -601,6 +601,7 @@ Android on the `generic_phone_api34` emulator, web throttled to 18 Mbit/s, media
 |---|---|
 | `cargo test --workspace` | every crate's tests: rules, storage on a real SQLite file, screens rendered to HTML, the cards against their goldens, the updater against a local release server |
 | `python packaging/rust_coverage.py lines` | the same under coverage, failing below the line gate ([Coverage and mutants](#coverage-and-mutants)) |
+| `cargo test -p timtapper -p timtapper-ui-workspace -p timtapper-share-sheet --features …/test-driver` | the crates the test driver changes, built with it (the full command is in `.github/workflows/ci.yml`) |
 | `cargo test --target wasm32-unknown-unknown … --test browser` | storage, settings and the leader fetch in headless Chrome (above) |
 | `uv run pytest` | the tooling's own tests (`packaging/tests/`, the docs' links, the licences, the screenshots) |
 | `uv run pytest tests/rendered_rust -m "rust_windows or rust_web or rust_android"` | the app as rendered, on every target ([Rendered tests](#rendered-tests)) |

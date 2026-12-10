@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.077524
-#+ Revised: 	2026/12/10 21:15:03.710843
+#+ Revised: 	2026/12/11 00:00:59.793581
 # ------------------------------------------------------------------------------
 
 stages: [check, build, release]
@@ -49,6 +49,8 @@ rust:
     - cargo install cargo-llvm-cov --version $env:LLVM_COV --locked
     - uv run --no-project --python 3.14 python packaging/rust_coverage.py lines
     - if (-not $?) { exit 1 }
+    # the same crates built with the test driver, as the rendered tests' builds are
+    - cargo test -p timtapper -p timtapper-ui-workspace -p timtapper-share-sheet --features timtapper/desktop,timtapper/test-driver,timtapper-ui-workspace/test-driver,timtapper-share-sheet/test-driver
 
 # A tag vX.Y.Z: the Windows files with their .b3 checksums, path-checked; the release key never comes here, so the
 # maintainer signs them by hand (docs/development.md, "Releases (Rust)").

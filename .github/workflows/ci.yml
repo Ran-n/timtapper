@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.045403
-#+ Revised: 	2026/12/10 22:37:33.999222
+#+ Revised: 	2026/12/11 00:00:59.765592
 # ------------------------------------------------------------------------------
 
 name: ci
@@ -56,3 +56,5 @@ jobs:
       - run: cargo audit
       # every test, under coverage: fails on a failed test or under the line gate (packaging/rust_coverage.toml)
       - run: python packaging/rust_coverage.py lines
+      # the same crates built with the test driver, as the rendered tests' builds are
+      - run: cargo test -p timtapper -p timtapper-ui-workspace -p timtapper-share-sheet --features timtapper/desktop,timtapper/test-driver,timtapper-ui-workspace/test-driver,timtapper-share-sheet/test-driver
