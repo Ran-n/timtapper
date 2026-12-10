@@ -40,6 +40,8 @@ OWN_PACKAGES = "com.breren.timtapper"  # the apps under test, whose error dialog
 # phone's). Until it is entered after a boot the phone's user stays locked and no ordinary app can start
 PIN = os.environ.get("TIMTAPPER_PHONE_PIN", "1111")
 STAY_ON = "stay_on_while_plugged_in"  # global setting: 7 keeps the screen on (and the lock away) on any power
+# the phone's radios, by their global setting and the `svc` command that switches them
+RADIOS = {"wifi_on": "wifi", "mobile_data": "data"}
 KEYCODES = {"enter": 66, "tab": 61, "escape": 111, "backspace": 67, "back": 4, "end": 123, "ctrl": 113, "a": 29}
 
 
@@ -85,6 +87,14 @@ class Phone:
         # light mode, which the tests' colours are read in: an emulator left in dark mode drew every screen dark
         self._night_mode = self.night_mode()
         self.shell("cmd", "uimode", "night", "no")
+        self._radios: dict[str, str] = {}  # what go_offline() switched off, with its earlier setting
+
+    def go_offline(self) -> None:
+        """Wi-Fi and mobile data off until close(): an app under test that goes online (an old release's leader
+        check) reaches no third-party site from this machine."""
+        for setting, radio in RADIOS.items():
+            self._radios[setting] = self.shell("settings", "get", "global", setting).strip()
+            self.shell("svc", radio, "disable")
 
     # ---- adb ---------------------------------------------------------------------------
     def night_mode(self) -> str:
@@ -355,6 +365,9 @@ class Phone:
                 self.shell("settings", "put", "global", STAY_ON, self._stay_on, check=False)
             else:
                 self.shell("settings", "delete", "global", STAY_ON, check=False)
+            for setting, was in self._radios.items():
+                if was == "1":
+                    self.shell("svc", RADIOS[setting], "enable", check=False)
         finally:
             self._shut_down_emulator()
 

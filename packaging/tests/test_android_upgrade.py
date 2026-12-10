@@ -64,6 +64,7 @@ def phone(tmp_path):
 
     device = Phone(tmp_path / "emulator.log")
     try:
+        device.go_offline()  # the Python app checks optcgapi.com for new leaders at start; nothing leaves the machine
         device.uninstall(PACKAGE)  # a clean phone: the Python app's first install
         yield device
     finally:
@@ -93,7 +94,7 @@ def make_python_event(phone) -> None:
 def set_python_settings(phone) -> None:
     """The Python app's Settings: the Nord theme, Dark, and Español from the language menu, each saved as touched."""
     phone.launch(PACKAGE)
-    phone.tap_on_screen("Settings", timeout=TIMEOUT, exact=True)
+    phone.tap_on_screen("Settings", timeout=TIMEOUT)  # the tab, labelled "Settings, Tab 3 of 3"
     phone.tap_on_screen("Nord", exact=True)
     phone.tap_on_screen("Dark", exact=True)
     phone.tap_on_screen("English")  # the language menu, showing the language in use
