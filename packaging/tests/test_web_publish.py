@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/10 21:24:55.356270
-Revised: 2026/12/10 21:24:55.356270
+Revised: 2026/12/10 22:55:29.286010
 
 packaging/web/publish.py: each remote's `pages` branch gets its host's site as one commit, prepared for the host
 (GitHub's domain, GitLab's Pages job), and a site of another version is refused before anything is pushed. Pushed to
@@ -35,8 +35,12 @@ def built_site(folder: Path, version: str) -> Path:
 
 
 @pytest.fixture
-def repo(tmp_path) -> Path:
-    """A working repository whose `github`, `gitlab` and `codeberg` remotes are bare repositories."""
+def repo(tmp_path, monkeypatch) -> Path:
+    """A working repository whose `github`, `gitlab` and `codeberg` remotes are bare repositories. Its commits get a
+    test identity: a CI runner has no git user."""
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "timtapper tests")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "tests@timtapper.invalid")
     work = tmp_path / "work"
     work.mkdir()
     git(work, "init", "-q")
