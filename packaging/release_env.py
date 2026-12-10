@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:26:24.464277
-Revised: 2026/12/10 22:06:56.525199
+Revised: 2026/12/10 22:55:29.251590
 
 Keeps build-machine paths out of release artifacts.
 
@@ -77,6 +77,13 @@ def neutral_path(length: int, name: str = "/timtapper") -> bytes:
     return name.rjust(length, "/").encode()
 
 
+def slash_forms(folder: Path) -> set[str]:
+    """`folder` with forward slashes and with backslashes, whatever system this runs on: a Windows build stores
+    either, and a test on Linux checks Windows paths too."""
+    posix = str(folder).replace("\\", "/")
+    return {posix, posix.replace("/", "\\")}
+
+
 def scrub(path: Path, workspace: Path = ROOT, home: Path | None = None) -> int:
     """Overwrites the workspace's and then the home folder's path in the built binary `path` (either slash style, any
     letter case, UTF-8 or UTF-16) with a neutral path of the same length (`////timtapper`, `/////home`), so the binary
@@ -86,7 +93,7 @@ def scrub(path: Path, workspace: Path = ROOT, home: Path | None = None) -> int:
     data = path.read_bytes()
     count = 0
     for folder, name in ((workspace, "/timtapper"), (home or Path.home(), "/home")):
-        for form in {str(folder), folder.as_posix()}:
+        for form in slash_forms(folder):
             # UTF-8, and UTF-16 as MSVC keeps wide strings (`__FILEW__`)
             for encoding in ("utf-8", "utf-16-le"):
                 data, found = _overwrite(data, form, name, encoding=encoding)
@@ -124,7 +131,7 @@ def needles(home: Path | None = None, user: str | None = None) -> dict[str, list
     home = home or Path.home()
     user = user or home.name
     forms: dict[str, list[bytes]] = {}
-    for needle in {user, str(home), str(home).replace("\\", "/")}:
+    for needle in {user, *slash_forms(home)}:
         lower = needle.lower()
         forms[needle] = [lower.encode("utf-8"), lower.encode("utf-16-le")]
     return forms
