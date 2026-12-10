@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:25:07.819600
-#+ Revised: 	2026/12/08 16:45:44.520333
+#+ Revised: 	2026/12/10 12:00:00.280681
 # ------------------------------------------------------------------------------
 
 # The Rust workspace's coverage gates (python packaging/rust_coverage.py lines | branches). A gate only goes up:
@@ -9,7 +9,7 @@
 # The line gate is measured on the pinned compiler (rust-toolchain.toml), the branch gate on nightly: they count
 # different lines as code, so neither is lowered to match the other.
 [gates]
-lines = 76
+lines = 77
 branches = 77
 
 # Whole files no `cargo test` can run, each with why. Code that runs but isn't reached yet stays counted.

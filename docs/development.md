@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/10 11:54:19.624146
++ Revised: 	2026/12/10 12:00:00.180397
 -->
 
 # Development guide
@@ -347,11 +347,11 @@ python packaging/rust_coverage.py raise lines   # after new tests: writes the wh
 python packaging/rust_mutants.py             # before each release: cargo mutants over the logic crates
 ```
 
-- **Gates** (2026-12-07): 76 % lines, 77 % branches. A gate only goes up (`raise` refuses a lower one). The two
-  compilers count different lines as code, so the line gate is measured on the pinned one and the branch gate on
+- **Gates**: 77 % lines (2026-12-10), 77 % branches (2026-12-07). A gate only goes up (`raise` refuses a lower one). The
+  two compilers count different lines as code, so the line gate is measured on the pinned one and the branch gate on
   nightly; never lower one to match the other. Each mode has its own target folder (`target/llvm-cov-stable`,
-  `target/llvm-cov-nightly`): the report reads every test program in its folder, so a nightly run left in the pinned
-  one skews the figure. CI runs `lines` in place of `cargo test`.
+  `target/llvm-cov-nightly`): the report reads every test program in its folder, so a nightly run left in the pinned one
+  skews the figure. CI runs `lines` in place of `cargo test`.
 - **Left out**: whole files no `cargo test` can run (the entry point, the window's launch, the Save As dialog, the UAC
   helper, the real registry, the leader tool's command line), each with its reason in the file. Everything else
   counts, reached or not: most of what isn't is the app's wiring and the UI's event handlers, which the rendered and
