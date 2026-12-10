@@ -2,13 +2,13 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.750907
-Revised: 2026/12/08 13:51:01.923505
+Revised: 2026/12/10 21:15:22.011561
 
-The driven APK (`com.breren.timtapper.driven`) on an Android emulator, driven through its WebView's developer
-tools socket, forwarded by adb. scripts/android_phone.py boots the emulator headless when none runs; everything
+The driven APK (`com.breren.timtapper.driven`) on an Android emulator, driven through its WebView's developer tools
+socket, forwarded by adb. tests/rendered_rust/android_phone.py boots the emulator headless when none runs; everything
 this changes on the phone (the installed app, the port forward, a booted emulator) is undone in quit(). The AVD is
-TIMTAPPER_AVD's, else scripts/android_phone.py's default; `timtapper_rendered` is a fresh Pixel 7, API 34 one made for
-these tests (docs/development.md says how to make it)."""
+TIMTAPPER_AVD's, else tests/rendered_rust/android_phone.py's default; `timtapper_rendered` is a fresh Pixel 7, API 34
+one made for these tests (docs/development.md says how to make it)."""
 
 import logging
 import time

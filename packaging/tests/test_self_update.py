@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 22:35:11.763899
-Revised: 2026/12/06 22:45:07.051747
+Revised: 2026/12/10 21:15:21.472697
 
 The in-app updater end to end, as a person meets it: a Timtapper 0.0.1 finds 0.0.2 on a release server, downloads
 it, checks its `.minisig` and `.b3`, puts it in place of itself and restarts into it; on Windows both as a portable
@@ -26,6 +26,7 @@ import urllib.request
 from pathlib import Path
 
 import pytest
+
 from self_update_release import ReleaseServer, build_app, make_key, publish
 
 ROOT = Path(__file__).resolve().parents[2]

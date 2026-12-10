@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.721001
-Revised: 2026/12/05 22:51:40.721001
+Revised: 2026/12/10 21:15:22.095881
 
 One real app per target for the whole session; every rendered case runs on each target: Windows (marker
 `rust_windows`), the web (`rust_web`) and Android (`rust_android`), all kept out of the default run. The
@@ -15,7 +15,6 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
 TARGETS = [
     pytest.param("windows", marks=pytest.mark.rust_windows),

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/07 14:59:22.167926
-Revised: 2026/12/07 15:10:54.488046
+Revised: 2026/12/10 21:15:21.748952
 
 Quitting the plain app on Windows (`plain_app.py`): the window closed, or the Windows session ending, while the leader
 check's download hangs. Within 2 s the log ends with "stopped" and, for a closed window, the process is gone
@@ -19,6 +19,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 
 import pytest
+
 from plain_app import WM_CLOSE, end_session, post, running
 
 pytestmark = pytest.mark.rust_windows

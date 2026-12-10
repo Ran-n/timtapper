@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/07 23:25:37.577866
-Revised: 2026/12/07 23:25:37.577866
+Revised: 2026/12/10 21:15:20.691436
 
 The licence texts Settings › About shows, written into `crates/ui/settings/assets/licences/` (the app fetches each
 only when its section is opened, so none weighs on the start):
@@ -34,7 +34,7 @@ COPIES = {
     "payback-license.txt": ROOT / "LICENSE",
     "poppins-ofl.txt": FONTS / "OFL.txt",
     "material-icons-license.txt": FONTS / "material-icons-LICENSE.txt",
-    "fluent-emoji-license.txt": ROOT / "src" / "timtapper" / "assets" / "LICENSE-fluent-emoji.txt",
+    "fluent-emoji-license.txt": ROOT / "assets" / "LICENSE-fluent-emoji.txt",
 }
 CRATES = "rust-crates.html"
 

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/07 00:03:18.016781
-Revised: 2026/12/07 14:59:22.261693
+Revised: 2026/12/10 21:15:21.047166
 
 The Windows data folder's one-time move, in the real app: a Python-era folder (`%APPDATA%\\Your Company\\Timtapper\\
 data` with a Python app's database) moves to `%APPDATA%\\Breren\\timtapper\\data` on the first start, and the app
@@ -21,6 +21,7 @@ from contextlib import closing
 from pathlib import Path
 
 import pytest
+
 from plain_app import ROOT, running
 
 pytestmark = pytest.mark.rust_windows

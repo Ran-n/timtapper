@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/08 07:50:46.053389
-Revised: 2026/12/08 12:43:32.888848
+Revised: 2026/12/10 21:15:21.655172
 
 The Python app's settings carried over in the real Windows app: a Python-era install (its data folder and its
 `shared_preferences.json` with Español, Nord and Dark, as the Python app wrote it) opens in Spanish and the dark
@@ -17,6 +17,7 @@ import shutil
 from pathlib import Path
 
 import pytest
+
 from plain_app import ROOT, running
 
 pytestmark = pytest.mark.rust_windows

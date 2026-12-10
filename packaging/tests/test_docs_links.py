@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/08 04:00:27.645376
-Revised: 2026/12/08 04:00:27.645376
+Revised: 2026/12/10 21:15:21.130002
 
 Every local link, image and anchor in the project's Markdown (the root `*.md` files and `docs/`) resolves: the file
 exists, and an anchor names a heading of it as GitHub, GitLab and Codeberg make anchors from headings.
@@ -20,6 +20,7 @@ MARKDOWN_LINK = re.compile(r"\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HTML_LINK = re.compile(r"""\b(?:href|src)="([^"]+)\"""")
 HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$")
 FENCE = re.compile(r"^\s*(```|~~~)")
+CODE_SPAN = re.compile(r"(`+)(?:(?!\1).)+\1")  # inline code: a link written there is an example, not a link
 EXTERNAL = ("http://", "https://", "mailto:")
 
 
@@ -58,6 +59,7 @@ def anchors(path: Path) -> set[str]:
 def links(path: Path) -> list[str]:
     targets = []
     for line in prose(path.read_text(encoding="utf-8")):
+        line = CODE_SPAN.sub("", line)
         targets += MARKDOWN_LINK.findall(line) + HTML_LINK.findall(line)
     return [target for target in targets if not target.startswith(EXTERNAL)]
 
@@ -72,6 +74,12 @@ def broken(path: Path) -> list[str]:
         elif anchor and linked.suffix == ".md" and anchor not in anchors(linked):
             problems.append(f"{target}: no such heading in {linked.name}")
     return problems
+
+
+def test_a_link_inside_inline_code_is_an_example_not_a_link(tmp_path):
+    page = tmp_path / "page.md"
+    page.write_text("# Page\n\nWrite one `- [<n>. title](#anchor)` line, see [the top](#page) or [x](#missing).\n")
+    assert broken(page) == ["#missing: no such heading in page.md"]
 
 
 @pytest.mark.parametrize("path", DOCS, ids=lambda path: str(path.relative_to(ROOT)))

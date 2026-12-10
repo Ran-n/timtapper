@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.045403
-#+ Revised: 	2026/12/07 00:39:49.856989
+#+ Revised: 	2026/12/10 21:15:03.741882
 # ------------------------------------------------------------------------------
 
 name: ci
@@ -20,7 +20,7 @@ jobs:
         with:
           version: "0.10.9"  # pinned: an unpinned uv asks the GitHub API, rate-limited on shared runners
           python-version: "3.14"
-      - run: bash scripts/ci.sh
+      - run: bash packaging/ci.sh
 
   # The Rust app: format, lint on all three targets, every test under the coverage line gate. Windows, as the app's
   # desktop target; the Android and web lints compile C (ring, zstd) with the runner's NDK clang, as the development

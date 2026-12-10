@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:31:47.093831
-Revised: 2026/12/06 01:35:17.466922
+Revised: 2026/12/10 21:15:20.960145
 
 The Rust release APK installed over the Python app on an Android emulator, as a person's phone updates: the Python
 1.5.0 APK makes an event, the Rust APK goes over it (same package, same key, higher version code), and the event is
@@ -11,7 +11,7 @@ still listed; then Share opens Android's share sheet through the FileProvider.
 Marker `rust_android` (never in a default run). Needs the Rust x86_64 APK from packaging/android/build.py
 (TIMTAPPER_RUST_APK, default dist/timtapper-<workspace version>-x86_64.apk) and the Python 1.5.0 x86_64 APK
 (TIMTAPPER_PYTHON_APK, default the main checkout's dist/timtapper-1.5.0-x86_64.apk). The emulator is
-scripts/android_phone.py's (TIMTAPPER_AVD names the AVD).
+tests/rendered_rust/android_phone.py's (TIMTAPPER_AVD names the AVD).
 """
 
 import os
@@ -22,7 +22,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tests" / "rendered_rust"))
 sys.path.insert(0, str(ROOT / "packaging" / "android"))
 
 pytestmark = pytest.mark.rust_android

@@ -2,29 +2,31 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/13 23:47:06.054826
-Revised: 2026/12/07 15:40:43.780290
+Revised: 2026/12/10 21:15:21.928381
 
-Drive an Android phone, normally the test emulator, through adb (the Android SDK's platform-tools): boot it when
-none is running, install and start apps, capture the screen between the system bars, and send real touches, keys
-and drags. The phone counterpart of scripts/app_window.py, used by the Android rendered tests (tests/rendered/) and
-the Android platform tests (tests/android/). The emulator image is the generic `generic_phone_api34` AVD unless
-TIMTAPPER_AVD names another; ANDROID_SERIAL picks one of several running devices.
-"""
+Drive an Android phone, normally the test emulator, through adb (the Android SDK's platform-tools): boot it when none is
+running, install and start apps, capture the screen between the system bars, and send real touches, keys and drags. Used
+by the Android rendered tests (tests/rendered_rust/) and the Android packaging tests (packaging/tests/). The Android SDK
+is packaging/android/signing.py's (ANDROID_HOME, else ~/Android/sdk). The emulator image is the generic
+`generic_phone_api34` AVD unless TIMTAPPER_AVD names another; ANDROID_SERIAL picks one of several running devices."""
 
 import io
+import logging
 import os
 import re
 import shlex
 import subprocess
+import sys
 import time
 from pathlib import Path
 
-from build_android import sdk_tool
 from PIL import Image
 
-from core.logging import get_logger
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packaging" / "android"))
 
-_log = get_logger("scripts.android_phone")
+from signing import sdk  # noqa: E402
+
+_log = logging.getLogger("tests.android_phone")
 
 BOOT_TIMEOUT = 180  # seconds for a cold emulator boot
 DEFAULT_AVD = "generic_phone_api34"  # Pixel 7 shape (1080 x 2400, 420 dpi), API 34, x86_64
@@ -35,6 +37,14 @@ NIGHT_MODE = re.compile(r"Night mode: (\w+)")
 ERROR_DIALOG = re.compile(r"mCurrentFocus=Window\{\S+ \S+ (Application Not Responding|Application Error): ([\w.]+)\}")
 OWN_PACKAGES = "com.breren.timtapper"  # the apps under test, whose error dialog is a failure, never dismissed
 KEYCODES = {"enter": 66, "tab": 61, "escape": 111, "backspace": 67, "back": 4, "end": 123, "ctrl": 113, "a": 29}
+
+
+def sdk_tool(relative: str) -> Path:
+    """A tool of the Android SDK, e.g. "platform-tools/adb" or "emulator/emulator" (.exe on Windows)."""
+    tool = sdk() / (f"{relative}.exe" if os.name == "nt" else relative)
+    if not tool.is_file():
+        raise FileNotFoundError(f"no {tool} (set ANDROID_HOME to the Android SDK)")
+    return tool
 
 
 class PhoneError(RuntimeError):

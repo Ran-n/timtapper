@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:05.296947
-Revised: 2026/12/06 15:58:05.610304
+Revised: 2026/12/10 21:15:20.611821
 
 Build every Android release artifact in one command: an APK per ABI, the universal APK and the AAB, each signed
 with the upload key, scanned for build-machine paths, and given a BLAKE3 checksum and a release signature.
@@ -10,7 +10,7 @@ with the upload key, scanned for build-machine paths, and given a BLAKE3 checksu
 dx 0.7.10 builds one ABI at a time into one Gradle project, writes `versionCode = 1` and signs nothing. So this
 runs dx once per ABI (with packaging/release_env.py's path remaps) and keeps each `libmain.so`, then puts the
 app's own Android parts in (activity.py) and runs Gradle once per artifact with the ABIs and version code it
-needs. Version codes follow the Python build (scripts/build_android.py): major, minor and patch two digits each,
+needs. Version codes follow the Python app's Android build: major, minor and patch two digits each,
 times 10 000, plus the ABI's offset (none for the universal APK and the AAB), so every artifact installs over the
 Python app and keeps its data.
 

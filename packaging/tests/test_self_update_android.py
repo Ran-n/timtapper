@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 22:45:06.969963
-Revised: 2026/12/06 22:45:06.969963
+Revised: 2026/12/10 21:15:21.568658
 
 The in-app updater end to end on Android, as a person meets it: a Timtapper 0.0.1 finds 0.0.2 on a release server,
 downloads it, checks its `.minisig` and `.b3`, and hands it to Android's package installer; the person confirms
@@ -13,9 +13,8 @@ Debug builds of the driven APK (`com.breren.timtapper.driven`, tests/rendered_ru
 test overrides are compiled in: the release target `android-x86_64`, the release server's address (the phone's
 `127.0.0.1:47321`, forwarded to the host with `adb reverse`) and a key made for the run. Release builds ignore them.
 
-Marker `rust_android` (never in a default run). The emulator is scripts/android_phone.py's (TIMTAPPER_AVD names the
-AVD); the first run builds for several minutes.
-"""
+Marker `rust_android` (never in a default run). The emulator is tests/rendered_rust/android_phone.py's (TIMTAPPER_AVD
+names the AVD); the first run builds for several minutes."""
 
 import re
 import shutil
@@ -24,14 +23,13 @@ import time
 from pathlib import Path
 
 import pytest
+
 from self_update_release import DEVICE_PORT, E2E, ReleaseServer, make_key, publish, sources
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "tests" / "rendered_rust"))
 
 import build_driven  # noqa: E402
-
 import rs_android  # noqa: E402
 
 pytestmark = pytest.mark.rust_android

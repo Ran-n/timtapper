@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/06 03:13:08.448130
-#+ Revised: 	2026/12/08 03:35:34.228737
+#+ Revised: 	2026/12/10 21:15:03.774186
 # ------------------------------------------------------------------------------
 
 # A tag vX.Y.Z builds, tests and drafts the release "Timtapper X.Y.Z" with the Windows files and the web zip, their
@@ -52,7 +52,7 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           uv run python packaging/web/build.py --unsigned
       - name: the web release opens, works offline and takes over from an older one (headless Edge)
-        run: uv run pytest packaging/tests/test_web_release.py -m rust_web --no-cov
+        run: uv run pytest packaging/tests/test_web_release.py -m rust_web
       - name: the checksums hold and the file count is right
         run: |
           cd dist
