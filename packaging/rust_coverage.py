@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/07 00:25:07.847183
-Revised: 2026/12/07 00:39:28.451817
+Revised: 2026/12/10 23:13:38.579195
 
 The Rust workspace's coverage gates and mutation run.
 
@@ -97,12 +97,23 @@ def total(summary: dict, mode: str) -> float:
     return float(summary["data"][0]["totals"][mode]["percent"])
 
 
+FAILURE_LINE = re.compile(r"error|FAILED|panicked|failures:|warning: ", re.IGNORECASE)
+LINE_WIDTH = 400  # llvm-cov's report command is one line naming every test binary: cut, or it hides the reason
+
+
+def why_it_failed(stderr: str) -> str:
+    """The lines of a failed run that say why (errors, failed tests, panics), and its last lines, each cut short."""
+    lines = stderr.splitlines()
+    picked = [line for line in lines if FAILURE_LINE.search(line)][:60] + lines[-15:]
+    return "\n".join(line if len(line) <= LINE_WIDTH else f"{line[:LINE_WIDTH]}…" for line in picked)
+
+
 def measure(mode: str, config: Config, root: Path = ROOT) -> float:
     """Runs the tests under coverage in `mode`'s own target folder; the total in percent."""
     env = dict(os.environ, CARGO_LLVM_COV_TARGET_DIR=str(root / "target" / MODES[mode]["folder"]))
     done = subprocess.run(command(mode, config), cwd=root, env=env, capture_output=True, text=True, check=False)
     if done.returncode != 0:
-        raise CoverageError(f"cargo llvm-cov failed ({done.returncode}):\n{done.stderr[-4000:]}")
+        raise CoverageError(f"cargo llvm-cov failed ({done.returncode}):\n{why_it_failed(done.stderr)}")
     return total(json.loads(done.stdout), mode)
 
 
