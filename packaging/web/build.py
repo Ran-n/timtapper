@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:36:35.614171
-Revised: 2026/12/06 23:36:35.614171
+Revised: 2026/12/10 21:24:55.390970
 
 Build the web release: `dx build` for the web with the release environment (packaging/release_env.py), the asset
 paths Dioxus keeps scrubbed, a service worker that keeps the build for repeat and offline visits (sw.js, register.js),
@@ -10,12 +10,16 @@ brotli and gzip copies beside every file that compresses (GitLab Pages and Codeb
 `timtapper-<version>-web.zip` with its `.b3` and `.minisig`, checked to name nobody.
 
 The site lives under /timtapper/ (Dioxus.toml's base_path), as the Python web build did, and its worker sits where
-the Python one did, so the data (IndexedDB, same origin) carries over and visitors move to the new build.
+the Python one did, so the data (IndexedDB, same origin) carries over and visitors move to the new build. `--root`
+builds the copy GitHub Pages serves at the domain's root (timtapper.breren.com), where the Python site's worker sat at
+/sw.js; it is staged in target/web-site-root and makes no zip. The page is also 404.html, which every Pages host
+answers a path it has no file for with, so a link to a screen (/timtapper/stats) opens the app on a first visit too.
 
-Usage: python packaging/web/build.py [--version X.Y.Z] [--out DIR] [--unsigned]
+Usage: python packaging/web/build.py [--version X.Y.Z] [--out DIR] [--unsigned] [--root]
   --version   default: the workspace's (Cargo.toml)
   --out       default: dist/
   --unsigned  a local test build: no .minisig (the release key isn't needed)
+  --root      the copy for the domain root (GitHub Pages) instead of /timtapper/
 Needs dx 0.7.10, Node (its zlib makes the brotli copies) and the NDK's clang for SQLite's C code (ANDROID_NDK_HOME,
 else ~/Android/sdk's newest NDK). The built site is also left in target/web-site for the tests.
 """
@@ -45,6 +49,9 @@ OUTPUT = ROOT / "target" / "dx" / "timtapper" / "release" / "web"
 SITE = ROOT / "target" / "web-site"
 HERE = Path(__file__).resolve().parent
 BASE = "/timtapper/"
+# where each base's site is staged: the release zip's (and GitLab's and Codeberg's), and GitHub's at the domain root
+SITES = {BASE: SITE, "/": ROOT / "target" / "web-site-root"}
+PAGES = {"index.html", "404.html"}  # the page, which the worker keeps as "./"
 COMPRESSIBLE = {".html", ".js", ".wasm", ".css", ".svg", ".json", ".ttf"}  # PNG and WOFF2 are compressed already
 DX = ["dx", "build", "--release", "--platform", "web", "--debug-symbols", "false", "--profile", "web-release"]
 
@@ -63,11 +70,12 @@ def wasm_compiler(env: dict[str, str]) -> dict[str, str]:
     )
 
 
-def build(env: dict[str, str]) -> Path:
-    """dx's web release, from a clean output folder (dx leaves earlier builds' files in it); returns the site."""
+def build(env: dict[str, str], base: str = BASE) -> Path:
+    """dx's web release for `base`, from a clean output folder (dx leaves earlier builds' files in it); returns the
+    site."""
     if OUTPUT.exists():
         shutil.rmtree(OUTPUT)
-    subprocess.run(DX, cwd=APP, env=env, check=True)
+    subprocess.run([*DX, "--base-path", base.strip("/") or "/"], cwd=APP, env=env, check=True)
     return OUTPUT / "public"
 
 
@@ -84,23 +92,25 @@ def build_id(site: Path, files: list[str]) -> str:
     return digest.hexdigest()[:16]
 
 
-def add_worker(site: Path, version: str) -> None:
-    """index.html says its version, preloads the wasm, and registers sw.js, which lists the build's files."""
+def add_worker(site: Path, version: str, base: str = BASE) -> None:
+    """index.html says its version, preloads the wasm, and registers sw.js, which lists the build's files; 404.html
+    is the same page."""
     index = site / "index.html"
     page = index.read_text(encoding="utf-8")
     wasm = next(name for name in site_files(site) if name.endswith(".wasm"))
     head = (
         f'<meta name="timtapper-version" content="{version}">\n'
-        f'<link rel="preload" as="fetch" type="application/wasm" href="{BASE}{wasm}" crossorigin>\n'
+        f'<link rel="preload" as="fetch" type="application/wasm" href="{base}{wasm}" crossorigin>\n'
     )
     register = (HERE / "register.js").read_text(encoding="utf-8")
-    body = f'<script data-sw="{BASE}sw.js">\n{register}</script>\n'
+    body = f'<script data-sw="{base}sw.js">\n{register}</script>\n'
     if page.count("</head>") != 1 or page.count("</body>") != 1:
         raise SystemExit(f"{index}: dx changed its page (no single </head> and </body>)")
     page = page.replace("</head>", head + "</head>").replace("</body>", body + "</body>")
     index.write_text(page, encoding="utf-8", newline="\n")
+    (site / "404.html").write_text(page, encoding="utf-8", newline="\n")
     files = site_files(site)
-    manifest = {"id": build_id(site, files), "files": ["./", *[f for f in files if f != "index.html"]]}
+    manifest = {"id": build_id(site, files), "files": ["./", *[f for f in files if f not in PAGES]]}
     worker = f"const BUILD = {json.dumps(manifest, separators=(',', ':'))};\n" + (HERE / "sw.js").read_text("utf-8")
     (site / "sw.js").write_text(worker, encoding="utf-8", newline="\n")
 
@@ -136,17 +146,18 @@ def zip_site(site: Path, out: Path, version: str) -> Path:
     return archive
 
 
-def stage(public: Path, version: str) -> Path:
-    """The built site copied to target/web-site, scrubbed of build-machine paths, with its worker and copies."""
-    if SITE.exists():
-        shutil.rmtree(SITE)
-    shutil.copytree(public, SITE)
-    for file in SITE.rglob("*"):
+def stage(public: Path, version: str, base: str = BASE) -> Path:
+    """The built site copied to its folder (SITES), scrubbed of build-machine paths, with its worker and copies."""
+    site = SITES[base]
+    if site.exists():
+        shutil.rmtree(site)
+    shutil.copytree(public, site)
+    for file in site.rglob("*"):
         if file.suffix in {".wasm", ".js"}:
             release_env.scrub(file)
-    add_worker(SITE, version)
-    compress(SITE)
-    return SITE
+    add_worker(site, version, base)
+    compress(site)
+    return site
 
 
 def main() -> None:
@@ -154,10 +165,16 @@ def main() -> None:
     parser.add_argument("--version", default=workspace_version())
     parser.add_argument("--out", type=Path, default=ROOT / "dist")
     parser.add_argument("--unsigned", action="store_true")
+    parser.add_argument("--root", action="store_true", help="build the copy GitHub Pages serves at the domain root")
     args = parser.parse_args()
     if not re.fullmatch(r"\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?", args.version):
         raise SystemExit(f"not a version: {args.version}")
-    site = stage(build(release_env.release_env(wasm_compiler(dict(os.environ)))), args.version)
+    base = "/" if args.root else BASE
+    site = stage(build(release_env.release_env(wasm_compiler(dict(os.environ))), base), args.version, base)
+    if args.root:  # GitHub's copy: published, not released
+        release_env.check(site)
+        print(site)
+        return
     archive = zip_site(site, args.out, args.version)
     release_env.check(archive)
     release_files.finish([archive], signed=not args.unsigned)

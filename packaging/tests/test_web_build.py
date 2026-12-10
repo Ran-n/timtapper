@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:38:26.744747
-Revised: 2026/12/06 23:38:46.708702
+Revised: 2026/12/10 21:24:55.423561
 
 packaging/web/build.py without dx: the page's additions (version, wasm preload, worker registration), the worker's
 list of the build's files and its id, the brotli and gzip copies, and the zip.
@@ -71,6 +71,31 @@ def test_the_worker_keeps_every_file_of_the_build_and_the_page_as_the_folder(sit
         "assets/timtapper_bg-dxh2.wasm",
     ]
     assert "self.addEventListener" in (site / "sw.js").read_text(encoding="utf-8")
+
+
+def test_the_page_is_also_the_404_page_so_a_link_to_a_screen_opens_the_app(site):
+    build.add_worker(site, "1.6.0")
+    assert (site / "404.html").read_bytes() == (site / "index.html").read_bytes()
+    assert "404.html" not in worker_build(site)["files"]
+
+
+def test_the_root_copy_loads_and_registers_from_the_domain_root(site):
+    build.add_worker(site, "1.6.0", "/")
+    page = (site / "index.html").read_text(encoding="utf-8")
+    assert 'type="application/wasm" href="/assets/timtapper_bg-dxh2.wasm"' in page
+    assert '<script data-sw="/sw.js">' in page
+
+
+def test_each_base_has_its_own_site_folder_and_dx_gets_it_as_its_base_path(monkeypatch):
+    assert build.SITES[build.BASE] == build.SITE
+    assert build.SITES["/"] != build.SITE
+    calls = []
+    monkeypatch.setattr(build.subprocess, "run", lambda args, **kw: calls.append(args))
+    monkeypatch.setattr(build, "OUTPUT", Path("no-such-output"))
+    build.build({}, "/timtapper/")
+    build.build({}, "/")
+    assert calls[0][-2:] == ["--base-path", "timtapper"]
+    assert calls[1][-2:] == ["--base-path", "/"]
 
 
 def test_another_build_is_another_cache(site, tmp_path):

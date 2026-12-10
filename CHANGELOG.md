@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/10 21:49:01.563224
++ Revised: 	2026/12/10 21:49:17.185180
 -->
 
 # Changelog
@@ -18,6 +18,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Added an About section to the Rust version's Settings: its version and build, who makes it, its licence and every bundled licence, each readable in place, and links to the source, releases, changelog and bug reports
 - Added the carry-over of the Python app's settings to the Rust version: after the upgrade it opens in the language, theme and light or dark mode you chose
 - Added `docs/design-decisions.md`: why the app was rewritten in Rust with Dioxus, the options weighed and how the switch was rolled out
+- Added the web release's publishing (`packaging/web/publish.py`) and the copy for timtapper.breren.com's root, where the Python site's worker sat, so its visitors move to the new app too; and upgrade tests from a real Python 1.5.0 install on the web (both layouts) and Android that check the events and the language, theme and mode come along
 
 ### Changed
 
@@ -37,6 +38,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Fixed the Rust version's Android app closing with an error when Android had to free its memory or the app was swiped away in Recents: it now closes cleanly and opens again on the tab you left
 - Fixed the Rust mutation run (`packaging/rust_mutants.py`) starting its hours-long run when asked for `--help`
 - Fixed a Rust share card's title running off the card when the event's name is one long word: it now breaks between letters
+- Fixed a link to one of the Rust web app's screens (such as /timtapper/stats) answering "not found" on a first visit: the page is also served as the hosts' 404 page, so the app opens on that screen
 
 ### Removed
 
