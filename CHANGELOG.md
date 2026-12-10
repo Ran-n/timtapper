@@ -33,6 +33,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Removed
 
 - The Python app and its formats: the Python wheel, the source archive and the Windows zip are no longer released
+- The Python app's leftover ignore rules (Flet storage, build logs, Python coverage).
 
 ## [1.5.0] — 2026-10-19
 

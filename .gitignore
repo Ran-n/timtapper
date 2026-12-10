@@ -1,29 +1,21 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 08:35:26.825257
-#+ Revised: 	2026/12/08 12:55:24.969015
+#+ Revised: 	2026/12/10 22:07:20.628052
 # ------------------------------------------------------------------------------
 
 __pycache__/
 *.pyc
 .venv/
-build/
-# the Python app's Flet storage at the root (not the storage crate)
-/storage/
 .pytest_cache/
 .ruff_cache/
-.hypothesis/
-.coverage
 *.db
 # the storage crate's fixture databases: synthetic test data, needed by its tests
 !crates/platform/storage/tests/fixtures/*.db
-build_apk.log
-build_aab.log
 dist/
 
 # Rust
 /target/
 
-# local tool state (Claude Code, flet run): never packed into a release
+# local tool state (Claude Code): never packed into a release
 .claude/
-.flet/
