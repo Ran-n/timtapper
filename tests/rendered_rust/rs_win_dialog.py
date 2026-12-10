@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:47:34.487487
-Revised: 2026/12/06 02:05:13.945177
+Revised: 2026/12/10 22:36:44.045116
 
 A Windows file dialog of the driven app, answered with window messages: found among the app's windows, cloaked at
 once (it never shows on the person's screen), its file name set and Open pressed, all by posted or sent messages,
@@ -10,11 +10,15 @@ never the person's mouse or keyboard.
 """
 
 import ctypes
+import sys
 import time
 from ctypes import wintypes
 
-user32 = ctypes.WinDLL("user32", use_last_error=True)
-dwmapi = ctypes.WinDLL("dwmapi")
+# Windows only; elsewhere (the Linux CI) the module still imports, so the suites that use it are collected and
+# deselected by their markers
+if sys.platform == "win32":
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    dwmapi = ctypes.WinDLL("dwmapi")
 
 DIALOG_CLASS = "#32770"  # a Windows dialog box's window class
 FILE_NAME_BOX = 0x047C  # the file name combo box's control id (cmb13) in the common file dialogs

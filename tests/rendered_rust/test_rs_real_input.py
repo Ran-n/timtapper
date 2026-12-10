@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.916247
-Revised: 2026/12/06 01:47:34.627358
+Revised: 2026/12/10 22:36:44.077242
 
 The opt-in `desktop_real` group: what only real input proves, on Windows. The app's window is shown
 (TIMTAPPER_SHOW_TEST_WINDOW=1) and the system's own mouse and keyboard (SendInput) click and type into it, so
@@ -10,6 +10,7 @@ these take over the pointer and keyboard while they run: never part of a default
 """
 
 import ctypes
+import sys
 import time
 from ctypes import wintypes
 
@@ -19,7 +20,8 @@ from rs_win_dialog import close_dialog
 
 pytestmark = [pytest.mark.desktop_real]
 
-user32 = ctypes.WinDLL("user32", use_last_error=True)
+if sys.platform == "win32":  # collected (and deselected) on the Linux CI too
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
 INPUT_MOUSE, INPUT_KEYBOARD = 0, 1
 MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP = 0x0002, 0x0004
 KEYEVENTF_UNICODE, KEYEVENTF_KEYUP = 0x0004, 0x0002
