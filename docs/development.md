@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/11 00:00:59.824213
++ Revised: 	2026/12/11 00:13:35.143168
 -->
 
 # Development guide
@@ -584,16 +584,23 @@ always_finish_activities 1`, Home left the activity alive, and the Developer opt
 The update banner sits in each screen's sticky top area with the title bar (`.top-area`: the tabs' shell and the
 event page), so it stays in view as the page scrolls.
 
-Start-up, measured 2026-12-02 from launch to the events list on Python-era data (Python 1.5.0 against the Rust slice;
-Android on the `generic_phone_api34` emulator, web throttled to 18 Mbit/s, medians of five):
+Start-up, from launch to the events list, medians of five: Python 1.5.0 measured 2026-12-02 on Python-era data, the
+first Rust slice the same day, and the 2.0.0 release builds on 2026-12-11 (Android on the `generic_phone_api34`
+emulator, offline; the web throttled to 18 Mbit/s):
 
-| Target                              | Python | Rust   |
-|-------------------------------------|--------|--------|
-| Android, cold start                 | 2.95 s | 2.38 s |
-| Android, first launch after install | 28.4 s | 4.5 s  |
-| Windows, cold start                 | 1.33 s | 0.43 s |
-| Web, first visit                    | 16.2 s | 1.47 s |
-| Web, repeat visit                   | 5.2 s  | 1.34 s |
+| Target                              | Python | Rust slice | Rust 2.0.0 |
+|-------------------------------------|--------|------------|------------|
+| Android, cold start                 | 2.95 s | 2.38 s     | 1.64 s     |
+| Android, first launch after install | 28.4 s | 4.5 s      | 3.52 s     |
+| Windows, cold start                 | 1.33 s | 0.43 s     | 0.58 s     |
+| Web, first visit                    | 16.2 s | 1.47 s     | 0.91 s     |
+| Web, repeat visit                   | 5.2 s  | 1.34 s     | 0.17 s     |
+
+The 2.0.0 column comes from the release files in `dist/`, measured by tests that also fail when a time is no better
+than Python's: `packaging/tests/test_start_time.py` (Windows: launch to the events list through WebView2's debugging
+port, after a first start that makes the data folder; Android: the process start to the app's "ready" log line, both
+on logcat's clock) and `packaging/tests/test_web_release.py` (the first and repeat visits). The slice's Windows time
+was taken another way, not kept; through the same test the release build's is the 0.58 s here.
 
 ## Tests
 

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:39:45.657496
-Revised: 2026/12/10 23:57:01.754425
+Revised: 2026/12/11 00:13:35.200096
 
 The web release as a visitor meets it, in headless Edge against the built site (target/web-site, from
 packaging/web/build.py): a first visit at 18 Mbit/s is ready no slower than the Rust slice's 1.47 s (medians of
@@ -39,6 +39,7 @@ DX_SITE = web_build.unstaged()  # dx's output for /timtapper/, kept apart from t
 PREFIX = "/timtapper/"
 MBIT_18 = 18_000_000 / 8  # bytes a second
 SLICE_FIRST_VISIT = 1.47  # seconds, docs/development.md's start-up table
+SLICE_REPEAT_VISIT = 1.34
 READY = "[data-testid=nav-events]"
 # every host but the test's own fails to resolve: no request leaves the machine, and nothing is intercepted
 # (Playwright's request routing held up a new service worker's install)
@@ -161,6 +162,36 @@ def test_a_first_visit_at_18_mbits_is_no_slower_than_the_slice(browser, server):
     median = statistics.median(times)
     print(f"first visit at 18 Mbit/s: median {median:.2f} s of {[round(t, 2) for t in times]}")
     assert median <= SLICE_FIRST_VISIT, times
+
+
+def repeat_visit_seconds(browser, server: PagesServer) -> float:
+    """From asking for the page to the app's first screen at 18 Mbit/s, in a profile that has visited once: the build
+    comes from the worker's cache."""
+    context = local_context(browser, server)
+    try:
+        page = context.new_page()
+        page.goto(server.url)
+        page.wait_for_selector(READY)
+        controlled(page)
+        page.close()
+        page = context.new_page()
+        cdp = context.new_cdp_session(page)
+        cdp.send("Network.enable")
+        conditions = {"offline": False, "latency": 0, "downloadThroughput": MBIT_18, "uploadThroughput": MBIT_18}
+        cdp.send("Network.emulateNetworkConditions", conditions)
+        start = time.perf_counter()
+        page.goto(server.url)
+        page.wait_for_selector(READY, timeout=30_000)
+        return time.perf_counter() - start
+    finally:
+        context.close()
+
+
+def test_a_repeat_visit_is_no_slower_than_the_first(browser, server):
+    times = [repeat_visit_seconds(browser, server) for _ in range(5)]
+    median = statistics.median(times)
+    print(f"repeat visit at 18 Mbit/s: median {median:.2f} s of {[round(t, 2) for t in times]}")
+    assert median <= SLICE_REPEAT_VISIT, times
 
 
 def controlled(page) -> None:

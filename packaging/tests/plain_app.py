@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/07 14:59:22.084222
-Revised: 2026/12/08 12:35:07.190679
+Revised: 2026/12/11 00:13:35.229261
 
 The plain debug app (no test driver) on Windows, for the tests that need what the driven build changes: the real data
 folder (`test_data_folder_move.py`) and a real quit (`test_shutdown.py`). Built into `target/e2e` by the `program`
@@ -61,6 +61,7 @@ class PlainApp:
     proc: subprocess.Popen
     port: int
     log_path: Path
+    started: float  # time.perf_counter() just before the process was started
 
     def log(self) -> str:
         return self.log_path.read_text(encoding="utf-8", errors="replace")
@@ -86,10 +87,11 @@ def running(program: Path, scratch: Path, proxy_port: int | None = None) -> Gene
     shown = subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=SW_SHOWMINNOACTIVE)
     log_path = scratch / "app.log"
     with log_path.open("w", encoding="utf-8") as log:
+        started = time.perf_counter()
         proc = subprocess.Popen([program], env=env, stdout=log, stderr=subprocess.STDOUT, startupinfo=shown)
         try:
             wait_port(proc, port)
-            yield PlainApp(proc, port, log_path)
+            yield PlainApp(proc, port, log_path, started)
         finally:
             stop(proc)
 
