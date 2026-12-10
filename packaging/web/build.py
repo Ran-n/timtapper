@@ -21,7 +21,7 @@ Usage: python packaging/web/build.py [--version X.Y.Z] [--out DIR] [--unsigned] 
   --unsigned  a local test build: no .minisig (the release key isn't needed)
   --root      the copy for the domain root (GitHub Pages) instead of /timtapper/
 Needs dx 0.7.10, Node (its zlib makes the brotli copies) and the NDK's clang for SQLite's C code (ANDROID_NDK_HOME,
-else ~/Android/sdk's newest NDK). The built site is also left in target/web-site for the tests.
+else ~/Android/sdk's newest NDK). The built site is also left in target/web-site for the tests, and dx's output as it came in target/web-site-dx (-root-dx for --root).
 """
 
 import argparse
@@ -146,12 +146,21 @@ def zip_site(site: Path, out: Path, version: str) -> Path:
     return archive
 
 
-def stage(public: Path, version: str, base: str = BASE) -> Path:
-    """The built site copied to its folder (SITES), scrubbed of build-machine paths, with its worker and copies."""
+def unstaged(base: str = BASE) -> Path:
+    """Where dx's own output for `base` is kept, as it came (no worker, no copies): dx builds every base into the same
+    folder, so the tests that stage another release from it read this one instead."""
     site = SITES[base]
-    if site.exists():
-        shutil.rmtree(site)
-    shutil.copytree(public, site)
+    return site.with_name(f"{site.name}-dx")
+
+
+def stage(public: Path, version: str, base: str = BASE) -> Path:
+    """The built site copied to its folder (SITES), scrubbed of build-machine paths, with its worker and copies;
+    dx's output is kept as it came too (`unstaged`)."""
+    site = SITES[base]
+    for folder in (site, unstaged(base)):
+        if folder.exists():
+            shutil.rmtree(folder)
+        shutil.copytree(public, folder)
     for file in site.rglob("*"):
         if file.suffix in {".wasm", ".js"}:
             release_env.scrub(file)

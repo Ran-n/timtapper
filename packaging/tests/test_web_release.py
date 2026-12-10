@@ -35,7 +35,7 @@ pytestmark = pytest.mark.rust_web
 _log = logging.getLogger("packaging.tests.web_release")
 
 SITE = ROOT / "target" / "web-site"
-DX_SITE = ROOT / "target" / "dx" / "timtapper" / "release" / "web" / "public"
+DX_SITE = web_build.unstaged()  # dx's output for /timtapper/, kept apart from the root build's
 PREFIX = "/timtapper/"
 MBIT_18 = 18_000_000 / 8  # bytes a second
 SLICE_FIRST_VISIT = 1.47  # seconds, docs/development.md's start-up table
@@ -107,8 +107,8 @@ def _handler(server: PagesServer):
 
 @pytest.fixture(scope="module")
 def browser():
-    if not (SITE / "sw.js").is_file():
-        pytest.fail(f"no built site in {SITE}: run python packaging/web/build.py --unsigned")
+    if not (SITE / "sw.js").is_file() or not DX_SITE.is_dir():
+        pytest.fail(f"no built site in {SITE} and {DX_SITE}: run python packaging/web/build.py --unsigned")
     built = (SITE / "index.html").read_text(encoding="utf-8")
     if f'<meta name="timtapper-version" content="{web_build.workspace_version()}">' not in built:
         pytest.fail(f"the site in {SITE} is from another version: run python packaging/web/build.py --unsigned")
