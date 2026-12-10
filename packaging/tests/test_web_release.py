@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:39:45.657496
-Revised: 2026/12/10 23:12:12.637568
+Revised: 2026/12/10 23:57:01.754425
 
 The web release as a visitor meets it, in headless Edge against the built site (target/web-site, from
 packaging/web/build.py): a first visit at 18 Mbit/s is ready no slower than the Rust slice's 1.47 s (medians of

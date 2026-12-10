@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/13 23:47:06.054826
-Revised: 2026/12/10 22:46:44.047397
+Revised: 2026/12/10 23:57:01.808169
 
 Drive an Android phone, normally the test emulator, through adb (the Android SDK's platform-tools): boot it when none is
 running, install and start apps, capture the screen between the system bars, and send real touches, keys and drags. Used

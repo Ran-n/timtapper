@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:36:35.614171
-Revised: 2026/12/10 21:24:55.390970
+Revised: 2026/12/10 23:57:01.722980
 
 Build the web release: `dx build` for the web with the release environment (packaging/release_env.py), the asset
 paths Dioxus keeps scrubbed, a service worker that keeps the build for repeat and offline visits (sw.js, register.js),
@@ -21,7 +21,8 @@ Usage: python packaging/web/build.py [--version X.Y.Z] [--out DIR] [--unsigned] 
   --unsigned  a local test build: no .minisig (the release key isn't needed)
   --root      the copy for the domain root (GitHub Pages) instead of /timtapper/
 Needs dx 0.7.10, Node (its zlib makes the brotli copies) and the NDK's clang for SQLite's C code (ANDROID_NDK_HOME,
-else ~/Android/sdk's newest NDK). The built site is also left in target/web-site for the tests, and dx's output as it came in target/web-site-dx (-root-dx for --root).
+else ~/Android/sdk's newest NDK). The built site is also left in target/web-site for the tests, and dx's output as
+it came in target/web-site-dx (target/web-site-root-dx for --root).
 """
 
 import argparse
