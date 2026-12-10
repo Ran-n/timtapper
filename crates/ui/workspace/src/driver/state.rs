@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:34:50.710106
-+ Revised: 	2026/12/06 01:20:19.979729
++ Revised: 	2026/12/11 00:00:59.855327
 */
 
 //! The UI's state for the rendered tests (feature `test-driver`, never in a release): a hidden JSON element,
@@ -31,8 +31,13 @@ pub fn DriverState() -> Element {
     use crate::routes::Route;
 
     let route = use_route::<Route>();
-    let mut goto = use_context::<Goto>().0;
-    let generation = use_context::<Generation>().0;
+    // the driver's channel is started by the app's root (`use_driver`); a screen rendered without it (the SSR tests,
+    // built with this feature when cargo unifies features) has no state to report
+    let (Some(Goto(mut goto)), Some(Generation(generation))) =
+        (try_use_context::<Goto>(), try_use_context::<Generation>())
+    else {
+        return rsx! {};
+    };
     use_effect(move || {
         let Some(target) = goto() else { return };
         goto.set(None);
