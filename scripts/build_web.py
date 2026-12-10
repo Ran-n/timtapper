@@ -10,11 +10,13 @@ publish it to GitHub Pages, GitLab Pages and Codeberg Pages:
     uv run python scripts/build_web.py              # build/web + dist/timtapper-<version>-web.zip
     uv run python scripts/build_web.py --publish    # ...then force-push the site to the `pages` branch
 
-Five changes on top of `flet build web`:
+Six changes on top of `flet build web`:
 - flet leaves assets/ out of the Python archive (the browser gets those files over HTTP), but the app reads
   leaders.json, fonts and portraits from disk, so they're added back into assets/app/app.zip;
 - files nothing in the browser uses (SQLAlchemy's and Alembic's test suites, the Windows launchers in bin/) are
   taken out of it, so every visitor downloads and unpacks less before the app starts;
+- the archive goes out small: its Python compiled here without docstrings (flet is told not to compile it), and
+  packed as one zstd-compressed tar, assets/app/app.tar.zst, about half of flet's zip;
 - index.html asks for the archive with ?v=<version>, so a browser holding an older copy fetches the new one;
 - Python starts with the page: flet starts it only once Flutter has, and then loads Pyodide and downloads the archive
   one after the other; now the page starts the worker first thing, which loads both at once while Flutter starts;
@@ -28,16 +30,22 @@ to / and carries a CNAME file naming the domain.
 """
 
 import argparse
+import importlib.util
+import io
 import json
+import marshal
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import tomllib
 import zipfile
+from compression import zstd
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 import blake3
@@ -54,6 +62,13 @@ SITE = ROOT / "build" / "web"
 ASSETS = ROOT / "src" / "timtapper" / "assets"
 APP_ARCHIVE = Path("assets") / "app" / "app.zip"
 ARCHIVE_URL = 'appPackageUrl: "assets/app/app.zip"'
+# flet's archive compresses each file on its own; as one stream the files' likeness compresses too. zstd (Python's
+# own, so the browser needs nothing more) comes out within a tenth of xz and unpacks several times faster
+PACKED = APP_ARCHIVE.with_name("app.tar.zst")
+PACKED_FORMAT = "zstdtar"  # shutil's name for it, what Pyodide's unpackArchive and flet's boot script unpack with
+ZSTD_LEVEL = 19
+# the build compiles the Python itself, without docstrings (compile_sources): the web build's flet arguments
+FLET_WEB_ARGS = ("--no-compile-app", "--no-compile-packages")
 PAGES_BRANCH = "pages"
 # files in the archive nothing in the browser uses: what only the libraries' own test suites import, and the
 # console launchers (alembic.exe, flet.exe...) the packages install. SQLAlchemy's other dialects can't go: the app
@@ -92,6 +107,12 @@ WORKER_SKIP_DOWNLOAD = """\
         if "script" not in py_args and getattr(flet_js, "appUnpackedFrom", None) == app_package_url:
             print("App archive unpacked ahead")
         elif "script" not in py_args:
+"""
+# flet's boot script unpacks only zip and tar.gz when it fetches the archive itself (when the prestart failed)
+WORKER_FORMATS = '            elif _archive_path.endswith((".tar.gz", ".tgz")):\n'
+WORKER_PACKED_FORMAT = f"""\
+            elif _archive_path.endswith(".tar.zst"):
+                _archive_format = "{PACKED_FORMAT}"
 """
 WORKER_ONMESSAGE = "self.onmessage = async (event) => {\n"
 WORKER_ON_PRESTART = """\
@@ -198,12 +219,64 @@ def drop_unused(archive: Path, prefixes: tuple[str, ...] = UNUSED) -> int:
     return len(entries) - len(kept)
 
 
+def compiled(source: bytes, name: str) -> bytes:
+    """`source` as the .pyc Python imports from a folder without its source (PEP 552's header, unchecked: there's
+    no source to check it against), compiled as by -OO: without docstrings, a third of the libraries' bytecode,
+    which the app never reads. Asserts go too: libraries check for their own docstrings with asserts (SQLAlchemy's
+    event docs did), which they skip only when docstrings are gone the -OO way."""
+    code = compile(source, name, "exec", dont_inherit=True, optimize=2)
+    return importlib.util.MAGIC_NUMBER + (0).to_bytes(4, "little") + bytes(8) + marshal.dumps(code)
+
+
+def compile_sources(archive: Path) -> int:
+    """Rewrite the Python archive with each .py compiled (compiled()) to the .pyc in its place, and without
+    __pycache__/ (bytecode of the build machine's own). Returns how many were compiled."""
+    with zipfile.ZipFile(archive) as z:
+        entries = z.infolist()
+        sources = [e for e in entries if e.filename.endswith(".py")]
+        if not sources:
+            return 0
+        rewritten = archive.with_name(archive.name + ".compiled")
+        with zipfile.ZipFile(rewritten, "w", zipfile.ZIP_DEFLATED) as out:
+            for entry in entries:
+                if "__pycache__/" in entry.filename:
+                    continue
+                data = z.read(entry)
+                if entry.filename.endswith(".py"):
+                    data = compiled(data, entry.filename)
+                    entry = zipfile.ZipInfo(entry.filename + "c", entry.date_time)
+                out.writestr(entry, data, compress_type=zipfile.ZIP_DEFLATED)
+    rewritten.replace(archive)
+    return len(sources)
+
+
+def pack_archive(site: Path) -> tuple[int, int]:
+    """Repack the Python archive (APP_ARCHIVE) as PACKED, one zstd-compressed tar, and take the zip out. Returns
+    both sizes, in bytes."""
+    archive = site / APP_ARCHIVE
+    tar = io.BytesIO()
+    with zipfile.ZipFile(archive) as z, tarfile.open(fileobj=tar, mode="w", format=tarfile.PAX_FORMAT) as out:
+        for entry in z.infolist():
+            if entry.is_dir():
+                continue
+            data = z.read(entry)
+            info = tarfile.TarInfo(entry.filename)
+            info.size, info.mtime = len(data), int(datetime(*entry.date_time).timestamp())
+            out.addfile(info, io.BytesIO(data))
+    packed = zstd.compress(tar.getvalue(), ZSTD_LEVEL)
+    (site / PACKED).write_bytes(packed)
+    size = archive.stat().st_size
+    archive.unlink()
+    return size, len(packed)
+
+
 def version_archive_url(index: Path, version: str) -> None:
-    """Make index.html fetch the Python archive as app.zip?v=<version>."""
+    """Make index.html fetch the Python archive as app.tar.zst?v=<version>."""
     html = index.read_text(encoding="utf-8")
     if ARCHIVE_URL not in html:
         raise BuildError(f"{index.name} no longer holds {ARCHIVE_URL}: flet's web template changed")
-    index.write_text(html.replace(ARCHIVE_URL, f'appPackageUrl: "assets/app/app.zip?v={version}"'), encoding="utf-8")
+    url = f'appPackageUrl: "{PACKED.as_posix()}?v={version}"'
+    index.write_text(html.replace(ARCHIVE_URL, url), encoding="utf-8")
 
 
 def _replace_once(text: str, old: str, new: str, name: str) -> str:
@@ -225,7 +298,7 @@ def prestart_python(site: Path, prestart_dir: Path = PRESTART_DIR) -> None:
     over, and the boot script skips the download when the archive it would fetch is the one already unpacked."""
     python_js = site / "python.js"
     page = (prestart_dir / "page.js").read_text(encoding="utf-8")
-    page = _replace_once(page, SNAPSHOT_KEY, snapshot_key(site / APP_ARCHIVE), "page.js")
+    page = _replace_once(page, SNAPSHOT_KEY, snapshot_key(site / PACKED), "page.js")
     js = _replace_once(python_js.read_text(encoding="utf-8"), PYTHON_JS_AFTER, PYTHON_JS_AFTER + page, python_js.name)
     python_js.write_text(_replace_once(js, PYTHON_JS_WORKER, PYTHON_JS_TAKE_OVER, python_js.name), encoding="utf-8")
 
@@ -242,6 +315,7 @@ def prestart_python(site: Path, prestart_dir: Path = PRESTART_DIR) -> None:
     prestart = _replace_once(prestart, FLET_OPTIONS, options, "worker.js")
     js = _replace_once(js, WORKER_INIT_AT, prestart + WORKER_INIT_AT, worker.name)
     js = _replace_once(js, WORKER_DOWNLOAD, WORKER_SKIP_DOWNLOAD, worker.name)
+    js = _replace_once(js, WORKER_FORMATS, WORKER_PACKED_FORMAT + WORKER_FORMATS, worker.name)
     worker.write_text(
         _replace_once(js, WORKER_ONMESSAGE, WORKER_ONMESSAGE + WORKER_ON_PRESTART, worker.name), encoding="utf-8"
     )
@@ -351,9 +425,7 @@ def kept_files(site: Path, version: str) -> list[str]:
         name = path.relative_to(site).as_posix()
         if SW_SKIP.search(name):
             continue
-        files.append(
-            "./" if name == "index.html" else f"{name}?v={version}" if name == APP_ARCHIVE.as_posix() else name
-        )
+        files.append("./" if name == "index.html" else f"{name}?v={version}" if name == PACKED.as_posix() else name)
     return files
 
 
@@ -396,6 +468,9 @@ def finish_site(
     _log.info("dropped %d unused library files from the Python archive", dropped)
     added = add_assets(site / APP_ARCHIVE, assets)
     _log.info("added %d asset files to the Python archive", added)
+    _log.info("compiled %d Python files without docstrings", compile_sources(site / APP_ARCHIVE))
+    before, after = pack_archive(site)
+    _log.info("packed the Python archive as %s: %.1f MB, was %.1f MB", PACKED.name, after / 1e6, before / 1e6)
     version_archive_url(site / "index.html", version)
     prestart_python(site)
     _log.info("Python starts with the page")
@@ -472,7 +547,7 @@ def build() -> Path:
     _log.info("building web %s", version)
     # flet's progress output has emoji; on Windows, redirected to a file or pipe, cp1252 can't encode them
     env = os.environ | {"PYTHONUTF8": "1"}
-    subprocess.run(["uv", "run", "flet", "build", "web"], cwd=ROOT, env=env, check=True)
+    subprocess.run(["uv", "run", "flet", "build", "web", *FLET_WEB_ARGS], cwd=ROOT, env=env, check=True)
     if not (SITE / APP_ARCHIVE).is_file():
         raise BuildError(f"flet build left no {APP_ARCHIVE.as_posix()} in {SITE}")
     finish_site(SITE, version)

@@ -124,7 +124,7 @@ self.prestart = function () {
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status} ${url}`);
             }
-            pyodide.unpackArchive(await response.arrayBuffer(), "zip");
+            pyodide.unpackArchive(await response.arrayBuffer(), "zstdtar"); // build_web.PACKED_FORMAT
         } catch (error) {
             console.error("timtapper: couldn't unpack the app ahead, fetching it again:", error);
             if (pyodide && self.forSnapshot) self.attachOutput(pyodide);

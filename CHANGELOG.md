@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/10 12:00:14.003926
++ Revised: 	2026/12/10 21:07:06.368018
 -->
 
 # Changelog
@@ -17,6 +17,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Added the Rust version of the app (Windows, Android and the web), not shipped yet: the same screens and data as the Python app, plus an in-app updater that checks signed releases, a daily log file in the data folder (`LOG_LEVEL` sets the detail) and a clean stop when the app is closed
 - Added an About section to the Rust version's Settings: its version and build, who makes it, its licence and every bundled licence, each readable in place, and links to the source, releases, changelog and bug reports
 - Added the carry-over of the Python app's settings to the Rust version: after the upgrade it opens in the language, theme and light or dark mode you chose
+- Added `docs/design-decisions.md`: why the app was rewritten in Rust with Dioxus, the options weighed and how the switch was rolled out
 
 ### Changed
 

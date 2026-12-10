@@ -4,12 +4,14 @@ Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/13 22:03:51.266526
 Revised: 2026/10/15 01:26:05.787373
 
-The web build's post-processing (scripts/build_web.py): assets added back into the Python archive, the archive
-URL versioned in index.html, the site zipped, and publishing to the `pages` branch (against local bare repos).
+The web build's post-processing (scripts/build_web.py): assets added back into the Python archive, its Python
+compiled without docstrings and the archive packed as a .tar.zst, its URL versioned in index.html, the site zipped,
+and publishing to the `pages` branch (against local bare repos).
 """
 
 import importlib.util
 import json
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -51,6 +53,10 @@ PYTHON_WORKER = """self.initPyodide = async function () {
         await self.pyodide.runPythonAsync(`
         if "script" not in py_args:
             print("Downloading app archive")
+            if _archive_path.endswith(".zip"):
+                _archive_format = "zip"
+            elif _archive_path.endswith((".tar.gz", ".tgz")):
+                _archive_format = "gztar"
         else:
             print("Saving script to a file")
       `);
@@ -98,6 +104,8 @@ def site(tmp_path):
     (root / "assets" / "app").mkdir(parents=True)
     with zipfile.ZipFile(root / build_web.APP_ARCHIVE, "w") as z:
         z.writestr("main.pyc", b"code")
+    # what prestart_python names the snapshot after: pack_archive writes it, from the zip flet leaves
+    (root / build_web.PACKED).write_bytes(b"packed")
     (root / "index.html").write_text(INDEX, encoding="utf-8")
     (root / "python.js").write_text(PYTHON_JS, encoding="utf-8")
     (root / "python-worker.js").write_text(PYTHON_WORKER, encoding="utf-8")
@@ -137,7 +145,7 @@ def test_adding_assets_twice_adds_nothing(site, assets):
 
 def test_archive_url_carries_the_version(site):
     build_web.version_archive_url(site / "index.html", "1.2.1")
-    assert 'appPackageUrl: "assets/app/app.zip?v=1.2.1"' in (site / "index.html").read_text(encoding="utf-8")
+    assert 'appPackageUrl: "assets/app/app.tar.zst?v=1.2.1"' in (site / "index.html").read_text(encoding="utf-8")
 
 
 @pytest.mark.regression
@@ -165,7 +173,7 @@ def test_the_worker_unpacks_the_archive_ahead_and_the_boot_uses_it(site):
     assert js.count("loadPyodide(") == 1
     assert "self.fletOptions = () => ({\n            stdout: (text) => self.sendPythonOutput(text, false)," in js
     assert "return await loadPyodide({ ...self.fletOptions(), ...options });" in js
-    assert 'pyodide.unpackArchive(await response.arrayBuffer(), "zip");' in js
+    assert 'pyodide.unpackArchive(await response.arrayBuffer(), "zstdtar");' in js
     # the boot waits for the prestart before it touches Python, and downloads only if the unpacking failed or Dart
     # asked for another archive
     assert (
@@ -181,12 +189,20 @@ def test_the_worker_unpacks_the_archive_ahead_and_the_boot_uses_it(site):
     assert "self.snapshotKey = event.data.snapshotKey;" in js
 
 
+def test_the_boot_unpacks_the_packed_archive_when_it_fetches_it_itself(site):
+    """flet's boot script fetches the archive itself when the prestart couldn't, and knew only zip and tar.gz."""
+    build_web.prestart_python(site)
+    js = (site / "python-worker.js").read_text(encoding="utf-8")
+    packed = f'elif _archive_path.endswith(".tar.zst"):\n                _archive_format = "{build_web.PACKED_FORMAT}"'
+    assert js.index('_archive_format = "zip"') < js.index(packed) < js.index('_archive_format = "gztar"')
+
+
 @pytest.mark.regression
 def test_python_starts_from_a_snapshot_kept_for_this_archive_only(site):
     """Starting Python and importing the app took about 3 s of CPU on every visit; a snapshot of it restores in a
     tenth of that, but only one made from the same archive may be."""
     build_web.prestart_python(site)
-    key = build_web.snapshot_key(site / build_web.APP_ARCHIVE)
+    key = build_web.snapshot_key(site / build_web.PACKED)
     assert f'snapshotKey: "{key}"' in (site / "python.js").read_text(encoding="utf-8")
     js = (site / "python-worker.js").read_text(encoding="utf-8")
     assert "_loadSnapshot: snapshot, createPyodideModule" in js and "makeMemorySnapshot()" in js
@@ -196,10 +212,9 @@ def test_python_starts_from_a_snapshot_kept_for_this_archive_only(site):
 
 
 def test_a_new_archive_has_a_new_snapshot_key(site):
-    before = build_web.snapshot_key(site / build_web.APP_ARCHIVE)
-    with zipfile.ZipFile(site / build_web.APP_ARCHIVE, "a") as z:
-        z.writestr("other.pyc", b"code")
-    assert build_web.snapshot_key(site / build_web.APP_ARCHIVE) != before
+    before = build_web.snapshot_key(site / build_web.PACKED)
+    (site / build_web.PACKED).write_bytes(b"packed again")
+    assert build_web.snapshot_key(site / build_web.PACKED) != before
 
 
 @pytest.mark.parametrize(
@@ -209,6 +224,7 @@ def test_a_new_archive_has_a_new_snapshot_key(site):
         ("python.js", 'app.worker = new Worker("python-worker.js", { type: "module" });'),
         ("python-worker.js", "const pyodideModule = await import(self.pyodideUrl);"),
         ("python-worker.js", 'if "script" not in py_args:'),
+        ("python-worker.js", 'elif _archive_path.endswith((".tar.gz", ".tgz")):'),
         ("python-worker.js", "self.onmessage = async (event) => {"),
     ],
 )
@@ -231,15 +247,130 @@ def test_unknown_index_template_refuses(site):
         build_web.version_archive_url(site / "index.html", "1.2.1")
 
 
-def test_finish_site(site, assets):
+def test_finish_site(site, assets, tmp_path):
+    with zipfile.ZipFile(site / build_web.APP_ARCHIVE, "a") as z:
+        z.writestr("ui/view.py", '"""The view."""\n')
     build_web.finish_site(site, "1.2.1", assets, config=SHELL)
     assert (site / ".nojekyll").is_file()
     html = (site / "index.html").read_text(encoding="utf-8")
-    assert 'appPackageUrl: "assets/app/app.zip?v=1.2.1"' in html
+    assert 'appPackageUrl: "assets/app/app.tar.zst?v=1.2.1"' in html
     assert '<link rel="preload"' not in html  # a worker's fetch can't use them: they downloaded twice
-    assert "_prestarted" in (site / "python.js").read_text(encoding="utf-8")
+    js = (site / "python.js").read_text(encoding="utf-8")
+    assert f'snapshotKey: "{build_web.snapshot_key(site / build_web.PACKED)}"' in js  # the packed archive's
+    assert not (site / build_web.APP_ARCHIVE).exists()
+    assert sorted(_unpacked(site, tmp_path)) == [
+        "assets/data/leaders.json",
+        "assets/leaders/bundled.txt",
+        "main.pyc",
+        "ui/view.pyc",
+    ]
+
+
+def _unpacked(site, tmp_path):
+    """The packed archive's files, unpacked as the browser does (shutil, as Pyodide's unpackArchive)."""
+    out = tmp_path / "unpacked"
+    shutil.unpack_archive(site / build_web.PACKED, out, build_web.PACKED_FORMAT)
+    return {p.relative_to(out).as_posix(): p.read_bytes() for p in out.rglob("*") if p.is_file()}
+
+
+# ---- the archive, small ---------------------------------------------------------------------
+LIBRARY = '''"""A library."""
+import sys
+
+
+class Thing:
+    """A thing."""
+
+    def size(self):
+        """How big."""
+        return 3
+
+    def bare(self):
+        """Only a docstring."""
+
+
+def check(n):
+    assert n > 0, "positive"
+    return n
+
+
+def debug():
+    return __debug__
+'''
+
+
+def _compiled_module(site, tmp_path, name="lib/thing.py", source=LIBRARY):
+    with zipfile.ZipFile(site / build_web.APP_ARCHIVE, "a") as z:
+        z.writestr(name, source)
+    build_web.compile_sources(site / build_web.APP_ARCHIVE)
+    out = tmp_path / "unzipped"
     with zipfile.ZipFile(site / build_web.APP_ARCHIVE) as z:
-        assert "assets/data/leaders.json" in z.namelist()
+        z.extractall(out)
+    return out
+
+
+@pytest.mark.regression
+def test_python_is_compiled_without_docstrings(site, tmp_path):
+    """A third of the libraries' compiled size was docstrings the app never reads, downloaded on every first visit."""
+    out = _compiled_module(site, tmp_path)
+    assert not (out / "lib" / "thing.py").exists() and (out / "lib" / "thing.pyc").is_file()
+    sys.path.insert(0, str(out))
+    try:
+        spec = importlib.util.spec_from_file_location("lib.thing", out / "lib" / "thing.pyc")
+        thing = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(thing)
+    finally:
+        sys.path.remove(str(out))
+    assert thing.__doc__ is None and thing.Thing.__doc__ is None and thing.Thing.size.__doc__ is None
+    assert thing.Thing().size() == 3 and thing.Thing().bare() is None  # a body that was only a docstring
+
+
+@pytest.mark.regression
+def test_python_is_compiled_as_by_oo(site, tmp_path):
+    """With only the docstrings gone, SQLAlchemy's assert that its event functions have one failed as the app
+    started: libraries skip such checks when Python runs -OO, which takes asserts out and sets __debug__ False."""
+    out = _compiled_module(site, tmp_path)
+    spec = importlib.util.spec_from_file_location("lib.thing", out / "lib" / "thing.pyc")
+    thing = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(thing)
+    assert thing.check(0) == 0 and thing.debug() is False
+
+
+def test_compiled_python_says_where_it_came_from(site, tmp_path):
+    out = _compiled_module(site, tmp_path, "lib/broken.py", "def fail():\n    raise ValueError('here')\n")
+    spec = importlib.util.spec_from_file_location("broken", out / "lib" / "broken.pyc")
+    broken = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(broken)
+    assert broken.fail.__code__.co_filename == "lib/broken.py"
+
+
+def test_compiling_drops_the_build_machines_bytecode_and_keeps_the_rest(site, tmp_path):
+    with zipfile.ZipFile(site / build_web.APP_ARCHIVE, "a") as z:
+        z.writestr("lib/__pycache__/thing.cpython-314.pyc", b"local")
+        z.writestr("lib/thing.py", "x = 1\n")
+        z.writestr("lib/data.json", "{}")
+    assert build_web.compile_sources(site / build_web.APP_ARCHIVE) == 1
+    with zipfile.ZipFile(site / build_web.APP_ARCHIVE) as z:
+        assert sorted(z.namelist()) == ["lib/data.json", "lib/thing.pyc", "main.pyc"]
+        assert z.read("main.pyc") == b"code"  # already compiled: left as it is
+
+
+def test_an_archive_without_sources_is_left_alone(site):
+    before = (site / build_web.APP_ARCHIVE).read_bytes()
+    assert build_web.compile_sources(site / build_web.APP_ARCHIVE) == 0
+    assert (site / build_web.APP_ARCHIVE).read_bytes() == before
+
+
+def test_the_archive_is_packed_as_one_zstd_tar(site, tmp_path):
+    files = {f"lib/mod{i}.pyc": b"similar bytecode " * 200 + bytes([i]) for i in range(20)}
+    with zipfile.ZipFile(site / build_web.APP_ARCHIVE, "a", zipfile.ZIP_DEFLATED) as z:
+        for name, data in files.items():
+            z.writestr(name, data)
+    zipped = (site / build_web.APP_ARCHIVE).stat().st_size
+    assert build_web.pack_archive(site) == (zipped, (site / build_web.PACKED).stat().st_size)
+    assert (site / build_web.PACKED).stat().st_size < zipped / 4  # the files' likeness compresses too
+    assert not (site / build_web.APP_ARCHIVE).exists()
+    assert _unpacked(site, tmp_path) == files | {"main.pyc": b"code"}
 
 
 # ---- service workers ------------------------------------------------------------------
@@ -265,7 +396,7 @@ def test_the_service_worker_keeps_what_the_page_asks_for(site):
         (site / name).write_text("x", encoding="utf-8")
     files = build_web.kept_files(site, "1.2.1")
     assert "./" in files and "index.html" not in files  # the page, as it's asked for
-    assert "assets/app/app.zip?v=1.2.1" in files  # the archive, as the page asks for it
+    assert "assets/app/app.tar.zst?v=1.2.1" in files  # the archive, as the page asks for it
     assert {"main.dart.js", "leaders/OP01-001.webp", "python.js"} <= set(files)
     assert not {"main.dart.js.map", "assets/NOTICES", ".nojekyll", "sw.js"} & set(files)
 
@@ -312,6 +443,7 @@ def test_zip_site_keeps_paths_relative(site, tmp_path):
     out = build_web.zip_site(site, tmp_path / "timtapper-1.2.1-web.zip")
     with zipfile.ZipFile(out) as z:
         assert sorted(z.namelist()) == [
+            "assets/app/app.tar.zst",
             "assets/app/app.zip",
             "flutter_bootstrap.js",
             "flutter_service_worker.js",
@@ -485,24 +617,24 @@ def test_drop_unused_leaves_a_clean_archive_untouched(site):
     assert archive.stat().st_mtime_ns == before
 
 
-def test_finish_site_drops_the_test_suites(site, assets):
-    archive = _archive_with(site, ["main.pyc", "__pypackages__/sqlalchemy/testing/fixtures.pyc"])
+def test_finish_site_drops_the_test_suites(site, assets, tmp_path):
+    _archive_with(site, ["main.pyc", "__pypackages__/sqlalchemy/testing/fixtures.pyc"])
     build_web.finish_site(site, "1.2.1", assets, shell=False)
-    with zipfile.ZipFile(archive) as z:
-        assert "__pypackages__/sqlalchemy/testing/fixtures.pyc" not in z.namelist()
-        assert "assets/data/leaders.json" in z.namelist()
+    files = _unpacked(site, tmp_path)
+    assert "__pypackages__/sqlalchemy/testing/fixtures.pyc" not in files
+    assert "assets/data/leaders.json" in files
 
 
 @pytest.mark.regression
-def test_finish_site_leaves_pillow_to_be_loaded_when_needed(site, assets):
+def test_finish_site_leaves_pillow_to_be_loaded_when_needed(site, assets, tmp_path):
     """Pillow was 1.4 MB of the archive every visit downloads, for share cards and new leaders' portraits only: the
     web app now loads Pyodide's own build of it then (core.web.RenderDeps)."""
     names = ["main.pyc", "__pypackages__/PIL/Image.pyc", "__pypackages__/pillow-12.2.0.dist-info/METADATA"]
-    archive = _archive_with(site, [*names, "__pypackages__/pillowcase/x.pyc"])
+    _archive_with(site, [*names, "__pypackages__/pillowcase/x.pyc"])
     build_web.finish_site(site, "1.2.1", assets, shell=False)
-    with zipfile.ZipFile(archive) as z:
-        assert not set(names[1:]) & set(z.namelist())
-        assert {"main.pyc", "__pypackages__/pillowcase/x.pyc"} <= set(z.namelist())
+    files = _unpacked(site, tmp_path)
+    assert not set(names[1:]) & set(files)
+    assert {"main.pyc", "__pypackages__/pillowcase/x.pyc"} <= set(files)
 
 
 # ---- the shell ----------------------------------------------------------------------
