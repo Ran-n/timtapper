@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/08 16:50:57.006918
++ Revised: 	2026/12/10 11:54:19.624146
 -->
 
 # Development guide
@@ -379,6 +379,12 @@ python packaging/rust_mutants.py             # before each release: cargo mutant
   digit checks don't), and the share cards' 1-pixel layout mistakes, which the goldens' tolerance let through: they
   now compare exactly (`crates/model/share/tests/cards/compare.rs`). The leader tool's overlay maths is pinned by two
   exact goldens of synthetic cards (`crates/tools/leaders/tests/overlay.rs`).
+- **The second whole run** (2026-12-10: 2,292 mutants, 3 h): 4 missed, 2,105 caught, 177 unviable, 6 timeouts.
+  The four now have tests: two card goldens hadn't reached their case (8 rounds still fit at the largest row height,
+  now 10; a 100-100 record still fit the summary at the largest size, now 200-200), and text exactly as wide as the
+  room must fit whole (`crates/model/share/src/text/tests.rs`). A timeout counts as caught: the mutant made a test
+  loop (`catalog/src/codes.rs`' bracket and code strippers returning a constant, the share text's size steps). Two
+  earlier tries were stopped when the PC ran low on memory: run it with memory to spare.
 
 ### Releases (Rust)
 

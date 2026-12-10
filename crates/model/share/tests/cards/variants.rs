@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 16:42:30.923135
-+ Revised: 	2026/12/08 16:45:27.050608
++ Revised: 	2026/12/10 11:52:45.468277
 */
 
 //! Cards for the layout branches the Python goldens never reach: a standing with one field, rounds that fit only at
@@ -35,8 +35,9 @@ fn a_standing_with_only_a_placement_or_only_a_drop_still_shows_its_band() {
 
 #[test]
 fn rounds_that_fit_only_at_a_smaller_height_take_it() {
+    // eight rounds still fit at the largest row height; ten take a smaller one
     let mut tight = other();
-    tight.rounds = alternating(8);
+    tight.rounds = alternating(10);
     golden("event-card-tight-rounds", &event_png(&tight));
 }
 
@@ -50,6 +51,8 @@ fn a_record_too_wide_for_the_largest_size_shrinks_in_place() {
         leaders: &leaders,
         tr: &english,
     };
+    // 100-100 still fits the summary's record panel at the largest size; 200-200 shrinks there
+    long.rounds = alternating(400);
     let summary = summarize(&[long], &Filters::default());
     let card = StatsCard {
         scope: "Playing Monkey.D.Luffy · every set since the very first one, all event types, every week of the year",

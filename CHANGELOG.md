@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/09 11:04:23.344284
++ Revised: 	2026/12/10 11:54:19.670451
 -->
 
 # Changelog
@@ -25,7 +25,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Made the Rust version read the leader list once per change instead of once for every event on screen
 - Made the Windows scrollbar follow the theme
 - Checked that every text the Rust version shows is translated, the ones passed by name (themes, modes, tabs) included
-- Tested the Rust version's rules where a mutation run found them unchecked: event limits and round changes, the shared database, the leader list's parsers and set order, backups and translations, the settings carry-over, the data folder's move, the updater's download, signature and install steps, and the release tools; share cards now match their reference images exactly
+- Tested the Rust version's rules where a mutation run found them unchecked: event limits and round changes, the shared database, the leader list's parsers and set order, backups and translations, the settings carry-over, the data folder's move, the updater's download, signature and install steps, and the release tools; share cards now match their reference images exactly, including a round list that needs smaller rows and a summary record that needs a smaller size
 - Reworded the developer guide's notes on the Rust web build's second wasm-opt pass and on Android's "Don't keep activities" setting to say only what was measured and seen on the emulator
 
 ### Fixed

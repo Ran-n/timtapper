@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 16:44:36.065916
-+ Revised: 	2026/12/08 16:44:36.065916
++ Revised: 	2026/12/10 11:52:45.384886
 */
 
 //! Sizing text: the largest step that fits, shrinking past the smallest step for text that still doesn't (down to
 //! the floor), and wrapping that breaks a word only when it is wider than the room.
 
-use super::{FLOOR, Sizes, Weight, fit, width, wrap};
+use super::{FLOOR, Sizes, Weight, fit, pieces, width, wrap};
 
 const SIZES: Sizes = Sizes {
     largest: 40.0,
@@ -56,4 +56,16 @@ fn a_word_wider_than_the_room_is_broken_between_letters_and_others_are_kept_whol
             .iter()
             .all(|l| !l.is_empty() && l.split(' ').all(|w| "Thursday locals at the shop".contains(w)))
     );
+}
+
+#[test]
+fn text_exactly_as_wide_as_the_room_fits_and_is_not_shrunk_or_cut() {
+    let text = "100000-100000";
+    let room = width(text, Weight::ExtraBold, 20.0);
+    assert!(
+        (fit(text, Weight::ExtraBold, SIZES, room) - 20.0).abs() < f32::EPSILON,
+        "shrunk past the size it fits at"
+    );
+    let two = width("WW", Weight::ExtraBold, 24.0);
+    assert_eq!(pieces("WWWW", Weight::ExtraBold, 24.0, two), ["WW", "WW"]);
 }
