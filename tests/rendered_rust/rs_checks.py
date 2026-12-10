@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.692021
-Revised: 2026/12/06 18:08:55.873533
+Revised: 2026/12/10 22:06:57.046805
 
 What every rendered screen is checked for: its look against a reviewed baseline, and readable text.
 
@@ -32,7 +32,7 @@ def changed_pixels(actual: Image.Image, expected: Image.Image) -> tuple[int, Ima
     return worst.histogram()[255], worst
 
 
-def matches_baseline(target: str, name: str, actual: Image.Image, out: Path) -> None:
+def matches_baseline(target: str, name: str, actual: Image.Image, *, out: Path) -> None:
     """Asserts `actual` is the baseline `name` of `target` (or writes it, when updating)."""
     path = BASELINES / target / f"{name}.png"
     if UPDATE or not path.exists():

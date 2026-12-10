@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 22:35:11.763899
-Revised: 2026/12/10 21:15:21.472697
+Revised: 2026/12/10 22:06:56.757711
 
 The in-app updater end to end, as a person meets it: a Timtapper 0.0.1 finds 0.0.2 on a release server, downloads
 it, checks its `.minisig` and `.b3`, puts it in place of itself and restarts into it; on Windows both as a portable
@@ -52,13 +52,13 @@ def builds(tmp_path_factory) -> dict:
     new = build_app(NEW, folder / NEW)
     old = build_app(OLD, folder / OLD)
     key = make_key(folder / "test-signing.key", NEW)
-    released = publish(new, f"{TARGET}-portable", NEW, folder / "release", folder / "test-signing.key")
+    released = publish(new, (f"{TARGET}-portable", NEW), folder=folder / "release", secret=folder / "test-signing.key")
     return {"old": old.parent, "released": released, "key": key}
 
 
 @pytest.fixture
 def server(builds):
-    release = ReleaseServer(builds["released"].parent, NEW)
+    release = ReleaseServer(builds["released"].parent, NEW, key=builds["key"])
     yield release
     release.close()
 
@@ -95,7 +95,7 @@ class UpdatingApp(Target):
 
     name = "windows"
 
-    def __init__(self, playwright, program: Path, server: ReleaseServer, key: str, scratch: Path) -> None:
+    def __init__(self, playwright, program: Path, server: ReleaseServer, scratch: Path) -> None:
         # fail closed: a debug build with a release target and no test sources would ask the real forges
         assert server.sources.startswith("http://127.0.0.1:"), server.sources
         self.playwright = playwright
@@ -109,7 +109,7 @@ class UpdatingApp(Target):
             TIMTAPPER_SHOW_TEST_WINDOW="0",
             TIMTAPPER_RELEASE_TARGET=TARGET,
             TIMTAPPER_UPDATE_SOURCES=server.sources,
-            TIMTAPPER_UPDATE_KEY=key,
+            TIMTAPPER_UPDATE_KEY=server.key,
             TIMTAPPER_UPDATE_DIR=str(scratch / "updates"),
         )
         self.log = open(scratch / "app.log", "w", encoding="utf-8")  # noqa: SIM115 - open for the app's life
@@ -127,7 +127,7 @@ class UpdatingApp(Target):
                 self.browser = self.playwright.chromium.connect_over_cdp(f"http://127.0.0.1:{self.port}")
                 self.page = self.browser.contexts[0].pages[0]
                 break
-            except Exception as error:  # noqa: BLE001 - a port not open yet, or a WebView going away
+            except Exception as error:  # a port not open yet, or a WebView going away
                 if time.monotonic() > deadline:
                     raise DriverError(f"the app's WebView never took a connection ({error})") from None
                 time.sleep(0.5)
@@ -177,7 +177,7 @@ def test_a_portable_copy_updates_itself_and_restarts(builds, server, playwright)
     try:
         shutil.copytree(builds["old"], scratch / "Timtapper")
         program = scratch / "Timtapper" / "timtapper.exe"
-        app = UpdatingApp(playwright, program, server, builds["key"], scratch)
+        app = UpdatingApp(playwright, program, server, scratch)
         try:
             update_through_settings(app)
         finally:
@@ -216,7 +216,7 @@ def test_an_installed_copy_updates_itself_and_its_record(builds, server, playwri
         # a debug build reads its stylesheets from the folder beside it; the installer carries only the program
         shutil.copytree(builds["old"] / "assets", target / "assets")
         program = target / "timtapper.exe"
-        app = UpdatingApp(playwright, program, server, builds["key"], scratch)
+        app = UpdatingApp(playwright, program, server, scratch)
         try:
             update_through_settings(app)
             wait_record(NEW)

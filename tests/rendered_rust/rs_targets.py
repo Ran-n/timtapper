@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.832787
-Revised: 2026/12/06 03:28:31.142406
+Revised: 2026/12/10 22:06:57.077198
 
 The Rust app on each platform it ships to, behind one interface, so every rendered case runs on all of them:
 
@@ -66,7 +66,7 @@ class Target:
                 if self.page.evaluate("() => typeof window.timtapperDriver === 'function'"):
                     self.call("dialogs")  # answers only once the channel runs
                     return
-            except Exception as error:  # noqa: BLE001 - a page mid-navigation, retried below
+            except Exception as error:  # a page mid-navigation, retried below
                 last = error
             else:
                 last = None
@@ -100,7 +100,7 @@ class Target:
         return self.call("event", id=event_id)
 
     # ---- showing a screen ---------------------------------------------------------
-    def show(self, route: str = "/events", mode: str = "dark", lang: str = "en", width: int = 0) -> int:
+    def show(self, route: str = "/events", *, mode: str = "dark", lang: str = "en", width: int = 0) -> int:
         """The demo data fresh, in gruvbox, `mode` and `lang`, at `width`, on `route` ({newest} is the newest
         event's id); returns that id."""
         self.resize(width)

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:17:38.893920
-Revised: 2026/12/06 20:24:39.463142
+Revised: 2026/12/10 22:06:57.248129
 
 Sharing, backups and coming back: every share card is drawn and handed over, a backup goes out and comes back in,
 and the app reopens as it was left. The cases of the Python app's tests/ui/test_stats_settings.py and
@@ -57,15 +57,20 @@ def test_the_card_reaches_the_platforms_own_share(shown):
                 shown.tap("share")
             assert download.value.suggested_filename == "timtapper-store-championship.png"
         else:
-            shown.tap("share")
-            for _ in range(50):
-                if "ChooserActivity" in shown.phone.top_activity():
-                    break
-                shown.page.wait_for_timeout(200)
-            assert "ChooserActivity" in shown.phone.top_activity()
-            shown.phone.keys("back")  # closes the sheet, not the app
+            share_through_androids_sheet(shown)
     finally:
         shown.call("real_share", on=False)
+
+
+def share_through_androids_sheet(shown) -> None:
+    """Share opens Android's share sheet (its chooser), which the back key then closes, not the app."""
+    shown.tap("share")
+    for _ in range(50):
+        if "ChooserActivity" in shown.phone.top_activity():
+            break
+        shown.page.wait_for_timeout(200)
+    assert "ChooserActivity" in shown.phone.top_activity()
+    shown.phone.keys("back")
 
 
 def test_a_backup_goes_out_and_comes_back_in(shown):

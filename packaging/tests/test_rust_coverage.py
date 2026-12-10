@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/07 00:25:07.874612
-Revised: 2026/12/07 00:39:28.481395
+Revised: 2026/12/10 22:06:56.693892
 
 The coverage gates (packaging/rust_coverage.py): read from rust_coverage.toml, failed under, met at, and never lowered.
 """
@@ -14,8 +14,8 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import rust_coverage as gates  # noqa: E402 - packaging/rust_coverage.py, found through the path above
-from rust_coverage import Config, CoverageError, check, command, ignore_regex, load, raise_gate, total  # noqa: E402
+import rust_coverage as gates  # packaging/rust_coverage.py, found through the path above
+from rust_coverage import Config, CoverageError, check, command, ignore_regex, load, raise_gate, total
 
 GATES = """# a comment kept by `raise`
 [gates]

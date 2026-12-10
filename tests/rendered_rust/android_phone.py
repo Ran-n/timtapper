@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/13 23:47:06.054826
-Revised: 2026/12/10 21:15:21.928381
+Revised: 2026/12/10 22:06:56.950192
 
 Drive an Android phone, normally the test emulator, through adb (the Android SDK's platform-tools): boot it when none is
 running, install and start apps, capture the screen between the system bars, and send real touches, keys and drags. Used
@@ -24,7 +24,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packaging" / "android"))
 
-from signing import sdk  # noqa: E402
+from signing import sdk
 
 _log = logging.getLogger("tests.android_phone")
 

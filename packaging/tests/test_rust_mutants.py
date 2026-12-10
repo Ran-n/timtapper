@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/07 00:39:28.421967
-Revised: 2026/12/08 16:05:13.361820
+Revised: 2026/12/10 22:06:56.725983
 
 The mutation run's setup (packaging/rust_mutants.py): every crate is mutated or skipped with a reason, and the call
 names the crates, the left-out files and the accepted mutants.
@@ -14,8 +14,8 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from rust_coverage import Config, CoverageError, load  # noqa: E402 - packaging/, found through the path above
-from rust_mutants import MUTANT_JOBS, check_mutated, main, mutants_command, workspace_crates  # noqa: E402
+from rust_coverage import Config, CoverageError, load  # packaging/, found through the path above
+from rust_mutants import MUTANT_JOBS, check_mutated, main, mutants_command, workspace_crates
 
 
 def config(**kwargs) -> Config:

@@ -21,6 +21,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Share cards: a long title or leader name shrinks and wraps instead of ending in "…", and a name that is one long word breaks between letters
 - The scrollbar follows the theme on Windows
 - The README, the user guide (with troubleshooting) and the development guide are rewritten; `docs/design-decisions.md` says why the app was rewritten and how the switch was rolled out
+- The build and test tooling keeps to the same size, complexity and argument limits as the app's code, checked by the linter.
 
 ### Added
 

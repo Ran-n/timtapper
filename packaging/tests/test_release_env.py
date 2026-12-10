@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:26:24.557882
-Revised: 2026/12/06 16:54:31.594029
+Revised: 2026/12/10 22:06:56.628479
 
 packaging/release_env.py: the remap flags a release build gets, and the scan that keeps the builder's name out of
 every artifact.
@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import release_env  # noqa: E402
+import release_env
 
 HOME = Path("C:/Users/builder")
 FORMS = release_env.needles(HOME, "builder")

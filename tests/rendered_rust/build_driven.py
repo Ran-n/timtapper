@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.663675
-Revised: 2026/12/06 22:44:00.216847
+Revised: 2026/12/10 22:06:56.981496
 
 Build the driven apps the rendered tests run (feature `test-driver`, debug): the Windows app, the web build and the
 x86_64 Android APK. The APK is renamed `com.breren.timtapper.driven`, its own package with its own data, so the
@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packaging" / "android"))
-from activity import install_activity  # noqa: E402 - found through the path above
+from activity import install_activity  # found through the path above
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "crates" / "app" / "timtapper"

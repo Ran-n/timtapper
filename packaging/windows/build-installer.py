@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 02:40:51.615776
-Revised: 2026/12/06 15:58:05.638530
+Revised: 2026/12/10 22:06:56.882666
 
 Build the Windows release: the portable exe (one file, installs nothing) and the per-user installer, each scanned
 for build-machine paths, with its BLAKE3 checksum and release signature.
@@ -29,8 +29,8 @@ import tomllib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import release_env  # noqa: E402 - packaging/, found through the path above
-from release_files import finish  # noqa: E402
+import release_env  # packaging/, found through the path above
+from release_files import finish
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
@@ -81,7 +81,7 @@ def license_copy(out: Path) -> Path:
     return copy
 
 
-def build_installer(iscc: Path, program: Path, version: str, out: Path) -> Path:
+def build_installer(iscc: Path, program: Path, version: str, *, out: Path) -> Path:
     scratch = ROOT / "target" / "installer"
     scratch.mkdir(parents=True, exist_ok=True)
     defines = {
@@ -113,7 +113,7 @@ def main() -> None:
     shutil.copyfile(exe, portable)
     release_env.scrub(portable)  # the asset paths dx needed only while it bundled
     release_env.check(portable)  # before it is signed or packed: a leaked path never ships
-    installer = build_installer(iscc, portable, args.version, args.out)
+    installer = build_installer(iscc, portable, args.version, out=args.out)
     release_env.check(installer)
     finish([portable, installer], signed=not args.unsigned)
     for path in (portable, installer):

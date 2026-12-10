@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 22:45:06.969963
-Revised: 2026/12/10 21:15:21.568658
+Revised: 2026/12/10 22:06:56.788837
 
 The in-app updater end to end on Android, as a person meets it: a Timtapper 0.0.1 finds 0.0.2 on a release server,
 downloads it, checks its `.minisig` and `.b3`, and hands it to Android's package installer; the person confirms
@@ -55,7 +55,7 @@ def builds(tmp_path_factory) -> dict:
         extra = {**overrides, "TIMTAPPER_TEST_VERSION": version}
         built = build_driven.build_android(E2E, (code, version), extra)
         apks[version] = shutil.copy2(built, folder / f"driven-{version}.apk")
-    released = publish(Path(apks[NEW]), TARGET, NEW, folder / "release", secret)
+    released = publish(Path(apks[NEW]), (TARGET, NEW), folder=folder / "release", secret=secret)
     return {"old": Path(apks[OLD]), "released": released}
 
 
@@ -85,6 +85,23 @@ def confirm_install(app) -> None:
         raise AssertionError(f"no installer: on screen {labels}; banner {banner}; alerts {alerts}") from error
 
 
+def until_installed(phone, version: str) -> None:
+    """Waits for Android's installer to have put `version` in place."""
+    deadline = time.monotonic() + INSTALL_TIMEOUT
+    while installed_version(phone) != version:
+        assert time.monotonic() < deadline, f"still {installed_version(phone)}"
+        time.sleep(1)
+
+
+def find_the_update(app) -> None:
+    """Settings shows the old version, and checking finds the new one."""
+    version = app.page.locator("[data-testid=update-version]")
+    assert version.inner_text().strip() == f"Version {OLD}"
+    app.tap("update-check")
+    status = app.page.locator("[data-testid=update-status]")
+    status.filter(has_text=f"Timtapper {NEW} is available").wait_for(timeout=30_000)
+
+
 def test_the_app_updates_itself_through_androids_installer(builds, playwright, tmp_path, monkeypatch):
     monkeypatch.setattr(rs_android, "APK", builds["old"])
     server = ReleaseServer(builds["released"].parent, NEW, seen_port=DEVICE_PORT)
@@ -94,17 +111,10 @@ def test_the_app_updates_itself_through_androids_installer(builds, playwright, t
         # what the person grants on the first update: installing from this app
         app.phone.shell("appops", "set", rs_android.PACKAGE, "REQUEST_INSTALL_PACKAGES", "allow")
         newest = app.show("/settings")
-        version = app.page.locator("[data-testid=update-version]")
-        assert version.inner_text().strip() == f"Version {OLD}"
-        app.tap("update-check")
-        status = app.page.locator("[data-testid=update-status]")
-        status.filter(has_text=f"Timtapper {NEW} is available").wait_for(timeout=30_000)
+        find_the_update(app)
         app.tap("update-install-settings")
         confirm_install(app)
-        deadline = time.monotonic() + INSTALL_TIMEOUT
-        while installed_version(app.phone) != NEW:
-            assert time.monotonic() < deadline, f"still {installed_version(app.phone)}"
-            time.sleep(1)
+        until_installed(app.phone, NEW)
         app.restart()  # the installer ended the old process
         app.go("/settings")
         assert app.page.locator("[data-testid=update-version]").inner_text().strip() == f"Version {NEW}"

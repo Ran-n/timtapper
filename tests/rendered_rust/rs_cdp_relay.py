@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 23:40:57.861517
-Revised: 2026/12/08 13:57:04.406860
+Revised: 2026/12/10 22:06:57.014109
 
 A relay between Playwright and an Android WebView's developer tools. The WebView serves a browser endpoint but
 refuses the one browser-wide call Playwright makes on connecting (`Browser.setDownloadBehavior`: "Browser context
@@ -73,35 +73,42 @@ class CdpRelay:
         path = self._upstream_version()["webSocketDebuggerUrl"].split("/devtools/", 1)[1]
         url = f"ws://127.0.0.1:{self.upstream_port}/devtools/{path}"
         async with connect(url, max_size=None) as upstream:
-
-            async def down() -> None:
-                async for message in upstream:
-                    await client.send(message)
-
-            async def up() -> None:
-                async for message in client:
-                    call = json.loads(message)
-                    if call.get("method") in ANSWERED_HERE:
-                        reply = {"id": call["id"], "result": {}}
-                        if "sessionId" in call:
-                            reply["sessionId"] = call["sessionId"]
-                        await client.send(json.dumps(reply))
-                    else:
-                        await upstream.send(message)
-
-            tasks = [asyncio.create_task(down()), asyncio.create_task(up())]
+            tasks = [asyncio.create_task(_down(upstream, client)), asyncio.create_task(_up(client, upstream))]
             done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
             for task in pending:
                 task.cancel()
             for task in done:
-                error = task.exception()
-                if isinstance(error, ConnectionClosed):
-                    # the app's process ended (Android destroyed its activity), or Playwright let go
-                    _log.info("a side of the relay closed: %s", error)
-                elif error is not None:
-                    raise error
+                _ended(task.exception())
 
     def close(self) -> None:
         self._loop.call_soon_threadsafe(self._stop.set)
         self._thread.join(10)
         self._loop.close()
+
+
+async def _down(upstream, client) -> None:
+    """The WebView's messages, passed to Playwright."""
+    async for message in upstream:
+        await client.send(message)
+
+
+async def _up(client, upstream) -> None:
+    """Playwright's calls, passed to the WebView, but the browser-wide ones it refuses, answered here."""
+    async for message in client:
+        call = json.loads(message)
+        if call.get("method") not in ANSWERED_HERE:
+            await upstream.send(message)
+            continue
+        reply = {"id": call["id"], "result": {}}
+        if "sessionId" in call:
+            reply["sessionId"] = call["sessionId"]
+        await client.send(json.dumps(reply))
+
+
+def _ended(error: BaseException | None) -> None:
+    """A side of the relay ended: a closed socket is logged, any other error raised."""
+    if isinstance(error, ConnectionClosed):
+        # the app's process ended (Android destroyed its activity), or Playwright let go
+        _log.info("a side of the relay closed: %s", error)
+    elif error is not None:
+        raise error

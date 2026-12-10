@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 18:08:55.348068
-Revised: 2026/12/08 16:50:57.099084
+Revised: 2026/12/10 22:06:57.110862
 
 Android's own parts of the shell, on the phone: the back key, the phone's dark mode switched with the app open, the
 log file, and the app removed from Recents.
@@ -74,6 +74,19 @@ def own_crashes(phone, package: str, pids: set[str]) -> list[str]:
     return [line for line in lines if package in line or (len(line.split()) > 2 and line.split()[2] in pids)]
 
 
+def remove_task(phone, package: str, pid: str) -> None:
+    """Removes `package`'s task as Recents does, with the crash log cleared first, and waits (up to 15 s) for the
+    process `pid` to end."""
+    activities = phone.shell("dumpsys", "activity", "activities")
+    task = re.search(rf"Task\{{\w+ #(\d+) type=standard A=\d+:{re.escape(package)}", activities)
+    assert task, activities[-2000:]
+    phone.run("logcat", "-b", "crash", "-c")
+    phone.shell("cmd", "activity", "stack", "remove", task[1])
+    deadline = time.monotonic() + 15
+    while phone.shell("pidof", package, check=False).strip() == pid and time.monotonic() < deadline:
+        time.sleep(0.5)
+
+
 def test_removing_the_app_from_recents_stops_its_work_ends_it_cleanly_and_it_reopens_on_its_tab(shown):
     """Removing the app's task, as swiping it away in Recents does, destroys its activity with the process kept, as
     low memory or "Don't keep activities" do. `MainActivity.onDestroy` stops the background work, and the log says
@@ -88,14 +101,7 @@ def test_removing_the_app_from_recents_stops_its_work_ends_it_cleanly_and_it_reo
     shown.wait_state(lambda s: s["screen"] == "/stats")
     package = "com.breren.timtapper.driven"
     pid = shown.phone.shell("pidof", package).strip()
-    activities = shown.phone.shell("dumpsys", "activity", "activities")
-    task = re.search(rf"Task\{{\w+ #(\d+) type=standard A=\d+:{re.escape(package)}", activities)
-    assert task, activities[-2000:]
-    shown.phone.run("logcat", "-b", "crash", "-c")
-    shown.phone.shell("cmd", "activity", "stack", "remove", task[1])
-    deadline = time.monotonic() + 15
-    while shown.phone.shell("pidof", package, check=False).strip() == pid and time.monotonic() < deadline:
-        time.sleep(0.5)
+    remove_task(shown.phone, package, pid)
     log = shown.phone.shell("run-as", package, "sh", "-c", "cat files/data/logs/*.log", check=False)
     crashes = own_crashes(shown.phone, package, {pid})
     assert not crashes, "the app crashed:\n" + "\n".join(crashes[-40:])

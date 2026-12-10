@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:26:24.464277
-Revised: 2026/12/06 16:54:31.565763
+Revised: 2026/12/10 22:06:56.525199
 
 Keeps build-machine paths out of release artifacts.
 
@@ -89,14 +89,14 @@ def scrub(path: Path, workspace: Path = ROOT, home: Path | None = None) -> int:
         for form in {str(folder), folder.as_posix()}:
             # UTF-8, and UTF-16 as MSVC keeps wide strings (`__FILEW__`)
             for encoding in ("utf-8", "utf-16-le"):
-                data, found = _overwrite(data, form, name, encoding)
+                data, found = _overwrite(data, form, name, encoding=encoding)
                 count += found
     path.write_bytes(data)
     _log.info("%s: %d build-machine paths overwritten", path.name, count)
     return count
 
 
-def _overwrite(data: bytes, form: str, name: str, encoding: str) -> tuple[bytes, int]:
+def _overwrite(data: bytes, form: str, name: str, *, encoding: str) -> tuple[bytes, int]:
     """`data` with every `form` (any letter case, in `encoding`) replaced by `name` padded to the same length."""
     width = len("a".encode(encoding))
 

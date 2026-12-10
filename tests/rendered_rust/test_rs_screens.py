@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.942497
-Revised: 2026/12/07 23:31:10.235698
+Revised: 2026/12/10 22:06:57.217098
 
 Every screen as rendered, against reviewed baselines (rs_checks.py), in light and dark, at the narrowest window and in
 the longest locales (Spanish and Galician); and every text on each at a 4.5:1 contrast or better.
@@ -40,7 +40,7 @@ MODES = ["light", "dark"]
 
 def check(app, name, tmp_path):
     problems = low_contrast(app.page)
-    matches_baseline(app.name, name, app.capture(), tmp_path)
+    matches_baseline(app.name, name, app.capture(), out=tmp_path)
     assert not problems, f"{name}: text below 4.5:1: {problems}"
 
 

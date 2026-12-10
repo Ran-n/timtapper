@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/10 21:25:38.669288
-Revised: 2026/12/10 21:25:38.669288
+Revised: 2026/12/10 22:06:56.851441
 
 A visitor of the Python web app (1.5.0, its release zip) meets the Rust release, in headless Edge: the Python site
 makes an event and is set to Nord, Dark and Español through its own screens; then the Rust site is published in its
@@ -121,7 +121,7 @@ def use_python_app(page, url: str) -> None:
     page.wait_for_function("() => document.documentElement.innerHTML.includes('Local #1')", timeout=60_000)
 
 
-def until(page, script: str, what: str, timeout: float = 60) -> None:
+def until(page, script: str, what: str, *, timeout: float = 60) -> None:
     deadline = time.monotonic() + timeout
     while not page.evaluate(script):
         if time.monotonic() > deadline:

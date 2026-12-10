@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 22:35:11.793751
-Revised: 2026/12/06 22:45:07.004470
+Revised: 2026/12/10 22:06:56.558980
 
 The two halves of a release for the end-to-end update test (test_self_update.py): the app built as an old and a new
 version, and a local release server that publishes the new one as GitHub and GitLab would.
@@ -81,9 +81,10 @@ def make_key(secret: Path, version: str) -> str:
     return printed.stdout.split()[0]
 
 
-def publish(program: Path, asset: str, version: str, folder: Path, secret: Path) -> Path:
-    """`program` as the release file `asset` of `version` in `folder`, with its `.b3`, and its `.minisig` signed
-    with `secret`, which is deleted after; returns the file."""
+def publish(program: Path, release: tuple[str, str], *, folder: Path, secret: Path) -> Path:
+    """`program` as the release file `release` (its asset key and version) in `folder`, with its `.b3`, and its
+    `.minisig` signed with `secret`, which is deleted after; returns the file."""
+    asset, version = release
     folder.mkdir(parents=True, exist_ok=True)
     released = folder / asset_name(asset, version)
     shutil.copy2(program, released)
@@ -100,9 +101,10 @@ class ReleaseServer:
     503, so a check also shows GitHub alone is enough. Counts every request by path. Its links name `seen_port`
     when the app reaches it through a forwarded port (`adb reverse` on a phone), else its own."""
 
-    def __init__(self, release: Path, version: str, seen_port: int = 0) -> None:
+    def __init__(self, release: Path, version: str, *, seen_port: int = 0, key: str = "") -> None:
         self.release = release
         self.version = version
+        self.key = key  # the release's public key, which the app is told to trust
         self.requests: dict[str, int] = {}
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), _handler(self))
         self.port = self.httpd.server_address[1]
@@ -147,7 +149,7 @@ class ReleaseServer:
 
 def _handler(server: ReleaseServer) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
-        def do_GET(self) -> None:  # noqa: N802 - http.server's name
+        def do_GET(self) -> None:  # http.server's name
             code, body, kind = server.answer(self.path)
             self.send_response(code)
             self.send_header("Content-Type", kind)

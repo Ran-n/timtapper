@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 03:12:00.650060
-Revised: 2026/12/06 03:12:00.650060
+Revised: 2026/12/10 22:06:56.661725
 
 The release checks CI runs on a tag: the tag names the workspace version, the CHANGELOG section becomes the notes.
 """
@@ -13,8 +13,8 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import release_notes  # noqa: E402 - packaging/, found through the path above
-from release_notes import ReleaseError, section, version_of  # noqa: E402
+import release_notes  # packaging/, found through the path above
+from release_notes import ReleaseError, section, version_of
 
 CHANGELOG = """# Changelog
 

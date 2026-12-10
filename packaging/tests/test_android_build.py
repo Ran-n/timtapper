@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:25.587195
-Revised: 2026/12/06 17:13:49.935228
+Revised: 2026/12/10 22:06:56.592731
 
 packaging/android/build.py and activity.py: version codes, file names, checksums and the manifest's FileProvider,
 without building anything.
@@ -16,9 +16,9 @@ import blake3
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "android"))
-import activity  # noqa: E402
-import build  # noqa: E402
-import release_files  # noqa: E402
+import activity
+import build
+import release_files
 
 VERSION = "1.6.0"
 
@@ -131,7 +131,7 @@ def test_a_changed_dx_project_is_refused(tmp_path):
 
 
 def test_an_apk_is_aligned_then_signed_without_a_v4_signature_file(tmp_path, monkeypatch):
-    import signing  # noqa: PLC0415 - packaging/android, on the path set above
+    import signing  # packaging/android, on the path set above
 
     commands = []
     monkeypatch.setattr(signing, "build_tools", lambda: tmp_path)

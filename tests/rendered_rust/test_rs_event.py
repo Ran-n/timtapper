@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.888813
-Revised: 2026/12/05 22:51:40.888813
+Revised: 2026/12/10 22:06:57.184364
 
 The event screen, tapped and typed as a person does (posted input), checked on screen and in the database: the
 cases of the Python app's tests/rendered/test_rendered_event.py and tests/ui/test_event_view.py. The demo's newest
@@ -42,7 +42,7 @@ def notice(app):
     return app.wait_state(lambda s: s["notice"])["notice"]
 
 
-def segment(app, n, group, value_label):
+def segment(app, n, group, *, value_label):
     round_box(app, n).locator(f"[data-testid={group}] [role=radio]", has_text=value_label).click()
     app.settle()
 
@@ -73,7 +73,7 @@ def test_tapping_a_round_opens_its_editors(shown):
 def test_segments_switch_and_round_notes_save(shown):
     newest = shown.show("/event/{newest}")
     open_round(shown, 1)
-    segment(shown, 1, "result", "Loss")
+    segment(shown, 1, "result", value_label="Loss")
     type_into(shown, "round-notes", "Mulligan into nothing")
     stored = shown.event(newest)["rounds"][0]
     assert stored["games"][0]["result"] == "L" and stored["notes"] == "Mulligan into nothing"
@@ -83,11 +83,11 @@ def test_segments_switch_and_round_notes_save(shown):
 def test_making_a_played_round_a_bye_asks_before_dropping_its_games(shown):
     newest = shown.show("/event/{newest}")
     open_round(shown, 1)
-    segment(shown, 1, "kind", "Bye")
+    segment(shown, 1, "kind", value_label="Bye")
     assert shown.call("dialogs")["confirm"], "it asks first"
     shown.tap("confirm-cancel")
     assert shown.event(newest)["rounds"][0]["kind"] == "swiss"
-    segment(shown, 1, "kind", "Bye")
+    segment(shown, 1, "kind", value_label="Bye")
     shown.tap("confirm-yes")
     assert shown.event(newest)["rounds"][0]["kind"] == "bye"
 
@@ -253,7 +253,7 @@ def test_tapping_a_games_result_changes_the_match(shown):
 def test_the_best_of_switch_makes_a_round_a_best_of_3(shown):
     newest = shown.show("/event/{newest}")
     open_round(shown, 1)
-    segment(shown, 1, "best-of", "Best of 3")
+    segment(shown, 1, "best-of", value_label="Best of 3")
     assert shown.event(newest)["rounds"][0]["best_of"] == 3
     assert round_box(shown, 1).locator("[data-testid^=game-]").count() == 3
 
@@ -318,7 +318,7 @@ def test_badges_explain_themselves_and_are_big_enough_to_tap(shown):
 def test_tapping_the_picked_segment_clears_it_and_the_round_stays_open(shown):
     newest = shown.show("/event/{newest}")
     open_round(shown, 1)
-    segment(shown, 1, "result", "Win")  # round 1 was won: the picked one
+    segment(shown, 1, "result", value_label="Win")  # round 1 was won: the picked one
     assert shown.event(newest)["rounds"][0]["games"][0]["result"] is None
     assert "open" in round_box(shown, 1).get_attribute("class")
 
@@ -326,8 +326,8 @@ def test_tapping_the_picked_segment_clears_it_and_the_round_stays_open(shown):
 def test_the_kind_and_best_of_switches_ignore_a_tap_on_the_picked_one(shown):
     newest = shown.show("/event/{newest}")
     open_round(shown, 1)
-    segment(shown, 1, "kind", "Swiss")
-    segment(shown, 1, "best-of", "Best of 1")
+    segment(shown, 1, "kind", value_label="Swiss")
+    segment(shown, 1, "best-of", value_label="Best of 1")
     stored = shown.event(newest)["rounds"][0]
     assert (stored["kind"], stored["best_of"]) == ("swiss", 1)
     picked = round_box(shown, 1).locator("[data-testid=kind] [aria-checked=true]").inner_text()
@@ -338,7 +338,7 @@ def test_a_bye_whose_picker_is_dismissed_stays_a_bye(shown):
     treasure = shown.show("/events") - 3
     shown.go(f"/event/{treasure}")
     open_round(shown, 1)
-    segment(shown, 1, "kind", "Swiss")
+    segment(shown, 1, "kind", value_label="Swiss")
     assert shown.call("dialogs")["picker"], "the opponent is asked for"
     shown.call("close")
     shown.settle()

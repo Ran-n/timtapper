@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:05.296947
-Revised: 2026/12/10 21:15:20.611821
+Revised: 2026/12/10 22:06:56.495020
 
 Build every Android release artifact in one command: an APK per ABI, the universal APK and the AAB, each signed
 with the upload key, scanned for build-machine paths, and given a BLAKE3 checksum and a release signature.
@@ -32,10 +32,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import release_env  # noqa: E402 - packaging/, found through the path above
-from activity import install_activity  # noqa: E402
-from release_files import finish  # noqa: E402
-from signing import UploadKey, sdk, sign_apk, sign_bundle  # noqa: E402
+import release_env  # packaging/, found through the path above
+from activity import install_activity
+from release_files import finish
+from signing import UploadKey, sdk, sign_apk, sign_bundle
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "crates" / "app" / "timtapper"
@@ -154,7 +154,7 @@ def gradle(task: str, env: dict[str, str]) -> Path:
     return found[0]
 
 
-def make(artifact: Artifact, version: str, env: dict[str, str], key: UploadKey) -> Path:
+def make(artifact: Artifact, version: str, env: dict[str, str], *, key: UploadKey) -> Path:
     use_abis(artifact.abis)
     code = artifact.version_code(version)
     set_version(code, version)
@@ -176,7 +176,7 @@ def main(argv: list[str]) -> None:
     install_activity(GRADLE_PROJECT)
     DIST.mkdir(exist_ok=True)
     try:
-        made = [make(artifact, version, env, key) for artifact in ARTIFACTS]
+        made = [make(artifact, version, env, key=key) for artifact in ARTIFACTS]
     finally:
         gradlew = GRADLE_PROJECT / ("gradlew.bat" if os.name == "nt" else "gradlew")
         subprocess.run([str(gradlew), "--stop", "--quiet"], cwd=GRADLE_PROJECT, check=False, env=env)

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:39:45.657496
-Revised: 2026/12/08 13:20:55.866353
+Revised: 2026/12/10 22:06:56.819895
 
 The web release as a visitor meets it, in headless Edge against the built site (target/web-site, from
 packaging/web/build.py): a first visit at 18 Mbit/s is ready no slower than the Rust slice's 1.47 s (medians of
@@ -74,7 +74,7 @@ TYPES = {".html": "text/html", ".js": "text/javascript", ".wasm": "application/w
 
 def _handler(server: PagesServer):
     class Handler(http.server.BaseHTTPRequestHandler):
-        def do_GET(self) -> None:  # noqa: N802 - http.server's name
+        def do_GET(self) -> None:  # http.server's name
             file = server.file(self.path)
             if file is None:
                 self.send_error(404)
@@ -218,7 +218,7 @@ def becomes(page, wanted: str, timeout: float = 30) -> None:
         try:
             if version(page) == wanted:
                 return
-        except Exception:  # noqa: BLE001, S110 - the page reloading itself; asked again below
+        except Exception:  # the page reloading itself; asked again below
             pass
         if time.monotonic() > deadline:
             raise AssertionError(f"the page never became {wanted}")
