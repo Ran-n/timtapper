@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/10 12:00:43.037405
++ Revised: 	2026/12/10 22:46:44.014267
 -->
 
 # TODO
@@ -245,5 +245,5 @@ checked by `packaging/tests/test_docs_links.py`. One check needs the branch on t
 ### Done when
 - [ ] The armeabi-v7a APK (built through the patched `vendor/manganis`, see `vendor/manganis/PATCHED.md`) starts,
   opens an event and shares on a real 32-bit ARM phone or an armeabi-v7a emulator image: the test emulator
-  (`timtapper_rendered`, x86_64) translates only arm64, so it was never run (2026-12-06).
+  (`generic_phone_api34`, x86_64) translates only arm64, so it was never run (2026-12-06).
 - [ ] The release is out on every target and every upgrade test passed.

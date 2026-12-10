@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/13 23:47:06.054826
-Revised: 2026/12/10 22:06:56.950192
+Revised: 2026/12/10 22:46:44.047397
 
 Drive an Android phone, normally the test emulator, through adb (the Android SDK's platform-tools): boot it when none is
 running, install and start apps, capture the screen between the system bars, and send real touches, keys and drags. Used
@@ -36,6 +36,10 @@ NIGHT_MODE = re.compile(r"Night mode: (\w+)")
 # freshly booted emulator's launcher often shows one, and it takes the keys and touches meant for the app
 ERROR_DIALOG = re.compile(r"mCurrentFocus=Window\{\S+ \S+ (Application Not Responding|Application Error): ([\w.]+)\}")
 OWN_PACKAGES = "com.breren.timtapper"  # the apps under test, whose error dialog is a failure, never dismissed
+# the shared test phone's screen lock: other apps' security tests need one, so it stays (TIMTAPPER_PHONE_PIN for another
+# phone's). Until it is entered after a boot the phone's user stays locked and no ordinary app can start
+PIN = os.environ.get("TIMTAPPER_PHONE_PIN", "1111")
+STAY_ON = "stay_on_while_plugged_in"  # global setting: 7 keeps the screen on (and the lock away) on any power
 KEYCODES = {"enter": 66, "tab": 61, "escape": 111, "backspace": 67, "back": 4, "end": 123, "ctrl": 113, "a": 29}
 
 
@@ -66,6 +70,10 @@ class Phone:
         self.serial = self._running_device()
         if self.serial is None:
             self.serial = self._boot(sdk_tool("emulator/emulator"), avd)
+        # a screen that sleeps locks again, and the lock screen takes the touches: kept on until close()
+        self._stay_on = self.shell("settings", "get", "global", STAY_ON).strip()
+        self.shell("settings", "put", "global", STAY_ON, "7")
+        self.unlock()
         self.density = int(re.search(r"(\d+)", self.shell("wm", "density")).group(1))
         self.insets = self._settled_bars()  # a size reset by an earlier session may still be taking effect
         self._resized = False
@@ -108,6 +116,21 @@ class Phone:
             raise PhoneError(f"{package}: {kind}")
         _log.warning("closing %s's '%s' dialog", package, kind)
         self.shell("am", "broadcast", "-a", "android.intent.action.CLOSE_SYSTEM_DIALOGS")
+
+    def unlock(self) -> None:
+        """Enters the screen lock's PIN until the phone's user is unlocked; a phone without a lock is unlocked at
+        boot. Before that no ordinary app can start ("activity does not exist")."""
+        deadline = time.monotonic() + BOOT_TIMEOUT
+        while "State: RUNNING_UNLOCKED" not in self.shell("dumpsys", "user"):
+            if time.monotonic() > deadline:
+                raise PhoneError("the phone's user stayed locked after entering the PIN (TIMTAPPER_PHONE_PIN)")
+            self.shell("input", "keyevent", "KEYCODE_WAKEUP")
+            self.shell("wm", "dismiss-keyguard")
+            time.sleep(1)  # the PIN pad comes up
+            self.shell("input", "text", PIN)
+            self.shell("input", "keyevent", "KEYCODE_ENTER")
+            time.sleep(3)
+        _log.info("phone unlocked")
 
     def _running_device(self) -> str | None:
         out = subprocess.run([self.adb, "devices"], capture_output=True, text=True, check=True).stdout
@@ -328,6 +351,10 @@ class Phone:
                 self.shell("settings", "delete", "secure", SOFT_KEYBOARD_SETTING, check=False)
             if self._night_mode != "no":
                 self.shell("cmd", "uimode", "night", self._night_mode, check=False)
+            if self._stay_on not in ("", "null"):
+                self.shell("settings", "put", "global", STAY_ON, self._stay_on, check=False)
+            else:
+                self.shell("settings", "delete", "global", STAY_ON, check=False)
         finally:
             self._shut_down_emulator()
 

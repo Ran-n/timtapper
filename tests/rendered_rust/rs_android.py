@@ -2,13 +2,13 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.750907
-Revised: 2026/12/10 21:15:22.011561
+Revised: 2026/12/10 22:46:44.083643
 
 The driven APK (`com.breren.timtapper.driven`) on an Android emulator, driven through its WebView's developer tools
 socket, forwarded by adb. tests/rendered_rust/android_phone.py boots the emulator headless when none runs; everything
 this changes on the phone (the installed app, the port forward, a booted emulator) is undone in quit(). The AVD is
-TIMTAPPER_AVD's, else tests/rendered_rust/android_phone.py's default; `timtapper_rendered` is a fresh Pixel 7, API 34
-one made for these tests (docs/development.md says how to make it)."""
+TIMTAPPER_AVD's, else tests/rendered_rust/android_phone.py's default, the shared test phone (unlocked with its PIN
+when it boots)."""
 
 import logging
 import time
@@ -44,7 +44,6 @@ class AndroidTarget(Target):
         self.relay = None
         self.browser = None
         try:
-            self._wait_unlocked()
             self.phone.size_app(APP_AREA[0] / self.phone.scale, APP_AREA[1] / self.phone.scale)
             self.phone.run("logcat", "-b", "crash", "-c")  # only this run's crashes are reported in quit()
             self.phone.install(APK)
@@ -88,15 +87,6 @@ class AndroidTarget(Target):
         """The app opened again as from its icon, after its process ended on its own (nothing is stopped here)."""
         self._disconnect()
         self._start(self.playwright)
-
-    def _wait_unlocked(self) -> None:
-        """Until the phone's user is unlocked: before that no ordinary app can start ("activity does not exist")."""
-        deadline = time.monotonic() + BOOT_TIMEOUT
-        while time.monotonic() < deadline:
-            if "State: RUNNING_UNLOCKED" in self.phone.shell("dumpsys", "user"):
-                return
-            time.sleep(2)
-        raise DriverError("the phone's user never unlocked: use another AVD (TIMTAPPER_AVD), e.g. a fresh one")
 
     def _devtools_socket(self) -> str:
         """The socket the app's WebView serves its developer tools on, once the app runs."""

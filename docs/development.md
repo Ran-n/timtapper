@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/10 22:36:44.014113
++ Revised: 	2026/12/10 22:46:43.984562
 -->
 
 # Development guide
@@ -439,7 +439,7 @@ the run.
 
 ```sh
 uv run pytest packaging/tests/test_self_update.py -m rust_windows                                          # Windows
-TIMTAPPER_AVD=timtapper_rendered uv run pytest packaging/tests/test_self_update_android.py -m rust_android  # Android
+uv run pytest packaging/tests/test_self_update_android.py -m rust_android                                 # Android
 ```
 
 **Keys.** The two public keys are built in (`RELEASE_KEYS` in `crates/platform/updater/src/signature.rs`, the signing
@@ -499,10 +499,11 @@ uv run pytest tests/rendered_rust -m "rust_windows or rust_web or rust_android"
 uv run pytest tests/rendered_rust -m desktop_real       # opt-in: real mouse and keyboard on a shown window
 ```
 
-The Android target boots `TIMTAPPER_AVD` headless when no emulator runs. Use a fresh AVD: the old
-`generic_phone_api34` one boots with its user stuck locked, where no app can start. Make one once with
-`avdmanager create avd -n timtapper_rendered -k "system-images;android-34;google_apis;x86_64" -d pixel_7`, then
-run with `TIMTAPPER_AVD=timtapper_rendered`.
+The Android target uses a running emulator, else boots the shared test phone `generic_phone_api34` (Pixel 7 shape, API
+34, x86_64; `TIMTAPPER_AVD` names another) headless. That phone has a screen lock, PIN `1111` (other projects'
+security tests need one; `TIMTAPPER_PHONE_PIN` for another phone's): after a boot its user stays locked, and no app
+can start, until the PIN is entered, so `Phone.unlock` enters it, and the screen is kept on while the tests run (the
+lock screen would take the touches; `close()` puts the setting back).
 
 A freshly booted emulator's launcher often stops answering, and its "Application Not Responding" dialog then takes
 the back key and the touches meant for the app: every later Android test failed after it. `tests/rendered_rust/android_phone.py`
@@ -511,7 +512,7 @@ under test's own fails the test.
 
 The Windows baselines are drawn at 96 DPI: WebView2 lays the page out at its monitor's scale whatever the tests
 emulate, so the driver moves its cloaked window to a monitor at 100 % when it starts on a scaled one, and logs an error
-when there is none (`crates/app/timtapper/src/driver/window.rs`). The `timtapper_rendered` emulator's system bars
+when there is none (`crates/app/timtapper/src/driver/window.rs`). The emulator's system bars
 differ by 8 px from one boot to the next, and the page takes the space between them (2202 or 2210 px), so the Android
 driver sizes the display until that space is the 1080 × 2210 px the baselines were drawn at (`APP_AREA` in
 `tests/rendered_rust/rs_android.py`, through `Phone.size_app`; `Phone.close` puts the size back). The web's scrolled
