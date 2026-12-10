@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:26:24.557882
-Revised: 2026/12/10 22:06:56.628479
+Revised: 2026/12/10 23:13:38.636239
 
 packaging/release_env.py: the remap flags a release build gets, and the scan that keeps the builder's name out of
 every artifact.
@@ -115,7 +115,7 @@ def test_a_home_path_planted_in_a_nested_zip_is_found(tmp_path):
     apk.write_bytes(zipped({"classes.dex": b"clean", "assets/inner.zip": inner}))
     findings = release_env.scan(apk, HOME, "builder")
     assert {f.where for f in findings} == {f"{apk}!assets/inner.zip!lib/x86_64/libmain.so"}
-    assert {f.needle for f in findings} >= {"builder", str(HOME)}
+    assert {f.needle for f in findings} >= {"builder", r"C:\Users\builder"}  # as planted, on any system
 
 
 def test_utf16_text_and_any_case_are_found(tmp_path):
