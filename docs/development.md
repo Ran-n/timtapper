@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/10 22:02:26.338560
++ Revised: 	2026/12/10 22:08:28.552353
 -->
 
 # Development guide
@@ -608,7 +608,8 @@ The upgrade tests start from the last Python release's own files, kept outside t
 (`packaging/tests/test_web_upgrade.py`) drives the Python site through Flutter's accessibility tree, loads Pyodide and
 CanvasKit from their CDNs through Tor (`socks5h://127.0.0.1:9050`, which must run) and reaches no other host. Before
 a version bump every group above passes; `uv run ruff format --check . && uv run ruff check .` keeps the scripts
-tidy.
+tidy and holds them to the same limits as the Rust code (`clippy.toml`): complexity 10, four arguments, 25
+statements, three nested blocks (`[tool.ruff.lint]` in `pyproject.toml`; tests may take more fixtures).
 
 **CI.** Every push to `main` and every pull or merge request runs `packaging/ci.sh` (the tooling's lint and tests)
 and the Rust job: format, clippy on Windows, Android and the web, rustdoc with warnings as errors, `cargo audit`, and
