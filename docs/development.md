@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/10 22:08:28.552353
++ Revised: 	2026/12/10 22:13:42.425530
 -->
 
 # Development guide
@@ -218,10 +218,11 @@ Tests: `cargo test --workspace`. The browser tests (`tests/browser.rs` in `timta
 Chrome: install `wasm-bindgen-cli` at the `wasm-bindgen` version in `Cargo.lock` (0.2.130:
 `cargo install wasm-bindgen-cli --version 0.2.130 --locked`), unzip the chromedriver for your Chrome's version from
 Chrome for Testing (`https://storage.googleapis.com/chrome-for-testing-public/<version>/win64/chromedriver-win64.zip`)
-into `target/tools/`, then, with the wasm `CC`/`AR` variables above:
+into `target/tools/`, then, with the wasm `CC`/`AR` variables above (the driver's path absolute: the runner starts in
+each crate's folder):
 
 ```sh
-CHROMEDRIVER=target/tools/chromedriver-win64/chromedriver.exe \
+CHROMEDRIVER="$(pwd -W)/target/tools/chromedriver-win64/chromedriver.exe" \
   cargo test --target wasm32-unknown-unknown -p timtapper-storage -p timtapper-prefs -p timtapper-catalog-fetch --test browser
 ```
 

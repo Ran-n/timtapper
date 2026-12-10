@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 08:35:22.762340
-#+ Revised: 	2026/12/10 21:42:40.635882
+#+ Revised: 	2026/12/10 22:13:19.386640
 # ------------------------------------------------------------------------------
 
 # The Rust rewrite of timtapper: one workspace, layers as crate groups (docs/development.md, "The Rust rewrite").
@@ -89,7 +89,7 @@ opt-level = 2
 [profile.dev.package.tiny-skia-path]
 opt-level = 2
 
-[profile.dev.package.ab_glyph]
+[profile.dev.package.skrifa]
 opt-level = 2
 
 [profile.dev.package.ab_glyph_rasterizer]
