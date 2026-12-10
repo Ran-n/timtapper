@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.954965
-+ Revised: 	2026/12/05 22:26:56.310193
++ Revised: 	2026/12/10 21:53:38.461531
 */
 
 //! What the app hands every screen (`ui/context.py`'s repositories, preferences and leader updates): the one
@@ -124,7 +124,7 @@ impl Services {
     }
 
     /// Writes to the database: every reader redraws, and the database is kept for the next run (in the browser's
-    /// storage on the web; [`Services::keep`] reports a failure there).
+    /// storage on the web; [`Services::changed`] reports a failure there).
     ///
     /// # Errors
     /// What the store refused or failed with; nothing was changed then.

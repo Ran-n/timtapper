@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.972051
-+ Revised: 	2026/12/06 02:44:24.177550
++ Revised: 	2026/12/10 21:53:38.431483
 */
 
 //! The sentence a person reads when the store refuses or fails: one per [`Refusal`] and [`StoreError`] variant, in
@@ -11,7 +11,7 @@
 use timtapper_events::{COUNT_MAX, EVENT_NAME_MAX, Refusal, StoreError};
 use timtapper_i18n::{Translate, fill};
 
-/// What went wrong with a change, as one translated sentence: "Could not save: <reason>".
+/// What went wrong with a change, as one translated sentence: "Could not save: `<reason>`".
 #[must_use]
 pub fn store_error_sentence(error: &StoreError, tr: Translate<'_>) -> String {
     match error {

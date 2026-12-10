@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.366145
-+ Revised: 	2026/12/06 03:07:35.366145
++ Revised: 	2026/12/10 21:51:24.055219
 */
 
 //! The in-app updater, wired into the app: it keeps the screens' [`UpdateState`] current and does what Settings
@@ -15,6 +15,7 @@
 
 mod actions;
 mod schedule;
+mod tidy;
 mod work;
 
 use std::cell::{Cell, RefCell};
@@ -55,7 +56,7 @@ pub fn use_updater(settings: Rc<dyn SettingsStore>) -> Updates {
             generation: Cell::new(0),
         });
         if target.is_some() {
-            work::tidy_up();
+            tidy::tidy_up();
             schedule::start(&Handle(Rc::clone(&inner)));
         }
         Updates {

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/10 21:49:17.185180
++ Revised: 	2026/12/10 21:54:05.694563
 -->
 
 # Changelog
@@ -39,6 +39,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Fixed the Rust mutation run (`packaging/rust_mutants.py`) starting its hours-long run when asked for `--help`
 - Fixed a Rust share card's title running off the card when the event's name is one long word: it now breaks between letters
 - Fixed a link to one of the Rust web app's screens (such as /timtapper/stats) answering "not found" on a first visit: the page is also served as the hosts' 404 page, so the app opens on that screen
+- Fixed the Rust app's updater saying nothing in its log when it couldn't tidy up at start or delete a copy after a failed swap: each now leaves a warning
 
 ### Removed
 

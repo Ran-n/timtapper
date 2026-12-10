@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:28.895307
-+ Revised: 	2026/12/06 03:07:36.204653
++ Revised: 	2026/12/10 21:51:24.083976
 */
 
 //! Replacing the program file. The new file is copied whole beside the program first, then the program is moved
@@ -47,12 +47,12 @@ impl Replacer for SwapExe {
                 .map_err(|e| fail("couldn't move aside", &old, &e))?;
         }
         if let Err(e) = std::fs::rename(exe, &old) {
-            let _ = std::fs::remove_file(&new);
+            discard(&new);
             return Err(fail("couldn't move aside", exe, &e));
         }
         if let Err(e) = std::fs::rename(&new, exe) {
             let restored = std::fs::rename(&old, exe);
-            let _ = std::fs::remove_file(&new);
+            discard(&new);
             return Err(match restored {
                 Ok(()) => fail("couldn't put the update at", exe, &e),
                 Err(back) => fail("couldn't put back (after a failed update)", exe, &back),
@@ -60,6 +60,14 @@ impl Replacer for SwapExe {
         }
         delete_old(&old);
         Ok(())
+    }
+}
+
+/// Deletes the new copy after a failed swap. The swap's own failure is the one reported; a copy that won't go is
+/// logged and left for the next start's [`clean_old_copies`].
+fn discard(new: &Path) {
+    if let Err(err) = std::fs::remove_file(new) {
+        tracing::warn!(target: "timtapper::update", %err, file = %new.display(), "the new copy wasn't deleted");
     }
 }
 

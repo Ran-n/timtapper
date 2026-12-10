@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.045403
-#+ Revised: 	2026/12/10 21:48:49.248534
+#+ Revised: 	2026/12/10 21:54:00.915845
 # ------------------------------------------------------------------------------
 
 name: ci
@@ -37,6 +37,9 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --features timtapper/desktop -- -D warnings
       - run: cargo clippy -p timtapper --all-targets --features timtapper/desktop,timtapper/test-driver -- -D warnings
+      - run: cargo doc --workspace --no-deps --document-private-items --features timtapper/desktop  # a broken doc link fails
+        env:
+          RUSTDOCFLAGS: -D warnings
       - name: clippy (android, web)
         run: |
           NDK="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/windows-x86_64/bin"

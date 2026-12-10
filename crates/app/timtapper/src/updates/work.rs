@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.556446
-+ Revised: 	2026/12/07 14:59:22.362750
++ Revised: 	2026/12/10 21:51:24.026767
 */
 
 //! The updater's work off the UI thread: the check (thread `timtapper-update`) and the download and install
-//! (thread `timtapper-update-download`), awaited by the UI through a channel; plus the start-up tidying.
+//! (thread `timtapper-update-download`), awaited by the UI through a channel. The start-up tidying is
+//! [`super::tidy`].
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -145,7 +146,7 @@ fn install_verified(
 
 /// Deletes the download once it is placed, unless it was handed to Android's installer: that reads the APK after
 /// the hand-over returns, and deleting it then made every update fail with "There was a problem parsing the
-/// package". A handed-over APK stays; a later start's [`tidy_up`] removes it once it is old.
+/// package". A handed-over APK stays; a later start's [`super::tidy::tidy_up`] removes it once it is old.
 fn discard(download: &std::path::Path, placed: &Result<Installed, UpdateError>) {
     if !matches!(placed, Ok(Installed::HandedOver))
         && let Err(err) = std::fs::remove_file(download)
@@ -212,73 +213,5 @@ fn elevated(
     Err(refused("the folder isn't writable".into()))
 }
 
-/// At start: downloads left by an earlier run, the program an earlier update moved aside, and (Windows) the
-/// installed-app record brought to this version.
-pub(crate) fn tidy_up() {
-    if let Ok(folder) = install::download_folder() {
-        install::clean_leftovers(&folder);
-    }
-    #[cfg(not(target_os = "android"))]
-    if let Ok(exe) = std::env::current_exe() {
-        install::clean_old_copies(&exe);
-        #[cfg(windows)]
-        register(&exe);
-    }
-}
-
-#[cfg(windows)]
-fn register(exe: &std::path::Path) {
-    use timtapper_updater::registration::{self, Record};
-    let Ok(version) = semver::Version::parse(VERSION) else {
-        return;
-    };
-    let record = registration::windows::per_user();
-    match registration::update(record.as_ref().map(|r| r as &dyn Record), exe, &version) {
-        Ok(done) => tracing::info!(target: "timtapper::update", ?done, "installed-app record"),
-        Err(err) => tracing::warn!(target: "timtapper::update", %err, "the installed-app record wasn't updated"),
-    }
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn download(dir: &std::path::Path) -> PathBuf {
-        let file = dir.join("timtapper-update-1.apk");
-        std::fs::write(&file, b"apk").expect("download");
-        file
-    }
-
-    #[test]
-    fn a_download_handed_to_android_stays_for_its_installer_to_read() {
-        let dir = tempfile::tempdir().expect("dir");
-        let file = download(dir.path());
-        discard(&file, &Ok(Installed::HandedOver));
-        assert!(file.is_file());
-    }
-
-    #[test]
-    fn a_placed_or_refused_download_is_deleted() {
-        let dir = tempfile::tempdir().expect("dir");
-        let file = download(dir.path());
-        discard(&file, &Ok(Installed::Replaced(dir.path().join("timtapper.exe"))));
-        assert!(!file.exists());
-        let file = download(dir.path());
-        discard(
-            &file,
-            &Err(UpdateError::Checksum {
-                version: "1.6.0".into(),
-            }),
-        );
-        assert!(!file.exists());
-    }
-
-    #[test]
-    fn a_download_already_gone_is_no_error() {
-        let dir = tempfile::tempdir().expect("dir");
-        discard(
-            &dir.path().join("gone.apk"),
-            &Ok(Installed::Replaced(dir.path().join("timtapper.exe"))),
-        );
-    }
-}
+mod tests;

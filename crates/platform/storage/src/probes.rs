@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 12:36:24.220470
-+ Revised: 	2026/12/08 13:00:08.918432
++ Revised: 	2026/12/10 21:53:38.518558
 */
 
 //! What the UI crates' tests can do to the shared store (feature `test-probes`, never in the app): make a write fail,
 //! so they show what a person sees when the database refuses a change
-//! ([`SharedStore::fail_next`](crate::SharedStore::fail_next) queues an error for a kind of write; the next such
+//! (`SharedStore::fail_next` queues an error for a kind of write; the next such
 //! write answers it and changes nothing), and count the catalogue reads
-//! ([`SharedStore::leader_reads`](crate::SharedStore::leader_reads)).
+//! (`SharedStore::leader_reads`).
 
 #[cfg(feature = "test-probes")]
 use std::{

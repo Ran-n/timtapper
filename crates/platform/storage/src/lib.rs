@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.127310
-+ Revised: 	2026/12/08 13:00:08.974484
++ Revised: 	2026/12/10 21:53:38.490015
 */
 
 //! timtapper's SQLite storage. [`SqliteStore`] opens the Python app's database file in place (schema at Alembic
 //! revision 0006) and implements the events model's [`timtapper_events::EventStore`]. On the web the same file's
-//! bytes live in IndexedDB, where the Python web build kept them ([`browser`]).
+//! bytes live in IndexedDB, where the Python web build kept them (`browser.rs`).
 
 #[cfg(target_arch = "wasm32")]
 pub mod browser;
