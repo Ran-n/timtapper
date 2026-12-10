@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 11:08:24.982110
-+ Revised: 	2026/12/06 03:08:05.100949
++ Revised: 	2026/12/10 22:02:01.678369
 -->
 
 # Privacy policy
@@ -17,8 +17,8 @@ no data from the app.
 
 The events, rounds, leaders and settings you enter are stored only in the app's own storage on your device. Uninstalling
 the app deletes them. In the web version they are stored in that browser's own storage on your device instead, and
-clearing the site's data deletes them. To open faster, the web version also keeps its own files and a ready-started
-copy of its Python engine there; neither holds anything you entered (the copy is made before your data is opened).
+clearing the site's data deletes them. To open faster and work offline, the web version also keeps its own files
+there; they hold nothing you entered.
 
 ## Network requests
 
@@ -32,9 +32,7 @@ The app downloads public card data. It sends nothing about you or your matches:
 
 The web version is itself downloaded from **GitHub Pages** (timtapper.breren.com), **Codeberg Pages**
 (ran-n.codeberg.page) or **GitLab Pages** (ran-n.gitlab.io); after that it runs entirely in your browser and sends
-nothing back. To run, it also downloads public software: its Python engine (and, when you first share a card, its
-image library) from **jsDelivr** (cdn.jsdelivr.net), its graphics engine from **Google** (www.gstatic.com), and, for
-characters its own fonts lack, fonts from **Google Fonts**.
+nothing back. Everything it runs comes from that same site: it loads nothing from any other.
 
 These sites see the request itself, as any web server does (for example your IP address). Their own privacy policies
 cover how they handle that.

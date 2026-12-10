@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/10 21:54:05.694563
++ Revised: 	2026/12/10 22:02:52.985999
 -->
 
 # Changelog
@@ -12,42 +12,26 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [Unreleased]
 
-### Added
-
-- Added the Rust version of the app (Windows, Android and the web), not shipped yet: the same screens and data as the Python app, plus an in-app updater that checks signed releases, a daily log file in the data folder (`LOG_LEVEL` sets the detail) and a clean stop when the app is closed
-- Added an About section to the Rust version's Settings: its version and build, who makes it, its licence and every bundled licence, each readable in place, and links to the source, releases, changelog and bug reports
-- Added the carry-over of the Python app's settings to the Rust version: after the upgrade it opens in the language, theme and light or dark mode you chose
-- Added `docs/design-decisions.md`: why the app was rewritten in Rust with Dioxus, the options weighed and how the switch was rolled out
-- Added the web release's publishing (`packaging/web/publish.py`) and the copy for timtapper.breren.com's root, where the Python site's worker sat, so its visitors move to the new app too; and upgrade tests from a real Python 1.5.0 install on the web (both layouts) and Android that check the events and the language, theme and mode come along
-
 ### Changed
 
-- Rewrote the Rust version's README, contributing guide and docs to the standard layout: light and dark screenshots, a download table, a walk-through, questions and answers; the docs are now `docs/user-guide.md` (with troubleshooting) and `docs/development.md`
-- Checked that the Rust version tells you, in your language, when its database refuses a change (deleting an event, a new event or round, an edit) and keeps showing what is saved
-- Made the Rust version read the leader list once per change instead of once for every event on screen
-- Made the Windows scrollbar follow the theme
-- Checked that every text the Rust version shows is translated, the ones passed by name (themes, modes, tabs) included
-- Tested the Rust version's rules where a mutation run found them unchecked: event limits and round changes, the shared database, the leader list's parsers and set order, backups and translations, the settings carry-over, the data folder's move, the updater's download, signature and install steps, and the release tools; share cards now match their reference images exactly, including a round list that needs smaller rows and a summary record that needs a smaller size
-- Reworded the developer guide's notes on the Rust web build's second wasm-opt pass and on Android's "Don't keep activities" setting to say only what was measured and seen on the emulator
-- Raised the Rust version's line coverage gate to 77 %, reached after the mutation runs' tests
+- The app is now built in Rust: faster start on every platform; your data carries over. Your events, leaders and backups open as they were, and the app opens in the language, theme and light or dark mode you chose
+- Windows: the installer (`timtapper-<version>-windows-x86_64-setup.exe`) upgrades a 1.x install in place and keeps your data; the zip is replaced by a portable app (`timtapper-<version>-windows-x86_64-portable.exe`) that installs nothing. On the first start the data folder moves from `%APPDATA%\Your Company\Timtapper` to `%APPDATA%\Breren\timtapper`
+- Android: installs over 1.x as an update and keeps your events and settings. The armeabi-v7a APK, for old 32-bit phones, is built but hasn't been tried on one yet; the universal APK covers them too
+- Web: opens in about a second, the first visit included, works offline after it, and loads nothing from other sites (1.x fetched its Python engine and graphics from jsDelivr and Google); visitors of the old site move to the new app on their next visit, events and settings included
+- Share cards: a long title or leader name shrinks and wraps instead of ending in "…", and a name that is one long word breaks between letters
+- The scrollbar follows the theme on Windows
+- The README, the user guide (with troubleshooting) and the development guide are rewritten; `docs/design-decisions.md` says why the app was rewritten and how the switch was rolled out
 
-### Fixed
+### Added
 
-- Fixed the Rust version's storage code missing from the repository: an ignore rule meant for the Python app's data folder hid it
-- Fixed new release dates of leader sets showing only after a restart in the Rust version
-- Fixed the Rust version's Android app closing with an error when Android had to free its memory or the app was swiped away in Recents: it now closes cleanly and opens again on the tab you left
-- Fixed the Rust mutation run (`packaging/rust_mutants.py`) starting its hours-long run when asked for `--help`
-- Fixed a Rust share card's title running off the card when the event's name is one long word: it now breaks between letters
-- Fixed a link to one of the Rust web app's screens (such as /timtapper/stats) answering "not found" on a first visit: the page is also served as the hosts' 404 page, so the app opens on that screen
-- Fixed the Rust app's updater saying nothing in its log when it couldn't tidy up at start or delete a copy after a failed swap: each now leaves a warning
+- An in-app updater on Windows and Android: once a day it asks GitHub and GitLab for a newer release (Settings › Updates; it can be turned off), and installs one only when its signature and BLAKE3 checksum match the release keys built into the app, then restarts into it
+- An About section in Settings: the version and build, who makes it, its licence and every bundled licence, each readable in place, and links to the source, releases, changelog and bug reports
+- A daily log file in the data folder (`LOG_LEVEL` sets the detail)
+- Every release file now comes with a `.b3` checksum and a `.minisig` signature, and the README says how to check them by hand
 
 ### Removed
 
-- Removed the Python version of the app (Flet): the Rust version replaces it on Windows, Android and the web, and the Python wheel and source archive are no longer released
-
-### Security
-
-- Updated serde_json past three advisories (RUSTSEC-2026-0649, -0650, -0659) and the signature check's ed25519 library to the version without the curve25519-dalek scalar bug (RUSTSEC-2026-0620); replaced the unmaintained chrono (clock) and ttf-parser (share cards' font reading, now skrifa, drawn with the same rasterizer, so cards look the same); CI now fails on a known vulnerability (cargo audit)
+- The Python app and its formats: the Python wheel, the source archive and the Windows zip are no longer released
 
 ## [1.5.0] — 2026-10-19
 

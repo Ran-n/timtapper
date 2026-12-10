@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.910831
-+ Revised: 	2026/12/08 03:58:03.492925
++ Revised: 	2026/12/10 22:02:26.308181
 -->
 
 <div align="center">
@@ -37,9 +37,8 @@ account and no server.
 </div>
 
 > [!NOTE]
-> This branch holds the Rust version of Timtapper, which will replace the current app in one release once it matches
-> it everywhere (it is tested on all three platforms but not shipped yet). What's planned is in [TODO.md](TODO.md);
-> what changed is in [CHANGELOG.md](CHANGELOG.md).
+> Since 2.0.0 Timtapper is built in Rust: it starts faster on every platform, updates itself, and your events and
+> settings carry over from 1.x. What changed is in [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -105,7 +104,7 @@ Get the newest version from the [latest release](https://github.com/Ran-n/timtap
 | Windows  | `timtapper-<version>-windows-x86_64-setup.exe`    | **The installer. Pick this one on Windows.** Installs for you alone, with no administrator password; adds a Start-menu entry and an uninstaller. |
 | Windows  | `timtapper-<version>-windows-x86_64-portable.exe` | The portable app: runs from any folder, installs nothing.                                                          |
 | Android  | `timtapper-<version>-universal.apk`               | **Pick this one on Android.** Runs on every phone.                                                                 |
-| Android  | `timtapper-<version>-arm64-v8a.apk`, `-armeabi-v7a.apk`, `-x86_64.apk` | Smaller, each for one kind of processor (most phones are arm64-v8a).                         |
+| Android  | `timtapper-<version>-arm64-v8a.apk`, `-armeabi-v7a.apk`, `-x86_64.apk` | Smaller, each for one kind of processor (most phones are arm64-v8a; armeabi-v7a, for old 32-bit phones, is built but not yet tried on one). |
 | Any      | [timtapper.breren.com](https://timtapper.breren.com/) | In the browser, iPhones included; nothing to install.                                                          |
 
 The Windows and Android apps update themselves: they tell you when a new version is out and install it when you say

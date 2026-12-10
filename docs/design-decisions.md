@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:39:20.184435
-+ Revised: 	2026/12/02 19:51:54.090002
++ Revised: 	2026/12/10 22:02:01.748828
 -->
 
 # Design decisions
@@ -14,7 +14,7 @@ Why timtapper is built the way it is. Newest first.
 
 **Options weighed.** Slint is fast, but its web target is less polished and it styles with its own DSL. egui starts instantly but looks like a tool, and restyling it to the current design is hard. gpui is desktop only, so choosing it would mean dropping the browser version. Dioxus won because it reaches all three targets and its CSS styling carries the current look over most easily.
 
-**Rollout.** The Rust app is built on its own branch until it has full parity. That means every feature, every locale, and builds, signing, the updater and tests on every target. It must also read existing user data. It then replaces the Python app in one release. Until then `main` stays the shipped Python + Flet app. The first slice is built and measured (faster on every target); the rest of the port is the TODO.md items up to "Switch the shipped app to Rust".
+**Rollout.** The Rust app was built on its own branch until it had full parity: every feature, every locale, and builds, signing, the updater and tests on every target. It had to read existing user data, and then replaced the Python app in one release; until then `main` stayed the shipped Python + Flet app. The first slice was built and measured first (faster on every target). It shipped as 2.0.0.
 
 **Source tree.** No layout for Dioxus existed, and Dioxus 0.7's docs give no multi-crate app layout. The approved tree is the Rust + gpui layer tree with Dioxus in place of gpui:
 

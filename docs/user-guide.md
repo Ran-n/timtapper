@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/08 03:59:48.892775
++ Revised: 	2026/12/10 22:02:01.713776
 -->
 
 # User guide
@@ -116,7 +116,7 @@ once, so the banner offers the version that can open it.
 The same app runs in any modern browser at [timtapper.breren.com](https://timtapper.breren.com/) (mirrors:
 [ran-n.codeberg.page/timtapper](https://ran-n.codeberg.page/timtapper/),
 [ran-n.gitlab.io/timtapper](https://ran-n.gitlab.io/timtapper/)), iPhones included. Nothing is sent anywhere:
-the app's Python runs in the page itself.
+the app runs in the page itself.
 
 - **Your data stays in that browser.** Events are saved to the browser's storage after every change and come back on
   the next visit. Clearing the site's data, or a private window, deletes them: export a backup now and then. If the
@@ -125,13 +125,9 @@ the app's Python runs in the page itself.
   Backups download the same way, and *Import backup* opens the browser's file picker.
 - **New sets**: the daily check works as in the app, but Limitless TCG doesn't let other sites read its pages, so a
   new set's release date only arrives with the next release of timtapper.
-- **Opens at once.** The page shows your events the moment it opens, as you left them: a copy the app saves after
-  every change. You can look through it straight away — the tabs, each event and its rounds — while the app starts
-  behind it (about a second; a few more on a first visit), then the app takes over on the screen you're on. Editing waits for the app: tapping a
-  field or a button shows *Opening…* until it's ready, and *New event* opens the new event as soon as it is. A first
-  visit shows the empty app the same way.
-- **First visit** downloads about 16 MB (the app and Python); after that the browser keeps it, and a new version
-  arrives in the background, taking over on a later visit.
+- **Opens in about a second**, the first visit included, and works offline after it: the browser keeps the app
+  (about 8 MB, leader portraits included). A new version arrives in the background and takes over on a later visit.
+- **A link to a screen** (an event, Stats) opens the app on that screen.
 
 ## Backup
 
