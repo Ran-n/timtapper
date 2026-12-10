@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/06 03:13:08.448130
-#+ Revised: 	2026/12/10 21:15:03.774186
+#+ Revised: 	2026/12/10 22:39:11.284472
 # ------------------------------------------------------------------------------
 
 # A tag vX.Y.Z builds, tests and drafts the release "Timtapper X.Y.Z" with the Windows files and the web zip, their
@@ -30,8 +30,8 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2  # pinned: no major tags
         with:
           version: "0.10.9"
           python-version: "3.14"
@@ -58,7 +58,7 @@ jobs:
           cd dist
           b3sum --check *.b3
           test "$(ls | wc -l)" -eq 6 || { ls; echo "expected 6 files"; exit 1; }
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             dist/*.exe

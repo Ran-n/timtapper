@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.045403
-#+ Revised: 	2026/12/10 21:54:00.915845
+#+ Revised: 	2026/12/10 22:37:33.999222
 # ------------------------------------------------------------------------------
 
 name: ci
@@ -15,8 +15,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2  # pinned: no major tags
         with:
           version: "0.10.9"  # pinned: an unpinned uv asks the GitHub API, rate-limited on shared runners
           python-version: "3.14"
@@ -31,7 +31,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup show active-toolchain || rustup toolchain install  # rust-toolchain.toml: compiler, targets
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all --check
