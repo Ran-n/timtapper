@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/10 22:13:59.015251
++ Revised: 	2026/12/10 22:36:44.014113
 -->
 
 # Development guide
@@ -515,7 +515,11 @@ when there is none (`crates/app/timtapper/src/driver/window.rs`). The `timtapper
 differ by 8 px from one boot to the next, and the page takes the space between them (2202 or 2210 px), so the Android
 driver sizes the display until that space is the 1080 × 2210 px the baselines were drawn at (`APP_AREA` in
 `tests/rendered_rust/rs_android.py`, through `Phone.size_app`; `Phone.close` puts the size back). The web's scrolled
-screens moved by 1 px on 2026-12-08 (a scroll offset rounded differently; cause not found).
+screens moved by 1 px on 2026-12-08 and back on 2026-12-10 (the page's scroll offset, 264 against 265; same Edge,
+no field trial involved, cause not found). Also on 2026-12-10 the Windows window began drawing the themed thin
+scrollbar its CSS asks for, where the baselines of 2026-12-08 held WebView2's grey default (same WebView2 158).
+The version lines (Settings › Updates, About) are painted grey in every capture (`VERSION_LINES` in
+`tests/rendered_rust/rs_targets.py`), so a version bump changes no baseline; the tests read their text instead.
 
 Every screen is compared with a reviewed baseline in `tests/rendered_rust/baselines/<target>/`, in light and dark, at
 the narrowest window (360) and in the longest locales, and every text on it must read at 4.5:1 (icons 3:1). After an

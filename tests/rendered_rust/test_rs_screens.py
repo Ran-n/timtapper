@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.942497
-Revised: 2026/12/10 22:06:57.217098
+Revised: 2026/12/10 22:36:44.166197
 
 Every screen as rendered, against reviewed baselines (rs_checks.py), in light and dark, at the narrowest window and in
 the longest locales (Spanish and Galician); and every text on each at a 4.5:1 contrast or better.
@@ -10,7 +10,7 @@ the longest locales (Spanish and Galician); and every text on each at a 4.5:1 co
 
 import pytest
 
-from rs_checks import low_contrast, matches_baseline
+from rs_checks import low_contrast, matches_baseline, workspace_version
 
 pytestmark = pytest.mark.snapshot
 
@@ -117,6 +117,8 @@ def test_the_about_section(shown, mode, lang, tmp_path):
         ".map(i => i.className)"
     )
     assert shown_logo == [f"brand-logo on-{mode}"], shown_logo
+    shown_version = shown.page.locator("[data-testid=about-version]").inner_text()
+    assert f" {workspace_version()} · " in shown_version, shown_version  # painted over in the capture
     check(shown, f"about-{mode}-{lang}-narrow", tmp_path)
 
 

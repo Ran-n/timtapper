@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.832787
-Revised: 2026/12/10 22:06:57.077198
+Revised: 2026/12/10 22:36:44.136914
 
 The Rust app on each platform it ships to, behind one interface, so every rendered case runs on all of them:
 
@@ -32,6 +32,10 @@ BOOT_TIMEOUT = 120  # seconds for an app to answer its first command
 CLIENT_HEIGHT = 853
 WINDOW_FRAME = 16
 DEFAULT_WIDTH = 412
+# the version lines (Settings › Updates, About) are painted over in captures, so a version bump changes no baseline;
+# the tests read their text instead
+VERSION_LINES = "[data-testid=update-version], [data-testid=about-version]"
+MASK = "#808080"
 
 
 def client_width(window_width: int) -> int:
@@ -155,7 +159,9 @@ class Target:
 
     def capture(self) -> Image.Image:
         self.settle()
-        png = self.page.screenshot(animations="disabled", caret="hide")
+        png = self.page.screenshot(
+            animations="disabled", caret="hide", mask=[self.page.locator(VERSION_LINES)], mask_color=MASK
+        )
         return Image.open(io.BytesIO(png)).convert("RGB")
 
     def pick_file(self, testid: str, name: str, data: bytes) -> None:

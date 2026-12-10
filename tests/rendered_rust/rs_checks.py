@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.692021
-Revised: 2026/12/10 22:06:57.046805
+Revised: 2026/12/10 22:36:44.107411
 
 What every rendered screen is checked for: its look against a reviewed baseline, and readable text.
 
@@ -12,16 +12,24 @@ picture, keep them. A failure saves `<name>-actual.png` and `<name>-diff.png` in
 """
 
 import os
+import tomllib
 from pathlib import Path
 
 from PIL import Image, ImageChops
 
 BASELINES = Path(__file__).resolve().parent / "baselines"
+ROOT = Path(__file__).resolve().parents[2]
 UPDATE = os.environ.get("TIMTAPPER_UPDATE_BASELINES") == "1"
 # a pixel counts as changed past this channel difference; anti-aliasing jitter stays well below it
 PIXEL_TOLERANCE = 48
 MAX_CHANGED = 12  # pixels allowed to change: rendering is deterministic, and a redrawn icon changes far more
 MIN_CONTRAST = 4.5  # WCAG AA for body text, asked of every text on every screen
+
+
+def workspace_version() -> str:
+    """The version in the workspace's Cargo.toml: the one a driven build shows."""
+    workspace = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
+    return workspace["workspace"]["package"]["version"]
 
 
 def changed_pixels(actual: Image.Image, expected: Image.Image) -> tuple[int, Image.Image]:
