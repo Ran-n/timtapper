@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.077524
-#+ Revised: 	2026/12/11 07:40:56.068646
+#+ Revised: 	2026/12/11 08:48:17.833976
 # ------------------------------------------------------------------------------
 
 stages: [check, build, release]
@@ -27,6 +27,8 @@ check:
 # The Windows runners come without Rust or uv: rustup installs the toolchain rust-toolchain.toml pins.
 .windows:
   tags: [saas-windows-medium-amd64]
+  # the Windows runner compiles the workspace twice here (coverage, then the test driver): past GitLab's default hour
+  timeout: 2h
   before_script:
     - Invoke-WebRequest https://win.rustup.rs/x86_64 -OutFile rustup-init.exe
     - .\rustup-init.exe -y --default-toolchain none --profile minimal
