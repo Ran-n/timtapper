@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.077524
-#+ Revised: 	2026/12/11 00:00:59.793581
+#+ Revised: 	2026/12/11 07:40:56.068646
 # ------------------------------------------------------------------------------
 
 stages: [check, build, release]
@@ -9,7 +9,8 @@ stages: [check, build, release]
 variables:
   DX: "0.7.10"      # dioxus-cli, at the dioxus crate's version
   B3SUM: "1.8.9"    # pinned b3sum, the checksums' independent check
-  LLVM_COV: "0.9.1" # cargo-llvm-cov, the coverage gate's
+  # cargo-llvm-cov, the coverage gate's (not LLVM_COV: cargo-llvm-cov reads that as the llvm-cov program to run)
+  LLVM_COV_VERSION: "0.9.1"
 
 check:
   stage: check
@@ -20,6 +21,7 @@ check:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == "main"
   script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git  # the web publish test commits
     - bash packaging/ci.sh
 
 # The Windows runners come without Rust or uv: rustup installs the toolchain rust-toolchain.toml pins.
@@ -46,7 +48,7 @@ rust:
     - cargo clippy -p timtapper --all-targets --features timtapper/desktop,timtapper/test-driver -- -D warnings
     # every test, under coverage: fails on a failed test or under the line gate (packaging/rust_coverage.toml)
     - choco install uv --no-progress -y
-    - cargo install cargo-llvm-cov --version $env:LLVM_COV --locked
+    - cargo install cargo-llvm-cov --version $env:LLVM_COV_VERSION --locked
     - uv run --no-project --python 3.14 python packaging/rust_coverage.py lines
     - if (-not $?) { exit 1 }
     # the same crates built with the test driver, as the rendered tests' builds are
