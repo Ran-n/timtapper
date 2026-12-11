@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/11 10:57:31.231646
++ Revised: 	2026/12/11 12:40:25.957792
 -->
 
 # TODO
@@ -172,7 +172,12 @@ signed from the plain `~/.release-keys/timtapper-release-signing.key` (the user'
 - **GitLab CI:** on the 2026-12-10/11 trial branch its `check` job and the `rust` job's coverage gate passed; the
   `windows` and `release` jobs never ran: the month's CI minutes ran out (`ci_quota_exceeded`), so the 2.0.0 GitLab
   release was made by hand. Rerun a trial (a `ci-trial` branch with its own rules) once the quota resets.
-GitHub's `ci` and `release` workflows passed on the trial branch and drafted the 2.0.0 release from its tag.
+- **GitLab Pages:** `packaging/web/publish.py 2.0.0` pushed the 2.0.0 site to GitLab's `pages` branch on 2026-12-11,
+  but its Pages job couldn't run (the same quota), so `ran-n.gitlab.io/timtapper` still serves 1.5.0. Once the quota
+  resets, run the `pages` branch's pipeline (GitLab › Build › Pipelines › Run pipeline, branch `pages`) and check the
+  page says `timtapper-version` 2.0.0.
+GitHub's `ci` and `release` workflows passed on the trial branch and drafted the 2.0.0 release from its tag (the
+build attestation failed twice on Sigstore's transparency log, a 500, and passed on the third run).
 
 ### Done when
 - [ ] A tag drafts a release with every asset, `.b3` and `.minisig`, on GitHub (done for 2.0.0) and GitLab.
