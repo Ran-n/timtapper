@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>timtapper</title>
+        <meta content="text/html;charset=utf-8" http-equiv="Content-Type">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta charset="UTF-8">
+    <link rel="preload" as="script" href="/./assets/timtapper-dxh5085ca74e9e4d9f.js" crossorigin><meta name="timtapper-version" content="2.0.0">
+<link rel="preload" as="fetch" type="application/wasm" href="/assets/timtapper_bg-dxh6dd612384ab3bcc4.wasm" crossorigin>
+</head>
+    <body>
+        <div id="main"></div>
+    <script type="module" async src="/./assets/timtapper-dxh5085ca74e9e4d9f.js"></script>
+            <script data-sw="/sw.js">
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/06 23:36:35.691630
++ Revised: 	2026/12/06 23:36:35.691630
+*/
+
+// Puts the web release's service worker (sw.js) in place; packaging/web/build.py adds this to index.html, with the
+// worker's absolute URL in the script's `data-sw` (the router's paths, /timtapper/event/5, aren't the site folder).
+//
+// Registered only once the app has drawn its first screen: installing fetches the build's files, and on a first visit
+// the page is still fetching those same files before that. A worker that installed on an earlier visit and is waiting
+// (a new build) takes over as the page opens, which then reloads once, from the new build's cache.
+(() => {
+  "use strict";
+  if (!("serviceWorker" in navigator)) return;
+  const sw = navigator.serviceWorker;
+  const url = document.currentScript.dataset.sw;
+
+  sw.getRegistration().then((registration) => {
+    if (!registration || !registration.waiting || !sw.controller) return;
+    sw.addEventListener("controllerchange", () => location.reload(), { once: true });
+    registration.waiting.postMessage("activate");
+    console.log("timtapper: a new version is ready, reloading");
+  });
+
+  function register() {
+    sw.register(url).then(
+      () => console.log("timtapper: service worker registered"),
+      (error) => console.error("timtapper: service worker not registered:", error)
+    );
+  }
+
+  const main = document.getElementById("main");
+  if (!main || main.childElementCount > 0) return register();
+  const drawn = new MutationObserver(() => {
+    if (main.childElementCount > 0) {
+      drawn.disconnect();
+      register();
+    }
+  });
+  drawn.observe(main, { childList: true });
+})();
+</script>
+</body>
+</html>
