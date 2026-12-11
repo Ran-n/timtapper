@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.077524
-#+ Revised: 	2026/12/11 08:48:17.833976
+#+ Revised: 	2026/12/11 10:55:31.445194
 # ------------------------------------------------------------------------------
 
 stages: [check, build, release]
@@ -9,6 +9,10 @@ stages: [check, build, release]
 variables:
   DX: "0.7.10"      # dioxus-cli, at the dioxus crate's version
   B3SUM: "1.8.9"    # pinned b3sum, the checksums' independent check
+  # the Windows job downloads both prebuilt from their releases (compiling them took the runner over an hour);
+  # dx's hash is the one its release publishes, b3sum's was taken from its release file on 2026-12-11
+  DX_SHA256: "45eb4f87b7f86fdba8508ee7e0ef1f9e13cf8f2ffcc6a2d5858d0e8ea7dd1531"
+  B3SUM_SHA256: "0c38bcc3dd1ead6a421bec85718216c542bd347c22bd00dde9972760f84ab9d1"
   # cargo-llvm-cov, the coverage gate's (not LLVM_COV: cargo-llvm-cov reads that as the llvm-cov program to run)
   LLVM_COV_VERSION: "0.9.1"
 
@@ -69,8 +73,13 @@ windows:
     - uv sync --locked
     - uv run python packaging/release_notes.py $env:CI_COMMIT_TAG notes.md
     - if (-not $?) { exit 1 }
-    - cargo install dioxus-cli --version $env:DX --locked
-    - cargo install b3sum --version $env:B3SUM --locked
+    - $tools = "$env:TEMP\ci-tools"; New-Item -ItemType Directory -Force $tools | Out-Null
+    - Invoke-WebRequest "https://github.com/DioxusLabs/dioxus/releases/download/v$env:DX/dx-x86_64-pc-windows-msvc.zip" -OutFile "$tools\dx.zip"
+    - if ((Get-FileHash "$tools\dx.zip" -Algorithm SHA256).Hash -ne $env:DX_SHA256) { throw "dx.zip is not the pinned SHA-256" }
+    - Expand-Archive "$tools\dx.zip" -DestinationPath $tools -Force
+    - Invoke-WebRequest "https://github.com/BLAKE3-team/BLAKE3/releases/download/$env:B3SUM/b3sum_windows_x64_bin.exe" -OutFile "$tools\b3sum.exe"
+    - if ((Get-FileHash "$tools\b3sum.exe" -Algorithm SHA256).Hash -ne $env:B3SUM_SHA256) { throw "b3sum.exe is not the pinned SHA-256" }
+    - $env:Path = "$tools;$env:Path"
     - uv run python packaging/windows/build-installer.py --unsigned
     - if (-not $?) { exit 1 }
     - uv run python packaging/windows/test-installer.py
