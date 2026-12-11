@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/11 00:13:35.143168
++ Revised: 	2026/12/11 10:57:43.916709
 -->
 
 # Development guide
@@ -101,7 +101,7 @@ universal APK and the AAB) and is signed with the upload key (`../secrets/timtap
 with jarsigner. The version must be above the installed Python release's.
 
 The armeabi-v7a APK ships untested: the emulator here runs only x86_64 and arm64 code, and no 32-bit phone has started
-it yet (TODO.md, item 33). It builds only through a patched copy of Dioxus's `manganis` (`vendor/manganis`, wired by
+it yet (TODO.md, item 43). It builds only through a patched copy of Dioxus's `manganis` (`vendor/manganis`, wired by
 `[patch.crates-io]` in `Cargo.toml`): 0.7.10 refuses every 32-bit Android target in a callback nothing here uses.
 `vendor/manganis/PATCHED.md` says what changed and what to do on a Dioxus upgrade; `vendor/` stays out of the workspace,
 so its code is built as published and not linted.

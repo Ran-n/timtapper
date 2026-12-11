@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/10 22:46:44.014267
++ Revised: 	2026/12/11 10:57:31.231646
 -->
 
 # TODO
@@ -14,13 +14,13 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 |:-----:|:-------:|
 | **3** | **0** |
 
-Next item number: 43
+Next item number: 44
 
 ## Index
 
 - [24. Rust build: Windows, updater and CI](#24-rust-build-windows-updater-and-ci)
 - [31. README, CONTRIBUTING and docs to the standard layouts](#31-readme-contributing-and-docs-to-the-standard-layouts)
-- [33. Switch the shipped app to Rust](#33-switch-the-shipped-app-to-rust)
+- [43. Try the armeabi-v7a APK on a 32-bit phone](#43-try-the-armeabi-v7a-apk-on-a-32-bit-phone)
 
 ## Adding an item
 
@@ -161,18 +161,21 @@ and CI builds, tests and drafts every release.
   handling, the numbered release steps of the rule); `README.md`: download table and the "Check that a download is
   genuine" block with the public key; the user guide: how updates work.
 
-### Status (2026-12-06)
-Built and checked locally: the updater (`crates/platform/updater`, wired in `crates/app/timtapper/src/updates.rs`),
-Settings › Updates and the banner with rendered tests (`tests/rendered_rust/test_rs_updates.py`), `timtapper-sign`,
-the portable exe and installer (`packaging/windows/`), the installer test (also `--over` the Python 1.5.0 installer),
-the CI files (`.github/workflows/ci.yml`, `release.yml`, `.gitlab-ci.yml`, `packaging/release_notes.py`) and the
-"Releases (Rust)" docs. Open: the release key's custody (both key files are still plain in `~/.release-keys`, waiting
-for the maintainer to save them in KeePass; then the signing key is GPG-encrypted and both plain files shredded), so
-no `.minisig` has been made by the build scripts yet; and the CI files, unrun until a tag is pushed to a test fork.
-The end-to-end self-update is done (Done when, second line).
+### Status (2026-12-11)
+Built, tested and released in 2.0.0: the updater, Settings › Updates, `timtapper-sign`, the portable exe and the
+installer (also over the Python 1.5.0 one), the end-to-end self-update on Windows and Android. The 2.0.0 files were
+signed from the plain `~/.release-keys/timtapper-release-signing.key` (the user's choice on 2026-12-10). Open:
+- **Key custody:** both key files are still plain in `~/.release-keys` and copied to the user's Desktop
+  `claudeshareme` folder, waiting for the user to save them in KeePass; then the signing key is GPG-encrypted to the
+  CONTRIBUTORS fingerprint, the BLAKE3 round trip checked, and both plain files and the Desktop copies shredded
+  (`shred -u -z -n 3`). Nothing is deleted before the user says both are saved.
+- **GitLab CI:** on the 2026-12-10/11 trial branch its `check` job and the `rust` job's coverage gate passed; the
+  `windows` and `release` jobs never ran: the month's CI minutes ran out (`ci_quota_exceeded`), so the 2.0.0 GitLab
+  release was made by hand. Rerun a trial (a `ci-trial` branch with its own rules) once the quota resets.
+GitHub's `ci` and `release` workflows passed on the trial branch and drafted the 2.0.0 release from its tag.
 
 ### Done when
-- [ ] A tag on a test fork drafts a release with every asset, `.b3` and `.minisig`, on GitHub and GitLab.
+- [ ] A tag drafts a release with every asset, `.b3` and `.minisig`, on GitHub (done for 2.0.0) and GitLab.
 - [x] A 0.0.1 build updates itself to 0.0.2 from the fixture server on Windows (portable and installed) and on
       Android (2026-12-06: `packaging/tests/test_self_update.py` and `test_self_update_android.py`, debug builds of
       the driven app compiled as each version through `TIMTAPPER_TEST_VERSION`; release builds ignore the test
@@ -214,36 +217,33 @@ checked by `packaging/tests/test_docs_links.py`. One check needs the branch on t
 
 ---
 
-## 33. Switch the shipped app to Rust
+## 43. Try the armeabi-v7a APK on a 32-bit phone
 
-**Why:** after item 31. Until parity, `main` ships the Python app (decision of 2026-12-01).
-**Goal:** one release replaces the Python app with the Rust app on every target, keeping everyone's data.
+**Why:** 2.0.0 ships `timtapper-<version>-armeabi-v7a.apk` for old 32-bit ARM phones (built through the patched
+`vendor/manganis`, see `vendor/manganis/PATCHED.md`), marked untested in the release notes: the shared test phone
+(`generic_phone_api34`, x86_64) translates only arm64 code, so no test ever ran it (2026-12-06; shipped untested by
+the user's choice on 2026-12-10). The universal APK carries the same armeabi-v7a code.
+**Goal:** the armeabi-v7a build is known to start, open an event and share, or its fault is found and fixed.
 
 ### Behaviour
-- Upgrading from the last Python release on Android, Windows and web keeps every event and setting.
+- On a 32-bit ARM Android phone (or an armeabi-v7a emulator image) the APK installs, starts on the events list,
+  opens an event and hands a share card to the share sheet.
 
 ### Out of scope
-- Schema changes; they can follow in later releases with Rust migrations.
+- The other ABIs: the rendered and upgrade tests cover x86_64, and arm64 is the same code as the phones in use.
 
 ### Implementation
-1. Re-measure cold starts on all three targets and record them in `docs/DEVELOPMENT.md`.
-2. Merge `rust-rewrite` into `main`; remove the Python tree, `pyproject.toml` and the Flet scripts.
-3. `project_spec.md` Tech: Rust + Dioxus is the shipped stack.
+1. Get a 32-bit ARM device: a real phone over adb, or a second AVD from an `armeabi-v7a` system image (the global
+   rule allows a second phone only for another CPU, deleted when the test is done).
+2. Install `dist/timtapper-<version>-armeabi-v7a.apk`, start it, open an event, tap Share result.
+3. Fix whatever fails; if it can't be fixed, stop shipping the APK (asset list in `docs/development.md`,
+   `packaging/android/build.py`, the README download table) and say so in the changelog.
 
 ### Tests
-- The full Rust suite, the rendered tests on three targets, and an upgrade test per target from the last Python
-  release.
-  Each upgrade test also starts from a Python install set to Español, Nord and Dark and checks the Rust app opens in
-  them (the carry-over of the old item 32: `timtapper_prefs::legacy`, tested on Windows by
-  `packaging/tests/test_settings_carry_over.py`; Android's `FlutterSharedPreferences.xml` and the web's local
-  storage are read from formats taken from the plugin's source, never yet from a real install).
+- The rendered suite's Android target on that device, if it can run there (`TIMTAPPER_AVD`, `ANDROID_SERIAL`).
 
 ### Docs
-- `README.md`, `CONTRIBUTING.md`, `docs/DEVELOPMENT.md`, `CHANGELOG.md`: "the app is now built in Rust: faster
-  start on every platform; your data carries over".
+- `docs/development.md` (asset table) and the next release's notes: drop "untested".
 
 ### Done when
-- [ ] The armeabi-v7a APK (built through the patched `vendor/manganis`, see `vendor/manganis/PATCHED.md`) starts,
-  opens an event and shares on a real 32-bit ARM phone or an armeabi-v7a emulator image: the test emulator
-  (`generic_phone_api34`, x86_64) translates only arm64, so it was never run (2026-12-06).
-- [ ] The release is out on every target and every upgrade test passed.
+- [ ] The APK started, opened an event and shared on 32-bit ARM, or it no longer ships.
