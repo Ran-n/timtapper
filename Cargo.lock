@@ -6193,6 +6193,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "timtapper-ui-simulator"
+version = "2.1.0"
+dependencies = [
+ "dioxus",
+ "dioxus-ssr",
+ "proptest",
+ "timtapper-events",
+ "timtapper-i18n",
+ "timtapper-prefs",
+ "timtapper-ui-shared",
+ "tracing",
+]
+
+[[package]]
 name = "timtapper-ui-stats"
 version = "2.1.0"
 dependencies = [
@@ -6225,6 +6239,7 @@ dependencies = [
  "timtapper-ui-events",
  "timtapper-ui-settings",
  "timtapper-ui-shared",
+ "timtapper-ui-simulator",
  "timtapper-ui-stats",
  "tracing",
 ]

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/13 17:46:03.587185
++ Revised: 	2026/12/13 19:49:54.867259
 -->
 
 # Development guide
@@ -75,6 +75,7 @@ Each crate, and the part of the Python app (tag `v1.5.0`) it was ported from, wi
 | `crates/ui/settings`      | `ui/settings_view.py` (language, theme and mode, leader update, backup) |
 | `crates/ui/events`        | `ui/events_view.py`, `ui/filters.py` (the Events tab: search, filters, new event) |
 | `crates/ui/stats`         | `ui/stats_view.py` (the Stats tab and its two share cards) |
+| `crates/ui/simulator`     | the Simulator tab (new in the Rust app): a record's top and ranks in a field of a given size |
 | `crates/ui/event`         | `ui/event_view.py` (the event screen, edited in place); the leader picker (`ui/leader_picker.py`) is in `crates/ui/shared` |
 
 Build (from `crates/app/timtapper`):
@@ -738,6 +739,12 @@ and the constants in `crates/ui/shared/src/icons.rs`; the licence Flutter ships 
 ```sh
 uv run --no-project --with fonttools --with brotli python -I packaging/icons/subset_icons.py <flutter>/bin/cache/artifacts/material_fonts
 ```
+
+Without Flutter, Flet's desktop client carries the same font (`~/.flet/client/flet-desktop-full-<v>/flet/data/
+flutter_assets/fonts/MaterialIcons-Regular.otf`) but not the `codepoints` list: copy the font into a scratch folder
+as `materialicons-regular.otf` and write `codepoints` from its own glyph names (Flutter's names are the glyph names
+without `_baseline`), one `<name> <hex>` line per codepoint from U+E000 up (done for `leaderboard`, `leaderboard_outlined` and `remove` on 2026-12-13;
+every existing icon kept its codepoint).
 
 ## Leader catalogue and portraits
 

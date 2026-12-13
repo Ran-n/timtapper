@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:33.825325
-+ Revised: 	2026/12/13 16:44:56.754592
++ Revised: 	2026/12/13 19:48:11.123680
 */
 
 //! timtapper's languages, as the Python app's `i18n` package: every text is keyed by its English wording, so a text
@@ -14,7 +14,7 @@ mod locales;
 
 pub use labels::{
     BRACKETS, UNRANKED_EVENT_TYPES, bracket_label, color_label, event_name_template, event_type_label,
-    projection_label, standing_label,
+    projection_label, ranks_label, simulated_top, standing_label,
 };
 pub use lang::{Lang, fill, pick};
 

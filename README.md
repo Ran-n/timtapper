@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.910831
-+ Revised: 	2026/12/13 16:45:47.782754
++ Revised: 	2026/12/13 20:17:57.908325
 -->
 
 <div align="center">
@@ -49,7 +49,8 @@ into numbers you can act on: which matchups you lose, whether you should choose 
 
 - **Logs a round in a few taps.** Tap the die roll, the turn order or the result to change it; there are no forms.
 - **Knows the formats.** Swiss rounds, best-of-3 top cut and byes, for every official event type and your testing
-  sessions; while you play, it tells you which top your record is on track for.
+  sessions; while you play, it tells you which top your record is on track for, and the **Simulator** tab says
+  where any record (4-1, 3-3 …) finishes in a field of any size.
 - **Shows what to fix.** Win rate, going first or second, the die roll and every matchup, filtered by leader, event
   type and set.
 - **Keeps up with new sets.** Every leader up to the newest set ships with the app, and new sets arrive on their own.
@@ -60,7 +61,8 @@ into numbers you can act on: which matchups you lose, whether you should choose 
 
 ## A closer look
 
-The app has three tabs: **Events** for every event you played, **Stats** for what they add up to, and **Settings**.
+The app has four tabs: **Events** for every event you played, **Stats** for what they add up to, **Simulator** for
+which top a record finishes in, and **Settings**.
 An event opens on its own screen, where its rounds are edited in place.
 
 <table>
@@ -74,7 +76,7 @@ An event opens on its own screen, where its rounds are edited in place.
   </tr>
   <tr>
     <td width="50%"><img src="assets/screenshots/settings.svg" alt="Settings: language, eight themes, light or dark mode, leader updates and backups" width="100%"><br><b>Settings</b><br>Three languages, eight themes in light and dark, backups.</td>
-    <td width="50%"></td>
+    <td width="50%"><img src="assets/screenshots/simulator.svg" alt="The simulator: 32 players and a 3-1 record finishing in the top 8, with every record of four rounds" width="100%"><br><b>Simulator</b><br>Type the field size and a record (4-1, 3-3 …): see the top it finishes in.</td>
   </tr>
 </table>
 
@@ -208,6 +210,15 @@ once. The browser version updates when you reload the page.
 
 The app checks for new sets once a day when it starts; **Settings › Update leaders** checks now. More in the user
 guide's [Troubleshooting](docs/user-guide.md#troubleshooting).
+</details>
+
+<details><summary><b>Android warns the app may be harmful or asks to scan it</b></summary>
+
+That is Google Play Protect, which warns about every app installed from outside the Play Store that it hasn't seen
+before; Timtapper is new and each version is a new file, so it is "unknown" to it. The app asks for no sensitive
+permission (only the internet, for leader updates, and installing its own updates). Tap **Scan app** or **Install
+anyway** (under **More details**); you can check the file first against the BLAKE3 checksum and signature published
+beside it on the release page.
 </details>
 
 <details><summary><b>Is it made by Bandai?</b></summary>

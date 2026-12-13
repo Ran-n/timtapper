@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.859612
-+ Revised: 	2026/12/08 13:00:08.886173
++ Revised: 	2026/12/13 19:48:11.045359
 */
 
 //! The shell every screen sits in (`ui/app.py`): it provides the appearance, notices and the confirm dialog to every
@@ -90,6 +90,7 @@ fn Look() -> Element {
         document::Stylesheet { href: timtapper_ui_events::EVENTS_CSS }
         document::Stylesheet { href: timtapper_ui_event::EVENT_CSS }
         document::Stylesheet { href: timtapper_ui_stats::STATS_CSS }
+        document::Stylesheet { href: timtapper_ui_simulator::SIMULATOR_CSS }
         document::Stylesheet { href: timtapper_ui_settings::SETTINGS_CSS }
         style { "data-testid": "theme-style", {css} }
     }

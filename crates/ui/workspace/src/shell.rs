@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.974327
-+ Revised: 	2026/12/08 13:11:01.382758
++ Revised: 	2026/12/13 19:48:11.019135
 */
 
 //! The frame around the tabs (`ui/app.py`'s `build_view` and `navbar`): the top bar with the screen's title (the
@@ -35,6 +35,7 @@ pub fn TabShell() -> Element {
     let title = appearance.tr(match tab {
         Tab::Events => to_translate("Events"),
         Tab::Stats => to_translate("Stats"),
+        Tab::Simulator => to_translate("Simulator"),
         Tab::Settings => to_translate("Settings"),
     });
     rsx! {
@@ -66,6 +67,9 @@ fn NavBar(current: Tab) -> Element {
                     let (label, icon, selected_icon) = match tab {
                         Tab::Events => (to_translate("Events"), icons::STYLE_OUTLINED, icons::STYLE),
                         Tab::Stats => (to_translate("Stats"), icons::INSIGHTS_OUTLINED, icons::INSIGHTS),
+                        Tab::Simulator => {
+                            (to_translate("Simulator"), icons::LEADERBOARD_OUTLINED, icons::LEADERBOARD)
+                        }
                         Tab::Settings => (to_translate("Settings"), icons::SETTINGS_OUTLINED, icons::SETTINGS),
                     };
                     let selected = tab == current;

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/13 16:45:55.186883
++ Revised: 	2026/12/13 19:50:22.122286
 -->
 
 # TODO
@@ -12,9 +12,9 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **4** | **0** |
+| **6** | **0** |
 
-Next item number: 46
+Next item number: 48
 
 ## Index
 
@@ -22,6 +22,8 @@ Next item number: 46
 - [31. README, CONTRIBUTING and docs to the standard layouts](#31-readme-contributing-and-docs-to-the-standard-layouts)
 - [43. Try the armeabi-v7a APK on a 32-bit phone](#43-try-the-armeabi-v7a-apk-on-a-32-bit-phone)
 - [44. Refresh the bundled leaders and ship them](#44-refresh-the-bundled-leaders-and-ship-them)
+- [46. Link Bandai TCG+: fill in events, pairings and standings](#46-link-bandai-tcg-fill-in-events-pairings-and-standings)
+- [47. Raise the Android target SDK and register the app with Google](#47-raise-the-android-target-sdk-and-register-the-app-with-google)
 
 ## Adding an item
 
@@ -292,3 +294,77 @@ asks the same site, so installs may not be getting new leaders either.
 ### Done when
 - [ ] `leaders.json`'s `"generated"` is the run's date and the new leaders show in the app's picker.
 - [ ] A release carrying them is published on every forge.
+
+## 46. Link Bandai TCG+: fill in events, pairings and standings
+
+**Why:** on 2026-12-13 the user asked whether Timtapper could connect to Bandai TCG+ (the official app: member ID,
+event entry, pairings, rankings), fill in the event and say when a round or the event ends. Bandai publishes no
+API. The user's own Bounty Board (the sibling repository `../bounty_board`) already talks to the TCG+ *website's* API
+(`https://api.bandai-tcg-plus.com/api`) with the user's sign-in token, captured by a sign-in window on
+`https://www.bandai-tcg-plus.com/` (`src/bounty_board/adapters/tcg_plus/`: `account.py`, `sign_in_window.py`,
+`source.py`, `details.py`), so that route is the one to follow.
+**Goal:** with a TCG+ sign-in, an event can be created from a TCG+ event the user entered (name, date, type, store,
+players), its rounds filled from TCG+'s pairings and results, and the app tells the user when the next round is
+paired and when the event has ended.
+
+### Behaviour
+- Settings › Bandai TCG+: sign in (a sign-in window like Bounty Board's), shows the player name, sign out. The token
+  is kept like other secrets of the platform (never in logs; the backup leaves it out).
+- On an event linked to a TCG+ event: "Refresh from TCG+" fills rounds (opponent's name in the round notes; the
+  opponent's leader stays the user's to pick, TCG+ doesn't know it), results, the player count and the final
+  placement.
+- Notifications ("Round 3 is paired", "The event has ended: you finished #5") while the app runs, if TCG+ exposes
+  pairings; otherwise none.
+
+### Out of scope
+- Entering events on TCG+ (Bounty Board does it).
+- Any route other than the website's own calls with the user's own sign-in.
+
+### Implementation
+1. Discovery first, with the user: during a live event, signed in on the TCG+ website, record which calls the site
+   makes for pairings, round results, standings and the event's end (the browser's network panel). Bounty Board
+   knows only `user/profile`, `user/register/refresh_token`, `user/event/{id}`, `user/event/apply/{id}`,
+   `user/my/event?selected_tab=1`, `user/event/list` and `masterdata`. If the site shows no pairings or results,
+   stop here and report: only the event list and player count can be filled.
+2. Ask the user how these calls go out: the "never the real IP" rule covers third-party data, and the TCG+ account
+   is the user's own (Bounty Board's choice applies; check its docs for what it does).
+3. A `crates/platform/tcg-plus` crate (native and web where possible) behind a model trait, as the leader fetch is.
+4. Settings section, event screen button, notifications (Android notification, Windows toast).
+
+### Tests
+- Parsers against recorded (anonymised) responses; refusal and expiry paths; the token never logged.
+- Rendered: sign-in state, the refresh filling rounds (against a local fake TCG+ server).
+
+### Docs
+- README feature line and Privacy section (what goes to Bandai), user guide section, development docs.
+
+### Done when
+- [ ] Discovery done and reported to the user, and they chose to go on.
+- [ ] Signed in, an event is filled from TCG+, on every target the API allows.
+
+## 47. Raise the Android target SDK and register the app with Google
+
+**Why:** the user saw Play Protect's "may be harmful" / scan prompts installing the APK (2026-12-13). The APK asks
+only `INTERNET` and `REQUEST_INSTALL_PACKAGES`, none of the permissions that make Play Protect block an install
+(https://developers.google.com/android/play-protect/warning-dev-guidance); the prompts are the "unknown app" ones,
+which appeals don't remove. But the APK targets API 34: Play Protect warns about apps more than 2 levels below
+the device's Android ("Android App Compatibility Too Low"), which starts on Android 17 (API 37). Google's Android
+developer verification (Play Console › Android developer verification; register the package name with the
+signing key's certificate, https://support.google.com/googleplay/android-developer/answer/16761053) ties
+sideloaded apps to a verified developer.
+**Goal:** the APK targets the newest stable API, and, if the user wants, `com.breren.timtapper` is registered under
+their verified developer identity.
+
+### Implementation
+1. Raise `targetSdk`/`compileSdk` to the newest stable (36 on 2026-12-13) in dx's Android settings
+   (`crates/app/timtapper/Dioxus.toml` or `packaging/android/`), check edge-to-edge and predictive back on API 35+.
+2. Ask the user whether to register for Android developer verification (needs their Play Console account and
+   identity); if yes, guide them through registering the package with the release signing certificate's SHA-256.
+
+### Tests
+- `packaging/tests/test_android_build.py`: the manifest's targetSdk; the rendered Android suite on an API 36
+  emulator image as well as the shared API 34 phone.
+
+### Done when
+- [ ] The APK targets API 36 and passes the Android suites.
+- [ ] The user decided on developer verification.

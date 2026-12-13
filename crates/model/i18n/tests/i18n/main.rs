@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.261361
-+ Revised: 	2026/12/13 16:44:56.674961
++ Revised: 	2026/12/13 19:48:11.201297
 */
 
 //! Every text the code looks up exists in every language with the same placeholders, and the labels read as the
@@ -14,8 +14,8 @@ use std::collections::BTreeSet;
 
 use timtapper_events::{Event, EventType, Projection};
 use timtapper_i18n::{
-    Lang, bracket_label, color_label, event_name_template, event_type_label, fill, pick, projection_label,
-    standing_label,
+    Lang, bracket_label, color_label, event_name_template, event_type_label, fill, pick, projection_label, ranks_label,
+    simulated_top, standing_label,
 };
 
 /// The `{name}`s in a text.
@@ -197,6 +197,19 @@ fn projections_name_the_bracket_their_middle_falls_in() {
         )
         .contains("#1")
     );
+}
+
+#[test]
+fn a_simulated_record_reads_as_its_top_and_ranks() {
+    let en = tr(Lang::En);
+    let p = |from, to, players| Projection { from, to, players };
+    assert_eq!(simulated_top(&en, p(1, 1, 8)), "The final");
+    assert_eq!(simulated_top(&en, p(2, 6, 32)), "Top 4");
+    assert_eq!(simulated_top(&en, p(500, 600, 900)), "Outside the top 512");
+    assert_eq!(ranks_label(&en, p(2, 6, 32)), "about #2–#6 of 32");
+    assert_eq!(ranks_label(&en, p(1, 1, 8)), "about #1 of 8");
+    assert_eq!(simulated_top(&tr(Lang::Es), p(1, 2, 8)), "La final");
+    assert_eq!(simulated_top(&tr(Lang::Gl), p(500, 600, 900)), "Fóra do top 512");
 }
 
 #[test]

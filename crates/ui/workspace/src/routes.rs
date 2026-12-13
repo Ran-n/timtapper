@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.918254
-+ Revised: 	2026/12/05 22:26:56.675557
++ Revised: 	2026/12/13 19:48:10.993202
 */
 
-//! The app's routes (`ui/app.py`): three tabs that replace one another, and an event's screen above the list (so
+//! The app's routes (`ui/app.py`): four tabs that replace one another, and an event's screen above the list (so
 //! Android's back button and the browser's return to it). `/` opens the tab shown last.
 
 use dioxus::prelude::*;
@@ -12,6 +12,7 @@ use timtapper_prefs::TAB;
 use timtapper_ui_events::EventsTab;
 use timtapper_ui_settings::SettingsTab;
 use timtapper_ui_shared::use_services;
+use timtapper_ui_simulator::SimulatorTab;
 
 use crate::{event_route::EventRoute, shell::TabShell, stats_route::StatsRoute};
 
@@ -29,6 +30,9 @@ pub enum Route {
         /// The stats.
         #[route("/stats")]
         Stats {},
+        /// The rank simulator.
+        #[route("/simulator")]
+        Simulator {},
         /// Settings.
         #[route("/settings")]
         Settings {},
@@ -47,20 +51,22 @@ pub enum Route {
     },
 }
 
-/// One of the three tabs.
+/// One of the four tabs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
     /// The events list.
     Events,
     /// The stats.
     Stats,
+    /// The rank simulator.
+    Simulator,
     /// Settings.
     Settings,
 }
 
 impl Tab {
     /// Every tab, in the navigation bar's order.
-    pub const ALL: [Self; 3] = [Self::Events, Self::Stats, Self::Settings];
+    pub const ALL: [Self; 4] = [Self::Events, Self::Stats, Self::Simulator, Self::Settings];
 
     /// The key the tab is remembered under.
     #[must_use]
@@ -68,6 +74,7 @@ impl Tab {
         match self {
             Self::Events => "events",
             Self::Stats => "stats",
+            Self::Simulator => "simulator",
             Self::Settings => "settings",
         }
     }
@@ -87,6 +94,7 @@ impl Tab {
         match self {
             Self::Events => Route::Events {},
             Self::Stats => Route::Stats {},
+            Self::Simulator => Route::Simulator {},
             Self::Settings => Route::Settings {},
         }
     }
@@ -97,6 +105,7 @@ impl Tab {
         match route {
             Route::Events {} => Some(Self::Events),
             Route::Stats {} => Some(Self::Stats),
+            Route::Simulator {} => Some(Self::Simulator),
             Route::Settings {} => Some(Self::Settings),
             _ => None,
         }
@@ -119,6 +128,11 @@ fn Events() -> Element {
 #[component]
 fn Stats() -> Element {
     rsx! { StatsRoute {} }
+}
+
+#[component]
+fn Simulator() -> Element {
+    rsx! { SimulatorTab {} }
 }
 
 #[component]

@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:25:07.819600
-#+ Revised: 	2026/12/10 12:00:00.280681
+#+ Revised: 	2026/12/13 20:17:47.978259
 # ------------------------------------------------------------------------------
 
 # The Rust workspace's coverage gates (python packaging/rust_coverage.py lines | branches). A gate only goes up:
@@ -82,6 +82,10 @@ why = "Dioxus components: their handlers run only in a drawn page, which tests/r
 [[mutants.skip]]
 package = "timtapper-ui-settings"
 why = "Dioxus components: their handlers run only in a drawn page, which tests/rendered_rust drives"
+
+[[mutants.skip]]
+package = "timtapper-ui-simulator"
+why = "Dioxus components: their handlers run only in a drawn page, which tests/rendered_rust drives; its record steps are pinned by tests/simulator.rs (with a proptest)"
 
 [[mutants.skip]]
 package = "timtapper-ui-stats"
