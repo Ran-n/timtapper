@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:25:07.819600
-#+ Revised: 	2026/12/13 20:17:47.978259
+#+ Revised: 	2026/12/13 21:25:56.705151
 # ------------------------------------------------------------------------------
 
 # The Rust workspace's coverage gates (python packaging/rust_coverage.py lines | branches). A gate only goes up:
@@ -48,6 +48,7 @@ packages = [
     "timtapper-share",
     "timtapper-stats",
     "timtapper-catalog-fetch",
+    "timtapper-tcg-plus",
     "timtapper-clock",
     "timtapper-lifecycle",
     "timtapper-paths",

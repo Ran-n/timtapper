@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 23:53:18.605889
-Revised: 2026/12/13 08:25:43.532299
+Revised: 2026/12/13 21:15:13.317438
 
 Put timtapper's own Android parts into the Gradle project dx generated, before Gradle builds it (dx 0.7.10 writes
 its own project on every build):
@@ -11,7 +11,8 @@ its own project on every build):
 - the permission to hand a verified update to the package installer (the in-app updater);
 - the FileProvider those shares and updates go through (authority `<package>.files`, the app's cache folder's
   `shared/` and `updates/`), added to the manifest with its paths file, so a shared card never lands in the gallery;
-- the launcher icon (launcher_icon.py) and the start screen's colour (start_screen.py).
+- the launcher icon (launcher_icon.py) and the start screen's colour (start_screen.py);
+- the API level it targets, and a Gradle plugin that builds for it (sdk_level.py).
 
 Used by packaging/android/build.py (the release artifacts) and tests/rendered_rust/build_driven.py (the driven one).
 """
@@ -21,6 +22,7 @@ import shutil
 from pathlib import Path
 
 from launcher_icon import install_icon
+from sdk_level import raise_sdk
 from start_screen import install_start_screen
 
 SOURCE = Path(__file__).resolve().parent / "MainActivity.kt"
@@ -63,7 +65,8 @@ CONFIG_CHANGES = (
 
 def install_activity(gradle_project: Path) -> None:
     """Replaces dx's MainActivity.kt in `gradle_project` with timtapper's, makes the activity take every configuration
-    change in place, adds the share FileProvider and puts in the launcher icon and the start screen's colour."""
+    change in place, adds the share FileProvider, puts in the launcher icon and the start screen's colour, and raises
+    the API level."""
     target = gradle_project / GENERATED
     manifest = gradle_project / MANIFEST
     for needed in (target, manifest):
@@ -77,6 +80,7 @@ def install_activity(gradle_project: Path) -> None:
     paths.write_text(PATHS_XML, encoding="utf-8")
     install_icon(gradle_project)
     install_start_screen(gradle_project)
+    raise_sdk(gradle_project)
 
 
 def take_config_changes(manifest: Path) -> None:

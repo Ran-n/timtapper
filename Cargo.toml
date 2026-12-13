@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 08:35:22.762340
-#+ Revised: 	2026/12/13 19:48:10.942139
+#+ Revised: 	2026/12/13 21:25:56.277706
 # ------------------------------------------------------------------------------
 
 # The Rust rewrite of timtapper: one workspace, layers as crate groups (docs/development.md, "The Rust rewrite").
@@ -30,6 +30,7 @@ timtapper-paths = { path = "crates/platform/paths" }
 timtapper-share-sheet = { path = "crates/platform/share_sheet" }
 timtapper-android = { path = "crates/platform/android" }
 timtapper-catalog-fetch = { path = "crates/platform/catalog_fetch" }
+timtapper-tcg-plus = { path = "crates/platform/tcg_plus" }
 timtapper-prefs = { path = "crates/platform/prefs" }
 timtapper-clock = { path = "crates/platform/clock" }
 timtapper-lifecycle = { path = "crates/platform/lifecycle" }

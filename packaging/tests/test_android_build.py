@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:25.587195
-Revised: 2026/12/13 12:21:14.472917
+Revised: 2026/12/13 21:16:44.938208
 
 packaging/android/build.py, activity.py and launcher_icon.py: version codes, file names, checksums, the manifest's
 FileProvider and the launcher icon, without building anything.
@@ -22,6 +22,7 @@ import app_icon  # packaging/, which launcher_icon puts on the path
 import build
 import launcher_icon
 import release_files
+import sdk_level
 import start_screen
 
 VERSION = "1.6.0"
@@ -85,12 +86,60 @@ MANIFEST = """<manifest xmlns:android="http://schemas.android.com/apk/res/androi
 """
 
 
+DX_APP_BUILD = """android {
+    namespace="com.breren.timtapper"
+    compileSdk = 34
+    defaultConfig {
+        applicationId = "com.breren.timtapper"
+        minSdk = 24
+        targetSdk = 34
+    }
+}
+"""
+DX_ROOT_BUILD = """buildscript {
+    dependencies {
+        classpath("com.android.tools.build:gradle:8.7.0")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.20")
+    }
+}
+"""
+
+
 def gradle_project(root: Path) -> Path:
     (root / activity.GENERATED).parent.mkdir(parents=True)
     (root / activity.GENERATED).write_text("dx's activity")
     (root / activity.MANIFEST).write_text(MANIFEST)
+    (root / sdk_level.APP_BUILD).write_text(DX_APP_BUILD)
+    (root / sdk_level.ROOT_BUILD).write_text(DX_ROOT_BUILD)
     dx_resources(root)
     return root
+
+
+def test_the_app_targets_the_newest_android_with_a_plugin_that_builds_for_it(tmp_path):
+    project = gradle_project(tmp_path)
+    activity.install_activity(project)
+    activity.install_activity(project)  # dx's project patched twice reads the same
+    app = (project / sdk_level.APP_BUILD).read_text()
+    assert "compileSdk = 36" in app and "targetSdk = 36" in app and "minSdk = 24" in app, app
+    root = (project / sdk_level.ROOT_BUILD).read_text()
+    assert 'classpath("com.android.tools.build:gradle:8.13.0")' in root and "kotlin-gradle-plugin:2.0.20" in root
+
+
+@pytest.mark.parametrize(("file", "text"), [("APP_BUILD", "targetSdk = 34"), ("ROOT_BUILD", "gradle:8.7.0")])
+def test_a_dx_project_without_its_sdk_lines_is_refused(tmp_path, file, text):
+    project = gradle_project(tmp_path)
+    path = project / getattr(sdk_level, file)
+    path.write_text(path.read_text().replace(text, ""))
+    with pytest.raises(SystemExit):
+        sdk_level.raise_sdk(project)
+
+
+def test_the_activity_answers_back_through_the_dispatcher_and_keeps_clear_of_the_bars():
+    """An app targeting Android 16 gets no KEYCODE_BACK, and from API 35 it is drawn edge to edge."""
+    source = activity.SOURCE.read_text(encoding="utf-8")
+    assert "override fun onKeyDown" not in source and "KeyEvent.KEYCODE_BACK" not in source
+    assert "onBackPressedDispatcher.addCallback(this, back)" in source
+    assert "setOnApplyWindowInsetsListener" in source and "WindowInsetsCompat.Type.ime()" in source
 
 
 DX_STYLES = """<resources>
