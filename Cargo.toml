@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 08:35:22.762340
-#+ Revised: 	2026/12/13 10:08:36.308535
+#+ Revised: 	2026/12/13 19:48:10.942139
 # ------------------------------------------------------------------------------
 
 # The Rust rewrite of timtapper: one workspace, layers as crate groups (docs/development.md, "The Rust rewrite").
@@ -39,6 +39,7 @@ timtapper-ui-shared = { path = "crates/ui/shared" }
 timtapper-ui-workspace = { path = "crates/ui/workspace" }
 timtapper-ui-settings = { path = "crates/ui/settings" }
 timtapper-ui-event = { path = "crates/ui/event" }
+timtapper-ui-simulator = { path = "crates/ui/simulator" }
 timtapper-ui-stats = { path = "crates/ui/stats" }
 dioxus = { version = "=0.7.10" }
 dioxus-ssr = "=0.7.10"

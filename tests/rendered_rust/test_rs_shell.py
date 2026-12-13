@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.969564
-Revised: 2026/12/06 20:04:59.629449
+Revised: 2026/12/13 19:59:54.859104
 
 The shell and the tabs, tapped as a person does: the navigation, Settings' look (theme swatches, mode, language),
 the events list's search, filters and new event, the leader picker's colour dots, and the Stats tab. The cases of
@@ -25,7 +25,7 @@ def tiles(app, expected):
 
 def test_the_navigation_bar_switches_tabs(shown):
     shown.show("/events")
-    for tab in ["stats", "settings", "events"]:
+    for tab in ["stats", "simulator", "settings", "events"]:
         shown.tap(f"nav-{tab}")
         shown.wait_state(lambda s, tab=tab: s["screen"] == f"/{tab}")
 
@@ -62,7 +62,7 @@ def test_an_event_opens_at_its_top_and_the_list_comes_back_where_it_was(shown):
     shown.page.wait_for_function("window.scrollY === 0")
 
 
-SCREEN_STYLESHEETS = ["shared", "events", "event", "stats", "settings"]
+SCREEN_STYLESHEETS = ["shared", "events", "event", "stats", "simulator", "settings"]
 
 
 def stylesheets(app):
@@ -75,7 +75,7 @@ def test_every_screens_stylesheet_is_there_from_the_start_and_stays(shown):
     newest = shown.show("/events")
     expected = sorted(SCREEN_STYLESHEETS)
     assert stylesheets(shown) == expected, "a tab opened for the first time would be drawn unstyled"
-    for route in ["/stats", "/settings", f"/event/{newest}", "/events", "/stats"]:
+    for route in ["/stats", "/simulator", "/settings", f"/event/{newest}", "/events", "/stats"]:
         shown.go(route)
         assert stylesheets(shown) == expected, f"after {route}: a screen left took a stylesheet away, or added one"
 

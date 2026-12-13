@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.240194
-+ Revised: 	2026/12/08 06:34:16.350748
++ Revised: 	2026/12/13 19:45:04.749093
 */
 
 //! Small remembered values (the leader check's state now; every setting later): text by key, kept in
@@ -29,5 +29,9 @@ pub const LEADER_SOURCES: &str = "leader_sources";
 pub const THEME: &str = "theme";
 /// The key the theme mode is kept under (`"system"`, `"light"` or `"dark"`).
 pub const THEME_MODE: &str = "theme_mode";
-/// The key the last tab shown is kept under (`"events"`, `"stats"` or `"settings"`).
+/// The key the last tab shown is kept under (`"events"`, `"stats"`, `"simulator"` or `"settings"`).
 pub const TAB: &str = "tab";
+/// The key the rank simulator's field size is kept under (digits).
+pub const SIMULATOR_PLAYERS: &str = "simulator_players";
+/// The key the rank simulator's record is kept under (`"<wins>-<losses>"`).
+pub const SIMULATOR_RECORD: &str = "simulator_record";

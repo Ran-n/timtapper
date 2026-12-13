@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/13 16:44:56.836103
++ Revised: 	2026/12/13 19:48:11.175860
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary
@@ -40,6 +40,10 @@ pub static GL: &[(&str, &str)] = &[
     ("Black", "Negro"),
     ("Blue", "Azul"),
     ("Built from source", "Compilada desde o código fonte"),
+    (
+        "By wins only: tiebreakers aren't known, so the ranks are an estimate.",
+        "Só por vitorias: non se coñecen os desempates, así que os postos son unha estimación.",
+    ),
     ("By {author}", "Por {author}"),
     ("Bye", "Bye"),
     (
@@ -126,6 +130,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Event type", "Tipo de evento"),
     ("Events", "Eventos"),
     ("Events restored: {n}", "Eventos restaurados: {n}"),
+    ("Every record after {n} rounds", "Cada récord tras {n} roldas"),
     ("Export backup", "Exportar copia"),
     ("Extra Battle #{n}", "Extra Battle #{n}"),
     ("Extra Grand Battle", "Extra Grand Battle"),
@@ -133,6 +138,8 @@ pub static GL: &[(&str, &str)] = &[
         "Fan-made tracker. Not affiliated with or endorsed by Bandai, Eiichiro Oda or Shueisha. Leader data from optcgapi.com.",
         "Tracker feito por fans. Sen relación nin apoio de Bandai, Eiichiro Oda ou Shueisha. Datos de líderes de optcgapi.com.",
     ),
+    ("Fewer losses", "Menos derrotas"),
+    ("Fewer wins", "Menos vitorias"),
     ("Filters", "Filtros"),
     ("Flagship #{n}", "Flagship #{n}"),
     ("Flagship Battle", "Flagship Battle"),
@@ -164,6 +171,7 @@ pub static GL: &[(&str, &str)] = &[
         "Rexistra un testeo, un torneo local ou un major — e engade cada rolda mentres a xogas.",
     ),
     ("Loss", "Derrota"),
+    ("Losses", "Derrotas"),
     ("Lost die roll", "Perdín o dado"),
     ("Lost the die roll", "Perdendo o dado"),
     ("Made by Breren", "Feito por Breren"),
@@ -176,7 +184,9 @@ pub static GL: &[(&str, &str)] = &[
         "Material Icons: Creative Commons Attribution 4.0",
         "Iconas Material: Creative Commons Attribution 4.0",
     ),
+    ("More losses", "Máis derrotas"),
     ("More options", "Máis opcións"),
+    ("More wins", "Máis vitorias"),
     ("Name, code or color", "Nome, código ou cor"),
     ("National", "Nacional"),
     ("National #{n}", "Nacional #{n}"),
@@ -256,6 +266,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Share matchups", "Compartir enfrontamentos"),
     ("Share result", "Compartir resultado"),
     ("Share summary", "Compartir resumo"),
+    ("Simulator", "Simulador"),
     ("Skip this version", "Omitir esta versión"),
     ("Source code", "Código fonte"),
     ("Stats", "Estatísticas"),
@@ -283,6 +294,7 @@ pub static GL: &[(&str, &str)] = &[
         "The event and all its rounds will be removed. This can't be undone.",
         "Eliminaranse o evento e todas as súas roldas. Non se pode desfacer.",
     ),
+    ("The final", "A final"),
     ("Theme", "Tema"),
     ("They chose turn", "Escolleu o rival"),
     ("Third-party licences", "Licenzas de terceiros"),
@@ -345,6 +357,10 @@ pub static GL: &[(&str, &str)] = &[
     ("Try another search or filter.", "Proba outra busca ou outro filtro."),
     ("Turn order — tap to change", "Orde de quenda — toca para cambiar"),
     ("Type", "Tipo"),
+    (
+        "Type how many players there are to see where each record finishes.",
+        "Escribe cantos xogadores hai para ver onde remata cada récord.",
+    ),
     ("Unknown leader", "Líder descoñecido"),
     ("Update and restart", "Actualizar e reiniciar"),
     ("Update leaders", "Actualizar líderes"),
@@ -365,6 +381,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Win", "Vitoria"),
     ("Win %", "% Vit."),
     ("Win rate", "% de vitorias"),
+    ("Wins", "Vitorias"),
     ("Won die roll", "Gañei o dado"),
     ("Won the die roll", "Gañando o dado"),
     ("World Championship", "Mundial"),

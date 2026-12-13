@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.152415
-+ Revised: 	2026/12/13 16:44:56.728673
++ Revised: 	2026/12/13 19:48:11.097860
 */
 
 //! Labels built from texts: an event type's name, a new event's name, a standing, a bracket, a card colour.
@@ -85,23 +85,54 @@ pub fn bracket_label(tr: Translate<'_>, event: &Event) -> Option<String> {
     })
 }
 
+/// The top a range of ranks reads as: the smallest bracket that holds its middle.
+enum Cut {
+    /// Inside the top 2.
+    Final,
+    /// A bracket of [`BRACKETS`].
+    Top(u32),
+    /// Past the largest bracket.
+    Outside(u32),
+}
+
+fn cut(projection: Projection) -> Cut {
+    let middle = projection.middle();
+    if middle <= 2 {
+        return Cut::Final;
+    }
+    BRACKETS
+        .iter()
+        .find(|size| middle <= **size)
+        .map_or(Cut::Outside(BRACKETS[BRACKETS.len() - 1]), |size| Cut::Top(*size))
+}
+
 /// Which top a Swiss record in progress is on track for, and the ranks it stands for (`Event::projection`):
 /// "On track for Top 64 · about #33–#58 of 300"; the final inside the top 2, "outside the top 512" past it.
 #[must_use]
 pub fn projection_label(tr: Translate<'_>, projection: Projection) -> String {
-    let middle = projection.middle();
-    let top = match middle {
-        0..=2 => tr("On track for the final"),
-        _ => match BRACKETS.iter().find(|size| middle <= **size) {
-            Some(cut) => fill(&tr("On track for Top {n}"), &[("n", &cut.to_string())]),
-            None => fill(
-                &tr("On track to finish outside the top {n}"),
-                &[("n", &BRACKETS[BRACKETS.len() - 1].to_string())],
-            ),
-        },
+    let top = match cut(projection) {
+        Cut::Final => tr("On track for the final"),
+        Cut::Top(n) => fill(&tr("On track for Top {n}"), &[("n", &n.to_string())]),
+        Cut::Outside(n) => fill(&tr("On track to finish outside the top {n}"), &[("n", &n.to_string())]),
     };
+    format!("{top} · {}", ranks_label(tr, projection))
+}
+
+/// The top a simulated record finishes in (the rank simulator): "Top 8", "The final", "Outside the top 512".
+#[must_use]
+pub fn simulated_top(tr: Translate<'_>, projection: Projection) -> String {
+    match cut(projection) {
+        Cut::Final => tr("The final"),
+        Cut::Top(n) => fill(&tr("Top {n}"), &[("n", &n.to_string())]),
+        Cut::Outside(n) => fill(&tr("Outside the top {n}"), &[("n", &n.to_string())]),
+    }
+}
+
+/// The ranks a record stands for: "about #3–#10 of 32", or "about #1 of 8" when it is one.
+#[must_use]
+pub fn ranks_label(tr: Translate<'_>, projection: Projection) -> String {
     let players = projection.players.to_string();
-    let ranks = if projection.from == projection.to {
+    if projection.from == projection.to {
         fill(
             &tr("about #{place} of {players}"),
             &[("place", &projection.from.to_string()), ("players", &players)],
@@ -115,8 +146,7 @@ pub fn projection_label(tr: Translate<'_>, projection: Projection) -> String {
                 ("players", &players),
             ],
         )
-    };
-    format!("{top} · {ranks}")
+    }
 }
 
 /// A card colour's name; colours are stored by their English name, which is also the key.

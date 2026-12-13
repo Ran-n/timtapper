@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/13 17:45:51.973079
++ Revised: 	2026/12/13 19:49:54.788776
 -->
 
 # Changelog
@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+
+- A **Simulator** tab: type how many players there are and step a record (4-1, 3-3 …); it shows the top that record finishes in and the ranks it stands for, and every record of as many rounds, best first (tap one to ask about it); the field size and record are remembered
 
 ## [2.1.0] — 2026-12-13
 

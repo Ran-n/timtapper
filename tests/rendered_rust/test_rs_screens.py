@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.942497
-Revised: 2026/12/13 17:01:48.002182
+Revised: 2026/12/13 19:49:13.868897
 
 Every screen as rendered, against reviewed baselines (rs_checks.py), in light and dark, at the narrowest window and in
 the longest locales (Spanish and Galician); and every text on each at a 4.5:1 contrast or better.
@@ -33,7 +33,11 @@ STATES = {
     "event-light-narrow-gl": ("/event/{newest}", "light", 360, "gl"),
     "stats-dark-narrow-es": ("/stats", "dark", 360, "es"),
     "stats-light-narrow-gl": ("/stats", "light", 360, "gl"),
+    "simulator-empty-dark": ("/simulator", "dark", 0, "en"),
 }
+
+# the simulator with a field typed in: (mode, window width, language)
+SIMULATOR = [("dark", 0, "en"), ("light", 360, "en"), ("dark", 360, "es"), ("light", 360, "gl")]
 
 MODES = ["light", "dark"]
 
@@ -84,6 +88,17 @@ def test_the_top_cut_best_of_3_and_the_bye(shown, mode, tmp_path):
     check(shown, f"round-top-cut-{mode}", tmp_path)
     shown.go(f"/event/{thursday - 2}")  # Treasure Cup Madrid opens with a bye
     check(shown, f"round-bye-{mode}", tmp_path)
+
+
+@pytest.mark.parametrize(("mode", "width", "lang"), SIMULATOR)
+def test_the_simulator_with_a_field(shown, mode, width, lang, tmp_path):
+    shown.show("/simulator", mode=mode, width=width, lang=lang)
+    box = shown.page.locator("[data-testid=sim-players] input")
+    box.fill("32")
+    box.evaluate("el => el.blur()")  # kept on leaving, with no field focused in the picture
+    shown.page.wait_for_selector("[data-testid=sim-table]")
+    narrow = "-narrow" if width else ""
+    check(shown, f"simulator-{mode}{narrow}-{lang}", tmp_path)
 
 
 PROJECTION = [("light", "en"), ("dark", "en"), ("dark", "es"), ("light", "gl")]

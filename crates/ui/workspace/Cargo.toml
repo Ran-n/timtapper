@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/05 21:44:46.731411
-#+ Revised: 	2026/12/06 17:17:35.469340
+#+ Revised: 	2026/12/13 19:48:10.968067
 # ------------------------------------------------------------------------------
 
 # The shell every screen sits in: the routes, the top and navigation bars, notices and the confirm dialog.
@@ -25,6 +25,7 @@ timtapper-ui-shared.workspace = true
 timtapper-ui-events.workspace = true
 timtapper-ui-settings.workspace = true
 timtapper-ui-event.workspace = true
+timtapper-ui-simulator.workspace = true
 timtapper-ui-stats.workspace = true
 dioxus = { workspace = true, features = ["macro", "html", "signals", "hooks", "router"] }
 tracing.workspace = true

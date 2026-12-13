@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/13 16:45:47.809439
++ Revised: 	2026/12/13 19:49:54.841255
 -->
 
 # User guide
@@ -66,6 +66,14 @@ opponents you face most come first. The list shows 60 at a time and says how man
 - Best and worst matchup (3+ matches; no worst when it would win as often as the best), recent form and a full
   matchup table.
 - Filter by your leader (each shown with its portrait), event type and set.
+
+## Simulator
+
+Where a Swiss record finishes, before or after an event: type how many players there are, then step the wins and
+losses (4-1, 3-3 …; up to 20 rounds). It shows the top the record finishes in ("Top 8", "The final") and the ranks it
+stands for ("about #3–#10 of 32"), then every record of as many rounds, best first; tap one to ask about it. It counts
+wins only (tiebreakers aren't known): after `r` rounds about `players × C(r, k) / 2^r` players have `k` wins, the same
+estimate as the event screen's "On track for" line. The field size and the record are remembered.
 
 ## Share images
 

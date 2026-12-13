@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.163004
-+ Revised: 	2026/12/05 21:44:45.163004
++ Revised: 	2026/12/13 19:43:42.246223
 */
 
 //! The app's icons: Material Icons glyphs from the font `packaging/icons/subset_icons.py` cuts down to the
@@ -77,6 +77,10 @@ pub const INSIGHTS: Icon = Icon('\u{e347}');
 pub const INSIGHTS_OUTLINED: Icon = Icon('\u{f132}');
 /// `inventory_2_outlined`.
 pub const INVENTORY_2_OUTLINED: Icon = Icon('\u{f134}');
+/// `leaderboard`.
+pub const LEADERBOARD: Icon = Icon('\u{e36f}');
+/// `leaderboard_outlined`.
+pub const LEADERBOARD_OUTLINED: Icon = Icon('\u{f158}');
 /// `light_mode`.
 pub const LIGHT_MODE: Icon = Icon('\u{e37a}');
 /// `looks_one`.
@@ -93,6 +97,8 @@ pub const NEW_RELEASES_OUTLINED: Icon = Icon('\u{f20e}');
 pub const PERSON_ROUNDED: Icon = Icon('\u{f0071}');
 /// `public`.
 pub const PUBLIC: Icon = Icon('\u{e4f0}');
+/// `remove`.
+pub const REMOVE: Icon = Icon('\u{e516}');
 /// `sailing_outlined`.
 pub const SAILING_OUTLINED: Icon = Icon('\u{f330}');
 /// `science_outlined`.

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:41:56.652485
-+ Revised: 	2026/12/06 18:11:23.320961
++ Revised: 	2026/12/13 19:48:11.072010
 */
 
 //! The command channel: a script on the page queues each `window.timtapperDriver(command)` call and sends it to
@@ -18,7 +18,7 @@ use dioxus::prelude::*;
 use serde_json::{Value, json};
 use timtapper_events::EventStore;
 use timtapper_i18n::Lang;
-use timtapper_prefs::TAB;
+use timtapper_prefs::{SIMULATOR_PLAYERS, SIMULATOR_RECORD, TAB};
 use timtapper_share_sheet::Handover;
 use timtapper_ui_shared::{
     Appearance, Confirmer, FilterScope, Mode, Picker, Services, Updates, get_theme, remember_filters, use_appearance,
@@ -151,6 +151,8 @@ impl Hands {
             remember_filters(settings.as_ref(), scope, &timtapper_stats::Filters::default())?;
         }
         settings.set("events_filters_open", "false")?;
+        settings.set(SIMULATOR_PLAYERS, "")?;
+        settings.set(SIMULATOR_RECORD, "")?;
         settings.set(TAB, "events")?;
         // each test starts at the top: the scroll positions remembered for the tabs are forgotten
         document::eval("const m = window.__timtapperScroll; if (m) { m.at = {}; m.path = null; m.y = 0; }");

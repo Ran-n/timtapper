@@ -31,6 +31,8 @@ groups_outlined
 insights
 insights_outlined
 inventory_2_outlined
+leaderboard
+leaderboard_outlined
 light_mode
 looks_one
 looks_two
@@ -39,6 +41,7 @@ more_vert
 new_releases_outlined
 person_rounded
 public
+remove
 sailing_outlined
 science_outlined
 search
