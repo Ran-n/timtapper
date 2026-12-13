@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.045403
-#+ Revised: 	2026/12/11 00:00:59.765592
+#+ Revised: 	2026/12/13 11:28:06.602116
 # ------------------------------------------------------------------------------
 
 name: ci
@@ -46,7 +46,7 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           export CC_x86_64_linux_android="$NDK/x86_64-linux-android28-clang.cmd" AR_x86_64_linux_android="$NDK/llvm-ar.exe"
           export CC_wasm32_unknown_unknown="$NDK/clang.exe" AR_wasm32_unknown_unknown="$NDK/llvm-ar.exe"
-          cargo clippy --workspace --exclude timtapper-leaders --exclude timtapper-sign --target x86_64-linux-android --features timtapper/mobile -- -D warnings
+          cargo clippy --workspace --exclude timtapper-leaders --exclude timtapper-sign --target x86_64-linux-android --features timtapper/mobile,timtapper/desktop -- -D warnings
           cargo clippy --workspace --exclude timtapper-leaders --exclude timtapper-sign --target wasm32-unknown-unknown --features timtapper/web -- -D warnings
       - uses: taiki-e/install-action@v2
         with:

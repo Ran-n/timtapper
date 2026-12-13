@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/13 09:18:18.700485
++ Revised: 	2026/12/13 11:28:06.526432
 -->
 
 # Development guide
@@ -233,7 +233,9 @@ web one needs the `CC_wasm32_…` variables above, the Android one `CC_x86_64_li
 ```sh
 cargo clippy --workspace --all-targets --features timtapper/desktop -- -D warnings
 cargo clippy -p timtapper --all-targets --features timtapper/desktop,timtapper/test-driver -- -D warnings  # the driver
-cargo clippy --workspace --exclude timtapper-leaders --exclude timtapper-sign --target x86_64-linux-android --features timtapper/mobile -- -D warnings
+# Android: dx's build compiles the app with its desktop feature on too, so the lint does (desktop-only code is
+# `not(target_os = "android")`)
+cargo clippy --workspace --exclude timtapper-leaders --exclude timtapper-sign --target x86_64-linux-android --features timtapper/mobile,timtapper/desktop -- -D warnings
 cargo clippy --workspace --exclude timtapper-leaders --exclude timtapper-sign --target wasm32-unknown-unknown --features timtapper/web -- -D warnings
 # the model crates' property tests (proptest) run natively only, so their wasm lint leaves the tests out
 cargo clippy --target wasm32-unknown-unknown -p timtapper-stats -p timtapper-backup -p timtapper-events   -p timtapper-catalog -p timtapper-catalog-fetch -- -D warnings
