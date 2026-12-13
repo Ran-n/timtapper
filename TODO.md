@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/13 14:32:53.692325
++ Revised: 	2026/12/13 16:45:55.186883
 -->
 
 # TODO
@@ -12,7 +12,7 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **5** | **0** |
+| **4** | **0** |
 
 Next item number: 46
 
@@ -22,7 +22,6 @@ Next item number: 46
 - [31. README, CONTRIBUTING and docs to the standard layouts](#31-readme-contributing-and-docs-to-the-standard-layouts)
 - [43. Try the armeabi-v7a APK on a 32-bit phone](#43-try-the-armeabi-v7a-apk-on-a-32-bit-phone)
 - [44. Refresh the bundled leaders and ship them](#44-refresh-the-bundled-leaders-and-ship-them)
-- [45. Show which top the record is on track for while entering results](#45-show-which-top-the-record-is-on-track-for-while-entering-results)
 
 ## Adding an item
 
@@ -293,51 +292,3 @@ asks the same site, so installs may not be getting new leaders either.
 ### Done when
 - [ ] `leaders.json`'s `"generated"` is the run's date and the new leaders show in the app's picker.
 - [ ] A release carrying them is published on every forge.
-
-## 45. Show which top the record is on track for while entering results
-
-**Why:** while adding rounds to an event, the event screen shows the record (e.g. 3-1) but not what it means in a
-field of that size; the user wants to see, as they go, which top they're heading for (Top 64, Top 128 …), as asked
-on 2026-12-13 ("live projection", their choice over picking a cut size by hand).
-**Goal:** on an event with its number of players set, the event screen shows "On track for Top 64" (and the rank
-range it stands for) under the record, updated as each Swiss round's result is entered.
-
-### Behaviour
-- Shown only when the event has `players` (`crates/model/events/src/event.rs`) and at least one Swiss round with a
-  result; byes count as wins. Top-cut rounds and rounds without a result don't count.
-- The projection: OPTCG has no draws, so after `r` counted Swiss rounds the expected number of players with exactly
-  `k` wins is `players × C(r, k) / 2^r`. With `w` wins, the players ahead are those with more wins; the record stands
-  for ranks `ahead + 1` to `ahead + same` (rounded to whole players, at least one). The line names the smallest
-  bracket in `BRACKETS` (`crates/model/i18n/src/labels.rs`: 4, 8, 16 … 512) that holds the middle of that range:
-  "On track for Top 64 · about #33–#58 of 300"; inside the top 2: "On track for the final"; past the largest
-  bracket: "Outside the top 512".
-- Once the event has a `placement`, the line is the placement's own label as today (the projection is no longer
-  shown). A dropped event shows none.
-- Every string in all three locales (en, es, gl).
-
-### Out of scope
-- Choosing the event's real top-cut size, and the wins still needed to make it (the "pick the cut" option the user
-  didn't choose).
-- Tiebreakers (opponents' win rates): the projection is by wins only, and says "about".
-
-### Implementation
-1. `crates/model/stats` (or `events`, beside `record.rs`): a pure `projection(players: u32, swiss: &[GameResult-ish
-   per round]) -> Option<Projection { bracket: Option<u32>, from: u32, to: u32 }>` with the formula above; integer
-   binomials in `u128` (r ≤ 20 is plenty; more Swiss rounds than that returns `None`).
-2. A label function beside `placement_label` in `crates/model/i18n/src/labels.rs`.
-3. The event screen (`crates/ui/event/src/header.rs`, under the record) renders it, updating when a result changes.
-4. Translate the new strings (`crates/model/i18n/src/locales/{es,gl}.rs`).
-
-### Tests
-- Unit: known fields (8 players: 3-0 → Top 4 range #1–#1; 300 players after 4 rounds 3-1 → the ranks the formula
-  gives), no players, no counted rounds, byes, top-cut rounds ignored, placement set, dropped.
-- Property (proptest): the ranges of all records after `r` rounds tile `1..=players` in order.
-- Screen render test in `crates/ui/event/tests`, and the rendered suite's event screen baselines on every target
-  (light and dark), with the new line visible; re-review them.
-
-### Docs
-- README walk-through/FAQ line on the projection; user guide; CHANGELOG "Added".
-
-### Done when
-- [ ] Entering Swiss results on an event with players set shows and updates "On track for Top N · about #a–#b of P".
-- [ ] All tests above pass on every target and the baselines are reviewed.

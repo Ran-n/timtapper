@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/13 14:48:59.636343
++ Revised: 	2026/12/13 17:46:03.587185
 -->
 
 # Development guide
@@ -397,6 +397,18 @@ python packaging/android/build.py                      # dist/: three APKs, the 
 python packaging/web/build.py                          # dist/: the site zip, .b3, .minisig (the site: target/web-site)
 uv run pytest packaging/tests/test_web_release.py -m rust_web   # first visit, offline, a new release takes over
 ```
+
+**The Windows release's assets** ride inside its exe. dx builds a desktop app as `timtapper.exe` with an `assets`
+folder beside it (the stylesheets, pictures, fonts and leader portraits under their hashed names), and Dioxus serves
+`/assets/…` from that folder; the portable exe is one file and the installer installs only it, so 2.0.0 and 2.0.1
+shipped without the folder and ran unstyled (every stylesheet answered 404; the rendered tests' build sits beside its
+folder, and on the build machine dx also falls back to the source paths, so nothing noticed). `build-installer.py`
+now appends the folder to the exe after the path scrub (`packaging/windows/appended_assets.py`: the files, an index of
+`<name>	<offset>	<length>` lines, the index's offset and length as little-endian `u64`s, then `TTASSET1`), and the
+app serves `/assets/…` from its own file through Dioxus' `assets` handler, with each file's content type
+(`crates/app/timtapper/src/bundle.rs`; leader pictures for share cards come from there too). A build from source has
+nothing appended and serves the folder as dx made it. `packaging/tests/test_release_styled.py` runs the portable
+alone in an empty folder and checks every stylesheet loads and applies, and a font and a portrait load.
 
 **The web release** (`packaging/web/build.py`): dx's web build with the size profile `web-release` (`opt-level =
 "z"`) and no debug symbols, the asset paths Dioxus keeps in the wasm scrubbed (`release_env.scrub`) before anything is

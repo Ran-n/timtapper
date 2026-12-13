@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.444535
-+ Revised: 	2026/12/05 22:13:56.444535
++ Revised: 	2026/12/13 17:01:47.975417
 */
 
 /* The event screen (ui/event_view.py): the header's fields, the round tiles and their editors. */
@@ -29,6 +29,7 @@
 .own-leader { display: flex; align-items: center; gap: 10px; }
 .own-leader-who { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .own-leader-record { display: flex; flex-direction: column; align-items: flex-end; }
+.projection { margin: 2px 4px 8px; }
 .round-tile { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 18px; }
 .round-head { padding: 6px 8px 6px 6px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
 .round-title { display: flex; align-items: center; gap: 4px; }

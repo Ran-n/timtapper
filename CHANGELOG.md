@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/13 14:48:59.609251
++ Revised: 	2026/12/13 17:45:51.973079
 -->
 
 # Changelog
@@ -11,6 +11,16 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [2.1.0] — 2026-12-13
+
+### Added
+
+- While you play an event with its number of players set, the event shows which top your Swiss record so far is on track for and the ranks it stands for ("On track for Top 64 · about #20–#94 of 300"), updated with every result
+
+### Fixed
+
+- The Windows app is styled again: 2.0.0 and 2.0.1 shipped the program without its stylesheets, pictures and fonts (dx keeps them in a folder beside the exe, which neither the portable exe nor the installer carried), so it ran unstyled, and 2.0.1 also stayed blank for 2 seconds at start; the release now carries them inside the exe
 
 ## [2.0.1] — 2026-12-13
 

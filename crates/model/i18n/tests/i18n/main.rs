@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.261361
-+ Revised: 	2026/12/08 16:14:39.574513
++ Revised: 	2026/12/13 16:44:56.674961
 */
 
 //! Every text the code looks up exists in every language with the same placeholders, and the labels read as the
@@ -12,9 +12,10 @@ mod scan;
 
 use std::collections::BTreeSet;
 
-use timtapper_events::{Event, EventType};
+use timtapper_events::{Event, EventType, Projection};
 use timtapper_i18n::{
-    Lang, bracket_label, color_label, event_name_template, event_type_label, fill, pick, standing_label,
+    Lang, bracket_label, color_label, event_name_template, event_type_label, fill, pick, projection_label,
+    standing_label,
 };
 
 /// The `{name}`s in a text.
@@ -160,6 +161,41 @@ fn placements_read_as_brackets() {
     assert_eq!(
         bracket_label(&tr(Lang::Gl), &at((Some(20), false))).as_deref(),
         Some("Top 32")
+    );
+}
+
+#[test]
+fn projections_name_the_bracket_their_middle_falls_in() {
+    let en = tr(Lang::En);
+    let line = |from, to, players| projection_label(&en, Projection { from, to, players });
+    assert_eq!(line(1, 1, 8), "On track for the final · about #1 of 8");
+    assert_eq!(line(2, 4, 8), "On track for Top 4 · about #2–#4 of 8");
+    assert_eq!(line(20, 94, 300), "On track for Top 64 · about #20–#94 of 300");
+    assert_eq!(
+        line(500, 600, 900),
+        "On track to finish outside the top 512 · about #500–#600 of 900"
+    );
+    assert_eq!(
+        projection_label(
+            &tr(Lang::Es),
+            Projection {
+                from: 20,
+                to: 94,
+                players: 300
+            }
+        ),
+        "En camino al Top 64 · aprox. #20–#94 de 300"
+    );
+    assert!(
+        projection_label(
+            &tr(Lang::Gl),
+            Projection {
+                from: 1,
+                to: 1,
+                players: 8
+            }
+        )
+        .contains("#1")
     );
 }
 

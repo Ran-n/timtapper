@@ -1,19 +1,19 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.738257
-+ Revised: 	2026/12/06 01:18:12.849865
++ Revised: 	2026/12/13 16:44:56.701861
 */
 
 //! The event's header, edited in place (`ui/event_view.py`'s `_header`, `_standing_fields`, `_format_row`): name,
 //! type and date, placement and players (not for unranked types), the set and whether you dropped, your leader with
-//! the record, notes, and the share button. Text fields save when they lose focus or on Enter, and only a change.
+//! the record and, while the event is played, which top it is on track for, notes, and the share button. Text fields save when they lose focus or on Enter, and only a change.
 
 mod own_leader;
 mod standing;
 
 use dioxus::prelude::*;
 use timtapper_events::{Event, EventChange, EventType};
-use timtapper_i18n::{UNRANKED_EVENT_TYPES, event_type_label};
+use timtapper_i18n::{UNRANKED_EVENT_TYPES, event_type_label, projection_label};
 use timtapper_ui_shared::{IconView, icons, use_appearance};
 
 use self::{
@@ -90,6 +90,12 @@ pub fn Header(event: Event, edits: Edits) -> Element {
         }
         Format { event: event.clone(), edits: edits.clone(), ranked }
         OwnLeader { event: event.clone(), edits: edits.clone() }
+        // which top the Swiss record so far is on track for, while the event is being played
+        if let Some(projection) = event.projection().filter(|_| ranked) {
+            p { class: "text muted projection", "data-testid": "projection",
+                {appearance.with_tr(|t| projection_label(t, projection))}
+            }
+        }
         label { class: "field notes", "data-testid": "notes",
             span { class: "field-label", {tr("Notes")} }
             textarea {

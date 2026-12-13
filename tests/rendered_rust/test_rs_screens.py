@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.942497
-Revised: 2026/12/10 22:36:44.166197
+Revised: 2026/12/13 17:01:48.002182
 
 Every screen as rendered, against reviewed baselines (rs_checks.py), in light and dark, at the narrowest window and in
 the longest locales (Spanish and Galician); and every text on each at a 4.5:1 contrast or better.
@@ -84,6 +84,20 @@ def test_the_top_cut_best_of_3_and_the_bye(shown, mode, tmp_path):
     check(shown, f"round-top-cut-{mode}", tmp_path)
     shown.go(f"/event/{thursday - 2}")  # Treasure Cup Madrid opens with a bye
     check(shown, f"round-bye-{mode}", tmp_path)
+
+
+PROJECTION = [("light", "en"), ("dark", "en"), ("dark", "es"), ("light", "gl")]
+
+
+@pytest.mark.parametrize(("mode", "lang"), PROJECTION)
+def test_the_projection_while_the_event_is_played(shown, mode, lang, tmp_path):
+    shown.show("/event/{newest}", mode=mode, width=360, lang=lang)
+    box = shown.page.locator("[data-testid=placement] input").first
+    box.fill("")
+    box.evaluate("el => el.blur()")  # saved on leaving, with no other field focused in the picture
+    shown.settle()
+    shown.page.wait_for_selector("[data-testid=projection]")
+    check(shown, f"projection-{mode}-narrow-{lang}", tmp_path)
 
 
 @pytest.mark.parametrize("mode", MODES)

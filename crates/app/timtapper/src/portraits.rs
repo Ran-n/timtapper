@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:33.349648
-+ Revised: 	2026/12/05 22:26:54.213563
++ Revised: 	2026/12/13 17:45:52.028961
 */
 
 //! Leader pictures: one downloaded by a leader update (in the data folder, or the browser's storage) wins over the
@@ -56,7 +56,12 @@ pub async fn bytes(code: &str) -> Option<Vec<u8>> {
         return Some(bytes);
     }
     let file = timtapper_catalog::portrait::filename(code).ok()?;
-    match dioxus::asset_resolver::read_asset_bytes(format!("{BUNDLED_PORTRAITS}/{file}")).await {
+    let url = format!("{BUNDLED_PORTRAITS}/{file}");
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
+    if let Some(bytes) = crate::bundle::read(&url) {
+        return Some(bytes); // a Windows release's own exe carries them
+    }
+    match dioxus::asset_resolver::read_asset_bytes(url).await {
         Ok(bytes) => Some(bytes),
         Err(e) => {
             tracing::debug!(code, error = %e, "no bundled portrait");

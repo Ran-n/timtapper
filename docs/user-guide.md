@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/10 22:02:01.713776
++ Revised: 	2026/12/13 16:45:47.809439
 -->
 
 # User guide
@@ -22,6 +22,13 @@ Championship, plus your own testing sessions and "other".
 
 Each event has a name, date, your leader, notes, the set it was played in, where you finished and how many played.
 Standings read the way players say them ("Top 4 · #3 of 32", "1st place", "Dropped"); testing sessions have none.
+
+While the event is being played, once you've typed in how many players there are, the event shows which top your
+Swiss record so far is on track for and the ranks it stands for, e.g. "On track for Top 64 · about #20–#94 of 300"
+after going 3-1 in four rounds. It updates with every result; byes count as wins, top-cut rounds don't count. It is
+an estimate by wins only: in a field with no draws, each round splits every score group in half, so after `r` rounds
+about `players × C(r, k) / 2^r` players have `k` wins; tiebreakers aren't known, hence "about". The top named is the
+smallest one (4, 8 … 512) that holds the middle of the range; once you enter your placement, or drop, it gives way.
 
 - **Search and filters**: search the list by name, or narrow it by your leader, event type and set. Filters stay set
   while you open an event and come back.

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/07 23:28:13.435708
++ Revised: 	2026/12/13 16:44:56.808325
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary
@@ -196,6 +196,12 @@ pub static ES: &[(&str, &str)] = &[
     ("Not enough games", "No hay partidas suficientes"),
     ("Not noted", "Sin anotar"),
     ("Notes", "Notas"),
+    ("On track for Top {n}", "En camino al Top {n}"),
+    ("On track for the final", "En camino a la final"),
+    (
+        "On track to finish outside the top {n}",
+        "En camino a quedar fuera del top {n}",
+    ),
     ("Opening…", "Abriendo…"),
     ("Opp", "Rival"),
     ("Opponent", "Rival"),
@@ -379,6 +385,8 @@ pub static ES: &[(&str, &str)] = &[
     ("a bye has no games", "un bye no tiene partidas"),
     ("a bye has no opponent", "un bye no tiene rival"),
     ("a played round needs an opponent", "una ronda jugada necesita un rival"),
+    ("about #{from}–#{to} of {players}", "aprox. #{from}–#{to} de {players}"),
+    ("about #{place} of {players}", "aprox. #{place} de {players}"),
     ("best_of must be 1 or 3", "al mejor de tiene que ser 1 o 3"),
     (
         "chose_turn must be true, false or None",

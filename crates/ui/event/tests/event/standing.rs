@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:58.055025
-+ Revised: 	2026/12/05 22:28:08.134354
++ Revised: 	2026/12/13 16:52:56.597356
 */
 
 //! The header's standing, set and dropped, and the set following the date (`tests/ui/test_event_view.py`).
 
 use timtapper_catalog::LeaderStore;
-use timtapper_events::{EventChange, EventStore, EventType};
+use timtapper_events::{EventChange, EventStore, EventType, Kind};
 
 use crate::harness::{after, page, stored, with_event};
 
@@ -164,4 +164,60 @@ fn a_set_no_leader_comes_from_still_shows() {
         )
         .expect("saved");
     assert!(page(&setup, id).contains("value=\"OP09\" selected"));
+}
+
+#[test]
+fn the_record_so_far_shows_the_top_it_is_on_track_for() {
+    let (setup, id) = with_event("Sunday locals");
+    let html = after(&setup, id, |h| {
+        h.edits.event(&EventChange {
+            players: Some(Some(32)),
+            ..EventChange::default()
+        });
+        h.edits.add_round(Kind::Bye, None);
+    });
+    assert!(
+        html.contains("data-testid=\"projection\"") && html.contains("On track for Top 8 · about #1–#16 of 32"),
+        "a bye is a win: 16 of 32 share the 1-0: {html}"
+    );
+    let placed = after(&setup, id, |h| {
+        h.edits.event(&EventChange {
+            placement: Some(Some(5)),
+            ..EventChange::default()
+        });
+    });
+    assert!(
+        !placed.contains("data-testid=\"projection\""),
+        "the placement replaces it: {placed}"
+    );
+}
+
+#[test]
+fn a_testing_session_has_no_projection() {
+    let (setup, id) = with_event("Sunday locals");
+    let html = after(&setup, id, |h| {
+        h.edits.event(&EventChange {
+            event_type: Some(EventType::from_key("testing").expect("known")),
+            players: Some(Some(8)),
+            ..EventChange::default()
+        });
+        h.edits.add_round(Kind::Bye, None);
+    });
+    let event = stored(&setup, id);
+    assert_eq!(
+        (event.event_type.key(), event.players, event.rounds.len()),
+        ("testing", Some(8), 1)
+    );
+    assert!(
+        event.projection().is_some(),
+        "the model would project it; the screen doesn't"
+    );
+    assert!(!html.contains("data-testid=\"projection\""), "{html}");
+}
+
+#[test]
+fn no_player_count_no_projection() {
+    let (setup, id) = with_event("Sunday locals");
+    let html = after(&setup, id, |h| h.edits.add_round(Kind::Bye, None));
+    assert!(!html.contains("data-testid=\"projection\""), "{html}");
 }

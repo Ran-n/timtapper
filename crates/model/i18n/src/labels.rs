@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.152415
-+ Revised: 	2026/12/05 22:26:54.411083
++ Revised: 	2026/12/13 16:44:56.728673
 */
 
 //! Labels built from texts: an event type's name, a new event's name, a standing, a bracket, a card colour.
 
-use timtapper_events::Event;
+use timtapper_events::{Event, Projection};
 
 use crate::{Translate, fill};
 
@@ -83,6 +83,40 @@ pub fn bracket_label(tr: Translate<'_>, event: &Event) -> Option<String> {
             ),
         },
     })
+}
+
+/// Which top a Swiss record in progress is on track for, and the ranks it stands for (`Event::projection`):
+/// "On track for Top 64 · about #33–#58 of 300"; the final inside the top 2, "outside the top 512" past it.
+#[must_use]
+pub fn projection_label(tr: Translate<'_>, projection: Projection) -> String {
+    let middle = projection.middle();
+    let top = match middle {
+        0..=2 => tr("On track for the final"),
+        _ => match BRACKETS.iter().find(|size| middle <= **size) {
+            Some(cut) => fill(&tr("On track for Top {n}"), &[("n", &cut.to_string())]),
+            None => fill(
+                &tr("On track to finish outside the top {n}"),
+                &[("n", &BRACKETS[BRACKETS.len() - 1].to_string())],
+            ),
+        },
+    };
+    let players = projection.players.to_string();
+    let ranks = if projection.from == projection.to {
+        fill(
+            &tr("about #{place} of {players}"),
+            &[("place", &projection.from.to_string()), ("players", &players)],
+        )
+    } else {
+        fill(
+            &tr("about #{from}–#{to} of {players}"),
+            &[
+                ("from", &projection.from.to_string()),
+                ("to", &projection.to.to_string()),
+                ("players", &players),
+            ],
+        )
+    };
+    format!("{top} · {ranks}")
 }
 
 /// A card colour's name; colours are stored by their English name, which is also the key.

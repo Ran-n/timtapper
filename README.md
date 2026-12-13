@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.910831
-+ Revised: 	2026/12/10 22:02:26.308181
++ Revised: 	2026/12/13 16:45:47.782754
 -->
 
 <div align="center">
@@ -49,7 +49,7 @@ into numbers you can act on: which matchups you lose, whether you should choose 
 
 - **Logs a round in a few taps.** Tap the die roll, the turn order or the result to change it; there are no forms.
 - **Knows the formats.** Swiss rounds, best-of-3 top cut and byes, for every official event type and your testing
-  sessions.
+  sessions; while you play, it tells you which top your record is on track for.
 - **Shows what to fix.** Win rate, going first or second, the die roll and every matchup, filtered by leader, event
   type and set.
 - **Keeps up with new sets.** Every leader up to the newest set ships with the app, and new sets arrive on their own.
@@ -88,6 +88,8 @@ computer: on Windows its window opens phone-shaped and resizes freely.
 1. Before round one, tap **New event**. It's named "Local #4" and starts in the set that's out today; pick your leader.
 2. After each round, add it and pick your opponent's leader: the ones you meet most are at the top.
 3. Tap the die to say whether you won the roll, then the turn order and the result. That's the round logged.
+   With the number of players typed in, the event shows the top your record is on track for ("On track for Top 8 ·
+   about #5–#12 of 32") and updates it with every result.
 4. You make the cut: switch the round to best of 3 and log each game. Who chooses the turn order is filled in for you.
 5. Enter your final standing ("Top 4 · #3 of 32") and share the event's picture with your group.
 6. At home, open **Stats** and filter by this leader to see which matchups to practise.

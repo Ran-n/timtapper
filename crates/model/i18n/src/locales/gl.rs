@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/07 23:28:13.463848
++ Revised: 	2026/12/13 16:44:56.836103
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary
@@ -196,6 +196,12 @@ pub static GL: &[(&str, &str)] = &[
     ("Not enough games", "Non hai partidas dabondo"),
     ("Not noted", "Sen anotar"),
     ("Notes", "Notas"),
+    ("On track for Top {n}", "Camiño do Top {n}"),
+    ("On track for the final", "Camiño da final"),
+    (
+        "On track to finish outside the top {n}",
+        "Camiño de quedar fóra do top {n}",
+    ),
     ("Opening…", "Abrindo…"),
     ("Opp", "Rival"),
     ("Opponent", "Rival"),
@@ -379,6 +385,8 @@ pub static GL: &[(&str, &str)] = &[
     ("a bye has no games", "un bye non ten partidas"),
     ("a bye has no opponent", "un bye non ten rival"),
     ("a played round needs an opponent", "unha rolda xogada precisa un rival"),
+    ("about #{from}–#{to} of {players}", "aprox. #{from}–#{to} de {players}"),
+    ("about #{place} of {players}", "aprox. #{place} de {players}"),
     ("best_of must be 1 or 3", "ao mellor de ten que ser 1 ou 3"),
     (
         "chose_turn must be true, false or None",

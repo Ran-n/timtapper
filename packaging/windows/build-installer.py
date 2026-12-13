@@ -2,18 +2,19 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 02:40:51.615776
-Revised: 2026/12/10 22:06:56.882666
+Revised: 2026/12/13 17:40:59.237708
 
 Build the Windows release: the portable exe (one file, installs nothing) and the per-user installer, each scanned
 for build-machine paths, with its BLAKE3 checksum and release signature.
 
 The exe is dx's release build with `TIMTAPPER_RELEASE_TARGET=windows-x86_64` (so its updater knows which file to
 fetch) and packaging/release_env.py's path remaps; the installer (Inno Setup 6, timtapper.iss) installs that same
-exe as timtapper.exe.
+exe as timtapper.exe. dx leaves the stylesheets, pictures and fonts in an `assets` folder beside the exe; they are
+appended to it (appended_assets.py), since both forms ship that one file.
 
 Usage: python packaging/windows/build-installer.py [--version X.Y.Z] [--exe PATH] [--out DIR] [--unsigned]
   --version  default: the workspace's (Cargo.toml)
-  --exe      an already built exe (skips the build)
+  --exe      an already built exe, with dx's `assets` folder beside it (skips the build)
   --out      default: dist/
   --unsigned no .minisig (a local test build)
 Needs Inno Setup 6 (winget install JRSoftware.InnoSetup).
@@ -29,7 +30,10 @@ import tomllib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import release_env  # packaging/, found through the path above
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from appended_assets import append  # packaging/windows/ and packaging/, found through the paths above
+
+import release_env
 from release_files import finish
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -112,6 +116,7 @@ def main() -> None:
     portable = args.out / portable_name(args.version)
     shutil.copyfile(exe, portable)
     release_env.scrub(portable)  # the asset paths dx needed only while it bundled
+    append(portable, exe.parent / "assets")  # one file: dx's assets folder rides inside the exe
     release_env.check(portable)  # before it is signed or packed: a leaked path never ships
     installer = build_installer(iscc, portable, args.version, out=args.out)
     release_env.check(installer)

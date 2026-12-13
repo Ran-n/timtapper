@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.888813
-Revised: 2026/12/10 22:06:57.184364
+Revised: 2026/12/13 16:52:56.631383
 
 The event screen, tapped and typed as a person does (posted input), checked on screen and in the database: the
 cases of the Python app's tests/rendered/test_rendered_event.py and tests/ui/test_event_view.py. The demo's newest
@@ -173,6 +173,19 @@ def test_placement_and_players_are_typed_in_place(shown):
     type_into(shown, "placement", "2")
     stored = shown.event(newest)
     assert (stored["placement"], stored["players"]) == (2, 40)
+
+
+def test_the_projection_follows_each_result_while_the_event_is_played(shown):
+    # Store championship, 32 players: W W L W and a fifth round with nothing noted; no placement yet
+    shown.show("/event/{newest}")
+    type_into(shown, "placement", "")
+    line = shown.page.locator("[data-testid=projection]")
+    assert line.inner_text() == "On track for Top 8 · about #3–#10 of 32"
+    round_box(shown, 5).locator("[data-testid=result-cycle]").click()
+    shown.settle()
+    assert line.inner_text() == "On track for Top 4 · about #2–#6 of 32", "4-1 after the fifth round's win"
+    type_into(shown, "placement", "4")
+    assert line.count() == 0, "the placement replaces it"
 
 
 def test_changing_the_type_from_its_dropdown(shown):
