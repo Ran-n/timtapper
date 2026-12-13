@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 08:35:22.762340
-#+ Revised: 	2026/12/10 22:13:19.386640
+#+ Revised: 	2026/12/13 10:08:36.308535
 # ------------------------------------------------------------------------------
 
 # The Rust rewrite of timtapper: one workspace, layers as crate groups (docs/development.md, "The Rust rewrite").
@@ -11,7 +11,7 @@ members = ["crates/*/*"]
 exclude = ["vendor/*"]  # patched copies of dependencies (vendor/*/PATCHED.md), kept as published
 
 [workspace.package]
-version = "2.0.0"
+version = "2.0.1"
 edition = "2024"
 rust-version = "1.95"
 authors = ["Ran#"]

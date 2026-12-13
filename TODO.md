@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/11 12:40:25.957792
++ Revised: 	2026/12/13 10:08:36.225264
 -->
 
 # TODO
@@ -12,15 +12,16 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **3** | **0** |
+| **4** | **0** |
 
-Next item number: 44
+Next item number: 45
 
 ## Index
 
 - [24. Rust build: Windows, updater and CI](#24-rust-build-windows-updater-and-ci)
 - [31. README, CONTRIBUTING and docs to the standard layouts](#31-readme-contributing-and-docs-to-the-standard-layouts)
 - [43. Try the armeabi-v7a APK on a 32-bit phone](#43-try-the-armeabi-v7a-apk-on-a-32-bit-phone)
+- [44. Refresh the bundled leaders and ship them](#44-refresh-the-bundled-leaders-and-ship-them)
 
 ## Adding an item
 
@@ -252,3 +253,40 @@ the user's choice on 2026-12-10). The universal APK carries the same armeabi-v7a
 
 ### Done when
 - [ ] The APK started, opened an event and shared on 32-bit ARM, or it no longer ships.
+
+## 44. Refresh the bundled leaders and ship them
+
+**Why:** 2.0.0 and 2.0.1 ship the leader list and portraits from 2026-10-19 (`assets/data/leaders.json`, `"generated"`),
+because the pre-release refresh (`docs/development.md`, "Leader catalogue and portraits") was skipped for 2.0.0 and
+failed for 2.0.1: on 2026-12-13 optcgapi.com didn't answer through Tor (`socks5h://127.0.0.1:9050`) over a dozen
+fresh circuits for over an hour, while other sites did. The tool fetches only through a `socks5h` proxy and the global
+rule forbids the machine's own address, so 2.0.1 shipped without it (the user's choice). The app's daily leader check
+asks the same site, so installs may not be getting new leaders either.
+**Goal:** fresh installs start with every current leader and its portrait; the next release carries them.
+
+### Behaviour
+- `leaders.json` lists every leader optcgapi.com and Limitless TCG list on the day it runs; every new one has a
+  portrait cropped at its face.
+
+### Out of scope
+- The app's own daily check: it already merges what the site answers; only check it isn't failing on its own.
+
+### Implementation
+1. Check optcgapi.com answers through Tor: `curl -x socks5h://127.0.0.1:9050 https://optcgapi.com/api/allSetCards/`
+   (a fresh circuit each try: `socks5h://<random>:x@127.0.0.1:9050`). If it still doesn't, ask the user (another
+   proxy, or wait); never fetch from the machine's own address.
+2. `cargo run -p timtapper-leaders -- --proxy socks5h://127.0.0.1:9050`; for each "no placed face" warning, add the
+   card to `crates/tools/leaders/data/portrait_crops.json` by eye and rerun with `--force`; look at every new portrait.
+3. Start the app on scratch data and check the new leaders are in the picker.
+4. Release it as the next patch (`/dbp`).
+
+### Tests
+- `cargo test -p timtapper-leaders -p timtapper-catalog`; the rendered suite's leader-picker baselines, re-reviewed if
+  the list's first screen changed.
+
+### Docs
+- CHANGELOG: "Leaders up to <set>".
+
+### Done when
+- [ ] `leaders.json`'s `"generated"` is the run's date and the new leaders show in the app's picker.
+- [ ] A release carrying them is published on every forge.
