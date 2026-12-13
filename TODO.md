@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/13 19:50:22.122286
++ Revised: 	2026/12/13 20:52:15.096024
 -->
 
 # TODO
@@ -321,11 +321,19 @@ paired and when the event has ended.
 - Any route other than the website's own calls with the user's own sign-in.
 
 ### Implementation
-1. Discovery first, with the user: during a live event, signed in on the TCG+ website, record which calls the site
-   makes for pairings, round results, standings and the event's end (the browser's network panel). Another App
-   knows only `user/profile`, `user/register/refresh_token`, `user/event/{id}`, `user/event/apply/{id}`,
-   `user/my/event?selected_tab=1`, `user/event/list` and `masterdata`. If the site shows no pairings or results,
-   stop here and report: only the event list and player count can be filled.
+1. Discovery. Done from the site's own script on 2026-12-13 (fetched through Tor; no sign-in): the website
+   (`https://www.bandai-tcg-plus.com/dist/js/bundle.js`, API base in `/js/api_url.js`) calls, all under
+   `https://api.bandai-tcg-plus.com/api/user/`:
+   - `event/{eventId}/history` → `user`, `event`, `rounds`: the player's rounds in an event;
+   - `event/{eventId}/standing` → `event.rankings`: the standings;
+   - `pairing/{eventId}` → `match` (`id`, `round`, `point`, `has_result`), `event`, the opponent; byes and losses
+     are names marked `BYE@@@` / `LOSS@@@`;
+   - `ranking/event_result/{eventId}` → `event`, `rankings`: the final results;
+   - `my/event` (`selected_tab` picks the list) → the player's events;
+   - `POST match/{matchId}/result` (form: win, lose and draw counts, `both_lose`, `lang`) and
+     `PUT match/{matchId}/result/confirm`: how players report and confirm a result on TCG+.
+   Still to see with the user signed in (a past event is enough): each answer's exact fields. Only the live
+   behaviour (how a new pairing shows up) needs a real event.
 2. Ask the user how these calls go out: the "never the real IP" rule covers third-party data, and the TCG+ account
    is the user's own (Another App's choice applies; check its docs for what it does).
 3. A `crates/platform/tcg-plus` crate (native and web where possible) behind a model trait, as the leader fetch is.

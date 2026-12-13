@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/13 19:48:11.175860
++ Revised: 	2026/12/13 20:42:42.342762
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary
@@ -281,6 +281,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Team battle #{n}", "Equipos #{n}"),
     ("Testing", "Testeo"),
     ("Testing #{n}", "Testeo #{n}"),
+    ("Thanks", "Agradecementos"),
     ("That event no longer exists", "Ese evento xa non existe"),
     (
         "The download of Timtapper {version} didn't match its checksum, so it wasn't installed.",
@@ -297,7 +298,6 @@ pub static GL: &[(&str, &str)] = &[
     ("The final", "A final"),
     ("Theme", "Tema"),
     ("They chose turn", "Escolleu o rival"),
-    ("Third-party licences", "Licenzas de terceiros"),
     (
         "This copy was built from source. Update it with git pull and a new build.",
         "Esta copia compilouse desde o código fonte. Actualízaa con git pull e unha nova compilación.",

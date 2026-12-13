@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/13 19:49:54.867259
++ Revised: 	2026/12/13 20:50:28.696546
 -->
 
 # Development guide
@@ -274,8 +274,10 @@ client, would ignore a `socks5h://` one, as it lacks its `socks-proxy` feature, 
 Settings › About (`crates/ui/settings/src/about.rs`) follows the global About standard: the app's mark, name and line,
 `Version X · <platform> release` or `Built from source` (`AppFacts`, provided by the app from the updater's
 `release_target`, or `TIMTAPPER_RELEASE_TARGET` compiled in on the web), the author, Breren's logo linking
-breren.com, the licence and the third-party ones, and links to the source, the releases, the changelog and
-CONTRIBUTING's "Reporting Bugs". External links open in the system browser (Dioxus's navigation handler on Windows
+breren.com, the app's licence, and links to the source, the releases, the changelog and CONTRIBUTING's "Reporting
+Bugs". Everything that isn't Breren's goes in Settings › Thanks right after it (`thanks.rs`): the Poppins, Material
+Icons, Fluent Emoji and Rust crates licences, the card-art and fan-made notices, and the leader data's source; each
+licence opens in place (`licence_text.rs`). External links open in the system browser (Dioxus's navigation handler on Windows
 and Android, `target=_blank` on the web).
 
 - **Logo:** `assets/breren-logo.svg` is the company's file unchanged (the About test compares it when the `breren`

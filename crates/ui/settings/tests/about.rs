@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 23:29:58.190556
-+ Revised: 	2026/12/07 23:29:58.190556
++ Revised: 	2026/12/13 20:42:42.288962
 */
 
-//! Settings › About rendered to HTML (dioxus-ssr): the version and build, the author and Breren, every licence and
-//! link, in each language; and the logo files beside it.
+//! Settings › About and Thanks rendered to HTML (dioxus-ssr): About's version and build, author, Breren, licence
+//! and links; Thanks' credits and their licences, in each language; and the logo files beside it.
 
 use std::path::Path;
 
@@ -56,9 +56,17 @@ fn a_release_names_its_platform() {
     );
 }
 
+/// The part of `page` from the element marked `testid` to the end of the page or the next section.
+fn section<'a>(page: &'a str, testid: &str) -> &'a str {
+    let start = page.find(&format!("data-testid=\"{testid}\"")).expect("the section");
+    let rest = &page[start..];
+    rest.find("class=\"section\"").map_or(rest, |end| &rest[..end])
+}
+
 #[test]
-fn about_names_the_author_breren_the_licences_and_the_links() {
+fn about_names_the_author_breren_its_licence_and_the_links_only() {
     let page = settings_page(Setup::new());
+    let about = section(&page, "about");
     for text in [
         "Timtapper",
         "By Ran#",
@@ -66,23 +74,52 @@ fn about_names_the_author_breren_the_licences_and_the_links() {
         "href=\"https://breren.com\"",
         "Made by Breren",
         "Licence: PayBack License v2.0",
+        "https://github.com/Ran-n/timtapper/releases",
+        "CHANGELOG.md",
+        "CONTRIBUTING.md#reporting-bugs",
+    ] {
+        assert!(about.contains(text), "{text} missing from About: {about}");
+    }
+    for elsewhere in [
+        "Poppins",
+        "Material Icons",
+        "Fluent Emoji",
+        "Rust libraries",
+        "Bandai",
+        "optcgapi",
+    ] {
+        assert!(
+            !about.contains(elsewhere),
+            "{elsewhere} belongs in Thanks, not About: {about}"
+        );
+    }
+    // both palettes of the logo are on the page; the stylesheet shows the one for the brightness on screen
+    assert!(
+        about.contains("breren-logo-light") && about.contains("breren-logo-dark"),
+        "{about}"
+    );
+}
+
+#[test]
+fn thanks_credits_everything_that_is_not_breren_s() {
+    let page = settings_page(Setup::new());
+    let thanks = section(&page, "thanks");
+    for text in [
         "Poppins font: SIL Open Font License 1.1",
         "Material Icons: Creative Commons Attribution 4.0",
         "Bye jester: Microsoft&#39;s Fluent Emoji, MIT License",
         "Rust libraries the app is built with",
-        "https://github.com/Ran-n/timtapper/releases",
-        "CHANGELOG.md",
-        "CONTRIBUTING.md#reporting-bugs",
+        "small crops of the official card art",
         "Not affiliated with or endorsed by Bandai",
+        "optcgapi.com",
     ] {
-        assert!(page.contains(text), "{text} missing: {page}");
+        assert!(thanks.contains(text), "{text} missing from Thanks: {thanks}");
     }
-    // both palettes of the logo are on the page; the stylesheet shows the one for the brightness on screen
     assert!(
-        page.contains("breren-logo-light") && page.contains("breren-logo-dark"),
-        "{page}"
+        page.find("data-testid=\"about\"") < page.find("data-testid=\"thanks\""),
+        "Thanks follows About"
     );
-    // no licence text is fetched until its section opens
+    // no licence text is fetched until its section opens: the app's own and the four credited
     assert_eq!(page.matches("Opening…").count(), 5, "{page}");
 }
 
@@ -90,12 +127,7 @@ fn about_names_the_author_breren_the_licences_and_the_links() {
 fn about_speaks_every_language() {
     for lang in [Lang::Es, Lang::Gl] {
         let page = settings_page(Setup::new().speaking(lang));
-        for text in [
-            "Made by Breren",
-            "Third-party licences",
-            "Report a problem",
-            "Built from source",
-        ] {
+        for text in ["Made by Breren", "Thanks", "Report a problem", "Built from source"] {
             let said = lang.translate(text);
             assert_ne!(said, text, "{} has no {text}", lang.code());
             assert!(page.contains(&said), "{said} missing: {page}");
