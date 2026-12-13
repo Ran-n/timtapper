@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/10 22:08:51.361178
++ Revised: 	2026/12/13 08:42:45.303072
 -->
 
 # Changelog
@@ -11,6 +11,11 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Fixed
+
+- The app shows its own icon again: 2.0.0 showed Dioxus' logo for the Windows program, window and taskbar and on the Android home screen, and the web page had no icon in the tab
+- No white flash on start: Android showed a white screen with a generic icon before the app, and Windows a white window for half a second; both now open in the theme's own background
 
 ## [2.0.0] — 2026-12-10
 

@@ -2,10 +2,10 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:38:26.744747
-Revised: 2026/12/10 21:24:55.423561
+Revised: 2026/12/13 08:25:43.623671
 
-packaging/web/build.py without dx: the page's additions (version, wasm preload, worker registration), the worker's
-list of the build's files and its id, the brotli and gzip copies, and the zip.
+packaging/web/build.py without dx: the page's additions (version, icons, wasm preload, worker registration), the
+worker's list of the build's files and its id, the brotli and gzip copies, and the zip.
 """
 
 import gzip
@@ -17,11 +17,13 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 # loaded under its own name: test_android_build.py imports packaging/android/build.py as `build`
 _SPEC = importlib.util.spec_from_file_location("web_build", Path(__file__).resolve().parents[1] / "web" / "build.py")
 build = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(build)
+import app_icon  # noqa: E402  packaging/, which build.py puts on the path
 
 PAGE = """<!DOCTYPE html>
 <html>
@@ -66,11 +68,25 @@ def test_the_worker_keeps_every_file_of_the_build_and_the_page_as_the_folder(sit
     manifest = worker_build(site)
     assert manifest["files"] == [
         "./",
+        "apple-touch-icon.png",
         "assets/shared-dxh3.css",
         "assets/timtapper-dxh1.js",
         "assets/timtapper_bg-dxh2.wasm",
+        "favicon.ico",
     ]
     assert "self.addEventListener" in (site / "sw.js").read_text(encoding="utf-8")
+
+
+def test_the_page_names_the_apps_icon_for_the_tab_and_the_home_screen(site):
+    build.add_worker(site, "1.6.0")
+    page = (site / "index.html").read_text(encoding="utf-8")
+    assert '<link rel="icon" href="/timtapper/favicon.ico" sizes="any">' in page
+    assert '<link rel="apple-touch-icon" href="/timtapper/apple-touch-icon.png">' in page
+    assert (site / "favicon.ico").read_bytes() == app_icon.FAVICON.read_bytes()
+    with Image.open(site / "apple-touch-icon.png") as touch:
+        assert touch.size == (180, 180) and touch.mode == "RGB"  # iOS fills transparency with black
+    build.add_worker(site, "1.6.0", "/")
+    assert '<link rel="icon" href="/favicon.ico" sizes="any">' in (site / "index.html").read_text(encoding="utf-8")
 
 
 def test_the_page_is_also_the_404_page_so_a_link_to_a_screen_opens_the_app(site):

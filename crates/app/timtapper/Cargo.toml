@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 08:35:22.872691
-#+ Revised: 	2026/12/07 14:59:22.425187
+#+ Revised: 	2026/12/13 08:39:03.099230
 # ------------------------------------------------------------------------------
 
 # The app: entry point per platform, logging, and the wiring of model, storage and screens.
@@ -47,6 +47,8 @@ tracing-appender.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { workspace = true, optional = true }
+# whether Windows is in dark mode, for the colour the window opens in (src/start_colour.rs)
+windows-registry = "0.6"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys.workspace = true

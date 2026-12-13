@@ -2,12 +2,13 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:36:35.614171
-Revised: 2026/12/10 23:57:01.722980
+Revised: 2026/12/13 08:25:43.673849
 
 Build the web release: `dx build` for the web with the release environment (packaging/release_env.py), the asset
-paths Dioxus keeps scrubbed, a service worker that keeps the build for repeat and offline visits (sw.js, register.js),
-brotli and gzip copies beside every file that compresses (GitLab Pages and Codeberg Pages serve them), and
-`timtapper-<version>-web.zip` with its `.b3` and `.minisig`, checked to name nobody.
+paths Dioxus keeps scrubbed, the app's icon for the tab and the home screen, a service worker that keeps the build
+for repeat and offline visits (sw.js, register.js), brotli and gzip copies beside every file that compresses (GitLab
+Pages and Codeberg Pages serve them), and `timtapper-<version>-web.zip` with its `.b3` and `.minisig`, checked to
+name nobody.
 
 The site lives under /timtapper/ (Dioxus.toml's base_path), as the Python web build did, and its worker sits where
 the Python one did, so the data (IndexedDB, same origin) carries over and visitors move to the new build. `--root`
@@ -43,6 +44,7 @@ sys.path.insert(0, str(ROOT / "packaging"))
 
 import release_env  # noqa: E402
 import release_files  # noqa: E402
+from app_icon import add_web_icons  # noqa: E402
 from release_notes import workspace_version  # noqa: E402
 
 APP = ROOT / "crates" / "app" / "timtapper"
@@ -94,13 +96,16 @@ def build_id(site: Path, files: list[str]) -> str:
 
 
 def add_worker(site: Path, version: str, base: str = BASE) -> None:
-    """index.html says its version, preloads the wasm, and registers sw.js, which lists the build's files; 404.html
-    is the same page."""
+    """index.html says its version, names its icons (app_icon.py), preloads the wasm, and registers sw.js, which lists
+    the build's files; 404.html is the same page."""
+    add_web_icons(site)
     index = site / "index.html"
     page = index.read_text(encoding="utf-8")
     wasm = next(name for name in site_files(site) if name.endswith(".wasm"))
     head = (
         f'<meta name="timtapper-version" content="{version}">\n'
+        f'<link rel="icon" href="{base}favicon.ico" sizes="any">\n'
+        f'<link rel="apple-touch-icon" href="{base}apple-touch-icon.png">\n'
         f'<link rel="preload" as="fetch" type="application/wasm" href="{base}{wasm}" crossorigin>\n'
     )
     register = (HERE / "register.js").read_text(encoding="utf-8")

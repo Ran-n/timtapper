@@ -2,10 +2,10 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:25.587195
-Revised: 2026/12/10 22:06:56.592731
+Revised: 2026/12/13 08:25:43.576186
 
-packaging/android/build.py and activity.py: version codes, file names, checksums and the manifest's FileProvider,
-without building anything.
+packaging/android/build.py, activity.py and launcher_icon.py: version codes, file names, checksums, the manifest's
+FileProvider and the launcher icon, without building anything.
 """
 
 import re
@@ -14,11 +14,15 @@ from pathlib import Path
 
 import blake3
 import pytest
+from PIL import Image, ImageColor
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "android"))
 import activity
+import app_icon  # packaging/, which launcher_icon puts on the path
 import build
+import launcher_icon
 import release_files
+import start_screen
 
 VERSION = "1.6.0"
 
@@ -85,7 +89,30 @@ def gradle_project(root: Path) -> Path:
     (root / activity.GENERATED).parent.mkdir(parents=True)
     (root / activity.GENERATED).write_text("dx's activity")
     (root / activity.MANIFEST).write_text(MANIFEST)
+    dx_resources(root)
     return root
+
+
+DX_STYLES = """<resources>
+
+    <!-- Base application theme. -->
+    <style name="AppTheme" parent="@style/Theme.AppCompat.Light.NoActionBar">
+        <!-- Customize your theme here. -->
+    </style>
+</resources>
+"""
+
+
+def dx_resources(root: Path) -> None:
+    """The launcher icon and theme files dx 0.7.10 writes into its Gradle project."""
+    res = root / launcher_icon.RES
+    for name in [*launcher_icon.DX_ICON, "mipmap-anydpi-v26/ic_launcher.xml", "values/colors.xml"]:
+        (res / name).parent.mkdir(parents=True, exist_ok=True)
+        (res / name).write_text("dx's")
+    for density in launcher_icon.DENSITIES:
+        (res / f"mipmap-{density}").mkdir(parents=True)
+        (res / f"mipmap-{density}" / "ic_launcher.webp").write_bytes(b"dx's webp")
+    (res / "values" / "styles.xml").write_text(DX_STYLES)
 
 
 def test_the_activity_and_file_provider_go_in_once(tmp_path):
@@ -102,6 +129,62 @@ def test_the_activity_and_file_provider_go_in_once(tmp_path):
     assert '<cache-path name="shared" path="shared/" />' in paths
     assert '<cache-path name="updates" path="updates/" />' in paths
     assert (project / activity.GENERATED).read_text() == activity.SOURCE.read_text()
+
+
+def test_the_launcher_icon_replaces_dioxus_own(tmp_path):
+    """dx writes Dioxus' icon on every build: timtapper's goes in instead, once, at every density."""
+    project = gradle_project(tmp_path)
+    activity.install_activity(project)
+    activity.install_activity(project)
+    res = project / launcher_icon.RES
+    assert not list(res.rglob("*.webp")), "dx's icon left beside ours is a duplicate resource"
+    assert not any((res / name).exists() for name in launcher_icon.DX_ICON)
+    for density, scale in launcher_icon.DENSITIES.items():
+        with Image.open(res / f"mipmap-{density}" / "ic_launcher.png") as legacy:
+            assert legacy.size == (round(48 * scale),) * 2
+        with Image.open(res / f"mipmap-{density}" / "ic_launcher_foreground.png") as layer:
+            assert layer.size == (round(108 * scale),) * 2
+            assert layer.getpixel((0, 0)) == ImageColor.getrgb(app_icon.BACKGROUND)  # the frame meets the background
+    adaptive = (res / "mipmap-anydpi-v26" / "ic_launcher.xml").read_text()
+    assert "@mipmap/ic_launcher_foreground" in adaptive and "@color/timtapper_launcher_background" in adaptive
+    assert app_icon.BACKGROUND in (res / "values" / "timtapper_launcher.xml").read_text()
+    assert (res / "values" / "colors.xml").read_text() == "dx's"  # dx's other resources stay
+
+
+def test_the_start_screen_is_the_default_themes_background_not_white(tmp_path):
+    """dx's theme left the window white: Android 12's splash screen and the WebView before its first frame showed
+    white, on a dark phone too."""
+    project = gradle_project(tmp_path)
+    activity.install_activity(project)
+    activity.install_activity(project)
+    res = project / start_screen.RES
+    styles = (res / "values" / "styles.xml").read_text()
+    assert styles.count('<item name="android:windowBackground">@color/timtapper_window</item>') == 1
+    assert 'parent="@style/Theme.AppCompat.Light.NoActionBar"' in styles  # the WebView's colour handling stays
+    assert start_screen.LIGHT in (res / "values" / "timtapper_window.xml").read_text()
+    assert start_screen.DARK in (res / "values-night" / "timtapper_window.xml").read_text()
+    assert "setBackgroundColor(Color.TRANSPARENT)" in activity.SOURCE.read_text()
+
+
+def test_the_start_screen_colours_are_the_default_themes():
+    palettes = (Path(__file__).resolve().parents[2] / "crates/ui/shared/src/palettes.rs").read_text()
+    gruvbox = palettes[palettes.index('key: "gruvbox"') :]
+    light, dark = re.findall(r'bg: "(#[0-9a-f]{6})"', gruvbox)[:2]
+    assert (light, dark) == (start_screen.LIGHT, start_screen.DARK)
+
+
+def test_a_dx_project_without_its_theme_is_refused(tmp_path):
+    project = gradle_project(tmp_path)
+    (project / start_screen.RES / "values" / "styles.xml").write_text("<resources />")
+    with pytest.raises(SystemExit, match="dx changed its theme"):
+        activity.install_activity(project)
+
+
+def test_a_dx_project_without_its_launcher_icon_is_refused(tmp_path):
+    project = gradle_project(tmp_path)
+    (project / launcher_icon.RES / "mipmap-anydpi-v26" / "ic_launcher.xml").unlink()
+    with pytest.raises(SystemExit, match="dx changed its launcher icon"):
+        activity.install_activity(project)
 
 
 def test_the_activity_takes_every_configuration_change_in_place(tmp_path):

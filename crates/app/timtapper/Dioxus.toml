@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 08:35:23.251793
-#+ Revised: 	2026/12/08 03:37:09.120297
+#+ Revised: 	2026/12/13 08:25:43.491227
 # ------------------------------------------------------------------------------
 
 # dx's settings for every target. The Android id and the Windows data folder are the Python (Flet) app's, so an
@@ -20,6 +20,9 @@ identifier = "com.breren.timtapper"
 publisher = "Breren"
 short_description = "One Piece TCG match tracker"
 copyright = "Ran#"
+# the first .ico goes into the Windows exe as its icon (resource 32512), which the window and taskbar then show;
+# without it dx puts in Dioxus' own. Android's launcher icon goes in through packaging/android/launcher_icon.py.
+icon = ["packaging/windows/timtapper.ico"]
 
 [android]
 identifier = "com.breren.timtapper"

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/11 10:57:43.916709
++ Revised: 	2026/12/13 09:18:18.700485
 -->
 
 # Development guide
@@ -668,6 +668,36 @@ The README's fixed badges are shields.io's output saved once in `assets/badges/`
 timed out on shields.io); only the version badge loads live. To change one, fetch the new badge through a proxy
 (`curl -x socks5h://127.0.0.1:9050 -o assets/badges/<name>.svg "https://img.shields.io/badge/..."`). The footer's
 `assets/breren-logo.svg` is Breren's original logo, unchanged (the same file as the About section's).
+
+### App icon
+
+The app's icon is the Python app's, kept as two files: `packaging/icon.png` (1024 px, the mark on its dark frame,
+shrunk into Android's adaptive-icon safe circle) and `packaging/windows/timtapper.ico` (16 to 256 px). dx gives
+every build Dioxus' own icon unless told otherwise, so each target takes ours its own way
+(`packaging/app_icon.py`):
+
+- **Windows**: `[bundle] icon` in `crates/app/timtapper/Dioxus.toml` puts the .ico into the exe as resource 32512;
+  the window and taskbar take it from there. The installer's shortcuts use the same file.
+- **Android**: dx 0.7.10 writes its icon into the Gradle project on every build and reads no setting for it, so
+  `packaging/android/launcher_icon.py` (called by `activity.py`) swaps in `ic_launcher.png` per density and an
+  adaptive icon (`icon.png` as the foreground, on `#1D2021`).
+- **Web**: `packaging/web/build.py` adds `favicon.ico` (the .ico) and a 180 px `apple-touch-icon.png`, linked from the
+  page and kept by the service worker.
+
+### Start screen
+
+Nothing white shows before the first frame. On Windows the window opens hidden and `launch::use_show_when_painted`
+shows it once the page has painted (two animation frames, at most 400 ms), so its first frame is the app; the webview
+also starts in the opening theme's background in the mode it opens in (`crates/app/timtapper/src/start_colour.rs`,
+which reads Windows' app dark mode for System). A driven build shows its own window, as before. On
+Android `packaging/android/start_screen.py` gives the activity's window gruvbox's background, light or dark as the
+phone is (a `-night` colour; the theme stays dx's light one so the WebView's colour handling doesn't change), which
+Android 12's splash screen paints behind the launcher icon, and `MainActivity.kt` makes the WebView transparent until
+the page paints. `packaging/tests/test_start_screen.py` (`rust_windows`) checks the window is never shown before the
+page has painted; `test_android_build.py` checks the Android colours and that they match gruvbox's.
+
+`packaging/tests/test_exe_icon.py` (`rust_windows`) reads the icon back out of the built exe; the Android and web
+parts are covered in `test_android_build.py` and `test_web_build.py`.
 
 ## Third-party art
 

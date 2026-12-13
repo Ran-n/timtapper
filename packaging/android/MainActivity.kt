@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:18.632521
-+ Revised: 	2026/12/08 13:42:48.060687
++ Revised: 	2026/12/13 08:39:03.015126
 */
 
 // timtapper's Android activity, copied over the one dx generates (packaging/android/activity.py) before Gradle runs.
@@ -36,6 +36,7 @@ package dev.dioxus.main
 import android.content.ClipData
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Process
@@ -57,6 +58,9 @@ class MainActivity : WryActivity() {
 
     override fun onWebViewCreate(webView: WebView) {
         page = webView
+        // transparent until the page paints its own background: the window's (start_screen.py) shows through, not
+        // the WebView's white
+        webView.setBackgroundColor(Color.TRANSPARENT)
     }
 
     /** Whether the phone is in dark mode now. */
