@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/13 11:28:06.526432
++ Revised: 	2026/12/13 12:21:14.500292
 -->
 
 # Development guide
@@ -681,7 +681,8 @@ every build Dioxus' own icon unless told otherwise, so each target takes ours it
 - **Windows**: `[bundle] icon` in `crates/app/timtapper/Dioxus.toml` puts the .ico into the exe as resource 32512;
   the window and taskbar take it from there. The installer's shortcuts use the same file.
 - **Android**: dx 0.7.10 writes its icon into the Gradle project on every build and reads no setting for it, so
-  `packaging/android/launcher_icon.py` (called by `activity.py`) swaps in `ic_launcher.png` per density and an
+  `packaging/android/launcher_icon.py` (called by `activity.py`) swaps in `ic_launcher.webp` per density (dx's own name,
+  so dx overwrites it rather than leaving a duplicate) and an
   adaptive icon (`icon.png` as the foreground, on `#1D2021`).
 - **Web**: `packaging/web/build.py` adds `favicon.ico` (the .ico) and a 180 px `apple-touch-icon.png`, linked from the
   page and kept by the service worker.

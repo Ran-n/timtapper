@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:25.587195
-Revised: 2026/12/13 08:25:43.576186
+Revised: 2026/12/13 12:21:14.472917
 
 packaging/android/build.py, activity.py and launcher_icon.py: version codes, file names, checksums, the manifest's
 FileProvider and the launcher icon, without building anything.
@@ -137,11 +137,11 @@ def test_the_launcher_icon_replaces_dioxus_own(tmp_path):
     activity.install_activity(project)
     activity.install_activity(project)
     res = project / launcher_icon.RES
-    assert not list(res.rglob("*.webp")), "dx's icon left beside ours is a duplicate resource"
+    assert not list(res.rglob("ic_launcher.png")), "a second ic_launcher beside dx's name is a duplicate resource"
     assert not any((res / name).exists() for name in launcher_icon.DX_ICON)
     for density, scale in launcher_icon.DENSITIES.items():
-        with Image.open(res / f"mipmap-{density}" / "ic_launcher.png") as legacy:
-            assert legacy.size == (round(48 * scale),) * 2
+        with Image.open(res / f"mipmap-{density}" / "ic_launcher.webp") as legacy:
+            assert legacy.size == (round(48 * scale),) * 2  # ours, not dx's
         with Image.open(res / f"mipmap-{density}" / "ic_launcher_foreground.png") as layer:
             assert layer.size == (round(108 * scale),) * 2
             assert layer.getpixel((0, 0)) == ImageColor.getrgb(app_icon.BACKGROUND)  # the frame meets the background
@@ -171,6 +171,25 @@ def test_the_start_screen_colours_are_the_default_themes():
     gruvbox = palettes[palettes.index('key: "gruvbox"') :]
     light, dark = re.findall(r'bg: "(#[0-9a-f]{6})"', gruvbox)[:2]
     assert (light, dark) == (start_screen.LIGHT, start_screen.DARK)
+
+
+def test_the_launcher_icon_survives_dx_rebuilding_its_project(tmp_path):
+    """The driven build's dx assembles the Gradle project it last left: an icon of ours under another name than dx's
+    stayed beside dx's freshly written one, and Gradle refused the duplicate `ic_launcher`."""
+    project = gradle_project(tmp_path)
+    activity.install_activity(project)
+    dx_resources_again(project)
+    res = project / launcher_icon.RES
+    for density in launcher_icon.DENSITIES:
+        names = sorted(p.name for p in (res / f"mipmap-{density}").glob("ic_launcher.*"))
+        assert names == ["ic_launcher.webp"], names
+
+
+def dx_resources_again(root: Path) -> None:
+    """What dx's next build writes over the project: its launcher icon files again, the rest left as they were."""
+    res = root / launcher_icon.RES
+    for density in launcher_icon.DENSITIES:
+        (res / f"mipmap-{density}" / "ic_launcher.webp").write_bytes(b"dx's webp")
 
 
 def test_a_dx_project_without_its_theme_is_refused(tmp_path):
