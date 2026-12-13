@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/13 20:52:15.096024
++ Revised: 	2026/12/13 20:53:13.584271
 -->
 
 # TODO
@@ -307,6 +307,12 @@ API. The user's own Bounty Board (the sibling repository `../bounty_board`) alre
 players), its rounds filled from TCG+'s pairings and results, and the app tells the user when the next round is
 paired and when the event has ended.
 
+**Decided with the user (2026-12-13):** an event companion on Windows and Android (the web likely can't call
+the API from another site): **read first** (pairing, standings, history, the event filled in), **writes later**
+(reporting and confirming results, as a second step once the reads have proved reliable at real events); TCG+
+calls go **through Tor first** (`socks5h://127.0.0.1:9050`), and if Bandai refuses Tor, ask the user before any
+other route.
+
 ### Behaviour
 - Settings › Bandai TCG+: sign in (a sign-in window like Bounty Board's), shows the player name, sign out. The token
   is kept like other secrets of the platform (never in logs; the backup leaves it out).
@@ -334,8 +340,7 @@ paired and when the event has ended.
      `PUT match/{matchId}/result/confirm`: how players report and confirm a result on TCG+.
    Still to see with the user signed in (a past event is enough): each answer's exact fields. Only the live
    behaviour (how a new pairing shows up) needs a real event.
-2. Ask the user how these calls go out: the "never the real IP" rule covers third-party data, and the TCG+ account
-   is the user's own (Bounty Board's choice applies; check its docs for what it does).
+2. Route every TCG+ call through Tor (decided above); if Bandai refuses it, stop and ask the user.
 3. A `crates/platform/tcg-plus` crate (native and web where possible) behind a model trait, as the leader fetch is.
 4. Settings section, event screen button, notifications (Android notification, Windows toast).
 
