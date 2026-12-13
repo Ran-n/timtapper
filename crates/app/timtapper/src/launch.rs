@@ -1,17 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:38:29.061520
-+ Revised: 	2026/12/13 11:28:06.568263
++ Revised: 	2026/12/13 14:16:27.011517
 */
 
 //! Starting the UI on each platform: on the desktop a phone-shaped window like the Python app's (412 x 892 with
-//! its frame, at least 360 x 640) without Dioxus's default menu bar, painted in the opening theme's background
-//! until the page's first frame (`start_colour.rs`); elsewhere the platform's own surface. The
-//! webview always loads [`INDEX`]: Dioxus's own page for debug builds imports a web font from Google, so a debug
-//! build would neither look nor behave like a release.
-
-#[cfg(all(feature = "desktop", not(target_os = "android")))]
-use std::sync::atomic::{AtomicBool, Ordering};
+//! its frame, at least 360 x 640) without Dioxus's default menu bar, kept off the screen until the page's first
+//! frame (`start_window.rs`) and painted in the opening theme's background (`start_colour.rs`); elsewhere the
+//! platform's own surface. The webview always loads [`INDEX`]: Dioxus's own page for debug builds imports a web font
+//! from Google, so a debug build would neither look nor behave like a release.
 
 use dioxus::prelude::*;
 
@@ -59,34 +56,6 @@ const INDEX: &str = r#"<!DOCTYPE html>
 </html>
 "#;
 
-/// Whether the desktop window is shown once the page has painted: a release's is; the driven build shows its own.
-#[cfg(all(feature = "desktop", not(target_os = "android")))]
-static SHOW_WHEN_PAINTED: AtomicBool = AtomicBool::new(false);
-
-/// The page's wait for its first painted frame, at most 400 ms: a hidden window's page may never get a frame.
-#[cfg(all(feature = "desktop", not(target_os = "android")))]
-const FIRST_FRAME: &str = "await Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))),     new Promise(r => setTimeout(r, 400))]); return true;";
-
-/// Shows the desktop window once the page has painted its first frame: it opens hidden, so neither the window's
-/// white nor an empty webview ever shows. Nothing elsewhere, or for the driven build.
-pub fn use_show_when_painted() {
-    #[cfg(all(feature = "desktop", not(target_os = "android")))]
-    use_effect(|| {
-        if SHOW_WHEN_PAINTED.swap(false, Ordering::Relaxed) {
-            spawn(show_when_painted());
-        }
-    });
-}
-
-/// Waits for the page's first frame ([`FIRST_FRAME`]), then shows the window.
-#[cfg(all(feature = "desktop", not(target_os = "android")))]
-async fn show_when_painted() {
-    if let Err(err) = document::eval(FIRST_FRAME).await {
-        tracing::warn!(%err, "no first-frame signal: showing the window now");
-    }
-    dioxus::desktop::window().set_visible(true);
-}
-
 /// Starts `app`.
 pub fn launch(app: fn() -> Element, start: Start) {
     #[cfg(feature = "desktop")]
@@ -113,23 +82,17 @@ fn launch_desktop(app: fn() -> Element, start: Start) {
     let window = WindowBuilder::new()
         .with_title("timtapper")
         .with_inner_size(LogicalSize::new(CLIENT.0, CLIENT.1))
-        .with_min_inner_size(LogicalSize::new(MIN_CLIENT.0, MIN_CLIENT.1));
-    // a desktop window opens hidden and is shown once the page has painted (use_show_when_painted), on the
-    // opening theme's background; Android, which builds this too, keeps its surface as it was
-    #[cfg(not(target_os = "android"))]
-    let window = {
-        SHOW_WHEN_PAINTED.store(start.visible, Ordering::Relaxed);
-        window.with_visible(false)
-    };
-    #[cfg(target_os = "android")]
-    let window = window.with_visible(start.visible);
+        .with_min_inner_size(LogicalSize::new(MIN_CLIENT.0, MIN_CLIENT.1))
+        .with_visible(start.visible); // Dioxus shows it once the webview has loaded
     let config = Config::new()
         .with_window(window)
         .with_menu(None)
         .with_custom_index(INDEX.to_owned())
         .with_disable_context_menu(!start.devtools);
     #[cfg(not(target_os = "android"))]
-    let config = config.with_background_color(crate::start_colour::background());
+    let config = config
+        .with_background_color(crate::start_colour::background())
+        .with_on_window(crate::start_window::on_built(start)); // cloaked until the page has painted
     let mut config = config.with_custom_event_handler(|event, _| {
         if matches!(event, dioxus::desktop::tao::event::Event::LoopDestroyed) {
             crate::shutdown::run();

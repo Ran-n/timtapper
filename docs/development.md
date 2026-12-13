@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/13 12:21:14.500292
++ Revised: 	2026/12/13 14:22:31.144161
 -->
 
 # Development guide
@@ -689,15 +689,21 @@ every build Dioxus' own icon unless told otherwise, so each target takes ours it
 
 ### Start screen
 
-Nothing white shows before the first frame. On Windows the window opens hidden and `launch::use_show_when_painted`
-shows it once the page has painted (two animation frames, at most 400 ms), so its first frame is the app; the webview
-also starts in the opening theme's background in the mode it opens in (`crates/app/timtapper/src/start_colour.rs`,
-which reads Windows' app dark mode for System). A driven build shows its own window, as before. On
+Nothing white shows before the first frame. Dioxus builds the desktop window hidden and shows it once the webview
+has loaded, which brings it to the front; the page's first frame came a moment later, so 2.0.0's window showed white,
+then empty. On Windows `crates/app/timtapper/src/start_window.rs` cloaks the window when it is built (DWM keeps it off
+the screen while WebView2 paints it) and uncloaks it once the page has painted (two animation frames, at most 400 ms),
+so it still comes to the front; the webview starts in the opening theme's background in the mode it opens in
+(`start_colour.rs`, which reads Windows' app dark mode for System). Showing the window only after the first frame
+instead was tried and dropped: shown that late, Windows left it behind the window in front. WebView2 still shows
+about 160 ms of its own near-black after the uncloak before the page (2.0.0: about 150 ms of white, then 250 ms of
+near-black). A driven build that keeps its window cloaked handles it itself. On
 Android `packaging/android/start_screen.py` gives the activity's window gruvbox's background, light or dark as the
 phone is (a `-night` colour; the theme stays dx's light one so the WebView's colour handling doesn't change), which
 Android 12's splash screen paints behind the launcher icon, and `MainActivity.kt` makes the WebView transparent until
-the page paints. `packaging/tests/test_start_screen.py` (`rust_windows`) checks the window is never shown before the
-page has painted; `test_android_build.py` checks the Android colours and that they match gruvbox's.
+the page paints. `packaging/tests/test_start_screen.py` (`rust_windows`) checks the window is never on screen (shown
+and not cloaked) before the page has painted; `test_android_build.py` checks the Android colours and that they match
+gruvbox's.
 
 `packaging/tests/test_exe_icon.py` (`rust_windows`) reads the icon back out of the built exe; the Android and web
 parts are covered in `test_android_build.py` and `test_web_build.py`.

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.916247
-Revised: 2026/12/10 22:36:44.077242
+Revised: 2026/12/13 14:15:01.556772
 
 The opt-in `desktop_real` group: what only real input proves, on Windows. The app's window is shown
 (TIMTAPPER_SHOW_TEST_WINDOW=1) and the system's own mouse and keyboard (SendInput) click and type into it, so
@@ -69,7 +69,11 @@ def window_of(pid: int) -> int:
     def visit(hwnd, _):
         owner = wintypes.DWORD()
         user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
-        if owner.value == pid and user32.IsWindowVisible(hwnd):
+        title = ctypes.create_unicode_buffer(64)
+        user32.GetWindowTextW(hwnd, title, len(title))
+        # the app's own window: tao's untitled event window is visible too, and since the app window shows only once
+        # the page has painted, it can come first in the z-order
+        if owner.value == pid and user32.IsWindowVisible(hwnd) and title.value == "timtapper":
             found.append(hwnd)
         return True
 
