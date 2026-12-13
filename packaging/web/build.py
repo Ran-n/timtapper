@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:36:35.614171
-Revised: 2026/12/13 08:25:43.673849
+Revised: 2026/12/13 14:48:12.445364
 
 Build the web release: `dx build` for the web with the release environment (packaging/release_env.py), the asset
 paths Dioxus keeps scrubbed, the app's icon for the tab and the home screen, a service worker that keeps the build
@@ -55,6 +55,9 @@ BASE = "/timtapper/"
 # where each base's site is staged: the release zip's (and GitLab's and Codeberg's), and GitHub's at the domain root
 SITES = {BASE: SITE, "/": ROOT / "target" / "web-site-root"}
 PAGES = {"index.html", "404.html"}  # the page, which the worker keeps as "./"
+# the page hidden until shared.css is in (it shows the body), so its unstyled first frame is never seen; shown after
+# 2 s whatever happens. The same rule as the desktop and Android start page's (crates/app/timtapper/src/launch.rs).
+HIDE_UNTIL_STYLED = "body{visibility:hidden;animation:tt-show 0s 2s forwards}@keyframes tt-show{to{visibility:visible}}"
 COMPRESSIBLE = {".html", ".js", ".wasm", ".css", ".svg", ".json", ".ttf"}  # PNG and WOFF2 are compressed already
 DX = ["dx", "build", "--release", "--platform", "web", "--debug-symbols", "false", "--profile", "web-release"]
 
@@ -104,6 +107,7 @@ def add_worker(site: Path, version: str, base: str = BASE) -> None:
     wasm = next(name for name in site_files(site) if name.endswith(".wasm"))
     head = (
         f'<meta name="timtapper-version" content="{version}">\n'
+        f"<style>{HIDE_UNTIL_STYLED}</style>\n"
         f'<link rel="icon" href="{base}favicon.ico" sizes="any">\n'
         f'<link rel="apple-touch-icon" href="{base}apple-touch-icon.png">\n'
         f'<link rel="preload" as="fetch" type="application/wasm" href="{base}{wasm}" crossorigin>\n'

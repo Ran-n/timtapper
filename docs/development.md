@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/13 14:22:31.144161
++ Revised: 	2026/12/13 14:48:59.636343
 -->
 
 # Development guide
@@ -701,7 +701,10 @@ near-black). A driven build that keeps its window cloaked handles it itself. On
 Android `packaging/android/start_screen.py` gives the activity's window gruvbox's background, light or dark as the
 phone is (a `-night` colour; the theme stays dx's light one so the WebView's colour handling doesn't change), which
 Android 12's splash screen paints behind the launcher icon, and `MainActivity.kt` makes the WebView transparent until
-the page paints. `packaging/tests/test_start_screen.py` (`rust_windows`) checks the window is never on screen (shown
+the page paints. On every target the page starts hidden (a `<style>` in `launch.rs`'s `INDEX` and in the web page's
+head, `packaging/web/build.py`'s `HIDE_UNTIL_STYLED`) and `shared.css` shows it: before, its first frame came before the
+stylesheet, plain black text and bare buttons; a stylesheet that never loads shows it after 2 s.
+`packaging/tests/test_start_screen.py` (`rust_windows`) checks the window is never on screen (shown
 and not cloaked) before the page has painted; `test_android_build.py` checks the Android colours and that they match
 gruvbox's.
 

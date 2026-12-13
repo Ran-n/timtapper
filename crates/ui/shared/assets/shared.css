@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.741561
-+ Revised: 	2026/12/08 13:04:29.802803
++ Revised: 	2026/12/13 14:48:12.419348
 */
 
 /*
@@ -18,6 +18,9 @@ html, body { margin: 0; height: 100%; }
 html { scrollbar-color: var(--outline) transparent; scrollbar-width: thin; }
 body { background: var(--bg); color: var(--fg); font-family: "Poppins", system-ui, sans-serif; font-size: 15px;
        -webkit-tap-highlight-color: transparent; overflow-wrap: break-word; }
+/* the page starts hidden (the app's start page and the web page hide the body until this file is in), so its
+   unstyled first frame (plain black text and bare buttons) is never seen; this rule shows it */
+body { visibility: visible; }
 button, input, select, textarea { font: inherit; color: inherit; }
 .heavy { font-weight: 800; }
 .muted { color: var(--fg-muted); }

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/13 10:08:36.278053
++ Revised: 	2026/12/13 14:48:59.609251
 -->
 
 # Changelog
@@ -17,7 +17,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Fixed
 
 - The app shows its own icon again: 2.0.0 showed Dioxus' logo for the Windows program, window and taskbar and on the Android home screen, and the web page had no icon in the tab
-- No white flash on start: Android showed a white screen with a generic icon before the app, and Windows a white window for half a second; both now open in the theme's own background
+- No flash on start: Android showed a white screen with a generic icon, then a frame of the app's text unstyled, and Windows a white window for half a second; the app now opens in the theme's own background and shows only once it is styled
 
 ## [2.0.0] — 2026-12-10
 

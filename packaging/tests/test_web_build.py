@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:38:26.744747
-Revised: 2026/12/13 08:25:43.623671
+Revised: 2026/12/13 14:48:12.483904
 
 packaging/web/build.py without dx: the page's additions (version, icons, wasm preload, worker registration), the
 worker's list of the build's files and its id, the brotli and gzip copies, and the zip.
@@ -87,6 +87,18 @@ def test_the_page_names_the_apps_icon_for_the_tab_and_the_home_screen(site):
         assert touch.size == (180, 180) and touch.mode == "RGB"  # iOS fills transparency with black
     build.add_worker(site, "1.6.0", "/")
     assert '<link rel="icon" href="/favicon.ico" sizes="any">' in (site / "index.html").read_text(encoding="utf-8")
+
+
+def test_the_page_stays_hidden_until_its_stylesheet_is_in(site):
+    """The unstyled first frame (plain black text, bare buttons) was seen before shared.css loaded."""
+    build.add_worker(site, "1.6.0")
+    page = (site / "index.html").read_text(encoding="utf-8")
+    assert f"<style>{build.HIDE_UNTIL_STYLED}</style>" in page
+    assert page.index(build.HIDE_UNTIL_STYLED) < page.index("</head>")
+    root = Path(__file__).resolve().parents[2]
+    assert build.HIDE_UNTIL_STYLED in (root / "crates/app/timtapper/src/launch.rs").read_text(encoding="utf-8")
+    shared = (root / "crates/ui/shared/assets/shared.css").read_text(encoding="utf-8")
+    assert "body { visibility: visible; }" in shared  # what shows it
 
 
 def test_the_page_is_also_the_404_page_so_a_link_to_a_screen_opens_the_app(site):

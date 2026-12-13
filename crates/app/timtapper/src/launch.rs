@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:38:29.061520
-+ Revised: 	2026/12/13 14:16:27.011517
++ Revised: 	2026/12/13 14:48:12.392496
 */
 
 //! Starting the UI on each platform: on the desktop a phone-shaped window like the Python app's (412 x 892 with
@@ -47,6 +47,8 @@ const INDEX: &str = r#"<!DOCTYPE html>
     <head>
         <title>timtapper</title>
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+        <!-- hidden until shared.css is in (it shows the body): its unstyled first frame is never seen; 2 s at most -->
+    <style>body{visibility:hidden;animation:tt-show 0s 2s forwards}@keyframes tt-show{to{visibility:visible}}</style>
         <!-- CUSTOM HEAD -->
     </head>
     <body>
