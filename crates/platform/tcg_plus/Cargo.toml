@@ -1,0 +1,38 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/13 21:25:55.516595
+#+ Revised: 	2026/12/13 21:25:55.516595
+# ------------------------------------------------------------------------------
+
+# Bandai TCG+ for a signed-in player, read only: their events, an event's current pairing, their rounds and the
+# standings, through the calls TCG+'s own website makes (docs/development.md, "Bandai TCG+"). No screen uses it yet
+# (TODO 46).
+[package]
+name = "timtapper-tcg-plus"
+description = "timtapper's read-only Bandai TCG+ client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+reqwest.workspace = true
+serde = { workspace = true }
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+reqwest = { workspace = true, features = ["socks"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+tokio = { version = "1", features = ["rt", "macros", "net", "io-util"] }
+
+[[test]]
+name = "tcg_plus"
+path = "tests/tcg_plus/main.rs"
+
+[lints]
+workspace = true

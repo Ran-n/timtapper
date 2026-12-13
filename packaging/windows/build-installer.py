@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 02:40:51.615776
-Revised: 2026/12/13 17:40:59.237708
+Revised: 2026/12/13 21:16:44.910915
 
 Build the Windows release: the portable exe (one file, installs nothing) and the per-user installer, each scanned
 for build-machine paths, with its BLAKE3 checksum and release signature.
@@ -31,9 +31,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from appended_assets import append  # packaging/windows/ and packaging/, found through the paths above
-
-import release_env
+import release_env  # packaging/ and packaging/windows/, found through the paths above
+from appended_assets import append
 from release_files import finish
 
 ROOT = Path(__file__).resolve().parents[2]

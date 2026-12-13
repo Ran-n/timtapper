@@ -6123,6 +6123,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "timtapper-tcg-plus"
+version = "2.1.0"
+dependencies = [
+ "reqwest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "timtapper-ui-event"
 version = "2.1.0"
 dependencies = [

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:18.632521
-+ Revised: 	2026/12/13 08:39:03.015126
++ Revised: 	2026/12/13 21:15:34.572196
 */
 
 // timtapper's Android activity, copied over the one dx generates (packaging/android/activity.py) before Gradle runs.
@@ -43,12 +43,16 @@ import android.os.Process
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.Base64
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import org.json.JSONObject
-import android.view.KeyEvent
+import android.view.View
 import android.webkit.WebView
 import androidx.annotation.Keep
 import androidx.core.content.FileProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import java.io.File
 
 typealias BuildConfig = com.breren.timtapper.BuildConfig
@@ -61,6 +65,51 @@ class MainActivity : WryActivity() {
         // transparent until the page paints its own background: the window's (start_screen.py) shows through, not
         // the WebView's white
         webView.setBackgroundColor(Color.TRANSPARENT)
+        keepClearOfSystemBars()
+        onBackPressedDispatcher.addCallback(this, back)
+    }
+
+    /**
+     * Targeting API 35+ draws the app edge to edge (packaging/android/sdk_level.py): the page is padded clear of the
+     * status and navigation bars, a display cutout and the keyboard (which no longer resizes the window), and the
+     * bars' icons follow the phone's dark mode, on the window's own background (start_screen.py).
+     */
+    private fun keepClearOfSystemBars() {
+        val content = findViewById<View>(android.R.id.content)
+        ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+            val kinds = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
+                WindowInsetsCompat.Type.ime()
+            val clear = insets.getInsets(kinds)
+            view.setPadding(clear.left, clear.top, clear.right, clear.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        barIconsFor(isDark(resources.configuration))
+    }
+
+    private fun barIconsFor(dark: Boolean) {
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        bars.isAppearanceLightStatusBars = !dark
+        bars.isAppearanceLightNavigationBars = !dark
+    }
+
+    /**
+     * The back key, asked of the page (crates/ui/workspace/src/back.rs): an event goes back, a tab asks for a second
+     * press, and "exit" moves the app to the background. Through the back dispatcher: an app targeting Android 16
+     * gets no KEYCODE_BACK.
+     */
+    private val back = object : OnBackPressedCallback(true) {
+        override fun handleOnBackPressed() {
+            val view = page
+            if (view == null) {
+                moveTaskToBack(true)
+                return
+            }
+            view.evaluateJavascript("window.timtapperBack ? window.timtapperBack() : 'exit'") { answer ->
+                if (answer == "\"exit\"") {
+                    moveTaskToBack(true)
+                }
+            }
+        }
     }
 
     /** Whether the phone is in dark mode now. */
@@ -83,23 +132,11 @@ class MainActivity : WryActivity() {
         super.onConfigurationChanged(newConfig)
         val brightness = if (isDark(newConfig)) "dark" else "light"
         page?.evaluateJavascript("document.documentElement.dataset.system = '$brightness'", null)
+        barIconsFor(isDark(newConfig))
     }
 
     private fun isDark(config: Configuration): Boolean =
         (config.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        val view = page
-        if (keyCode != KeyEvent.KEYCODE_BACK || view == null) {
-            return super.onKeyDown(keyCode, event)
-        }
-        view.evaluateJavascript("window.timtapperBack ? window.timtapperBack() : 'exit'") { answer ->
-            if (answer == "\"exit\"") {
-                moveTaskToBack(true)
-            }
-        }
-        return true
-    }
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> deliverPicked(uri) }
 

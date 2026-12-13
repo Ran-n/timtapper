@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/13 20:50:28.696546
++ Revised: 	2026/12/13 21:25:56.861991
 -->
 
 # Development guide
@@ -69,6 +69,7 @@ Each crate, and the part of the Python app (tag `v1.5.0`) it was ported from, wi
 | `crates/model/i18n`       | `i18n/__init__.py` and `i18n/translations.py` (Spanish and Galician tables) |
 | `crates/model/share`      | the event, matchups and summary cards of `share/render.py`                  |
 | `crates/platform/storage` | `events/repository.py`, `catalog/repository.py`'s tables, restoring backups, the web's IndexedDB copy; `SharedStore`, the one database every screen shares |
+| `crates/platform/tcg_plus` | a read-only Bandai TCG+ client (events, pairing, rounds, standings); no screen uses it yet ([Bandai TCG+](#bandai-tcg)) |
 | `crates/platform/clock`   | the clock: now (backup stamps, the leader check) and today's local date, the browser's on the web |
 | `crates/ui/shared`        | `ui/theme.py`, `ui/widgets.py`, the notifier and confirm dialog; `Services`, what the app wires and screens use; the translated sentence of every store error |
 | `crates/ui/workspace`     | `ui/app.py`: the routes, the top and navigation bars, the theme on the page |
@@ -747,6 +748,28 @@ flutter_assets/fonts/MaterialIcons-Regular.otf`) but not the `codepoints` list: 
 as `materialicons-regular.otf` and write `codepoints` from its own glyph names (Flutter's names are the glyph names
 without `_baseline`), one `<name> <hex>` line per codepoint from U+E000 up (done for `leaderboard`, `leaderboard_outlined` and `remove` on 2026-12-13;
 every existing icon kept its codepoint).
+
+## Bandai TCG+
+
+TODO 46 makes Timtapper an event companion for Bandai TCG+ (the official app's events, pairings and results); the
+user chose to read first and write later, and to try TCG+ through Tor first. Bandai publishes no API: the calls are
+the ones TCG+'s own website makes (`https://www.bandai-tcg-plus.com`; its script `/dist/js/bundle.js` names them and
+the fields it reads, the API base is in `/js/api_url.js`), as the user's Another App does for event entries. All
+are under `https://api.bandai-tcg-plus.com/api/user/`, with the player's session token in `X-Authentication` and
+`X-Accept-Version: v1`; answers are `{"success": …}` or `{"error": …}`:
+
+| Call | Answer |
+|---|---|
+| `my/event?selected_tab=N` | the player's events (`events[]`: `id`, `title`, `start_datetime`, `organizer_name`) |
+| `pairing/{event}` | the round being played: `match` (`id`, `round_no`, `table_no`, `has_result`), `opponent_name` (`BYE@@@…` a bye, `LOSS@@@…` a loss), `your_win_count`, `opponent_win_count` |
+| `event/{event}/history` | the player's rounds: `rounds[]` (`round_no`, `table_no`, `opponent_users[].player_name`, `is_win`, `is_by_win`, `win_count`, `lose_count`, `draw_count`) |
+| `event/{event}/standing` | `event.rankings[]` (`rank`, `player_name`) |
+| `ranking/event_result/{event}` | the final `rankings` |
+| `POST match/{match}/result`, `PUT match/{match}/result/confirm` | reporting and confirming a result (the later, writing step) |
+
+`crates/platform/tcg_plus` reads the first four (`TcgPlus`, optionally through a SOCKS proxy), tested against a
+local server answering in those shapes. The shapes come from the script, not yet from a signed-in answer: the first
+sign-in (a past event is enough) checks them before any screen uses the client.
 
 ## Leader catalogue and portraits
 
