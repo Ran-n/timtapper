@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.556446
-+ Revised: 	2026/12/10 21:51:24.026767
++ Revised: 	2026/12/14 19:41:49.139011
 */
 
 //! The updater's work off the UI thread: the check (thread `timtapper-update`) and the download and install
@@ -197,7 +197,12 @@ fn elevated(
 ) -> Result<Installed, UpdateError> {
     use timtapper_updater::install::{HelperOutcome, elevate};
     match elevate(exe, download, blake3).map_err(|e| refused(e.0))? {
-        HelperOutcome::Done | HelperOutcome::NotRegistered => Ok(Installed::Replaced(exe.to_path_buf())),
+        HelperOutcome::Done => Ok(Installed::Replaced(exe.to_path_buf())),
+        HelperOutcome::NotRegistered => {
+            // the program is new; only Windows' list of apps shows the old version until the next all-users update
+            tracing::warn!(target: "timtapper::update", "updated, but the all-users installed-app record wasn't");
+            Ok(Installed::Replaced(exe.to_path_buf()))
+        }
         HelperOutcome::Declined => Err(refused("no permission".into())),
         HelperOutcome::Failed => Err(refused("the update failed with administrator rights".into())),
     }

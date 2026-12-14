@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.888813
-Revised: 2026/12/13 16:52:56.631383
+Revised: 2026/12/14 20:54:13.170179
 
 The event screen, tapped and typed as a person does (posted input), checked on screen and in the database: the
 cases of the Python app's tests/rendered/test_rendered_event.py and tests/ui/test_event_view.py. The demo's newest
@@ -306,6 +306,26 @@ def test_cycling_a_badge_keeps_an_open_round_open(shown):
     round_box(shown, 1).locator("[data-testid=turn-cycle]").click()
     shown.settle()
     assert "open" in round_box(shown, 1).get_attribute("class")
+
+
+def test_an_open_round_is_still_open_when_the_event_is_shown_again(shown):
+    newest = shown.state()["events"][0]["id"]
+    shown.show("/event/{newest}")
+    open_round(shown, 1)
+    shown.go("/events")
+    shown.go(f"/event/{newest}")
+    shown.page.wait_for_selector("[data-testid=round-1].open")
+
+
+def test_another_event_opened_straight_from_one_starts_with_its_own_rounds(shown):
+    newest, other = (e["id"] for e in shown.state()["events"][:2])
+    shown.show("/event/{newest}")
+    open_round(shown, 1)
+    shown.go(f"/event/{other}")  # as the back and forward buttons do, without the list in between
+    shown.settle()
+    assert shown.page.locator(".round.open, [data-testid^=round-].open").count() == 0, "another event's rounds opened"
+    shown.go(f"/event/{newest}")
+    shown.page.wait_for_selector("[data-testid=round-1].open")
 
 
 def test_the_die_face_follows_each_tap(shown):

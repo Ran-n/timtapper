@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:20.281481
-+ Revised: 	2026/12/08 12:36:24.386759
++ Revised: 	2026/12/14 20:57:35.293924
 */
 
 //! The daily background check (`ui/leader_updates.py`'s `run_if_due`): ask for the set ids, update only when one is
@@ -20,7 +20,40 @@ pub struct CheckState {
     pub checked: Option<i64>,
     /// The set ids the last update covered.
     pub sources: BTreeSet<String>,
+    /// How many daily checks in a row synced again for portraits that didn't download.
+    pub portrait_retries: u32,
 }
+
+impl CheckState {
+    /// Records a sync at `now`. A portrait that didn't download leaves the new sets unrecorded, so the next daily
+    /// check syncs again and fetches the missing ones (those already there aren't downloaded again), up to
+    /// [`PORTRAIT_RETRIES`] days in a row.
+    fn synced(&mut self, result: &SyncResult, now: i64) {
+        self.checked = Some(now);
+        if result.failed_portraits > 0 && self.portrait_retries < PORTRAIT_RETRIES {
+            tracing::warn!(
+                failed = result.failed_portraits,
+                "portraits missing: fetched again at the next check"
+            );
+            self.portrait_retries += 1;
+            return;
+        }
+        if result.failed_portraits > 0 {
+            tracing::warn!(
+                failed = result.failed_portraits,
+                "portraits still missing: no more daily retries"
+            );
+        }
+        self.portrait_retries = 0;
+        if let Some(ids) = &result.sources {
+            self.sources.clone_from(ids);
+        }
+    }
+}
+
+/// How many daily checks sync again for portraits that didn't download before the sets are taken as covered (a
+/// portrait missing for good, or one the person can still get with Settings' "Update leaders").
+pub const PORTRAIT_RETRIES: u32 = 7;
 
 /// What the daily check did.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,10 +99,7 @@ impl<So: CatalogSource, P: PortraitFolder> Updater<'_, So, P> {
         tracing::info!(new = %fresh.join(", "), "new sets out, updating leaders");
         match self.sync(store).await {
             Ok(result) => {
-                state.checked = Some(now);
-                if let Some(ids) = &result.sources {
-                    state.sources.clone_from(ids);
-                }
+                state.synced(&result, now);
                 CheckOutcome::Updated(result)
             }
             Err(e) => CheckOutcome::Failed(format!("background leader update failed: {e}")),

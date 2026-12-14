@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.910831
-+ Revised: 	2026/12/14 17:47:41.860427
++ Revised: 	2026/12/14 19:42:35.224132
 -->
 
 <div align="center">
@@ -279,7 +279,7 @@ Contributions are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) explains how. Cont
 **Built with** Rust, [Dioxus](https://dioxuslabs.com/), SQLite and tiny-skia.
 
 **Credits:** [Poppins](https://fonts.google.com/specimen/Poppins) (SIL Open Font License),
-[Material Icons](https://fonts.google.com/icons) (Apache 2.0), the bye jester from Microsoft's
+[Material Icons](https://fonts.google.com/icons) (CC BY 4.0), the bye jester from Microsoft's
 [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT), card data from [optcgapi.com](https://optcgapi.com)
 and [Limitless TCG](https://onepiece.limitlesstcg.com/), badges by [shields.io](https://shields.io) with logos from
 [Simple Icons](https://simpleicons.org) (CC0). Every licence is readable in **Settings › About**.

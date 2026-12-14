@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:33:13.609066
-+ Revised: 	2026/12/08 16:26:57.347505
++ Revised: 	2026/12/14 19:41:32.249231
 */
 
 //! `timtapper-sign` end to end: a generated key signs a release file that the updater's check and an independent
@@ -61,6 +61,16 @@ fn keygen_never_overwrites_a_key() {
     let before = std::fs::read(&file).expect("read");
     assert!(run(&args(&["keygen", file.to_str().expect("utf-8")])).is_err());
     assert_eq!(std::fs::read(&file).expect("read"), before);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_new_key_is_readable_by_its_owner_alone() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().expect("dir");
+    let (file, _) = key_file(dir.path());
+    let mode = std::fs::metadata(&file).expect("metadata").permissions().mode();
+    assert_eq!(mode & 0o077, 0, "group or others may read the key: {mode:o}");
 }
 
 #[test]

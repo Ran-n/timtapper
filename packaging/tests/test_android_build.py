@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:25.587195
-Revised: 2026/12/14 18:34:16.747297
+Revised: 2026/12/14 19:37:43.782713
 
 packaging/android/build.py, activity.py and launcher_icon.py: version codes, file names, checksums, the manifest's
 FileProvider and the launcher icon, without building anything.
@@ -191,6 +191,9 @@ def test_an_update_is_installed_through_a_package_installer_session():
     assert "setAppPackageName(activity.packageName)" in installer
     assert "session.commit(statusSender(sessionId))" in installer
     assert "STATUS_PENDING_USER_ACTION" in installer and "abandonSession(sessionId)" in installer
+    # Android opens the confirmation only for an app in front: one asked for in the background waits for onResume
+    assert "Lifecycle.State.RESUMED" in installer
+    assert "UpdateInstaller.showWaiting(this)" in activity_source
 
 
 def test_a_release_speaks_no_plain_http(tmp_path):

@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:21.109392
-+ Revised: 	2026/12/08 12:36:24.452133
++ Revised: 	2026/12/14 20:53:28.573321
 */
 
 //! The daily check: not due, current (and asking again for missing release days), updated on a new set, and a
-//! failure that leaves the state for the next start.
+//! failure that leaves the state for the next start, and a portrait that didn't download fetched the next day.
 
 use timtapper_catalog::CHECK_INTERVAL_SECS;
-use timtapper_catalog_fetch::{CheckOutcome, CheckState, DirPortraits, Updater};
+use timtapper_catalog_fetch::{CheckOutcome, CheckState, DirPortraits, PORTRAIT_RETRIES, Updater};
 
 use crate::{
     fakes::{FakeSource, FakeStore, record},
@@ -123,6 +123,83 @@ async fn a_failed_check_is_reported_and_retried_next_start() {
     };
     let outcome = updater.run_if_due(&mut FakeStore::default(), &mut state, NOW).await;
     assert!(matches!(outcome, CheckOutcome::Failed(_)) && state.checked.is_none());
+}
+
+/// Two new leaders in a new set, the second one's portrait failing.
+fn source_with_a_broken_portrait() -> FakeSource {
+    let mut source = FakeSource::new(&["OP02-001", "OP02-002"]);
+    source.sources = Some(["OP-01".to_owned(), "OP-02".to_owned()].into());
+    source.broken_images = vec!["OP02-002".into()];
+    source
+}
+
+#[tokio::test]
+async fn a_portrait_that_didnt_download_waits_for_the_next_daily_check() {
+    let dir = tempfile::tempdir().expect("dir");
+    let portraits = DirPortraits::open(dir.path()).expect("folder");
+    let source = source_with_a_broken_portrait();
+    let shipped = bundled(&[]);
+    let (mut store, mut state) = (FakeStore::default(), CheckState::default());
+    let updater = Updater {
+        source: &source,
+        portraits: &portraits,
+        bundled: &shipped,
+    };
+    let outcome = updater.run_if_due(&mut store, &mut state, NOW).await;
+    assert!(
+        matches!(outcome, CheckOutcome::Updated(ref r) if r.failed_portraits == 1),
+        "{outcome:?}"
+    );
+    assert_eq!(
+        (state.checked, state.sources.len(), state.portrait_retries),
+        (Some(NOW), 0, 1),
+        "checked today; the sets unrecorded, so tomorrow syncs again"
+    );
+    let later = updater.run_if_due(&mut store, &mut state, NOW + 60).await;
+    assert_eq!(later, CheckOutcome::NotDue, "not again at every start");
+    state.portrait_retries = PORTRAIT_RETRIES;
+    let last = NOW + CHECK_INTERVAL_SECS;
+    updater.run_if_due(&mut store, &mut state, last).await;
+    assert_eq!(
+        (state.sources.len(), state.portrait_retries),
+        (2, 0),
+        "after the last retry the sets count as covered: no daily sync for a portrait gone for good"
+    );
+}
+
+#[tokio::test]
+async fn the_next_daily_check_fetches_only_the_missing_portrait() {
+    let dir = tempfile::tempdir().expect("dir");
+    let portraits = DirPortraits::open(dir.path()).expect("folder");
+    let mut source = source_with_a_broken_portrait();
+    let shipped = bundled(&[]);
+    let (mut store, mut state) = (FakeStore::default(), CheckState::default());
+    Updater {
+        source: &source,
+        portraits: &portraits,
+        bundled: &shipped,
+    }
+    .run_if_due(&mut store, &mut state, NOW)
+    .await;
+    source.broken_images.clear();
+    source.images_asked.borrow_mut().clear();
+    let tomorrow = NOW + CHECK_INTERVAL_SECS;
+    let updater = Updater {
+        source: &source,
+        portraits: &portraits,
+        bundled: &shipped,
+    };
+    let outcome = updater.run_if_due(&mut store, &mut state, tomorrow).await;
+    assert!(
+        matches!(outcome, CheckOutcome::Updated(ref r) if r.failed_portraits == 0),
+        "{outcome:?}"
+    );
+    assert_eq!(
+        *source.images_asked.borrow(),
+        ["OP02-002"],
+        "only the missing one again"
+    );
+    assert_eq!((state.checked, state.sources.len()), (Some(tomorrow), 2));
 }
 
 #[tokio::test]

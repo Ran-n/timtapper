@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/13 20:50:36.384432
++ Revised: 	2026/12/14 20:48:37.515190
 -->
 
 # User guide
@@ -52,12 +52,14 @@ would be).
   (best of 3 to 1, or a played round to a bye) asks first.
 - Results are W/L only: the OPTCG has no draws.
 - Everything is edited in place, with no forms. Round notes show on the row. Rounds stay collapsed until you open one,
-  and an open round stays open until you close it.
+  and an open round stays open until you close it, also after you leave the event or restart the app (for your last 30
+  events).
 
 ## Leader picker
 
 Search by name, code or color, then narrow by color dots (a leader must have every color you select) and by set. The
-opponents you face most come first. The list shows 60 at a time and says how many more a search would find.
+opponents you face most come first. The list shows 60 at a time and says how many more a search would find. The
+search, dots and set stay as you left them the next time you open the picker, also after a restart.
 
 ## Stats
 
@@ -177,6 +179,8 @@ include your account name. Set `LOG_LEVEL=debug` before starting the app for mor
 | "Could not update leaders (…)" | The app is offline or the card site is down; it tries again at the next start. Your events are untouched. |
 | "This copy was built from source." in **Settings › Updates** | Copies built from source never check for updates: `git pull` and build again. |
 | "The download of Timtapper … didn't match its checksum" or "… isn't signed with Timtapper's release key, so it wasn't installed" | Nothing was installed. Try again later; if it keeps happening, report it (below): a download was changed on its way. |
+| "Timtapper … was handed to Android's installer" but nothing was installed | Android's confirmation was cancelled or closed: tap **Try again**. |
+| An update failed and "this device reported an error (the details are in the log)" | The details are in the app's log (see [Logs](#logs)); include it when you report it. |
 | "Your data was saved by a newer version of timtapper." | You went back to an older version. Install the newest one (the update banner offers it) to open the data. |
 | In the browser, your events are gone | The browser's site data was cleared, or it was a private window. Import your last backup (**Settings › Import backup**). |
 | In the browser, "Could not save to this browser's storage" | The browser's storage is full or refused the write. Export a backup at once, then free some space. |

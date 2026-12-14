@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.792025
-+ Revised: 	2026/12/08 16:26:57.232729
++ Revised: 	2026/12/14 20:48:06.506313
 */
 
 //! Putting an update in place, on scratch files (never the test binary): the swap and its rollback, the start-up
@@ -58,6 +58,7 @@ fn the_start_up_cleanups_take_only_their_own_old_files() {
         "timtapper.exe.old",
         "timtapper.exe.old-42",
         "timtapper.exe.new",
+        "timtapper.exe.staged",
         "notes.txt",
     ] {
         write(&dir.path().join(name), b"x");
@@ -156,6 +157,14 @@ fn the_record_follows_the_running_version_only_for_its_own_folder() {
     assert_eq!(update(Some(&elsewhere), exe, &version), Ok(Registration::Elsewhere));
     assert_eq!(elsewhere.get("DisplayVersion").as_deref(), Some("1.5.0"));
     assert_eq!(update(None, exe, &version), Ok(Registration::NotInstalled));
+    let nowhere = Memory::default();
+    nowhere.set_text("DisplayVersion", "1.5.0").expect("set");
+    assert_eq!(update(Some(&nowhere), exe, &version), Ok(Registration::Elsewhere));
+    assert_eq!(
+        nowhere.get("DisplayVersion").as_deref(),
+        Some("1.5.0"),
+        "a record naming no folder is left alone"
+    );
     assert!(
         !same_folder(Path::new(""), Path::new("")),
         "an empty location is nobody's"

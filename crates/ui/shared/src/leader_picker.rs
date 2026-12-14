@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:58.144567
-+ Revised: 	2026/12/06 04:10:11.558433
++ Revised: 	2026/12/14 21:10:49.100060
 */
 
 //! The leader picker (`ui/leader_picker.py`): a bottom sheet with a search field, one dot per card colour (a leader
@@ -11,6 +11,8 @@
 use dioxus::prelude::*;
 use timtapper_catalog::{CARD_COLORS, Leader, LeaderFilter, LeaderStore, filter_leaders, set_codes};
 use timtapper_i18n::{color_label, fill};
+
+use timtapper_prefs::{PICKER_COLORS, PICKER_QUERY, PICKER_SET};
 
 use crate::{IconView, LeaderRow, icons, use_appearance, use_services};
 
@@ -114,9 +116,30 @@ fn PickerBody(request: PickRequest) -> Element {
     let appearance = use_appearance();
     let services = use_services();
     let picker = use_picker();
-    let mut query = use_signal(String::new);
-    let mut colors = use_signal(Vec::<String>::new);
-    let mut set_code = use_signal(String::new);
+    let kept = |key: &str| services.settings.get(key).unwrap_or_default();
+    let mut query = use_signal(|| kept(PICKER_QUERY));
+    let mut colors = use_signal(|| {
+        let joined = kept(PICKER_COLORS);
+        joined
+            .split(',')
+            .filter(|c| CARD_COLORS.iter().any(|(name, _)| name == c))
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+    });
+    let mut set_code = use_signal(|| kept(PICKER_SET));
+    let settings = services.settings.clone();
+    use_effect(move || {
+        // the filters are remembered between openings and runs, as every filter is
+        for (key, value) in [
+            (PICKER_QUERY, query()),
+            (PICKER_COLORS, colors().join(",")),
+            (PICKER_SET, set_code()),
+        ] {
+            if let Err(e) = settings.set(key, &value) {
+                tracing::warn!(key, error = %e, "leader picker filter not remembered");
+            }
+        }
+    });
     let tr = |s: &str| appearance.tr(s);
     let leaders = services.read(LeaderStore::leaders).unwrap_or_else(|e| {
         tracing::error!(error = %e, "leaders unreadable for the picker");
@@ -145,6 +168,7 @@ fn PickerBody(request: PickRequest) -> Element {
                 placeholder: tr("Name, code or color"),
                 "aria-label": tr("Name, code or color"),
                 "data-testid": "leader-search",
+                value: "{query}", // the search kept from the last opening
                 oninput: move |e| query.set(e.value()),
             }
         }

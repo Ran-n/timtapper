@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.390177
-+ Revised: 	2026/12/06 17:29:17.691808
++ Revised: 	2026/12/14 20:36:30.175416
 */
 
 //! The update banner, in every screen's top area (the tabs' shell and the event page, where it stays on top as the
@@ -42,13 +42,18 @@ pub fn UpdateBanner(#[props(default = Lang::En)] fallback: Lang) -> Element {
                         button { class: "filled-button", "data-testid": "update-restart",
                             onclick: { let a = actions.clone(); move |_| a.restart_now() }, {tr("Restart now")} }
                     },
+                    // Android's installer says nothing back: if the person cancelled it, this starts it again
+                    UpdateTask::HandedOver { .. } => rsx! {
+                        button { class: "text-button", "data-testid": "update-retry",
+                            onclick: { let a = actions.clone(); move |_| a.install() }, {tr("Try again")} }
+                    },
                     UpdateTask::Idle if matches!(state.status, UpdateStatus::Available { .. }) => rsx! {
                         button { class: "filled-button", "data-testid": "update-install",
                             onclick: { let a = actions.clone(); move |_| a.install() }, {tr("Update and restart")} }
                         button { class: "text-button", "data-testid": "update-skip",
                             onclick: { let a = actions.clone(); move |_| a.skip() }, {tr("Skip this version")} }
                     },
-                    _ => rsx! {},
+                    UpdateTask::Idle => rsx! {},
                 }
                 button { class: "icon-button", "aria-label": tr("Hide"), "data-testid": "update-hide",
                     onclick: { let a = actions.clone(); move |_| a.hide_banner() },

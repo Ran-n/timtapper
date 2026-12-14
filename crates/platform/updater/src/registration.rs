@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:29.304246
-+ Revised: 	2026/12/07 00:23:11.841655
++ Revised: 	2026/12/14 20:47:51.896200
 */
 
 //! Keeping Windows' installed-app record at the running version. An in-app update only swaps the program, so at
@@ -55,7 +55,10 @@ pub fn update(record: Option<&dyn Record>, exe: &Path, version: &semver::Version
     let Some(record) = record else {
         return Ok(Registration::NotInstalled);
     };
-    let installed = record.get("InstallLocation").unwrap_or_default();
+    let Some(installed) = record.get("InstallLocation") else {
+        tracing::warn!(target: "timtapper::update", "the installed-app record names no folder: left as it is");
+        return Ok(Registration::Elsewhere);
+    };
     if !same_folder(Path::new(&installed), exe.parent().unwrap_or(exe)) {
         return Ok(Registration::Elsewhere);
     }

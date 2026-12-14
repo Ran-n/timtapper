@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 01:38:08.887380
-+ Revised: 	2026/12/06 02:32:20.746007
++ Revised: 	2026/12/14 19:41:23.535857
 */
 
 //! `timtapper-sign`: makes the release keys and signs every release file, in minisign's format, with the code the
@@ -59,9 +59,11 @@ sign <secret-file> <file>... | verify <file>... | keys   (<secret-file> may be -
 
 fn keygen(file: &Path) -> Result<String, Refusal> {
     let key = SecretKey::generate().map_err(|e| refuse(format!("no random key: {e}")))?;
-    let mut out = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true) // never overwrites a key
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true); // never overwrites a key
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600); // the owner's alone, from its first byte
+    let mut out = options
         .open(file)
         .map_err(|e| refuse(format!("{}: {e}", file.display())))?;
     std::io::Write::write_all(&mut out, format!("{}\n", key.to_hex()).as_bytes())

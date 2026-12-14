@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.240194
-+ Revised: 	2026/12/13 19:45:04.749093
++ Revised: 	2026/12/14 20:53:28.600307
 */
 
 //! Small remembered values (the leader check's state now; every setting later): text by key, kept in
@@ -25,6 +25,8 @@ pub const LANGUAGE: &str = "lang";
 pub const LEADERS_CHECKED: &str = "leaders_checked";
 /// The key the set ids of the last leader update are kept under (comma-joined).
 pub const LEADER_SOURCES: &str = "leader_sources";
+/// The key the leader check's retries for portraits that didn't download are counted under.
+pub const LEADER_PORTRAIT_RETRIES: &str = "leader_portrait_retries";
 /// The key the theme chosen in Settings is kept under (`"gruvbox"`, `"nord"`…).
 pub const THEME: &str = "theme";
 /// The key the theme mode is kept under (`"system"`, `"light"` or `"dark"`).
@@ -35,3 +37,11 @@ pub const TAB: &str = "tab";
 pub const SIMULATOR_PLAYERS: &str = "simulator_players";
 /// The key the rank simulator's record is kept under (`"<wins>-<losses>"`).
 pub const SIMULATOR_RECORD: &str = "simulator_record";
+/// The key the leader picker's search is kept under.
+pub const PICKER_QUERY: &str = "picker_query";
+/// The key the leader picker's colour chips are kept under (comma-joined colour names).
+pub const PICKER_COLORS: &str = "picker_colors";
+/// The key the leader picker's set filter is kept under (a set code, empty for all sets).
+pub const PICKER_SET: &str = "picker_set";
+/// The key the rounds left open on the last 30 events shown are kept under (`"<event id>:<round>,<round>…;…"`).
+pub const OPEN_ROUNDS: &str = "open_rounds";

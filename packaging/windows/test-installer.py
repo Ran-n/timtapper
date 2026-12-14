@@ -2,11 +2,12 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 02:41:31.076937
-Revised: 2026/12/10 22:46:44.114130
+Revised: 2026/12/14 19:42:35.254781
 
-Test the Windows installer end to end: install silently into a scratch folder (desktop shortcut on), check the
-program, the installed-app record, both shortcuts and `timtapper --version`, install again over it, uninstall, and
-fail if anything is left. Run locally and by CI before a release is uploaded.
+Test the Windows installer end to end: install fresh into a folder already holding other files and check they are
+kept, then install silently into a scratch folder (desktop shortcut on), check the program, the installed-app record,
+both shortcuts and `timtapper --version`, install again over it, uninstall, and fail if anything is left. Run
+locally and by CI before a release is uploaded.
 
 It refuses to run beside a real installation (its record, its folder or its shortcuts), and only ever deletes its
 own scratch folder under target/.
@@ -116,14 +117,35 @@ def uninstall(target: Path) -> None:
     assert not left, f"the uninstaller left: {left}"
 
 
-def clean_up(target: Path) -> None:
+def check_fresh_install_keeps_others(setup: Path) -> None:
+    """A first install into a folder the person chose that holds their own files (Downloads, say) adds the program
+    and deletes nothing; the uninstaller then takes only the program."""
+    chosen = SCRATCH / "Chosen"
+    theirs = [chosen / "mine.txt", chosen / "sub" / "also mine.txt"]
+    for path in theirs:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("kept", encoding="utf-8")
+    install(setup, chosen)
+    assert all(p.is_file() for p in theirs), f"a fresh install deleted files it didn't put there: {theirs}"
+    assert (chosen / "timtapper.exe").is_file(), "no program"
+    subprocess.run([str(chosen / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], check=True)
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline and ((chosen / "timtapper.exe").exists() or record() is not None):
+        time.sleep(0.5)
+    assert record() is None, "the uninstaller left the installed-app record"
+    assert not (chosen / "timtapper.exe").exists(), "the uninstaller left the program"
+    assert all(p.is_file() for p in theirs), f"the uninstaller deleted files it didn't put there: {theirs}"
+
+
+def clean_up() -> None:
     """Whatever a failed run left that is this test's own (it points into the scratch folder): the record and the
     shortcuts; then the scratch folder."""
     values = record()
-    if values is not None and Path(values.get("InstallLocation", "")).resolve() == target.resolve():
-        if (target / "unins000.exe").is_file():
+    location = Path(values.get("InstallLocation", "")).resolve() if values is not None else None
+    if location is not None and SCRATCH.resolve() in location.parents:
+        if (location / "unins000.exe").is_file():
             subprocess.run(
-                [str(target / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], check=False
+                [str(location / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], check=False
             )
             time.sleep(3)
         if record() is not None:
@@ -148,6 +170,7 @@ def main() -> None:
     shutil.rmtree(SCRATCH, ignore_errors=True)
     target = SCRATCH / "Timtapper"
     try:
+        check_fresh_install_keeps_others(args.setup)
         if args.over:
             install(args.over, target)  # the older release's own files, which the upgrade must clear away
             assert record() is not None, f"{args.over} left no installed-app record"
@@ -157,7 +180,7 @@ def main() -> None:
         check_installed(target, version())
         uninstall(target)
     finally:
-        clean_up(target)
+        clean_up()
     print("installer test passed")
 
 
