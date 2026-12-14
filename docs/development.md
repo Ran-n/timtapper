@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/14 04:49:37.086068
++ Revised: 	2026/12/14 17:32:14.227675
 -->
 
 # Development guide
@@ -502,19 +502,23 @@ A lost or stolen signing key: sign the next release with the backup, and in it r
 backup and a new key. Losing both means everyone downloads the next version by hand. Known limits: no operating-system
 code signing (the first download is checked only by hand), no rollback.
 
-**Releasing.** Bump the version and write its `CHANGELOG.md` section, then push the tag `vX.Y.Z`. CI
-(`.github/workflows/release.yml`, the `windows` and `release` jobs of `.gitlab-ci.yml`) refuses a tag that isn't the
-workspace version or a version without a CHANGELOG section (`packaging/release_notes.py`), runs the tests, builds the
-portable exe and the installer, runs the installer test, builds the web zip and runs its browser tests (GitHub only:
-GitLab's runner has no NDK, so the maintainer adds the web zip there with the Android files), checks the `.b3` files with a pinned `b3sum`, attests the
-build (GitHub) and drafts the release `Timtapper X.Y.Z` with that section as its text (GitLab has no drafts: its
-release is dated a year ahead, so it isn't the latest until its date is set). The release key and the Android upload
-key never go to CI, so the maintainer then, from the tag's checkout: downloads the drafted Windows files into `dist/`
-and signs them with the pipe above; builds Android with `packaging/android/build.py` (checks, signs the APKs,
-checksums, `.minisig`); uploads the `.minisig` files, the Android files and (GitLab) the web zip with its `.b3` to both
-releases; publishes. Codeberg
-mirrors the code only (no CI there: its runners stop at 10 minutes). Every push and merge request runs the lint and
-tests (`.github/workflows/ci.yml`: all three targets; GitLab: the desktop one).
+**Releasing.** Bump the version and write its `CHANGELOG.md` section, then push the tag `vX.Y.Z`. GitHub's CI
+(`.github/workflows/release.yml`) refuses a tag that isn't the workspace version or a version without a CHANGELOG
+section (`packaging/release_notes.py`), runs the tests, builds the portable exe and the installer, runs the installer
+test, builds the web zip and runs its browser tests, checks the `.b3` files with a pinned `b3sum`, attests the build
+and drafts the release `Timtapper X.Y.Z` with that section as its text. The release key and the Android upload key
+never go to CI, so the maintainer then, from the tag's checkout: downloads the drafted Windows files and the web zip
+into `dist/` (`gh release download vX.Y.Z -p "timtapper-X.Y.Z-web.zip*" -p "timtapper-X.Y.Z-windows-*"`), checks them
+with `b3sum --check` and signs them with the pipe above; builds Android with `packaging/android/build.py` (checks,
+signs the APKs, checksums) and signs those too; uploads the Android files and every `.minisig` to the draft and
+publishes it (`gh release edit vX.Y.Z --draft=false --latest`); then makes the GitLab release from the same files:
+`python packaging/release_notes.py vX.Y.Z notes.md`, then from `dist/`
+`glab release create vX.Y.Z --name "Timtapper X.Y.Z" --notes-file notes.md timtapper-X.Y.Z-* timtapper-X.Y.Z.aab*`
+(24 files: each of the eight with its `.b3` and `.minisig`). GitLab runs no release job: its free compute minutes
+(400 a month) ran out on 2026-12-14 with the Windows jobs it had, an hour per push, which also stopped GitLab Pages,
+so `.gitlab-ci.yml` keeps only the half-minute Linux check. Codeberg mirrors the code only (no CI there: its runners
+stop at 10 minutes). Every push and merge request runs the lint and tests on GitHub (`.github/workflows/ci.yml`: all
+three targets); GitLab runs the tooling's lint and tests (`packaging/ci.sh`).
 
 ### Rendered tests
 
@@ -684,7 +688,7 @@ statements, three nested blocks (`[tool.ruff.lint]` in `pyproject.toml`; tests m
 
 **CI.** Every push to `main` and every pull or merge request runs `packaging/ci.sh` (the tooling's lint and tests)
 and the Rust job: format, clippy on Windows, Android and the web, rustdoc with warnings as errors, `cargo audit`, and
-every test under the coverage gate (`.github/workflows/ci.yml`; GitLab runs the desktop part, `.gitlab-ci.yml`). A
+every test under the coverage gate (`.github/workflows/ci.yml`; GitLab runs only `packaging/ci.sh`, `.gitlab-ci.yml`). A
 tag runs the release workflow ([Releases](#releases)).
 
 **Dependencies.** `cargo audit` fails CI on a known vulnerability. It still lists five crates as unmaintained or
