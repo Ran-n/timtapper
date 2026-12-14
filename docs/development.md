@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/14 17:32:14.227675
++ Revised: 	2026/12/14 17:33:42.407340
 -->
 
 # Development guide
@@ -516,7 +516,7 @@ publishes it (`gh release edit vX.Y.Z --draft=false --latest`); then makes the G
 `glab release create vX.Y.Z --name "Timtapper X.Y.Z" --notes-file notes.md timtapper-X.Y.Z-* timtapper-X.Y.Z.aab*`
 (24 files: each of the eight with its `.b3` and `.minisig`). GitLab runs no release job: its free compute minutes
 (400 a month) ran out on 2026-12-14 with the Windows jobs it had, an hour per push, which also stopped GitLab Pages,
-so `.gitlab-ci.yml` keeps only the half-minute Linux check. Codeberg mirrors the code only (no CI there: its runners
+so `.gitlab-ci.yml` keeps only the half-minute Linux check. A pipeline schedule on the `pages` branch (GitLab › Build › Pipeline schedules, 06:00 UTC on the 1st of each month) redeploys GitLab Pages after the minutes reset, in case a publish found them used up. Codeberg mirrors the code only (no CI there: its runners
 stop at 10 minutes). Every push and merge request runs the lint and tests on GitHub (`.github/workflows/ci.yml`: all
 three targets); GitLab runs the tooling's lint and tests (`packaging/ci.sh`).
 
