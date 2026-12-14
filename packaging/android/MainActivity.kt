@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:18.632521
-+ Revised: 	2026/12/13 21:15:34.572196
++ Revised: 	2026/12/14 18:34:16.814065
 */
 
 // timtapper's Android activity, copied over the one dx generates (packaging/android/activity.py) before Gradle runs.
@@ -21,8 +21,8 @@
 // build answers every file input with no file (its picker is desktop-only), so the page asks for a file this way
 // and gets it back through `window.timtapperPicked` (name and base64 bytes, an error, or null when cancelled).
 //
-// `installApk` (crates/platform/updater/src/install/android.rs) hands a verified update to the package installer
-// through the same provider.
+// `installApk` (crates/platform/updater/src/install/android.rs) hands a verified update to Android through a
+// PackageInstaller session (UpdateInstaller.kt).
 //
 // `onDestroy` stops the app's background work first (`stopBackgroundWork`, crates/app/timtapper/src/shutdown.rs): the
 // app never finishes its activity, so this happens when it is swiped away in Recents or Android destroys it. Then it
@@ -196,8 +196,9 @@ class MainActivity : WryActivity() {
     }
 
     /**
-     * Hands the verified update at `path` (in the cache folder's updates/) to the package installer; null when it
-     * opened, else why not. Without permission to install apps, Android's screen for that opens instead.
+     * Hands the verified update at `path` (in the cache folder's updates/) to Android's package installer through a
+     * session (UpdateInstaller.kt); null once committed, else why not. Without permission to install apps, Android's
+     * screen for that opens instead.
      */
     @Keep
     fun installApk(path: String): String? {
@@ -208,13 +209,7 @@ class MainActivity : WryActivity() {
             )
             return "allow timtapper to install apps, then try again"
         }
-        val uri = FileProvider.getUriForFile(this, "$packageName.files", File(path))
-        val install = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, "application/vnd.android.package-archive")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        startActivity(install)
-        return null
+        return UpdateInstaller(this).install(path)
     }
 
     private companion object {

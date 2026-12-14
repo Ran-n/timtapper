@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:25.587195
-Revised: 2026/12/13 21:16:44.938208
+Revised: 2026/12/14 18:34:16.747297
 
 packaging/android/build.py, activity.py and launcher_icon.py: version codes, file names, checksums, the manifest's
 FileProvider and the launcher icon, without building anything.
@@ -26,6 +26,7 @@ import sdk_level
 import start_screen
 
 VERSION = "1.6.0"
+MAIN_ACTIVITY = activity.HERE / "MainActivity.kt"
 
 
 def test_every_artifact_is_named_after_the_version():
@@ -136,7 +137,7 @@ def test_a_dx_project_without_its_sdk_lines_is_refused(tmp_path, file, text):
 
 def test_the_activity_answers_back_through_the_dispatcher_and_keeps_clear_of_the_bars():
     """An app targeting Android 16 gets no KEYCODE_BACK, and from API 35 it is drawn edge to edge."""
-    source = activity.SOURCE.read_text(encoding="utf-8")
+    source = MAIN_ACTIVITY.read_text(encoding="utf-8")
     assert "override fun onKeyDown" not in source and "KeyEvent.KEYCODE_BACK" not in source
     assert "onBackPressedDispatcher.addCallback(this, back)" in source
     assert "setOnApplyWindowInsetsListener" in source and "WindowInsetsCompat.Type.ime()" in source
@@ -176,8 +177,45 @@ def test_the_activity_and_file_provider_go_in_once(tmp_path):
     assert 'android:authorities="${applicationId}.files"' in manifest
     paths = (project / activity.PATHS).read_text()
     assert '<cache-path name="shared" path="shared/" />' in paths
-    assert '<cache-path name="updates" path="updates/" />' in paths
-    assert (project / activity.GENERATED).read_text() == activity.SOURCE.read_text()
+    assert "updates" not in paths  # an update goes to Android through a session, not the provider
+    for source in activity.SOURCES:
+        assert (project / activity.GENERATED).parent.joinpath(source.name).read_text() == source.read_text()
+
+
+def test_an_update_is_installed_through_a_package_installer_session():
+    """Android's API for an app updating itself, as renar-admin does; not an APK opened like a browser download."""
+    activity_source = MAIN_ACTIVITY.read_text(encoding="utf-8")
+    installer = (activity.HERE / "UpdateInstaller.kt").read_text(encoding="utf-8")
+    assert "return UpdateInstaller(this).install(path)" in activity_source
+    assert "package-archive" not in activity_source and "ACTION_VIEW" not in activity_source
+    assert "setAppPackageName(activity.packageName)" in installer
+    assert "session.commit(statusSender(sessionId))" in installer
+    assert "STATUS_PENDING_USER_ACTION" in installer and "abandonSession(sessionId)" in installer
+
+
+def test_a_release_speaks_no_plain_http(tmp_path):
+    """dx's config allows plain HTTP to 127.0.0.1 (its developer server); a release allows it nowhere."""
+    project = gradle_project(tmp_path)
+    network = project / activity.NETWORK
+    network.parent.mkdir(parents=True, exist_ok=True)
+    network.write_text(
+        '<network-security-config><domain-config cleartextTrafficPermitted="true">'
+        '<domain includeSubdomains="true">127.0.0.1</domain></domain-config></network-security-config>'
+    )
+    activity.release_network(project)
+    text = network.read_text()
+    assert '<base-config cleartextTrafficPermitted="false" />' in text
+    assert "127.0.0.1" not in text and 'cleartextTrafficPermitted="true"' not in text
+
+
+def test_release_network_refuses_a_project_without_dxs_config(tmp_path):
+    with pytest.raises(SystemExit, match="network_security_config.xml is missing"):
+        activity.release_network(gradle_project(tmp_path))
+
+
+def test_the_release_build_locks_the_network_after_putting_its_parts_in():
+    source = Path(build.__file__).read_text(encoding="utf-8")
+    assert source.index("install_activity(GRADLE_PROJECT)") < source.index("release_network(GRADLE_PROJECT)")
 
 
 def test_the_launcher_icon_replaces_dioxus_own(tmp_path):
@@ -212,7 +250,7 @@ def test_the_start_screen_is_the_default_themes_background_not_white(tmp_path):
     assert 'parent="@style/Theme.AppCompat.Light.NoActionBar"' in styles  # the WebView's colour handling stays
     assert start_screen.LIGHT in (res / "values" / "timtapper_window.xml").read_text()
     assert start_screen.DARK in (res / "values-night" / "timtapper_window.xml").read_text()
-    assert "setBackgroundColor(Color.TRANSPARENT)" in activity.SOURCE.read_text()
+    assert "setBackgroundColor(Color.TRANSPARENT)" in MAIN_ACTIVITY.read_text()
 
 
 def test_the_start_screen_colours_are_the_default_themes():
