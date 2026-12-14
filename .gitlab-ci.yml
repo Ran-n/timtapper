@@ -1,20 +1,14 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.077524
-#+ Revised: 	2026/12/11 10:55:31.445194
+#+ Revised: 	2026/12/14 17:31:16.596620
 # ------------------------------------------------------------------------------
 
-stages: [check, build, release]
-
-variables:
-  DX: "0.7.10"      # dioxus-cli, at the dioxus crate's version
-  B3SUM: "1.8.9"    # pinned b3sum, the checksums' independent check
-  # the Windows job downloads both prebuilt from their releases (compiling them took the runner over an hour);
-  # dx's hash is the one its release publishes, b3sum's was taken from its release file on 2026-12-11
-  DX_SHA256: "45eb4f87b7f86fdba8508ee7e0ef1f9e13cf8f2ffcc6a2d5858d0e8ea7dd1531"
-  B3SUM_SHA256: "0c38bcc3dd1ead6a421bec85718216c542bd347c22bd00dde9972760f84ab9d1"
-  # cargo-llvm-cov, the coverage gate's (not LLVM_COV: cargo-llvm-cov reads that as the llvm-cov program to run)
-  LLVM_COV_VERSION: "0.9.1"
+# GitLab runs only the quick Linux check (about half a minute). The Windows build, the Rust tests and the release
+# files run on GitHub Actions; GitLab's free compute minutes (400 a month on the free plan) ran out on
+# 2026-12-14 with a Windows job here taking about an hour per push, which also stopped the Pages deploy. The GitLab
+# release is made by hand with glab from the files GitHub's release builds (docs/development.md, "Releasing").
+stages: [check]
 
 check:
   stage: check
@@ -27,84 +21,3 @@ check:
   script:
     - apt-get update -qq && apt-get install -y -qq --no-install-recommends git  # the web publish test commits
     - bash packaging/ci.sh
-
-# The Windows runners come without Rust or uv: rustup installs the toolchain rust-toolchain.toml pins.
-.windows:
-  tags: [saas-windows-medium-amd64]
-  # the Windows runner compiles the workspace twice here (coverage, then the test driver): past GitLab's default hour
-  timeout: 2h
-  before_script:
-    - Invoke-WebRequest https://win.rustup.rs/x86_64 -OutFile rustup-init.exe
-    - .\rustup-init.exe -y --default-toolchain none --profile minimal
-    - $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
-    - rustup show active-toolchain; if (-not $?) { rustup toolchain install }
-
-# The Rust app: format, desktop lint, every test under the coverage line gate (the Android and web lints run on
-# GitHub, whose runners carry the NDK).
-rust:
-  stage: check
-  extends: .windows
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_BRANCH == "main"
-    - if: $CI_COMMIT_TAG =~ /^v/
-  script:
-    - cargo fmt --all --check
-    - cargo clippy --workspace --all-targets --features timtapper/desktop -- -D warnings
-    - cargo clippy -p timtapper --all-targets --features timtapper/desktop,timtapper/test-driver -- -D warnings
-    # every test, under coverage: fails on a failed test or under the line gate (packaging/rust_coverage.toml)
-    - choco install uv --no-progress -y
-    - cargo install cargo-llvm-cov --version $env:LLVM_COV_VERSION --locked
-    - uv run --no-project --python 3.14 python packaging/rust_coverage.py lines
-    - if (-not $?) { exit 1 }
-    # the same crates built with the test driver, as the rendered tests' builds are
-    - cargo test -p timtapper -p timtapper-ui-workspace -p timtapper-share-sheet --features timtapper/desktop,timtapper/test-driver,timtapper-ui-workspace/test-driver,timtapper-share-sheet/test-driver
-
-# A tag vX.Y.Z: the Windows files with their .b3 checksums, path-checked; the release key never comes here, so the
-# maintainer signs them by hand (docs/development.md, "Releases (Rust)").
-windows:
-  stage: build
-  extends: .windows
-  rules:
-    - if: $CI_COMMIT_TAG =~ /^v/
-  script:
-    - choco install innosetup python314 uv --no-progress -y
-    - $env:Path = "C:\Program Files (x86)\Inno Setup 6;$env:Path"
-    - uv sync --locked
-    - uv run python packaging/release_notes.py $env:CI_COMMIT_TAG notes.md
-    - if (-not $?) { exit 1 }
-    - $tools = "$env:TEMP\ci-tools"; New-Item -ItemType Directory -Force $tools | Out-Null
-    - Invoke-WebRequest "https://github.com/DioxusLabs/dioxus/releases/download/v$env:DX/dx-x86_64-pc-windows-msvc.zip" -OutFile "$tools\dx.zip"
-    - if ((Get-FileHash "$tools\dx.zip" -Algorithm SHA256).Hash -ne $env:DX_SHA256) { throw "dx.zip is not the pinned SHA-256" }
-    - Expand-Archive "$tools\dx.zip" -DestinationPath $tools -Force
-    - Invoke-WebRequest "https://github.com/BLAKE3-team/BLAKE3/releases/download/$env:B3SUM/b3sum_windows_x64_bin.exe" -OutFile "$tools\b3sum.exe"
-    - if ((Get-FileHash "$tools\b3sum.exe" -Algorithm SHA256).Hash -ne $env:B3SUM_SHA256) { throw "b3sum.exe is not the pinned SHA-256" }
-    - $env:Path = "$tools;$env:Path"
-    - uv run python packaging/windows/build-installer.py --unsigned
-    - if (-not $?) { exit 1 }
-    - uv run python packaging/windows/test-installer.py
-    - if (-not $?) { exit 1 }
-    - cd dist; b3sum --check (Get-ChildItem *.b3).Name; if (-not $?) { exit 1 }
-    - if ((Get-ChildItem).Count -ne 4) { Get-ChildItem; throw "expected 4 files" }
-    - cd ..
-    # each file into the project's package registry, where the release links to it
-    - $base = "$env:CI_API_V4_URL/projects/$env:CI_PROJECT_ID/packages/generic/timtapper/$($env:CI_COMMIT_TAG.TrimStart('v'))"
-    - Get-ChildItem dist | ForEach-Object { Invoke-RestMethod -Method Put -Headers @{ "JOB-TOKEN" = $env:CI_JOB_TOKEN } -InFile $_.FullName -Uri "$base/$($_.Name)" }
-    - Get-ChildItem dist | ForEach-Object { "$base/$($_.Name)" } | Set-Content -Encoding utf8 links.txt
-  artifacts:
-    paths: [notes.md, links.txt]
-
-# GitLab has no draft releases: an "upcoming" release (dated a year ahead) stays out of the latest until the
-# maintainer adds the signatures and sets its date.
-release:
-  stage: release
-  image: registry.gitlab.com/gitlab-org/release-cli:latest
-  rules:
-    - if: $CI_COMMIT_TAG =~ /^v/
-  needs: [windows]
-  script:
-    - VERSION="${CI_COMMIT_TAG#v}"
-    - LATER="$(date -u -d "@$(( $(date +%s) + 31536000 ))" +%Y-%m-%dT%H:%M:%SZ)"  # busybox date: no '+1 year'
-    - set -- --name "Timtapper $VERSION" --tag-name "$CI_COMMIT_TAG" --description notes.md --released-at "$LATER"
-    - for url in $(tr -d '\r\357\273\277' < links.txt); do set -- "$@" --assets-link "{\"name\":\"${url##*/}\",\"url\":\"$url\",\"link_type\":\"package\"}"; done
-    - release-cli create "$@"
