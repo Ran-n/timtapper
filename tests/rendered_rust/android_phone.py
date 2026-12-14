@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/13 23:47:06.054826
-Revised: 2026/12/10 23:57:01.808169
+Revised: 2026/12/13 23:01:18.009302
 
 Drive an Android phone, normally the test emulator, through adb (the Android SDK's platform-tools): boot it when none is
 running, install and start apps, capture the screen between the system bars, and send real touches, keys and drags. Used
@@ -247,9 +247,9 @@ class Phone:
 
     def bars(self) -> tuple[int, int]:
         """The status bar's and navigation bar's heights in pixels."""
-        windows = self.shell("dumpsys", "window")
-        top = re.search(r"type=statusBars frame=\[\d+,\d+\]\[\d+,(\d+)\]", windows)
-        bottom = re.search(r"type=navigationBars frame=\[\d+,(\d+)\]\[\d+,(\d+)\]", windows)
+        windows = self.shell("dumpsys", "window")  # Android 11 names them ITYPE_STATUS_BAR / ITYPE_NAVIGATION_BAR
+        top = re.search(r"type=(?:statusBars|ITYPE_STATUS_BAR) frame=\[\d+,\d+\]\[\d+,(\d+)\]", windows)
+        bottom = re.search(r"type=(?:navigationBars|ITYPE_NAVIGATION_BAR) frame=\[\d+,(\d+)\]\[\d+,(\d+)\]", windows)
         if not top or not bottom:
             raise PhoneError("could not read the status and navigation bars from `dumpsys window`")
         return int(top.group(1)), int(bottom.group(2)) - int(bottom.group(1))

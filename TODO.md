@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/13 20:53:13.584271
++ Revised: 	2026/12/14 02:30:46.326118
 -->
 
 # TODO
@@ -12,7 +12,7 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **6** | **0** |
+| **5** | **0** |
 
 Next item number: 48
 
@@ -20,10 +20,9 @@ Next item number: 48
 
 - [24. Rust build: Windows, updater and CI](#24-rust-build-windows-updater-and-ci)
 - [31. README, CONTRIBUTING and docs to the standard layouts](#31-readme-contributing-and-docs-to-the-standard-layouts)
-- [43. Try the armeabi-v7a APK on a 32-bit phone](#43-try-the-armeabi-v7a-apk-on-a-32-bit-phone)
 - [44. Refresh the bundled leaders and ship them](#44-refresh-the-bundled-leaders-and-ship-them)
 - [46. Link Bandai TCG+: fill in events, pairings and standings](#46-link-bandai-tcg-fill-in-events-pairings-and-standings)
-- [47. Raise the Android target SDK and register the app with Google](#47-raise-the-android-target-sdk-and-register-the-app-with-google)
+- [47. Register the app with Google's Android developer verification](#47-register-the-app-with-googles-android-developer-verification)
 
 ## Adding an item
 
@@ -225,37 +224,6 @@ checked by `packaging/tests/test_docs_links.py`. One check needs the branch on t
 
 ---
 
-## 43. Try the armeabi-v7a APK on a 32-bit phone
-
-**Why:** 2.0.0 ships `timtapper-<version>-armeabi-v7a.apk` for old 32-bit ARM phones (built through the patched
-`vendor/manganis`, see `vendor/manganis/PATCHED.md`), marked untested in the release notes: the shared test phone
-(`generic_phone_api34`, x86_64) translates only arm64 code, so no test ever ran it (2026-12-06; shipped untested by
-the user's choice on 2026-12-10). The universal APK carries the same armeabi-v7a code.
-**Goal:** the armeabi-v7a build is known to start, open an event and share, or its fault is found and fixed.
-
-### Behaviour
-- On a 32-bit ARM Android phone (or an armeabi-v7a emulator image) the APK installs, starts on the events list,
-  opens an event and hands a share card to the share sheet.
-
-### Out of scope
-- The other ABIs: the rendered and upgrade tests cover x86_64, and arm64 is the same code as the phones in use.
-
-### Implementation
-1. Get a 32-bit ARM device: a real phone over adb, or a second AVD from an `armeabi-v7a` system image (the global
-   rule allows a second phone only for another CPU, deleted when the test is done).
-2. Install `dist/timtapper-<version>-armeabi-v7a.apk`, start it, open an event, tap Share result.
-3. Fix whatever fails; if it can't be fixed, stop shipping the APK (asset list in `docs/development.md`,
-   `packaging/android/build.py`, the README download table) and say so in the changelog.
-
-### Tests
-- The rendered suite's Android target on that device, if it can run there (`TIMTAPPER_AVD`, `ANDROID_SERIAL`).
-
-### Docs
-- `docs/development.md` (asset table) and the next release's notes: drop "untested".
-
-### Done when
-- [ ] The APK started, opened an event and shared on 32-bit ARM, or it no longer ships.
-
 ## 44. Refresh the bundled leaders and ship them
 
 **Why:** 2.0.0 and 2.0.1 ship the leader list and portraits from 2026-10-19 (`assets/data/leaders.json`, `"generated"`),
@@ -355,29 +323,22 @@ other route.
 - [ ] Discovery done and reported to the user, and they chose to go on.
 - [ ] Signed in, an event is filled from TCG+, on every target the API allows.
 
-## 47. Raise the Android target SDK and register the app with Google
+## 47. Register the app with Google's Android developer verification
 
 **Why:** the user saw Play Protect's "may be harmful" / scan prompts installing the APK (2026-12-13). The APK asks
 only `INTERNET` and `REQUEST_INSTALL_PACKAGES`, none of the permissions that make Play Protect block an install
 (https://developers.google.com/android/play-protect/warning-dev-guidance); the prompts are the "unknown app" ones,
-which appeals don't remove. But the APK targets API 34: Play Protect warns about apps more than 2 levels below
-the device's Android ("Android App Compatibility Too Low"), which starts on Android 17 (API 37). Google's Android
-developer verification (Play Console › Android developer verification; register the package name with the
-signing key's certificate, https://support.google.com/googleplay/android-developer/answer/16761053) ties
+which appeals don't remove. The target SDK part is done (API 36 since 2.2.0, `packaging/android/sdk_level.py`).
+Google's Android developer verification (Play Console › Android developer verification; register the package name
+with the signing key's certificate, https://support.google.com/googleplay/android-developer/answer/16761053) ties
 sideloaded apps to a verified developer.
-**Goal:** the APK targets the newest stable API, and, if the user wants, `com.breren.timtapper` is registered under
-their verified developer identity.
+**Goal:** the user decides whether to register `com.breren.timtapper`; if yes, it is registered under their verified
+identity.
 
 ### Implementation
-1. Raise `targetSdk`/`compileSdk` to the newest stable (36 on 2026-12-13) in dx's Android settings
-   (`crates/app/timtapper/Dioxus.toml` or `packaging/android/`), check edge-to-edge and predictive back on API 35+.
-2. Ask the user whether to register for Android developer verification (needs their Play Console account and
-   identity); if yes, guide them through registering the package with the release signing certificate's SHA-256.
-
-### Tests
-- `packaging/tests/test_android_build.py`: the manifest's targetSdk; the rendered Android suite on an API 36
-  emulator image as well as the shared API 34 phone.
+1. Ask the user (it needs their Play Console account and identity).
+2. If yes: give them the release signing certificate's SHA-256 (`apksigner verify --print-certs` on a release APK)
+   and walk them through registering the package name.
 
 ### Done when
-- [ ] The APK targets API 36 and passes the Android suites.
-- [ ] The user decided on developer verification.
+- [ ] The user decided, and if yes the package is registered.

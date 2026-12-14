@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.663675
-Revised: 2026/12/10 22:06:56.981496
+Revised: 2026/12/13 22:03:26.484070
 
 Build the driven apps the rendered tests run (feature `test-driver`, debug): the Windows app, the web build and the
 x86_64 Android APK. The APK is renamed `com.breren.timtapper.driven`, its own package with its own data, so the
@@ -10,7 +10,8 @@ driver never runs on a person's real app, and it never replaces the installed re
 
 Usage: python tests/rendered_rust/build_driven.py [windows] [web] [android]   (default: all three)
 Needs dx (dioxus-cli 0.7.10); the web build the NDK's clang for wasm32 C code; the APK the Android SDK and NDK
-(ANDROID_HOME, ANDROID_NDK_HOME, else ~/Android/sdk and its newest NDK).
+(ANDROID_HOME, ANDROID_NDK_HOME, else ~/Android/sdk and its newest NDK). TIMTAPPER_DRIVEN_TARGET builds the APK for
+another Rust target, e.g. `armv7-linux-androideabi` for a 32-bit ARM phone (an Android 11 emulator image runs it).
 """
 
 import os
@@ -69,7 +70,7 @@ def build_android(
     `1` and the workspace version, and `extra` adds build-time settings (the end-to-end update test's). Returns it."""
     env = dict(os.environ, ANDROID_HOME=str(sdk()), ANDROID_NDK_HOME=str(ndk()), CARGO_TARGET_DIR=str(target))
     env.update(extra or {})
-    dx("android", "--target", "x86_64-linux-android", env=env)
+    dx("android", "--target", os.environ.get("TIMTAPPER_DRIVEN_TARGET", "x86_64-linux-android"), env=env)
     gradle = target / "dx" / "timtapper" / "debug" / "android" / "app"
     script = gradle / "app" / "build.gradle.kts"
     text = script.read_text(encoding="utf-8")

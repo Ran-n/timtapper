@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.910831
-+ Revised: 	2026/12/13 20:17:57.908325
++ Revised: 	2026/12/14 02:30:46.353220
 -->
 
 <div align="center">
@@ -108,7 +108,7 @@ Get the newest version from the [latest release](https://github.com/Ran-n/timtap
 | Windows  | `timtapper-<version>-windows-x86_64-setup.exe`    | **The installer. Pick this one on Windows.** Installs for you alone, with no administrator password; adds a Start-menu entry and an uninstaller. |
 | Windows  | `timtapper-<version>-windows-x86_64-portable.exe` | The portable app: runs from any folder, installs nothing.                                                          |
 | Android  | `timtapper-<version>-universal.apk`               | **Pick this one on Android.** Runs on every phone.                                                                 |
-| Android  | `timtapper-<version>-arm64-v8a.apk`, `-armeabi-v7a.apk`, `-x86_64.apk` | Smaller, each for one kind of processor (most phones are arm64-v8a; armeabi-v7a, for old 32-bit phones, is built but not yet tried on one). |
+| Android  | `timtapper-<version>-arm64-v8a.apk`, `-armeabi-v7a.apk`, `-x86_64.apk` | Smaller, each for one kind of processor (most phones are arm64-v8a; armeabi-v7a is for old 32-bit phones). |
 | Any      | [timtapper.breren.com](https://timtapper.breren.com/) | In the browser, iPhones included; nothing to install.                                                          |
 
 The Windows and Android apps update themselves: they tell you when a new version is out and install it when you say

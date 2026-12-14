@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 17:39:13.563816
-+ Revised: 	2026/12/13 17:45:52.056765
++ Revised: 	2026/12/13 23:01:17.936556
 */
 
 //! The assets a Windows release carries inside its own exe. dx puts a desktop build's stylesheets, pictures and fonts in
@@ -150,7 +150,9 @@ pub fn use_appended_assets() {
         dioxus::desktop::window().register_asset_handler("assets".into(), |request, responder| {
             let path = request.uri().path().to_owned();
             let response = if let Some(body) = read(&path) {
-                Response::builder().header("Content-Type", mime(&path)).body(body)
+                Response::builder()
+                    .header("Content-Type", crate::asset_types::mime(&path))
+                    .body(body)
             } else {
                 tracing::warn!(path, "no such appended asset");
                 Response::builder().status(StatusCode::NOT_FOUND).body(Vec::new())
@@ -161,26 +163,6 @@ pub fn use_appended_assets() {
             }
         });
     });
-}
-
-/// The content type a file is served with, by its extension: a stylesheet served as anything but `text/css` is
-/// ignored.
-#[must_use]
-pub fn mime(path: &str) -> &'static str {
-    let extension = path.rsplit_once('.').map_or("", |(_, ext)| ext).to_ascii_lowercase();
-    match extension.as_str() {
-        "css" => "text/css",
-        "html" => "text/html; charset=utf-8",
-        "txt" => "text/plain; charset=utf-8",
-        "js" => "text/javascript",
-        "json" => "application/json",
-        "svg" => "image/svg+xml",
-        "png" => "image/png",
-        "webp" => "image/webp",
-        "ttf" => "font/ttf",
-        "woff2" => "font/woff2",
-        _ => "application/octet-stream",
-    }
 }
 
 #[cfg(test)]

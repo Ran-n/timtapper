@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 17:39:13.590514
-+ Revised: 	2026/12/13 17:39:13.590514
++ Revised: 	2026/12/13 23:01:17.970621
 */
 
 //! The appended-assets reader against exe stand-ins written as the build script writes them.
@@ -69,15 +69,6 @@ fn a_damaged_index_is_an_error_not_a_guess() {
     assert!(parse("a.css\t5\n", 10).is_err(), "a line without its length");
     assert!(parse("a.css\t5\t9\n", 10).is_err(), "a file running into the index");
     assert!(parse("a.css\tfive\t1\n", 10).is_err(), "an offset that isn't a number");
-}
-
-#[test]
-fn stylesheets_and_pictures_get_their_content_types() {
-    assert_eq!(mime("/assets/shared-dxh1.css"), "text/css");
-    assert_eq!(mime("/assets/leaders-dxh2/OP01-001.WEBP"), "image/webp");
-    assert_eq!(mime("/assets/flags/gl.svg"), "image/svg+xml");
-    assert_eq!(mime("/assets/fonts/material-icons.woff2"), "font/woff2");
-    assert_eq!(mime("/assets/no-extension"), "application/octet-stream");
 }
 
 #[test]

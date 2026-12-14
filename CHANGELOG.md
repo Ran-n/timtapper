@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/13 20:50:28.724066
++ Revised: 	2026/12/14 02:30:46.380383
 -->
 
 # Changelog
@@ -12,8 +12,16 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [Unreleased]
 
+## [2.2.0] — 2026-12-14
+
+### Fixed
+
+- Android: on a phone whose Android System WebView was never updated (Android 11's own, for one) the app opened blank or without its fonts, icons and pictures, and the leader picker didn't open properly; it now works there too
+- Android: the 32-bit APK (armeabi-v7a) is tried on a 32-bit phone and works; an APK no longer carries leftover copies of older builds' files
+
 ### Changed
 
+- The Android app targets Android 16 (it was built for Android 14, which Play Protect will warn about on newer phones); it draws edge to edge, clear of the system bars and the keyboard, and the back button keeps working with Android 16's predictive back
 - Settings › About shows only the app, its version, the author, Breren, the licence and the links; the fonts, icons, jester, libraries and card-art notices moved to a new **Thanks** section after it
 
 ### Added

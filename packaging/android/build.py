@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:05.296947
-Revised: 2026/12/10 22:06:56.495020
+Revised: 2026/12/14 02:11:37.936192
 
 Build every Android release artifact in one command: an APK per ABI, the universal APK and the AAB, each signed
 with the upload key, scanned for build-machine paths, and given a BLAKE3 checksum and a release signature.
@@ -33,6 +33,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import release_env  # packaging/, found through the path above
+import webview_floor
 from activity import install_activity
 from release_files import finish
 from signing import UploadKey, sdk, sign_apk, sign_bundle
@@ -41,6 +42,7 @@ ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "crates" / "app" / "timtapper"
 GRADLE_PROJECT = ROOT / "target" / "dx" / "timtapper" / "release" / "android" / "app"
 JNI_LIBS = GRADLE_PROJECT / "app" / "src" / "main" / "jniLibs"
+ASSETS = GRADLE_PROJECT / "app" / "src" / "main" / "assets"
 STAGE = ROOT / "target" / "android-release"
 DIST = ROOT / "dist"
 TRIPLES = {
@@ -106,8 +108,10 @@ def build_env() -> dict[str, str]:
 
 def build_libraries(env: dict[str, str]) -> None:
     """dx's release build for each ABI (`TIMTAPPER_RELEASE_TARGET` set, so its updater fetches this ABI's APK),
-    each `libmain.so` kept in STAGE (the next dx build rewrites the project)."""
+    each `libmain.so` kept in STAGE (the next dx build rewrites the project). The project's assets are emptied first:
+    dx adds each build's hashed files beside the last's, so old stylesheets and fonts would ship too."""
     shutil.rmtree(STAGE, ignore_errors=True)
+    shutil.rmtree(ASSETS, ignore_errors=True)
     for abi, triple in TRIPLES.items():
         command = ["dx", "build", "--platform", "android", "--release", "--target", triple]
         _log.info("+ %s", " ".join(command))
@@ -160,6 +164,7 @@ def make(artifact: Artifact, version: str, env: dict[str, str], *, key: UploadKe
     set_version(code, version)
     unsigned = gradle(artifact.task, env)
     release_env.check(unsigned)  # before it is signed: a leaked path never gets a signature
+    webview_floor.check(unsigned)  # Android 11's WebView drops a CSS rule it doesn't know
     out = DIST / artifact.name(version)
     (sign_bundle if artifact.task == "bundleRelease" else sign_apk)(unsigned, out, key)
     _log.info("%s (versionCode %d)", out, code)
