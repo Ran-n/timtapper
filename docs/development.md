@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/14 17:47:41.894018
++ Revised: 	2026/12/14 18:36:32.188820
 -->
 
 # Development guide
@@ -467,7 +467,11 @@ asked at once for the latest release; a newer one with this target's file, `.b3`
 signature's trusted comment (`timtapper-release-v2 version:<v> file:<name> blake3:<hash>`) must hold for a built-in
 key before a byte of the file is fetched, and the bytes must match both hashes after. Windows swaps the running exe
 (an all-users install through an elevated copy of itself, `--replace-installed`) and restarts; Android hands the APK
-to the package installer through the app's `FileProvider`. Debug builds read `TIMTAPPER_RELEASE_TARGET`,
+to the package installer through a `PackageInstaller` session (`packaging/android/UpdateInstaller.kt`), Android's
+API for an app updating itself (renar-admin's way too); until 2.2.0 it opened the APK with `ACTION_VIEW`, as a browser
+opens a download, and 2.2.0 then met Play Protect's "Harmful app blocked". A release's network config allows no plain
+HTTP (`release_network` in `activity.py`; dx's allows it to 127.0.0.1 for its developer server, which the driven build
+keeps for the update tests' local server). Debug builds read `TIMTAPPER_RELEASE_TARGET`,
 `TIMTAPPER_UPDATE_SOURCES=<github-url>|<gitlab-url>`, `TIMTAPPER_UPDATE_KEY` and `TIMTAPPER_UPDATE_DIR`, so tests run
 it against a local server (`crates/platform/updater/tests/support/server.rs`); release builds ignore them. An
 Android app gets no environment, so its debug build also takes `TIMTAPPER_UPDATE_SOURCES` and `TIMTAPPER_UPDATE_KEY`

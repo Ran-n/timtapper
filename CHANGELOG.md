@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/14 17:32:30.196889
++ Revised: 	2026/12/14 18:36:32.228033
 -->
 
 # Changelog
@@ -14,6 +14,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Changed
 
+- Android: an update from the app is installed the way Android provides for an app updating itself, not opened like a downloaded file, and the app allows no unencrypted connections; this may spare you Play Protect's "Harmful app blocked" warning on later updates
 - GitLab's release files are the same ones GitHub's build makes (GitLab no longer builds its own); its free build minutes ran out, which had also kept GitLab Pages on the old site
 
 ## [2.2.0] — 2026-12-14

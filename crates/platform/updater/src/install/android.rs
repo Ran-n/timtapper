@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:29.189794
-+ Revised: 	2026/12/06 02:32:20.311136
++ Revised: 	2026/12/14 18:34:51.059254
 */
 
-//! Android: the verified APK goes to the system's package installer through the app's `FileProvider`
-//! (`MainActivity.installApk` in `packaging/android/MainActivity.kt`); Android then asks the person, and refuses an
-//! APK signed with another key or of a lower version code. Downloads live in the app's cache folder.
+//! Android: the verified APK goes to the system's package installer through a `PackageInstaller` session
+//! (`MainActivity.installApk` and `packaging/android/UpdateInstaller.kt`), Android's API for an app updating itself;
+//! Android then asks the person, and refuses an APK signed with another key or of a lower version code. Downloads
+//! live in the app's cache folder.
 
 use std::path::{Path, PathBuf};
 
