@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/14 02:30:46.407742
++ Revised: 	2026/12/14 04:49:37.086068
 -->
 
 # Development guide
@@ -105,7 +105,9 @@ with jarsigner. The version must be above the installed Python release's.
 The armeabi-v7a APK was tried on 2026-12-14 on an Android 11 emulator image that runs 32-bit ARM code
 (`system-images;android-30;google_apis;x86_64`, whose ABI list has armeabi-v7a; the shared API 34 phone translates
 only arm64): `adb install --abi armeabi-v7a` gives `primaryCpuAbi=armeabi-v7a`, and the release starts, opens an event,
-picks a leader and shares. It builds only through a patched copy of Dioxus's `manganis` (`vendor/manganis`, wired by
+picks a leader and shares. Try a release APK on an emulator only offline (`adb shell cmd connectivity airplane-mode
+enable` before starting it): unlike the driven build, a release runs its daily leader check at once, and the emulator
+reaches optcgapi.com and Limitless TCG from this machine's address. It builds only through a patched copy of Dioxus's `manganis` (`vendor/manganis`, wired by
 `[patch.crates-io]` in `Cargo.toml`): 0.7.10 refuses every 32-bit Android target in a callback nothing here uses.
 `vendor/manganis/PATCHED.md` says what changed and what to do on a Dioxus upgrade; `vendor/` stays out of the workspace,
 so its code is built as published and not linted.
