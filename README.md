@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.910831
-+ Revised: 	2026/12/14 02:30:46.353220
++ Revised: 	2026/12/14 17:47:41.860427
 -->
 
 <div align="center">
@@ -216,9 +216,11 @@ guide's [Troubleshooting](docs/user-guide.md#troubleshooting).
 
 That is Google Play Protect, which warns about every app installed from outside the Play Store that it hasn't seen
 before; Timtapper is new and each version is a new file, so it is "unknown" to it. The app asks for no sensitive
-permission (only the internet, for leader updates, and installing its own updates). Tap **Scan app** or **Install
-anyway** (under **More details**); you can check the file first against the BLAKE3 checksum and signature published
-beside it on the release page.
+permission (only the internet, for leader updates, and installing its own updates). A new version can even show
+**Harmful app blocked** until Google has looked at it (it did for 2.2.0). Tap **Scan app** or **Install anyway**
+(under **More details**); you can check the file first against the BLAKE3 checksum and signature published beside it
+on the release page. An update from the app itself is checked against that signature before Android's installer
+gets it.
 </details>
 
 <details><summary><b>Is it made by Bandai?</b></summary>
