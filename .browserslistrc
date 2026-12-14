@@ -1,0 +1,12 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/14 02:11:37.901780
+#+ Revised: 	2026/12/14 02:11:37.901780
+# ------------------------------------------------------------------------------
+
+# dx's CSS minifier (lightningcss) writes for these: the usual browsers, plus Android 11's stock WebView (Chrome 83,
+# on a phone that never updated it), so it never folds four edges into `inset` or uses anything else 83 lacks.
+# packaging/android/webview_floor.py stops a build whose stylesheets do.
+defaults
+chrome >= 83
+android >= 83

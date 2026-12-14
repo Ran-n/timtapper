@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/13 21:25:56.861991
++ Revised: 	2026/12/14 02:30:46.407742
 -->
 
 # Development guide
@@ -102,11 +102,35 @@ universal APK and the AAB) and is signed with the upload key (`../secrets/timtap
 `TIMTAPPER_KEYSTORE`, `TIMTAPPER_KEY_ALIAS` and `TIMTAPPER_KEY_PASSWORD` override): APKs with apksigner, the AAB
 with jarsigner. The version must be above the installed Python release's.
 
-The armeabi-v7a APK ships untested: the emulator here runs only x86_64 and arm64 code, and no 32-bit phone has started
-it yet (TODO.md, item 43). It builds only through a patched copy of Dioxus's `manganis` (`vendor/manganis`, wired by
+The armeabi-v7a APK was tried on 2026-12-14 on an Android 11 emulator image that runs 32-bit ARM code
+(`system-images;android-30;google_apis;x86_64`, whose ABI list has armeabi-v7a; the shared API 34 phone translates
+only arm64): `adb install --abi armeabi-v7a` gives `primaryCpuAbi=armeabi-v7a`, and the release starts, opens an event,
+picks a leader and shares. It builds only through a patched copy of Dioxus's `manganis` (`vendor/manganis`, wired by
 `[patch.crates-io]` in `Cargo.toml`): 0.7.10 refuses every 32-bit Android target in a callback nothing here uses.
 `vendor/manganis/PATCHED.md` says what changed and what to do on a Dioxus upgrade; `vendor/` stays out of the workspace,
 so its code is built as published and not linted.
+
+Old Android WebViews (before Chrome 84, e.g. Android 11's stock WebView 83 on a phone that never updated it) need two
+things the app does itself (found 2026-12-13 on an Android 11 emulator):
+
+- Dioxus's interpreter uses `FinalizationRegistry` and its eval channel `WeakRef`; without them it runs no edits and
+  the window stays blank. The start page (`INDEX` in `launch.rs`) defines stand-ins first when they're missing.
+- Dioxus answers every asset extension it doesn't know (fonts, PNG, WebP) as `text/html`, and on a WebView without
+  document-start scripts wry parses each `text/html` answer as a page to add Dioxus's start script (a release has one:
+  `with_disable_context_menu(true)`), which mangles the file: no fonts, icons or pictures. `phone_assets.rs` serves
+  the APK's `/assets/…` itself with the types in `asset_types.rs`; a test fails if any shipped non-page asset would be
+  `text/html`. The driven build has no start script, so the rendered tests can't catch this: check a release APK.
+- Stylesheets keep to what Chrome 83 knows: a rule it doesn't know is dropped (`inset: 0` left the scrim, and every
+  sheet in it, unsized). dx minifies CSS with lightningcss for the targets in the root `.browserslistrc` (found from
+  dx's working folder upwards; without it, `defaults`, which folds four edges back into `inset`), so that file adds
+  Chrome 83. `packaging/android/webview_floor.py` stops an Android build whose APK or bundle has a stylesheet with a
+  feature 83 lacks (`inset`, `dvh`/`svh`/`lvh`, `aspect-ratio`, `:has`, `:is`, `:where`, `color-mix`, `@container`),
+  and a test in `asset_types` checks the sources for the same list. Flex `gap` (Chrome 84) stays: there it only
+  tightens spacing. The build also empties the Gradle project's `assets` first: dx adds each build's hashed files
+  beside the last's, so old stylesheets and fonts shipped too.
+
+The rendered suite can't run there: Playwright needs `Element.checkVisibility` (Chrome 105). `android_phone.py` reads
+both Android 11's and 14's `dumpsys window` bar names.
 
 On the way it puts the app's own Android parts into dx's Gradle project (`packaging/android/activity.py`): the
 activity (`MainActivity.kt`: the back button, and sharing) and the `FileProvider` shares go through. A shared card is
@@ -235,9 +259,10 @@ web one needs the `CC_wasm32_…` variables above, the Android one `CC_x86_64_li
 ```sh
 cargo clippy --workspace --all-targets --features timtapper/desktop -- -D warnings
 cargo clippy -p timtapper --all-targets --features timtapper/desktop,timtapper/test-driver -- -D warnings  # the driver
-# Android: dx's build compiles the app with its desktop feature on too, so the lint does (desktop-only code is
-# `not(target_os = "android")`)
+# Android: dx's debug build compiles the app with its desktop feature on too, a release (`--release`) with mobile
+# only, so both are linted (desktop-only code is `not(target_os = "android")`; Android code names `dioxus::mobile`)
 cargo clippy --workspace --exclude timtapper-leaders --exclude timtapper-sign --target x86_64-linux-android --features timtapper/mobile,timtapper/desktop -- -D warnings
+cargo clippy -p timtapper --target x86_64-linux-android --features timtapper/mobile -- -D warnings
 cargo clippy --workspace --exclude timtapper-leaders --exclude timtapper-sign --target wasm32-unknown-unknown --features timtapper/web -- -D warnings
 # the model crates' property tests (proptest) run natively only, so their wasm lint leaves the tests out
 cargo clippy --target wasm32-unknown-unknown -p timtapper-stats -p timtapper-backup -p timtapper-events   -p timtapper-catalog -p timtapper-catalog-fetch -- -D warnings
@@ -538,7 +563,10 @@ screens moved by 1 px on 2026-12-08 and back on 2026-12-10 (the page's scroll of
 no field trial involved, cause not found). Also on 2026-12-10 the Windows window began drawing the themed thin
 scrollbar its CSS asks for, where the baselines of 2026-12-08 held WebView2's grey default (same WebView2 158).
 The version lines (Settings › Updates, About) are painted grey in every capture (`VERSION_LINES` in
-`tests/rendered_rust/rs_targets.py`), so a version bump changes no baseline; the tests read their text instead.
+`tests/rendered_rust/rs_targets.py`), so a version bump changes no baseline; the tests read their text instead. They
+are also kept to one line from `show` on (`PIN_VERSION_LINES`), not only in the capture: at 2.2.0 the Galician line
+wrapped where 2.1.0's fitted ("2" is wider than "1" in Poppins), and a case that scrolls to the About card moved by
+that line.
 
 Every screen is compared with a reviewed baseline in `tests/rendered_rust/baselines/<target>/`, in light and dark, at
 the narrowest window (360) and in the longest locales, and every text on it must read at 4.5:1 (icons 3:1). After an
@@ -577,7 +605,16 @@ Android's back button is the app's to answer: `packaging/android/MainActivity.kt
 `packaging/android/activity.py` before Gradle runs) asks the page through `window.timtapperBack()`
 (`crates/ui/workspace/src/back.rs`): an event returns to the screen before it, a tab says "Press back again to exit"
 and a second press within two seconds moves the app to the background (the activity is never finished: tao
-can't survive its activity being destroyed).
+can't survive its activity being destroyed). The key arrives through the back dispatcher (`OnBackPressedCallback`):
+an app targeting Android 16 gets no `KEYCODE_BACK`.
+
+**API level.** dx 0.7.10 writes API 34 and the Android Gradle plugin 8.7.0; `packaging/android/sdk_level.py` raises
+`compileSdk` and `targetSdk` to 36 and the plugin to 8.13.0 (Play Protect warns about apps more than two levels
+below the phone's Android). From API 35 the app is drawn edge to edge, so `MainActivity` pads the page clear of the
+system bars, a display cutout and the keyboard (which no longer resizes the window), and sets the bars' icons for the
+phone's dark mode. Checked on 2026-12-13 on an Android 16 emulator (a second phone like the shared one, deleted after):
+every rendered case passes, the screenshots differing from the API 34 baselines only by a few pixels of the newer
+WebView's anti-aliasing (checked by eye).
 
 Android destroys and recreates an activity for every configuration change it doesn't declare, and tao can't survive
 that either: dx declares only rotation and the keyboard, so a SIM or network change, a new language, dark mode or the

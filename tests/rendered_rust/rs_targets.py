@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.832787
-Revised: 2026/12/13 13:41:10.684696
+Revised: 2026/12/14 02:57:01.452466
 
 The Rust app on each platform it ships to, behind one interface, so every rendered case runs on all of them:
 
@@ -35,10 +35,19 @@ DEFAULT_WIDTH = 412
 # the version lines (Settings › Updates, About) are painted over in captures, so a version bump changes no baseline;
 # the tests read their text instead
 VERSION_LINES = "[data-testid=update-version], [data-testid=about-version]"
+ONE_LINE_VERSION = f"{VERSION_LINES} {{ white-space: nowrap !important; overflow: hidden !important; }}"
 HIDE_VERSION = (
-    f"{VERSION_LINES} {{ color: transparent !important; background: #808080 !important;"
-    " white-space: nowrap !important; overflow: hidden !important; }}"  # one line whatever the version's width
+    f"{VERSION_LINES} {{ color: transparent !important; background: #808080 !important; }}"
+    + ONE_LINE_VERSION  # one line whatever the version's width
 )
+# set from `show` on: a version line that wraps (2.2.0 is wider than 2.1.0 in Poppins) would otherwise move everything a
+# case scrolls to before the capture applies HIDE_VERSION
+PIN_VERSION_LINES = f"""() => {{
+    const style = document.getElementById('tt-one-line-version') || document.createElement('style');
+    style.id = 'tt-one-line-version';
+    style.textContent = {ONE_LINE_VERSION!r};
+    document.head.appendChild(style);
+}}"""
 
 
 def client_width(window_width: int) -> int:
@@ -118,6 +127,7 @@ class Target:
         route = route.format(newest=newest)
         if route != "/events":
             self.go(route)
+        self.page.evaluate(PIN_VERSION_LINES)
         self.settle()
         return newest
 

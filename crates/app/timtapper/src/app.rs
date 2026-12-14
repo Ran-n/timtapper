@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:32.945049
-+ Revised: 	2026/12/13 17:39:13.641832
++ Revised: 	2026/12/13 23:01:17.902872
 */
 
 //! The root component: opens the database once, wires the real services (settings, pictures, the leader update,
@@ -25,6 +25,8 @@ pub fn App() -> Element {
     crate::start_window::use_reveal_when_painted();
     #[cfg(all(feature = "desktop", not(target_os = "android")))]
     crate::bundle::use_appended_assets();
+    #[cfg(target_os = "android")]
+    crate::phone_assets::use_typed_assets();
     let settings: Rc<dyn SettingsStore> = use_hook(|| Rc::new(AppSettings::open()));
     #[cfg(not(target_arch = "wasm32"))]
     crate::updates::use_updater(Rc::clone(&settings));

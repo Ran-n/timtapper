@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:38:29.061520
-+ Revised: 	2026/12/13 14:48:12.392496
++ Revised: 	2026/12/13 23:01:17.805133
 */
 
 //! Starting the UI on each platform: on the desktop a phone-shaped window like the Python app's (412 x 892 with
@@ -41,7 +41,7 @@ const CLIENT: (f64, f64) = (396.0, 853.0);
 const MIN_CLIENT: (f64, f64) = (344.0, 601.0);
 
 /// The page the webview starts from: Dioxus's release page with the app's title.
-#[cfg(any(feature = "desktop", feature = "mobile"))]
+#[cfg(any(feature = "desktop", feature = "mobile", test))]
 const INDEX: &str = r#"<!DOCTYPE html>
 <html>
     <head>
@@ -49,6 +49,10 @@ const INDEX: &str = r#"<!DOCTYPE html>
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
         <!-- hidden until shared.css is in (it shows the body): its unstyled first frame is never seen; 2 s at most -->
     <style>body{visibility:hidden;animation:tt-show 0s 2s forwards}@keyframes tt-show{to{visibility:visible}}</style>
+        <!-- Dioxus's interpreter needs FinalizationRegistry and its eval channel WeakRef (both Chrome 84); without
+             them an older Android WebView runs no edits at all. A registry that never calls back and a reference that
+             holds on only keep a removed node's listeners or an eval's channel a while longer. -->
+        <script>if(typeof FinalizationRegistry==="undefined"){window.FinalizationRegistry=class{register(){}unregister(){return false}}}if(typeof WeakRef==="undefined"){window.WeakRef=class{constructor(t){this.t=t}deref(){return this.t}}}</script>
         <!-- CUSTOM HEAD -->
     </head>
     <body>
@@ -105,3 +109,6 @@ fn launch_desktop(app: fn() -> Element, start: Start) {
     }
     dioxus::LaunchBuilder::desktop().with_cfg(config).launch(app);
 }
+
+#[cfg(test)]
+mod tests;
