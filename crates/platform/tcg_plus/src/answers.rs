@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 21:25:55.974119
-+ Revised: 	2026/12/13 21:25:55.974119
++ Revised: 	2026/12/14 19:30:31.125216
 */
 
 //! What TCG+ answers, as its website reads it (field names from the site's own script, 2026-12-13; not yet checked
 //! against a signed-in answer, TODO 46). Every field the app doesn't need to tell answers apart is optional, so a
-//! field TCG+ drops or renames leaves a gap rather than refusing the whole answer.
+//! field TCG+ drops, renames or sends as `null` leaves a gap rather than refusing the whole answer.
 
 use serde::{Deserialize, Deserializer};
 
@@ -73,7 +73,7 @@ impl Opponent {
 
 #[derive(Deserialize)]
 struct PairingAnswer {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     r#match: PairingMatch,
     #[serde(default)]
     opponent_name: Option<String>,
@@ -89,7 +89,7 @@ struct PairingMatch {
     round_no: Option<u32>,
     #[serde(default, deserialize_with = "text_or_number")]
     table_no: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     has_result: bool,
 }
 
@@ -123,7 +123,7 @@ pub struct HistoryRound {
 
 #[derive(Deserialize)]
 struct HistoryAnswer {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     rounds: Vec<HistoryRoundAnswer>,
 }
 
@@ -133,17 +133,17 @@ struct HistoryRoundAnswer {
     round_no: Option<u32>,
     #[serde(default, deserialize_with = "text_or_number")]
     table_no: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     opponent_users: Vec<PlayerAnswer>,
     #[serde(default)]
     is_win: Option<bool>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     is_by_win: bool,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     win_count: u32,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     lose_count: u32,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     draw_count: u32,
 }
 
@@ -191,7 +191,7 @@ struct StandingAnswer {
 
 #[derive(Deserialize)]
 struct StandingEvent {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     rankings: Vec<StandingRow>,
 }
 
@@ -225,4 +225,9 @@ fn text_or_number<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<S
         Some(serde_json::Value::Number(number)) => Some(number.to_string()),
         _ => None,
     })
+}
+
+/// A field TCG+ may send as `null`, read as its default then, like a missing one.
+fn or_default<'de, D: Deserializer<'de>, T: Default + Deserialize<'de>>(deserializer: D) -> Result<T, D::Error> {
+    Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
 }

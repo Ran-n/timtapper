@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 21:25:55.751938
-+ Revised: 	2026/12/13 21:25:55.751938
++ Revised: 	2026/12/14 19:30:31.094573
 */
 
 //! Bandai TCG+ for a signed-in player, read only: their events, an event's current pairing, their rounds and the
@@ -41,12 +41,21 @@ pub enum TcgPlusError {
     Unexpected(String),
 }
 
-/// A signed-in player's way into TCG+.
-#[derive(Debug, Clone)]
+/// A signed-in player's way into TCG+. Its `Debug` leaves the session token out.
+#[derive(Clone)]
 pub struct TcgPlus {
     client: reqwest::Client,
     base: String,
     token: String,
+}
+
+impl std::fmt::Debug for TcgPlus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TcgPlus")
+            .field("base", &self.base)
+            .field("token", &"<hidden>")
+            .finish_non_exhaustive()
+    }
 }
 
 impl TcgPlus {
@@ -72,7 +81,10 @@ impl TcgPlus {
     /// Any [`TcgPlusError`].
     pub async fn my_events(&self, tab: u8) -> Result<Vec<EventSummary>, TcgPlusError> {
         let success = self.get(&format!("/api/user/my/event?selected_tab={tab}")).await?;
-        let events = success.get("events").cloned().unwrap_or_default();
+        let events = match success.get("events") {
+            None | Some(serde_json::Value::Null) => serde_json::Value::Array(Vec::new()),
+            Some(events) => events.clone(),
+        };
         serde_json::from_value(events).map_err(|e| TcgPlusError::Unexpected(e.to_string()))
     }
 
@@ -115,13 +127,14 @@ impl TcgPlus {
             .await
             .map_err(|e| TcgPlusError::Network(e.without_url().to_string()))?;
         let status = response.status();
-        let body: serde_json::Value = response
-            .json()
-            .await
-            .map_err(|e| TcgPlusError::Unexpected(e.to_string()))?;
         if status == reqwest::StatusCode::UNAUTHORIZED {
             return Err(TcgPlusError::SignedOut);
         }
+        let body = match response.json::<serde_json::Value>().await {
+            Ok(body) => body,
+            Err(e) if status.is_success() => return Err(TcgPlusError::Unexpected(e.to_string())),
+            Err(_) => serde_json::Value::Null,
+        };
         if let Some(success) = body.get("success") {
             return Ok(success.clone());
         }
@@ -133,10 +146,13 @@ impl TcgPlus {
     }
 }
 
-/// A client builder with the timeout and, when given, the proxy.
+/// A client builder with the timeout and, when given, the proxy. It follows no redirect: one would carry the session
+/// token's header to wherever it points, and TCG+'s API answers in place.
 #[cfg(not(target_arch = "wasm32"))]
 fn client(proxy: Option<&str>) -> Result<reqwest::ClientBuilder, TcgPlusError> {
-    let builder = reqwest::Client::builder().timeout(TIMEOUT);
+    let builder = reqwest::Client::builder()
+        .timeout(TIMEOUT)
+        .redirect(reqwest::redirect::Policy::none());
     match proxy {
         Some(proxy) => Ok(builder.proxy(reqwest::Proxy::all(proxy).map_err(|e| TcgPlusError::Network(e.to_string()))?)),
         None => Ok(builder),

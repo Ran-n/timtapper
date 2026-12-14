@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:18.632521
-+ Revised: 	2026/12/14 18:34:16.814065
++ Revised: 	2026/12/14 19:37:43.746463
 */
 
 // timtapper's Android activity, copied over the one dx generates (packaging/android/activity.py) before Gradle runs.
@@ -126,6 +126,11 @@ class MainActivity : WryActivity() {
         // ends here, its work stopped and every write already saved: the next open starts fresh on the remembered tab.
         Process.killProcess(Process.myPid())
         super.onDestroy() // reached only if the kill is refused
+    }
+
+    override fun onResume() {
+        super.onResume()
+        UpdateInstaller.showWaiting(this) // an update's confirmation asked for while the app was in the background
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

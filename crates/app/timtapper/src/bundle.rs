@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 17:39:13.563816
-+ Revised: 	2026/12/13 23:01:17.936556
++ Revised: 	2026/12/14 19:39:50.743559
 */
 
 //! The assets a Windows release carries inside its own exe. dx puts a desktop build's stylesheets, pictures and fonts in
@@ -16,20 +16,29 @@ use std::{
     collections::BTreeMap,
     fs::File,
     io::{Read, Seek, SeekFrom},
-    path::{Path, PathBuf},
-    sync::LazyLock,
+    path::Path,
+    sync::{LazyLock, Mutex},
 };
 
 /// The bytes that end an exe with assets appended.
 pub const MAGIC: &[u8; 8] = b"TTASSET1";
 const TRAILER: u64 = 24;
 
-/// Where each appended file is, in the exe at `path`.
-#[derive(Debug, PartialEq, Eq)]
+/// Where each appended file is, in the exe it was opened from. It keeps that file open: an update moves a new
+/// program to the same path (the running one moved aside), and the files are read from the one this process runs.
+#[derive(Debug)]
 pub struct Bundle {
-    path: PathBuf,
+    file: Mutex<File>,
     files: BTreeMap<String, (u64, u64)>,
 }
+
+impl PartialEq for Bundle {
+    fn eq(&self, other: &Self) -> bool {
+        self.files == other.files
+    }
+}
+
+impl Eq for Bundle {}
 
 /// This exe's appended assets, read once; `None` when it carries none.
 static OWN: LazyLock<Option<Bundle>> = LazyLock::new(|| {
@@ -72,7 +81,7 @@ impl Bundle {
             offset,
         )?;
         Ok(Some(Self {
-            path: path.to_owned(),
+            file: Mutex::new(file),
             files,
         }))
     }
@@ -86,7 +95,8 @@ impl Bundle {
             return Ok(None);
         };
         let mut bytes = vec![0u8; usize::try_from(length).map_err(|_| damaged("a file is too big"))?];
-        let mut file = File::open(&self.path)?;
+        // a reader that panicked mid-read left only the position behind, which every read sets first
+        let mut file = self.file.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         file.seek(SeekFrom::Start(offset))?;
         file.read_exact(&mut bytes)?;
         Ok(Some(bytes))

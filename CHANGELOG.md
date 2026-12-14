@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/14 18:36:32.228033
++ Revised: 	2026/12/14 21:41:51.400146
 -->
 
 # Changelog
@@ -11,6 +11,26 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [2.3.0] — 2026-12-14
+
+### Added
+
+- The leader picker keeps its search, colours and set as you left them, and your last 30 events each keep the rounds you left open, also after a restart
+- When Android's installer was cancelled, the update banner and Settings › Updates offer **Try again**
+
+### Fixed
+
+- Windows installer: a first install into a folder you chose that already held other files (Downloads, say) deleted them; it now adds only the program, and only an earlier Timtapper install's own files are cleared
+- Android: an update's confirmation asked for while you were in another app now opens when you come back to Timtapper, instead of never
+- Every reason an update can fail is now in your language; a technical one says the details are in the log instead of showing raw text
+- An update failing with administrator rights now says why in the log; one that hangs while checking the new program's version gives up after 30 seconds
+- An update cancelled or failed midway leaves no half-copied program beside Timtapper; an all-users install's leftover old program is removed when Timtapper is uninstalled
+- When GitHub and GitLab both have the newest version and one is still uploading its files, the update comes from the one that has them all
+- A leader portrait that didn't download is fetched again at the next daily check, instead of only after the next new set
+- On the web, every open Timtapper tab reloads when a new version takes over, instead of only one (the others lost their files)
+- The Windows app reads its pictures and styles from its own program file even after an update has replaced it
+- README credits: Material Icons are named with the licence they ship under (CC BY 4.0)
 
 ### Changed
 

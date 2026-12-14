@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/14 18:36:32.188820
++ Revised: 	2026/12/14 19:42:35.161402
 -->
 
 # Development guide
@@ -520,9 +520,23 @@ publishes it (`gh release edit vX.Y.Z --draft=false --latest`); then makes the G
 `glab release create vX.Y.Z --name "Timtapper X.Y.Z" --notes-file notes.md timtapper-X.Y.Z-* timtapper-X.Y.Z.aab*`
 (24 files: each of the eight with its `.b3` and `.minisig`). GitLab runs no release job: its free compute minutes
 (400 a month) ran out on 2026-12-14 with the Windows jobs it had, an hour per push, which also stopped GitLab Pages,
-so `.gitlab-ci.yml` keeps only the half-minute Linux check. A pipeline schedule on the `pages` branch (GitLab › Build › Pipeline schedules, 06:00 UTC on the 1st of each month) redeploys GitLab Pages after the minutes reset, in case a publish found them used up. Codeberg mirrors the code only (no CI there: its runners
-stop at 10 minutes). If Play Protect blocks a release as harmful (2.2.0's APK showed "Harmful app blocked" on 2026-12-14, same key, file and permissions as 2.1.0), appeal it with "File a Play Protect appeal" on https://developers.google.com/android/play-protect/warning-dev-guidance; registering with Android developer verification (TODO 47) is the lasting fix. Every push and merge request runs the lint and tests on GitHub (`.github/workflows/ci.yml`: all
-three targets); GitLab runs the tooling's lint and tests (`packaging/ci.sh`).
+so `.gitlab-ci.yml` keeps only the half-minute Linux check. A pipeline schedule on the `pages` branch (GitLab ›
+Build › Pipeline schedules, 06:00 UTC on the 1st of each month) redeploys GitLab Pages after the minutes reset, in
+case a publish found them used up; until then GitLab's copy of the site may show the previous release. Codeberg
+mirrors the code only (no CI there: its runners stop at 10 minutes).
+
+If Play Protect blocks a release as harmful (2.2.0's APK showed "Harmful app blocked" on 2026-12-14, same key, file
+and permissions as 2.1.0), appeal it with "File a Play Protect appeal" on
+https://developers.google.com/android/play-protect/warning-dev-guidance; registering with Android developer
+verification (TODO 47) is the lasting fix. Since 2.3.0 the app installs its updates through a PackageInstaller
+session (`packaging/android/UpdateInstaller.kt`), the API Android gives an app to update itself; 2.2.0 and older
+still hand theirs to Android like a downloaded file (`ACTION_VIEW`), so their update to 2.3.0 may still be blocked
+(install it from the release page then; their code can't be changed after the fact).
+
+Every push and merge request runs the lint and tests on GitHub (`.github/workflows/ci.yml`: all three targets);
+GitLab runs the tooling's lint and tests (`packaging/ci.sh`). The release workflow also runs the installer test with
+`--over` the Python app's last installer (v1.5.0, pinned by its BLAKE3), after a fresh install into a folder of
+someone else's files that must keep them.
 
 ### Rendered tests
 

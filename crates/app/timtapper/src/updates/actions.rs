@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.428961
-+ Revised: 	2026/12/07 14:59:22.394288
++ Revised: 	2026/12/14 20:46:47.661569
 */
 
 //! What Settings and the banner can ask of the updater: check, install, cancel, skip, the daily check, restart and
@@ -22,6 +22,9 @@ impl UpdateActions for Handle {
 
     fn install(&self) {
         let Some(offer) = self.0.offer.borrow().clone() else {
+            // a check since the button was drawn found nothing to offer: ask again, which shows what there is
+            tracing::info!(target: "timtapper::update", "no update offered any more: checking again");
+            self.check(Why::Asked);
             return;
         };
         let cancel = Arc::new(AtomicBool::new(false));

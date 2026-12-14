@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 22:35:11.763899
-Revised: 2026/12/10 22:06:56.757711
+Revised: 2026/12/14 19:32:34.249916
 
 The in-app updater end to end, as a person meets it: a Timtapper 0.0.1 finds 0.0.2 on a release server, downloads
 it, checks its `.minisig` and `.b3`, puts it in place of itself and restarts into it; on Windows both as a portable
@@ -226,5 +226,5 @@ def test_an_installed_copy_updates_itself_and_its_record(builds, server, playwri
         shutil.rmtree(target / "assets")
         installer_test.uninstall(target)
     finally:
-        installer_test.clean_up(target)
+        installer_test.clean_up()
         remove_folder(scratch)

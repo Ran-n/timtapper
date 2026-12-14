@@ -2,10 +2,11 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:12:03.681427
-Revised: 2026/12/06 01:48:03.150745
+Revised: 2026/12/14 20:31:24.242751
 
 The leader picker, tapped and typed as a person does: its colour dots, set and search narrow the list together and
-reset on every opening. The cases of the Python app's tests/ui/test_leader_picker.py.
+stay as they were left (saved settings, so across restarts too). The cases of the Python app's
+tests/ui/test_leader_picker.py.
 """
 
 import re
@@ -100,15 +101,19 @@ def test_dots_and_search_reset_independently(picker):
     expect(dot(picker, "Red")).to_have_attribute("aria-pressed", "true")
 
 
-def test_every_opening_starts_with_no_filter(picker):
+def test_the_next_opening_keeps_the_filters_until_they_are_cleared(picker):
     everyone = matches(picker)
     dot(picker, "Red").click()
     search(picker, "Luffy")
+    narrowed = matches(picker)
     picker.call("close")
     picker.tap("add-round")
     picker.page.wait_for_selector("[data-testid^=pick-]")
-    assert picker.page.locator("input[data-testid=leader-search]").input_value() == ""
-    expect(dot(picker, "Red")).to_have_attribute("aria-pressed", "false")
+    assert picker.page.locator("input[data-testid=leader-search]").input_value() == "Luffy"
+    expect(dot(picker, "Red")).to_have_attribute("aria-pressed", "true")
+    assert matches(picker) == narrowed
+    dot(picker, "Red").click()
+    search(picker, "")
     assert matches(picker) == everyone
 
 

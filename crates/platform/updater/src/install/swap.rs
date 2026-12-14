@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:28.895307
-+ Revised: 	2026/12/10 21:51:24.083976
++ Revised: 	2026/12/14 20:47:51.948646
 */
 
 //! Replacing the program file. The new file is copied whole beside the program first, then the program is moved
@@ -39,12 +39,13 @@ impl Replacer for SwapExe {
     fn replace(&self, download: &Path, exe: &Path) -> Result<(), InstallError> {
         let new = beside(exe, ".new");
         let old = beside(exe, ".old");
-        std::fs::copy(download, &new).map_err(|e| fail("couldn't copy the update to", &new, &e))?;
-        make_executable(&new)?;
-        if old.exists() && std::fs::remove_file(&old).is_err() {
-            // an older swap's copy still running or locked: this one goes elsewhere
-            std::fs::rename(&old, beside(exe, &format!(".old-{}", std::process::id())))
-                .map_err(|e| fail("couldn't move aside", &old, &e))?;
+        if let Err(e) = std::fs::copy(download, &new) {
+            discard(&new); // a part-written copy
+            return Err(fail("couldn't copy the update to", &new, &e));
+        }
+        if let Err(err) = make_executable(&new).and_then(|()| clear_old(exe, &old)) {
+            discard(&new);
+            return Err(err);
         }
         if let Err(e) = std::fs::rename(exe, &old) {
             discard(&new);
@@ -63,11 +64,24 @@ impl Replacer for SwapExe {
     }
 }
 
+/// Makes room for the program to be moved aside: an older swap's copy still running or locked goes elsewhere.
+fn clear_old(exe: &Path, old: &Path) -> Result<(), InstallError> {
+    if old.exists() && std::fs::remove_file(old).is_err() {
+        std::fs::rename(old, beside(exe, &format!(".old-{}", std::process::id())))
+            .map_err(|e| fail("couldn't move aside", old, &e))?;
+    }
+    Ok(())
+}
+
 /// Deletes the new copy after a failed swap. The swap's own failure is the one reported; a copy that won't go is
 /// logged and left for the next start's [`clean_old_copies`].
 fn discard(new: &Path) {
-    if let Err(err) = std::fs::remove_file(new) {
-        tracing::warn!(target: "timtapper::update", %err, file = %new.display(), "the new copy wasn't deleted");
+    match std::fs::remove_file(new) {
+        Ok(()) => {}
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {} // the copy never started
+        Err(err) => {
+            tracing::warn!(target: "timtapper::update", %err, file = %new.display(), "the new copy wasn't deleted");
+        }
     }
 }
 
@@ -95,7 +109,8 @@ fn delete_old(old: &Path) {
     }
 }
 
-/// Deletes what earlier swaps left beside `exe` (`<exe>.old`, `<exe>.old-<pid>`, `<exe>.new`); a file this user
+/// Deletes what earlier swaps left beside `exe` (`<exe>.old`, `<exe>.old-<pid>`, `<exe>.new`, the elevated helper's
+/// `<exe>.staged`); a file this user
 /// may not delete (an all-users install) is left for the next elevated update.
 pub fn clean_old_copies(exe: &Path) {
     let (Some(folder), Some(name)) = (exe.parent(), exe.file_name()) else {
@@ -109,7 +124,7 @@ pub fn clean_old_copies(exe: &Path) {
         let file = entry.file_name().to_string_lossy().into_owned();
         let leftover = file
             .strip_prefix(name.as_ref())
-            .is_some_and(|rest| rest == ".new" || rest == ".old" || rest.starts_with(".old-"));
+            .is_some_and(|rest| [".new", ".old", ".staged"].contains(&rest) || rest.starts_with(".old-"));
         if !leftover {
             continue;
         }
@@ -131,8 +146,11 @@ pub fn clean_old_copies(exe: &Path) {
 pub fn needs_elevation(folder: &Path) -> Result<bool, InstallError> {
     let probe = folder.join(format!(".timtapper-update-probe-{}", std::process::id()));
     match std::fs::File::create(&probe) {
-        Ok(_) => {
-            let _ = std::fs::remove_file(&probe);
+        Ok(file) => {
+            drop(file);
+            if let Err(err) = std::fs::remove_file(&probe) {
+                tracing::warn!(target: "timtapper::update", %err, file = %probe.display(), "the write probe wasn't deleted");
+            }
             Ok(false)
         }
         Err(err) if err.kind() == std::io::ErrorKind::PermissionDenied => Ok(true),

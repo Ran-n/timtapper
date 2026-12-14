@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.632133
-+ Revised: 	2026/12/08 16:26:57.270059
++ Revised: 	2026/12/14 19:31:18.223133
 */
 
 //! The check: every source asked, the newest release considered, and the decision; plus the forges' answers.
@@ -167,6 +167,26 @@ fn the_newest_wins_and_a_tie_goes_to_the_first() {
         panic!()
     };
     assert_eq!(offer.release.page, "gh");
+}
+
+#[test]
+fn a_tie_skips_a_source_still_missing_files_for_one_that_has_them() {
+    let first_incomplete = [
+        fake("GitHub", Ok(release("1.6.0", 1, "gh"))),
+        fake("GitLab", Ok(release("1.6.0", 3, "gl"))),
+    ];
+    let Status::Available(offer) = check(&first_incomplete, &copy("1.5.0")) else {
+        panic!()
+    };
+    assert_eq!(offer.release.page, "gl");
+    let both_incomplete = [
+        fake("GitHub", Ok(release("1.6.0", 2, "gh"))),
+        fake("GitLab", Ok(release("1.6.0", 1, "gl"))),
+    ];
+    assert_eq!(
+        check(&both_incomplete, &copy("1.5.0")),
+        Status::NoBuild(Version::new(1, 6, 0))
+    );
 }
 
 #[test]

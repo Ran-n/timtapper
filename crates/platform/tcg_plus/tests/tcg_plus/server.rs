@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 21:25:56.187956
-+ Revised: 	2026/12/13 21:25:56.187956
++ Revised: 	2026/12/14 19:30:31.158609
 */
 
 //! A tiny HTTP server answering canned replies by path and keeping each request it read, for testing the client
@@ -17,7 +17,7 @@ use tokio::{
     net::{TcpListener, TcpStream},
 };
 
-/// A canned answer: status code and JSON body.
+/// A canned answer: status code and JSON body; for a 3xx status the body is where it redirects to.
 #[derive(Clone)]
 pub struct Reply {
     pub status: u16,
@@ -67,12 +67,17 @@ async fn answer(mut socket: TcpStream, routes: HashMap<String, Reply>, seen: See
         status: 404,
         body: "{}".into(),
     });
+    let (location, body) = if (300..400).contains(&reply.status) {
+        (format!("Location: {}\r\n", reply.body), String::new())
+    } else {
+        (String::new(), reply.body)
+    };
     let head = format!(
-        "HTTP/1.1 {} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {} X\r\n{location}Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
         reply.status,
-        reply.body.len()
+        body.len()
     );
     // a client that hung up early is the test's own doing; its assertions catch it
     let _ = socket.write_all(head.as_bytes()).await;
-    let _ = socket.write_all(reply.body.as_bytes()).await;
+    let _ = socket.write_all(body.as_bytes()).await;
 }

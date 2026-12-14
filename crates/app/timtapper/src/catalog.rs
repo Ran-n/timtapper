@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:33.071367
-+ Revised: 	2026/12/08 12:36:24.419151
++ Revised: 	2026/12/14 20:53:28.625871
 */
 
 //! The leader catalogue in the app: the bundled list is installed into the database on every start (an app update
@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use timtapper_catalog::{Bundled, CatalogError, install_bundled};
 use timtapper_catalog_fetch::{CheckOutcome, CheckState, Endpoints, HttpSource, SyncError, Updater};
-use timtapper_prefs::{LEADER_SOURCES, LEADERS_CHECKED};
+use timtapper_prefs::{LEADER_PORTRAIT_RETRIES, LEADER_SOURCES, LEADERS_CHECKED};
 use timtapper_storage::SharedStore;
 use timtapper_ui_shared::{LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, SettingsStore};
 
@@ -111,7 +111,17 @@ fn recall(settings: &dyn SettingsStore) -> CheckState {
         .get(LEADER_SOURCES)
         .map(|v| v.split(',').filter(|s| !s.is_empty()).map(str::to_owned).collect())
         .unwrap_or_default();
-    CheckState { checked, sources }
+    let portrait_retries = settings.get(LEADER_PORTRAIT_RETRIES).map_or(0, |v| {
+        v.parse().unwrap_or_else(|_| {
+            tracing::warn!(value = %v, "ignoring a malformed portrait retry count");
+            0
+        })
+    });
+    CheckState {
+        checked,
+        sources,
+        portrait_retries,
+    }
 }
 
 fn remember(settings: &dyn SettingsStore, state: &CheckState) -> Result<(), String> {
@@ -119,7 +129,8 @@ fn remember(settings: &dyn SettingsStore, state: &CheckState) -> Result<(), Stri
         settings.set(LEADERS_CHECKED, &checked.to_string())?;
     }
     let sources: Vec<&str> = state.sources.iter().map(String::as_str).collect();
-    settings.set(LEADER_SOURCES, &sources.join(","))
+    settings.set(LEADER_SOURCES, &sources.join(","))?;
+    settings.set(LEADER_PORTRAIT_RETRIES, &state.portrait_retries.to_string())
 }
 
 /// Settings' "Update leaders": the whole catalogue downloaded now.
@@ -152,6 +163,7 @@ async fn update_now(mut store: SharedStore, settings: &dyn SettingsStore) -> Res
         let state = CheckState {
             checked: Some(timtapper_clock::now_unix()),
             sources: sources.clone(),
+            portrait_retries: 0,
         };
         if let Err(e) = remember(settings, &state) {
             tracing::warn!(error = %e, "leader check state not remembered");
@@ -196,6 +208,7 @@ mod tests {
         let state = CheckState {
             checked: Some(1_800_000_000),
             sources: ["OP-01".to_owned(), "ST-01".to_owned()].into(),
+            portrait_retries: 2,
         };
         super::remember(&settings, &state).expect("written");
         assert_eq!(super::recall(&settings), state);
@@ -203,6 +216,9 @@ mod tests {
             .set(timtapper_prefs::LEADERS_CHECKED, "yesterday")
             .expect("written");
         settings.set(timtapper_prefs::LEADER_SOURCES, "").expect("written");
+        settings
+            .set(timtapper_prefs::LEADER_PORTRAIT_RETRIES, "many")
+            .expect("written");
         assert_eq!(super::recall(&settings), CheckState::default());
     }
 }

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 17:14:26.982658
-Revised: 2026/12/10 22:36:44.197346
+Revised: 2026/12/14 19:37:43.875774
 
 Settings › Updates and the update banner as rendered: every state a person can meet, its words, its buttons, its
 look in light and dark against reviewed baselines, and 4.5:1 contrast. A driven build is a build from source and never
@@ -97,7 +97,7 @@ def test_the_banner_offers_the_update_on_every_screen(updates, mode, tmp_path):
     [
         ("downloading", "Downloading Timtapper 1.6.0… 42 %", "update-cancel"),
         ("installed", "Timtapper 1.6.0 is installed. It starts when you close Timtapper.", "update-restart"),
-        ("handed_over", "Timtapper 1.6.0 was handed to Android's installer.", None),
+        ("handed_over", "Timtapper 1.6.0 was handed to Android's installer.", "update-retry"),
     ],
 )
 def test_the_banner_follows_the_download(updates, task, words, button):
@@ -106,8 +106,7 @@ def test_the_banner_follows_the_download(updates, task, words, button):
     banner = updates.page.locator("[data-testid=update-banner]")
     expect(banner.locator(".text")).to_have_text(words)
     expect(banner.locator("[data-testid=update-install]")).to_have_count(0)
-    if button:
-        expect(banner.locator(f"[data-testid={button}]")).to_be_visible()
+    expect(banner.locator(f"[data-testid={button}]")).to_be_visible()
 
 
 @pytest.mark.parametrize("mode", MODES)

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 21:25:56.096273
-+ Revised: 	2026/12/13 21:25:56.096273
++ Revised: 	2026/12/14 19:30:31.051112
 */
 
 //! The read-only TCG+ client against a local server answering as TCG+'s API does (shapes from its website's script):
@@ -166,4 +166,78 @@ async fn an_unreachable_tcg_plus_or_a_bad_proxy_is_a_network_error() {
         through_tor.is_ok(),
         "a SOCKS proxy is taken (nothing is sent until a call)"
     );
+}
+#[tokio::test(flavor = "current_thread")]
+async fn an_expired_sign_in_or_a_failing_gateway_without_json_is_still_told_apart() {
+    let (base, _) = serve(HashMap::from([
+        (
+            "/api/user/pairing/1",
+            Reply {
+                status: 401,
+                body: "<html>sign in</html>".into(),
+            },
+        ),
+        (
+            "/api/user/pairing/2",
+            Reply {
+                status: 502,
+                body: "<html>bad gateway</html>".into(),
+            },
+        ),
+    ]))
+    .await;
+    let tcg = client(&base);
+    assert_eq!(tcg.pairing(1).await, Err(TcgPlusError::SignedOut));
+    assert!(matches!(tcg.pairing(2).await, Err(TcgPlusError::Refused(why)) if why.contains("502")));
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn a_redirect_is_not_followed_so_the_token_stays_with_tcg_plus() {
+    let (elsewhere, seen_elsewhere) = serve(HashMap::from([("/steal", ok(r#"{"success":{"match":{}}}"#))])).await;
+    let (base, _) = serve(HashMap::from([(
+        "/api/user/pairing/1",
+        Reply {
+            status: 302,
+            body: format!("{elsewhere}/steal"),
+        },
+    )]))
+    .await;
+    assert!(matches!(client(&base).pairing(1).await, Err(TcgPlusError::Refused(why)) if why.contains("302")));
+    assert!(
+        seen_elsewhere.lock().expect("not poisoned").is_empty(),
+        "the token went elsewhere"
+    );
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn fields_sent_as_null_read_as_missing() {
+    let pairing = r#"{"success":{"match":null,"opponent_name":null}}"#;
+    let history = r#"{"success":{"rounds":[{"round_no":1,"opponent_users":null,"is_by_win":null,"win_count":null,
+        "lose_count":null,"draw_count":null}]}}"#;
+    let standing = r#"{"success":{"event":{"rankings":null}}}"#;
+    let (base, _) = serve(HashMap::from([
+        ("/api/user/pairing/1", ok(pairing)),
+        ("/api/user/event/1/history", ok(history)),
+        ("/api/user/event/1/standing", ok(standing)),
+        (
+            "/api/user/my/event?selected_tab=1",
+            ok(r#"{"success":{"events":null}}"#),
+        ),
+    ]))
+    .await;
+    let tcg = client(&base);
+    let read = tcg.pairing(1).await.expect("an answer");
+    assert_eq!(read.opponent, Opponent::Unknown);
+    assert!(!read.has_result);
+    let rounds = tcg.history(1).await.expect("an answer");
+    assert_eq!(rounds[0].games, (0, 0, 0));
+    assert_eq!(rounds[0].opponent, Opponent::Unknown);
+    assert!(tcg.standings(1).await.expect("an answer").is_empty());
+    assert!(tcg.my_events(1).await.expect("an answer").is_empty());
+}
+
+#[test]
+fn debug_output_leaves_the_token_out() {
+    let shown = format!("{:?}", client("http://x"));
+    assert!(!shown.contains(TOKEN), "{shown}");
 }

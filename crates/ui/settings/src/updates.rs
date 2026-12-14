@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.294859
-+ Revised: 	2026/12/06 03:07:36.146135
++ Revised: 	2026/12/14 19:37:43.844543
 */
 
 //! Settings › Updates: the running version, the last check's line, the daily check (remembered), "Check now",
@@ -64,6 +64,10 @@ pub fn Updates() -> Element {
                     UpdateTask::Downloading { done, total, .. } => rsx! {
                         span { class: "text", "{progress_text(*done, *total)}" }
                         button { class: "text-button", onclick: { let a = actions.clone(); move |_| a.cancel() }, {tr("Cancel")} }
+                    },
+                    UpdateTask::HandedOver { .. } => rsx! {
+                        button { class: "text-button", "data-testid": "update-retry-settings",
+                            onclick: { let a = actions.clone(); move |_| a.install() }, {tr("Try again")} }
                     },
                     UpdateTask::Idle if matches!(state.status, UpdateStatus::Available { .. }) => rsx! {
                         button { class: "filled-button", "data-testid": "update-install-settings",

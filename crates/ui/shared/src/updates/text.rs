@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.359659
-+ Revised: 	2026/12/06 03:07:36.116022
++ Revised: 	2026/12/14 19:28:46.921184
 */
 
 //! Every sentence the updater shows, translated: the Settings status line, the download's progress, the errors and
@@ -45,13 +45,25 @@ fn failed(reasons: &[(String, String)], tr: Translate<'_>) -> String {
     fill(&tr("Couldn't check for updates: {reasons}"), &[("reasons", &joined)])
 }
 
-/// A short network reason from the updater, translated; one it doesn't know stays as it is.
+/// A short reason from the updater, translated. One it doesn't know is a technical one (a path, a system error): it is
+/// in the log already (`timtapper::update`), and the person reads that it is there instead of the raw text.
 #[must_use]
 pub fn reason_text(reason: &str, tr: Translate<'_>) -> String {
     if let Some(status) = reason.strip_prefix("the server answered ") {
         return fill(&tr("the server answered {status}"), &[("status", status)]);
     }
+    if reason.starts_with("the file couldn't be saved") {
+        return tr("the file couldn't be saved");
+    }
     match reason {
+        "the check crashed" => tr("the check crashed"),
+        "the download stopped" => tr("the download stopped"),
+        "the download was cancelled" => tr("the download was cancelled"),
+        "no permission" => tr("no permission"),
+        "the update failed with administrator rights" => tr("the update failed with administrator rights"),
+        "the folder isn't writable" => tr("the folder isn't writable"),
+        "allow timtapper to install apps, then try again" => tr("allow Timtapper to install apps, then try again"),
+        "the update changed after it was checked" => tr("the update changed after it was checked"),
         "the request timed out" => tr("the request timed out"),
         "the server couldn't be found" => tr("the server couldn't be found"),
         "the connection failed" => tr("the connection failed"),
@@ -60,7 +72,7 @@ pub fn reason_text(reason: &str, tr: Translate<'_>) -> String {
         "the secure connection failed" => tr("the secure connection failed"),
         "the download was too slow" => tr("the download was too slow"),
         "the file was too large" => tr("the file was too large"),
-        other => other.to_owned(),
+        _ => tr("this device reported an error (the details are in the log)"),
     }
 }
 

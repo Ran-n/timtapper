@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/06 03:13:08.448130
-#+ Revised: 	2026/12/10 22:39:11.284472
+#+ Revised: 	2026/12/14 19:37:44.020510
 # ------------------------------------------------------------------------------
 
 # A tag vX.Y.Z builds, tests and drafts the release "Timtapper X.Y.Z" with the Windows files and the web zip, their
@@ -43,10 +43,19 @@ jobs:
       - run: cargo test --workspace
       - run: cargo install dioxus-cli --version "$DX" --locked
       - run: cargo install b3sum --version "$B3SUM" --locked
-      - run: choco install innosetup --no-progress -y
+      - run: choco install innosetup --version 6.7.1 --no-progress -y  # pinned: the runner image has it already
       - name: build the portable exe and the installer (path-checked, checksummed; signed later, by hand)
         run: uv run python packaging/windows/build-installer.py --unsigned
-      - run: uv run python packaging/windows/test-installer.py
+      - name: the installer keeps a chosen folder's other files and upgrades the Python app's last installer in place
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # the Python app's last installer (v1.5.0, no checksum published with it): pinned by its BLAKE3
+          OLD_SETUP_B3: 2aa9f7fad00c0d6b1bad56e9752ffede9a18a82f9188661aff9c1666133a6672
+        run: |
+          old="$RUNNER_TEMP/old-setup"
+          gh release download v1.5.0 --pattern 'timtapper-1.5.0-windows-x64-setup.exe' --dir "$old"
+          (cd "$old" && echo "$OLD_SETUP_B3  timtapper-1.5.0-windows-x64-setup.exe" | b3sum --check)
+          uv run python packaging/windows/test-installer.py --over "$old/timtapper-1.5.0-windows-x64-setup.exe"
       - name: build the web release (path-checked, checksummed; signed later, by hand)
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"

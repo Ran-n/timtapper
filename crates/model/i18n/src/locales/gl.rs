@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/13 20:42:42.342762
++ Revised: 	2026/12/14 19:37:43.991823
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary
@@ -354,6 +354,7 @@ pub static GL: &[(&str, &str)] = &[
     ),
     ("Treasure Cup", "Treasure Cup"),
     ("Treasure Cup #{n}", "Treasure Cup #{n}"),
+    ("Try again", "Tentar de novo"),
     ("Try another search or filter.", "Proba outra busca ou outro filtro."),
     ("Turn order — tap to change", "Orde de quenda — toca para cambiar"),
     ("Type", "Tipo"),
@@ -404,6 +405,10 @@ pub static GL: &[(&str, &str)] = &[
     ("a played round needs an opponent", "unha rolda xogada precisa un rival"),
     ("about #{from}–#{to} of {players}", "aprox. #{from}–#{to} de {players}"),
     ("about #{place} of {players}", "aprox. #{place} de {players}"),
+    (
+        "allow Timtapper to install apps, then try again",
+        "permite que Timtapper instale aplicacións e volve tentalo",
+    ),
     ("best_of must be 1 or 3", "ao mellor de ten que ser 1 ou 3"),
     (
         "chose_turn must be true, false or None",
@@ -542,6 +547,7 @@ pub static GL: &[(&str, &str)] = &[
         "kind must be one of {kinds}",
         "o tipo de rolda ten que ser un de {kinds}",
     ),
+    ("no permission", "sen permiso"),
     ("not a JSON file: {error}", "non é un ficheiro JSON: {error}"),
     ("not a timtapper backup", "non é unha copia de timtapper"),
     ("notes must be text", "as notas teñen que ser texto"),
@@ -565,15 +571,32 @@ pub static GL: &[(&str, &str)] = &[
     ),
     ("round {round_id} not found", "non se atopou a rolda {round_id}"),
     ("the answer was too large", "a resposta era demasiado grande"),
+    ("the check crashed", "a comprobación fallou de xeito inesperado"),
     ("the connection failed", "fallou a conexión"),
+    ("the download stopped", "a descarga detívose"),
+    ("the download was cancelled", "a descarga cancelouse"),
     ("the download was too slow", "a descarga ía demasiado lenta"),
     ("the events are not a list", "os eventos non son unha lista"),
+    ("the file couldn't be saved", "non se puido gardar o ficheiro"),
     ("the file was too large", "o ficheiro era demasiado grande"),
+    ("the folder isn't writable", "non se pode escribir no cartafol"),
     ("the request timed out", "a solicitude tardou de máis"),
     ("the secure connection failed", "fallou a conexión segura"),
     ("the server answered {status}", "o servidor respondeu {status}"),
     ("the server couldn't be found", "non se atopou o servidor"),
     ("the server didn't use HTTPS", "o servidor non usou HTTPS"),
+    (
+        "the update changed after it was checked",
+        "a actualización cambiou despois de comprobala",
+    ),
+    (
+        "the update failed with administrator rights",
+        "a actualización fallou con permisos de administrador",
+    ),
+    (
+        "this device reported an error (the details are in the log)",
+        "este dispositivo informou dun erro (os detalles están no rexistro)",
+    ),
     ("timtapper backup", "Copia de timtapper"),
     (
         "timtapper could not open its database: {error}",

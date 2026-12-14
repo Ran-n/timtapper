@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/14 02:30:46.326118
++ Revised: 	2026/12/14 19:42:35.191949
 -->
 
 # TODO
@@ -110,8 +110,8 @@ and CI builds, tests and drafts every release.
   latest published, non-pre-release release; downloads only an asset whose `.minisig` (minisign format, release
   public keys compiled in and printed in the README) and `.b3` both verify; never offers a downgrade. Windows:
   swaps the running exe and restarts; an installed copy corrects its installed-app record's version at the next
-  start. Android: hands the verified APK to the package installer (`REQUEST_INSTALL_PACKAGES`, through the Android
-  FileProvider). Web: no updater UI; the web release's service worker updates it (`packaging/web/sw.js`).
+  start. Android: writes the verified APK into a PackageInstaller session (`REQUEST_INSTALL_PACKAGES`,
+  `packaging/android/UpdateInstaller.kt`). Web: no updater UI; the web release's service worker updates it (`packaging/web/sw.js`).
 - **Settings › Updates**: check now, automatic daily check (on by default, remembered), the update banner, the
   wording of the rule; every refusal (bad signature, wrong hash, no network) shown, never swallowed; every string
   in en, es and gl.
@@ -120,7 +120,8 @@ and CI builds, tests and drafts every release.
 - Signing: `crates/tools/sign` (`timtapper-sign sign|verify`, minisign format). The key pair is made once; the
   secret key lives GPG-encrypted in `~/.release-keys/timtapper-release-signing.key.gpg` for unattended signing,
   with the backup in the user's KeePass (the rule's "Release key custody"). It never goes to CI or a forge.
-- CI on the tag `vX.Y.Z`, on GitHub Actions and GitLab CI: fail when the tag and the workspace version differ; clippy
+- CI on the tag `vX.Y.Z`, on GitHub Actions (GitLab CI runs only the Linux `check` job, decided 2026-12-14: its free
+  minutes don't cover a release; GitLab releases are made by hand from the signed GitHub files): fail when the tag and the workspace version differ; clippy
   on three targets, tests, the coverage gate (`packaging/rust_coverage.py lines`); build each target; pinned `b3sum`
   and `b3sum --check`; the installer test; build attestation; a draft release `Timtapper X.Y.Z` with that version's
   CHANGELOG section, failing on a missing section or a wrong file count. No Codeberg CI: delete
@@ -171,18 +172,16 @@ signed from the plain `~/.release-keys/timtapper-release-signing.key` (the user'
   `claudeshareme` folder, waiting for the user to save them in KeePass; then the signing key is GPG-encrypted to the
   CONTRIBUTORS fingerprint, the BLAKE3 round trip checked, and both plain files and the Desktop copies shredded
   (`shred -u -z -n 3`). Nothing is deleted before the user says both are saved.
-- **GitLab CI:** on the 2026-12-10/11 trial branch its `check` job and the `rust` job's coverage gate passed; the
-  `windows` and `release` jobs never ran: the month's CI minutes ran out (`ci_quota_exceeded`), so the 2.0.0 GitLab
-  release was made by hand. Rerun a trial (a `ci-trial` branch with its own rules) once the quota resets.
-- **GitLab Pages:** `packaging/web/publish.py 2.0.0` pushed the 2.0.0 site to GitLab's `pages` branch on 2026-12-11,
-  but its Pages job couldn't run (the same quota), so `ran-n.gitlab.io/timtapper` still serves 1.5.0. Once the quota
-  resets, run the `pages` branch's pipeline (GitLab › Build › Pipelines › Run pipeline, branch `pages`) and check the
-  page says `timtapper-version` 2.0.0.
+- **GitLab CI:** slimmed on 2026-12-14 to the Linux `check` job (the free minutes ran out, `ci_quota_exceeded`);
+  GitLab releases are made by hand (`docs/development.md`, "Releasing").
+- **GitLab Pages:** `packaging/web/publish.py` pushes each release's site to the `pages` branch; a monthly pipeline
+  schedule (the 1st, 06:00 UTC) deploys it, so GitLab's copy of the site can lag the other hosts by up to a month.
 GitHub's `ci` and `release` workflows passed on the trial branch and drafted the 2.0.0 release from its tag (the
 build attestation failed twice on Sigstore's transparency log, a 500, and passed on the third run).
 
 ### Done when
-- [ ] A tag drafts a release with every asset, `.b3` and `.minisig`, on GitHub (done for 2.0.0) and GitLab.
+- [x] A tag drafts a release with every asset, `.b3` and `.minisig`, on GitHub; GitLab's release is made by hand
+      from the same files (decided 2026-12-14).
 - [x] A 0.0.1 build updates itself to 0.0.2 from the fixture server on Windows (portable and installed) and on
       Android (2026-12-06: `packaging/tests/test_self_update.py` and `test_self_update_android.py`, debug builds of
       the driven app compiled as each version through `TIMTAPPER_TEST_VERSION`; release builds ignore the test

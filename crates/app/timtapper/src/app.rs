@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:32.945049
-+ Revised: 	2026/12/13 23:01:17.902872
++ Revised: 	2026/12/14 20:37:17.247822
 */
 
 //! The root component: opens the database once, wires the real services (settings, pictures, the leader update,
@@ -114,9 +114,15 @@ impl PartialEq for Settings {
 #[component]
 fn Ready(store: Shared, settings: Settings, opening: Opening) -> Element {
     let services = use_hook(|| {
-        let bundled = crate::catalog::bundled()
-            .map(|b| b.leaders.into_iter().map(|l| l.code).collect())
-            .unwrap_or_default();
+        // a broken list (a build mistake, caught by catalog's tests) means every portrait is looked up in the data
+        // folder; the start already logged it as an error when installing the leaders
+        let bundled = crate::catalog::bundled().map_or_else(
+            |e| {
+                tracing::error!(error = %e, "no bundled portraits");
+                std::collections::BTreeSet::default()
+            },
+            |b| b.leaders.into_iter().map(|l| l.code).collect(),
+        );
         Services {
             store: store.0.clone(),
             settings: Rc::clone(&settings.0),

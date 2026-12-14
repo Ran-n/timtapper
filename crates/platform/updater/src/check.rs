@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:28.361556
-+ Revised: 	2026/12/06 02:32:20.222246
++ Revised: 	2026/12/14 19:31:18.261408
 */
 
 //! The check: every source asked at once, the newest release any of them reports considered, and the decision.
@@ -59,19 +59,31 @@ pub fn check(sources: &[Box<dyn ReleaseSource>], copy: &Copy) -> Status {
     let Some(target) = copy.target else {
         return Status::SourceBuild;
     };
-    let answers = ask_all(sources);
     let mut failures = Vec::new();
-    let mut newest: Option<Release> = None;
-    for (name, answer) in answers {
+    let mut releases = Vec::new();
+    for (name, answer) in ask_all(sources) {
         match answer {
-            Ok(release) if newest.as_ref().is_none_or(|n| release.version > n.version) => newest = Some(release),
-            Ok(_) => {}
-            Err(reason) => failures.push((name, reason.to_string())),
+            Ok(release) => releases.push(release),
+            Err(reason) => {
+                tracing::warn!(target: "timtapper::update", source = %name, %reason, "a source couldn't be checked");
+                failures.push((name, reason.to_string()));
+            }
         }
     }
-    match newest {
-        Some(release) => decide(release, target, copy),
-        None => Status::Failed(failures),
+    let Some(newest) = releases.iter().map(|r| r.version.clone()).max() else {
+        return Status::Failed(failures);
+    };
+    // the newest version, from the first source whose release of it has this copy's files: a forge still uploading
+    // them doesn't hide a complete one
+    let mut decisions = releases
+        .into_iter()
+        .filter(|r| r.version == newest)
+        .map(|r| decide(r, target, copy));
+    let first = decisions.next().unwrap_or(Status::UpToDate);
+    if matches!(first, Status::NoBuild(_)) {
+        decisions.find(|d| matches!(d, Status::Available(_))).unwrap_or(first)
+    } else {
+        first
     }
 }
 

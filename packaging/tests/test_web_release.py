@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:39:45.657496
-Revised: 2026/12/11 00:13:35.200096
+Revised: 2026/12/14 21:33:07.771398
 
 The web release as a visitor meets it, in headless Edge against the built site (target/web-site, from
 packaging/web/build.py): a first visit at 18 Mbit/s is ready no slower than the Rust slice's 1.47 s (medians of
@@ -259,28 +259,41 @@ def becomes(page, wanted: str, timeout: float = 30) -> None:
         time.sleep(0.25)
 
 
+def open_ready(context, url: str):
+    page = context.new_page()
+    page.goto(url)
+    page.wait_for_selector(READY)
+    return page
+
+
+def add_event(page, name: str) -> None:
+    page.locator("[data-testid=new-event]").click()
+    page.locator("[data-testid=name] input").fill(name)
+    page.locator("[data-testid=back]").click()
+    page.locator(".event-tile", has_text=name).wait_for()
+
+
 def test_a_new_release_takes_over_on_the_next_visit_and_keeps_the_data(browser, server, tmp_path):
     newer = next_release(tmp_path)
     context = local_context(browser, server)
     try:
-        page = context.new_page()
-        page.goto(server.url)
-        page.wait_for_selector(READY)
+        page = open_ready(context, server.url)
         before = version(page)
-        page.locator("[data-testid=new-event]").click()
-        page.locator("[data-testid=name] input").fill("Kept across the update")
-        page.locator("[data-testid=back]").click()
-        page.locator(".event-tile", has_text="Kept across the update").wait_for()
+        add_event(page, "Kept across the update")
         controlled(page)
+        other = open_ready(context, server.url)  # a second tab, on the old build while the new one takes over
         server.site = newer  # the release is published
         page.reload()  # the old build answers, from its cache
         assert version(page) == before, "a visit is served by the build that was there"
         # the check the browser makes on a visit (it picks the moment itself): the new worker installs and waits
         page.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update())")
         until_waiting(page)
+        assert version(other) == before, "the second tab is on the old build"
         page.reload()  # the next visit: the new build takes over, and the page reloads once from it
         becomes(page, "9.9.9")
         page.wait_for_selector(READY)
         page.locator(".event-tile", has_text="Kept across the update").wait_for()
+        becomes(other, "9.9.9")  # it reloads too: the old build's cache it read from is gone
+        other.wait_for_selector(READY)
     finally:
         context.close()

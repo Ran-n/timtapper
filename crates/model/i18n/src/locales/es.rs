@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/13 20:42:42.316725
++ Revised: 	2026/12/14 19:37:43.963736
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary
@@ -354,6 +354,7 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("Treasure Cup", "Treasure Cup"),
     ("Treasure Cup #{n}", "Treasure Cup #{n}"),
+    ("Try again", "Reintentar"),
     ("Try another search or filter.", "Prueba otra búsqueda u otro filtro."),
     ("Turn order — tap to change", "Orden de turno — toca para cambiar"),
     ("Type", "Tipo"),
@@ -404,6 +405,10 @@ pub static ES: &[(&str, &str)] = &[
     ("a played round needs an opponent", "una ronda jugada necesita un rival"),
     ("about #{from}–#{to} of {players}", "aprox. #{from}–#{to} de {players}"),
     ("about #{place} of {players}", "aprox. #{place} de {players}"),
+    (
+        "allow Timtapper to install apps, then try again",
+        "permite que Timtapper instale aplicaciones y vuelve a intentarlo",
+    ),
     ("best_of must be 1 or 3", "al mejor de tiene que ser 1 o 3"),
     (
         "chose_turn must be true, false or None",
@@ -542,6 +547,7 @@ pub static ES: &[(&str, &str)] = &[
         "kind must be one of {kinds}",
         "el tipo de ronda tiene que ser uno de {kinds}",
     ),
+    ("no permission", "sin permiso"),
     ("not a JSON file: {error}", "no es un archivo JSON: {error}"),
     ("not a timtapper backup", "no es una copia de timtapper"),
     ("notes must be text", "las notas tienen que ser texto"),
@@ -565,15 +571,32 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("round {round_id} not found", "no se encontró la ronda {round_id}"),
     ("the answer was too large", "la respuesta era demasiado grande"),
+    ("the check crashed", "la comprobación falló de forma inesperada"),
     ("the connection failed", "falló la conexión"),
+    ("the download stopped", "la descarga se detuvo"),
+    ("the download was cancelled", "la descarga se canceló"),
     ("the download was too slow", "la descarga iba demasiado lenta"),
     ("the events are not a list", "los eventos no son una lista"),
+    ("the file couldn't be saved", "no se pudo guardar el archivo"),
     ("the file was too large", "el archivo era demasiado grande"),
+    ("the folder isn't writable", "no se puede escribir en la carpeta"),
     ("the request timed out", "la solicitud tardó demasiado"),
     ("the secure connection failed", "falló la conexión segura"),
     ("the server answered {status}", "el servidor respondió {status}"),
     ("the server couldn't be found", "no se encontró el servidor"),
     ("the server didn't use HTTPS", "el servidor no usó HTTPS"),
+    (
+        "the update changed after it was checked",
+        "la actualización cambió después de comprobarla",
+    ),
+    (
+        "the update failed with administrator rights",
+        "la actualización falló con permisos de administrador",
+    ),
+    (
+        "this device reported an error (the details are in the log)",
+        "este dispositivo informó de un error (los detalles están en el registro)",
+    ),
     ("timtapper backup", "Copia de timtapper"),
     (
         "timtapper could not open its database: {error}",

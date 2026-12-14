@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:58.645419
-+ Revised: 	2026/12/06 18:11:23.610188
++ Revised: 	2026/12/14 20:53:28.653259
 */
 
 //! An event's place in the routes: its screen (`timtapper_ui_event`), and leaving an untouched new event for another
@@ -26,7 +26,11 @@ pub fn EventRoute(id: i64) -> Element {
         }
     }));
     rsx! {
-        EventPage { id }
+        // a keyed list of one: another event is a new page (Dioxus compares keys only within a list), its state (the
+        // rounds open) read afresh for it
+        for shown in [id] {
+            EventPage { key: "{shown}", id: shown }
+        }
         BackHandler { from: BackFrom::Event }
         ScrollPlace {}
         DriverState {}
