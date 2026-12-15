@@ -1,16 +1,20 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:23.814474
-+ Revised: 	2026/12/15 11:36:56.751950
++ Revised: 	2026/12/15 19:31:01.708659
 */
 
 //! Opening this platform's store: the database file in the shared data folder, or on the web the bytes the
 //! browser keeps (a new empty database on a first visit).
 
+use std::rc::Rc;
+
 use timtapper_events::StoreError;
 use timtapper_storage::{SharedStore, SqliteStore};
+use timtapper_ui_shared::SettingsStore;
 
-/// The store for this install.
+/// The store for this install, and on the web the revision of the browser's copy it was loaded at (0 on a first
+/// visit and off the web).
 ///
 /// # Errors
 /// [`StoreError`] when the data folder or the database can't be opened.
@@ -19,9 +23,9 @@ use timtapper_storage::{SharedStore, SqliteStore};
     clippy::unused_async,
     reason = "one signature on every target; the web one awaits the browser's storage"
 )]
-pub async fn open() -> Result<SqliteStore, StoreError> {
+pub async fn open() -> Result<(SqliteStore, u64), StoreError> {
     let path = timtapper_paths::db_path().map_err(|e| StoreError::Database(e.to_string()))?;
-    SqliteStore::open_or_create(&path)
+    Ok((SqliteStore::open_or_create(&path)?, 0))
 }
 
 /// The store for this browser.
@@ -29,24 +33,50 @@ pub async fn open() -> Result<SqliteStore, StoreError> {
 /// # Errors
 /// [`StoreError`] when the browser's storage or the database can't be opened.
 #[cfg(target_arch = "wasm32")]
-pub async fn open() -> Result<SqliteStore, StoreError> {
+pub async fn open() -> Result<(SqliteStore, u64), StoreError> {
     let saved = timtapper_storage::browser::load()
         .await
         .map_err(|e| StoreError::Database(e.to_string()))?;
-    if let Some(bytes) = saved {
-        tracing::info!(bytes = bytes.len(), "database loaded from browser storage");
-        SqliteStore::from_bytes(&bytes)
+    if let Some(saved) = saved {
+        tracing::info!(
+            bytes = saved.bytes.len(),
+            revision = saved.revision,
+            "database loaded from browser storage"
+        );
+        Ok((SqliteStore::from_bytes(&saved.bytes)?, saved.revision))
     } else {
         tracing::info!("first visit: new database");
-        SqliteStore::create_in_memory()
+        Ok((SqliteStore::create_in_memory()?, 0))
     }
 }
 
-/// The app's one database, shared by every screen, with the bundled leaders installed and kept.
+/// Whether this tab may open the database. On the web only the tab holding the browser's lock may: a second tab
+/// would overwrite the first's saves. `false` means another tab holds it.
+///
+/// # Errors
+/// The browser can't answer for its lock.
+#[cfg(not(target_arch = "wasm32"))]
+pub async fn claim_tab() -> Result<bool, String> {
+    Ok(true)
+}
+
+/// Whether this tab may open the database (see the other target's).
+///
+/// # Errors
+/// The browser can't answer for its lock.
+#[cfg(target_arch = "wasm32")]
+pub async fn claim_tab() -> Result<bool, String> {
+    let claim = timtapper_storage::browser::claim_writer()
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(claim != timtapper_storage::browser::Claim::Refused)
+}
+
+/// The app's one database, shared by every screen, with the bundled leaders installed when due.
 ///
 /// # Errors
 /// Why it couldn't be opened, for the start screen.
-pub async fn open_shared() -> Result<SharedStore, String> {
+pub async fn open_shared(settings: Rc<dyn SettingsStore>) -> Result<SharedStore, String> {
     let opened = open().await;
     #[cfg(not(target_arch = "wasm32"))]
     if let Err(StoreError::Newer(revision)) = &opened {
@@ -60,9 +90,9 @@ pub async fn open_shared() -> Result<SharedStore, String> {
             "the database is from an older version: the Python app upgrades it first"
         );
     }
-    let mut store = SharedStore::new(opened.map_err(|e| e.to_string())?);
-    if crate::catalog::install(&mut store)? {
-        store.keep().await.map_err(|e| e.to_string())?;
-    }
-    Ok(store)
+    let (store, revision) = opened.map_err(|e| e.to_string())?;
+    let mut shared = SharedStore::new(store);
+    shared.loaded_at(revision);
+    crate::catalog::install_if_due(&mut shared, settings.as_ref()).await?;
+    Ok(shared)
 }

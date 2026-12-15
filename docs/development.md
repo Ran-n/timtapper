@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/15 16:34:40.462312
++ Revised: 	2026/12/15 19:31:01.387979
 -->
 
 # Development guide
@@ -188,8 +188,9 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   (the Windows one copied from a real Python install; the Android and web ones from the plugin's source,
   `LegacySharedPreferencesPlugin.kt` and `shared_preferences_web.dart`). The Windows carry-over is tested in the real
   app by `packaging/tests/test_settings_carry_over.py` (marker `rust_windows`).
-- Leaders: the bundled `assets/data/leaders.json` is installed on every start (new leaders arrive with an app
-  update); once a day, after the events load, a background check asks optcgapi.com for the set ids and updates the
+- Leaders: the bundled `assets/data/leaders.json` is installed when it is newer than the one last installed (its `generated`
+  day, kept as `bundled_leaders` in the settings) or the database has no leaders, so an online correction survives later
+  starts (new leaders arrive with an app update); once a day, after the events load, a background check asks optcgapi.com for the set ids and updates the
   catalogue when one is new (`crates/app/timtapper/src/catalog.rs`). Its state is `leaders_checked` and
   `leader_sources` in `settings.json` in the data folder (local storage on the web); the Python app's values in
   Flet's preferences aren't carried over, so the first Rust start checks once. Downloaded portraits go to
@@ -228,7 +229,11 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   tests take seconds.
 - Web: the database lives in memory; after every write `Services::write` (or `Services::changed`) calls
   `SharedStore::keep`, which saves the bytes to IndexedDB, and shows the person an error when that fails (the change
-  is then only in memory).
+  is then only in memory). Only the tab holding the Web Locks lock `timtapper-database` opens the database (`store::claim_tab`);
+  another tab shows "Timtapper is open in another tab. Close it, then reload this one." and opens nothing. The save names
+  the revision it loaded at (`revision` on the IndexedDB record, absent = 0) and is refused when another tab has saved
+  since (`BrowserStoreError::Stale`, shown as the error above), so two tabs never overwrite each other. Without Web
+  Locks the revision check alone guards the saves. Both are tested in `crates/platform/storage/tests/browser.rs`.
 
 The UI (`crates/ui/*`) follows Dioxus's one-way flow. The app (`crates/app/timtapper/src/app.rs`) opens the database
 once and provides `timtapper_ui_shared::Services`: the `SharedStore`, the settings, leader pictures, the leader update
@@ -493,7 +498,7 @@ with the Python installer's `AppId`, so it upgrades a Python install in place (a
 asked at once for the latest release; a newer one with this target's file, `.b3` and `.minisig` is offered; the
 signature's trusted comment (`timtapper-release-v2 version:<v> file:<name> blake3:<hash>`) must hold for a built-in
 key before a byte of the file is fetched, and the bytes must match both hashes after. Windows swaps the running exe
-(an all-users install through an elevated copy of itself, `--replace-installed <exe> <download> <version> <file>`,
+(an all-users install through an elevated copy of itself, `--replace-installed <exe> <download> <blake3> <version> <file>`,
 which checks the target is its own program and verifies the release signature again from `<download>.minisig`, since
 the download folder is the user's to write) and restarts; Android hands the APK
 to the package installer through a `PackageInstaller` session (`packaging/android/UpdateInstaller.kt`), Android's
@@ -508,7 +513,7 @@ Android app gets no environment, so its debug build also takes `TIMTAPPER_UPDATE
 as they were at compile time. A handed-over APK isn't deleted at once: Android's installer reads it after the
 hand-over returns (deleting it made every update fail with "There was a problem parsing the package"); a later
 start's tidy-up removes it once it is 40 minutes old. An elevated helper that outlasts its 10-minute wait may still be
-copying its download, so that download is kept the same way (`HELPER_TOO_SLOW`, `updates/work.rs`). A download is written as `<name>.part` and renamed once
+copying its download, so that download is kept the same way (`HELPER_TOO_SLOW`, `crates/platform/updater/src/install.rs`). A download is written as `<name>.part` and renamed once
 verified, so one cut off by a quit is removed at the next start whatever its age.
 
 The helper's failures that it survives (a copy it couldn't delete, a deletion Windows refused for the next restart)

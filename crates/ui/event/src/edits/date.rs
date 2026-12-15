@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 15:45:35.654921
-+ Revised: 	2026/12/15 18:37:01.974505
++ Revised: 	2026/12/15 19:15:18.402698
 */
 
 //! The event's date, as the screen saves it: the date moves the event's set with it while the set followed the old
@@ -22,8 +22,7 @@ impl Edits {
         // the date is required: a cleared date field is not saved, and the field shows the stored date again
         if day.trim().is_empty() {
             tracing::warn!(event = self.id, "a blank date was not saved");
-            self.notifier.error(self.appearance.tr("The date is required"));
-            self.show_field("date", &event.date);
+            self.refuse_date(event, self.appearance.tr("The date is required"));
             return;
         }
         let mut change = EventChange {
@@ -39,8 +38,7 @@ impl Edits {
                 Ok(sets) => sets,
                 Err(e) => {
                     tracing::warn!(event = self.id, error = %e, "sets unreadable, the date is not changed");
-                    self.notifier
-                        .error(self.appearance.with_tr(|tr| read_error_sentence(&e, tr)));
+                    self.refuse_date(event, self.appearance.with_tr(|tr| read_error_sentence(&e, tr)));
                     return;
                 }
             };
@@ -48,7 +46,14 @@ impl Edits {
                 change.set_code = Some(to);
             }
         }
-        self.event(&change);
+        let _ = self.event_text(&change, "date", |ev| ev.date.clone());
+    }
+
+    /// Tells why the date was not moved and shows the event's stored date in its field again, in place (the field is
+    /// not redrawn, so the focus stays in it).
+    fn refuse_date(&self, event: &Event, sentence: String) {
+        self.notifier.error(sentence);
+        self.show_field("date", &event.date);
     }
 
     /// The set `day` falls in (`None` for a day before every set), or why the catalogue couldn't be read.

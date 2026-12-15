@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.667642
-+ Revised: 	2026/12/15 12:49:58.795334
++ Revised: 	2026/12/15 19:31:02.487342
 */
 
 //! On the web the database lives in memory and its bytes in IndexedDB: a write saved with `keep` is there
@@ -10,26 +10,90 @@
 #![cfg(target_arch = "wasm32")]
 
 use timtapper_events::{EventStore, EventType, NewEvent};
-use timtapper_storage::{SqliteStore, browser};
+use timtapper_storage::SqliteStore;
+use timtapper_storage::browser::{self, BrowserStoreError, Claim};
+use wasm_bindgen::prelude::*;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
 
 wasm_bindgen_test_configure!(run_in_browser);
 
-#[wasm_bindgen_test]
-async fn a_saved_write_is_there_after_a_reload() {
+/// The database's current revision, as a save from this page must name it (0 before any save).
+async fn revision_now() -> u64 {
+    browser::load().await.expect("loads").map_or(0, |saved| saved.revision)
+}
+
+/// A database holding one event, as bytes.
+fn one_event_bytes(name: &str) -> Vec<u8> {
     let mut store = SqliteStore::create_in_memory().expect("a fresh database");
     let new = NewEvent {
-        name: "Saved locals".into(),
+        name: name.into(),
         event_type: EventType::from_key("locals").expect("known"),
         date: "2026-12-02".into(),
         leader: None,
     };
     store.create_event(&new).expect("created");
-    let bytes = store.to_bytes().expect("bytes");
-    browser::save(&bytes).await.expect("saved");
-    drop(store);
-    let bytes = browser::load().await.expect("loads").expect("saved bytes");
-    let reloaded = SqliteStore::from_bytes(&bytes).expect("opens");
+    store.to_bytes().expect("bytes")
+}
+
+#[wasm_bindgen_test]
+async fn a_saved_write_is_there_after_a_reload() {
+    let bytes = one_event_bytes("Saved locals");
+    let revision = browser::save(&bytes, revision_now().await).await.expect("saved");
+    let saved = browser::load().await.expect("loads").expect("saved bytes");
+    assert_eq!(saved.revision, revision, "the revision saved is the one loaded");
+    let reloaded = SqliteStore::from_bytes(&saved.bytes).expect("opens");
     let names: Vec<String> = reloaded.events().expect("reads").into_iter().map(|e| e.name).collect();
     assert_eq!(names, ["Saved locals"]);
+}
+
+#[wasm_bindgen_test]
+async fn a_save_from_a_copy_another_tab_has_since_saved_is_refused() {
+    let base = revision_now().await;
+    let first = browser::save(&one_event_bytes("First tab"), base)
+        .await
+        .expect("the first save goes through");
+    let stale = browser::save(&one_event_bytes("Second tab"), base).await;
+    assert!(
+        matches!(stale, Err(BrowserStoreError::Stale(found)) if found == first),
+        "a save from an old revision is refused and names the revision found: {stale:?}"
+    );
+    let saved = browser::load().await.expect("loads").expect("saved bytes");
+    assert_eq!(saved.revision, first, "the refused save wrote nothing");
+    let names: Vec<String> = SqliteStore::from_bytes(&saved.bytes)
+        .expect("opens")
+        .events()
+        .expect("reads")
+        .into_iter()
+        .map(|e| e.name)
+        .collect();
+    assert_eq!(names, ["First tab"], "the first tab's change is what is kept");
+}
+
+/// Asks for the database's lock from the page's script, as another tab would, and reports whether it was free.
+#[wasm_bindgen(inline_js = r#"
+export function lock_is_free(name) {
+  return navigator.locks.request(name, { ifAvailable: true }, (lock) => lock !== null);
+}
+"#)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    fn lock_is_free(name: &str) -> Result<js_sys::Promise, JsValue>;
+}
+
+#[wasm_bindgen_test]
+async fn the_first_page_holds_the_lock_and_another_request_finds_it_taken() {
+    assert_eq!(browser::claim_writer().await.expect("claims"), Claim::Held);
+    let free = wasm_bindgen_futures::JsFuture::from(lock_is_free("timtapper-database").expect("requests"))
+        .await
+        .expect("answers");
+    assert_eq!(
+        free.as_bool(),
+        Some(false),
+        "a second tab would be refused while this one holds the lock"
+    );
+    assert_eq!(
+        browser::claim_writer().await.expect("claims again"),
+        Claim::Held,
+        "one claim per page"
+    );
 }

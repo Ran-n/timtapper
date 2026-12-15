@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 14:06:27.501453
-+ Revised: 	2026/12/15 18:37:01.688441
++ Revised: 	2026/12/15 19:15:19.109790
 */
 
 //! A text field's saving. The text is saved when the person leaves the field, and also when the screen goes away with
@@ -201,6 +201,51 @@ mod tests {
         dom.rebuild_in_place();
         drop(dom);
         assert_eq!(saved_texts(), vec!["99".to_owned()], "left once, refused");
+    }
+
+    thread_local! {
+        /// The signal that shows the parent of the field in the owner test.
+        static SHOWN: RefCell<Option<Signal<bool>>> = const { RefCell::new(None) };
+    }
+
+    /// The field, typed on the first render and saved when it goes away.
+    #[component]
+    fn Child(on_save: Callback<String, bool>) -> Element {
+        let saved = use_saved_text("kept".into(), verbatim, on_save);
+        use_hook(move || saved.typing("new note".into()));
+        rsx! { "field" }
+    }
+
+    /// The parent that made the save callback, and so owns it.
+    #[component]
+    fn Parent() -> Element {
+        let on_save = Callback::new(record);
+        rsx! { Child { on_save } }
+    }
+
+    #[component]
+    fn Root() -> Element {
+        let show = use_signal(|| true);
+        SHOWN.with_borrow_mut(|shown| *shown = Some(show));
+        if show() {
+            rsx! { Parent {} }
+        } else {
+            rsx! {}
+        }
+    }
+
+    /// A save callback is owned by the component that made it. Dioxus drops a scope's children before the scope itself,
+    /// so the field's save on leaving still runs with the callback alive: this pins that order, which the callback
+    /// (rather than an owner-free closure) relies on.
+    #[test]
+    fn a_field_unmounted_with_the_parent_that_made_its_callback_saves_without_panicking() {
+        fresh();
+        let mut dom = VirtualDom::new(Root);
+        dom.rebuild_in_place();
+        let mut show = SHOWN.with_borrow(|shown| shown.expect("the root rendered"));
+        dom.in_runtime(|| show.set(false));
+        dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
+        assert_eq!(saved_texts(), vec!["new note".to_owned()]);
     }
 
     #[test]

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 15:46:43.072386
-+ Revised: 	2026/12/15 16:34:33.900320
++ Revised: 	2026/12/15 19:31:02.579278
 */
 
 //! The elevated helper's failure report: written beside the download the app made, where the app reads it into its
@@ -105,6 +105,7 @@ pub(super) fn log_report(download: &Path) -> bool {
 mod tests {
     use std::path::Path;
 
+    use super::super::pinned::tests::junction;
     use super::{PREFIX, pin_folder, report_path, report_path_for, write_report};
 
     fn args_naming(download: &Path) -> Vec<String> {
@@ -115,17 +116,6 @@ mod tests {
             "1.0.0".into(),
             "file".into(),
         ]
-    }
-
-    /// A junction at `link` to `target`, made as `mklink /J` makes one (no administrator rights needed).
-    fn junction(link: &Path, target: &Path) {
-        let made = std::process::Command::new("cmd")
-            .args(["/C", "mklink", "/J"])
-            .arg(link)
-            .arg(target)
-            .status()
-            .expect("cmd runs");
-        assert!(made.success(), "mklink /J made the junction");
     }
 
     #[test]

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 17:14:26.982658
-Revised: 2026/12/15 16:15:55.566008
+Revised: 2026/12/15 19:07:56.911536
 
 Settings › Updates and the update banner as rendered: every state a person can meet, its words, its buttons, its
 look in light and dark against reviewed baselines, and 4.5:1 contrast. A driven build is a build from source and never
@@ -74,6 +74,7 @@ def test_settings_offers_the_update_and_explains_the_check(updates, mode, tmp_pa
 def test_the_drawn_daily_check_switch_turns_on_and_off_with_a_tap(updates):
     """The switch is drawn (Chrome 83 has no accent-color), so tapping its track must still flip the checkbox."""
     updates.show("/settings")
+    put(updates, status="not_checked")  # a build from source shows no update controls
     switch = updates.page.locator("[data-testid=update-automatic]")
     switch.scroll_into_view_if_needed()
     box = switch.locator("input")

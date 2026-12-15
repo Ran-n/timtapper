@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/15 18:37:02.772566
++ Revised: 	2026/12/15 19:31:29.500467
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -120,6 +120,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Delete round", "Borrar rolda"),
     ("Delete round {n}?", "Borrar a rolda {n}?"),
     ("Delete this event?", "Borrar este evento?"),
+    ("Die roll", "Tirada do dado"),
     ("Die roll — tap to change", "Dado — toca para cambiar"),
     (
         "Downloading Timtapper {version}… {progress}",
@@ -257,6 +258,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Restart now", "Reiniciar agora"),
     ("Restore", "Restaurar"),
     ("Restore this backup?", "Restaurar esta copia?"),
+    ("Result", "Resultado"),
     ("Result — tap to change", "Resultado — toca para cambiar"),
     ("Round kind", "Tipo de rolda"),
     ("Round notes", "Notas da rolda"),
@@ -336,6 +338,10 @@ pub static GL: &[(&str, &str)] = &[
         "Timtapper non puido substituírse en {path}: {reason}. Descárgao desde a páxina da versión: {page}",
     ),
     (
+        "Timtapper is open in another tab. Close it, then reload this one.",
+        "Timtapper está aberto noutra lapela. Pecha esa e logo recarga esta.",
+    ),
+    (
         "Timtapper is up to date (checked {time}).",
         "Timtapper está ao día (comprobado ás {time}).",
     ),
@@ -378,6 +384,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Treasure Cup #{n}", "Treasure Cup #{n}"),
     ("Try again", "Tentar de novo"),
     ("Try another search or filter.", "Proba outra busca ou outro filtro."),
+    ("Turn order", "Orde de quenda"),
     ("Turn order — tap to change", "Orde de quenda — toca para cambiar"),
     ("Type", "Tipo"),
     (
@@ -395,6 +402,7 @@ pub static GL: &[(&str, &str)] = &[
     ("W-L", "V-D"),
     ("Went 1st", "Fun 1º"),
     ("Went 2nd", "Fun 2º"),
+    ("Who chose the turn", "Quen escolleu a quenda"),
     (
         "Who chose the turn order — tap to change",
         "Quen escolleu a quenda — toca para cambialo",

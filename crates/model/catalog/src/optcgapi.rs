@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:07.245578
-+ Revised: 	2026/12/05 21:44:35.206545
++ Revised: 	2026/12/15 19:31:01.933790
 */
 
 //! Reading optcgapi.com's card and set lists (a public, read-only card API), as `catalog/optcgapi.py` does. Only the
@@ -83,7 +83,7 @@ fn leader(card: &serde_json::Map<String, Value>) -> Option<LeaderRecord> {
         return None;
     }
     let name = Some(text(card, "card_name")).filter(|n| !n.is_empty()).unwrap_or(code);
-    Some(LeaderRecord {
+    let record = LeaderRecord {
         code: code.to_owned(),
         name: clean_name(name),
         set_code: set_code.to_owned(),
@@ -91,6 +91,34 @@ fn leader(card: &serde_json::Map<String, Value>) -> Option<LeaderRecord> {
             .filter(|n| !n.is_empty())
             .map(str::to_owned),
         colors,
+    };
+    fits_columns(&record).then_some(record)
+}
+
+/// The most characters each text takes in the database (`crates/platform/storage/src/schema.sql`): a leader's code
+/// and name, its set's code and name. A leader with a longer one is skipped, not cut short.
+pub const CODE_MAX: usize = 24;
+/// See [`CODE_MAX`]: a set's code.
+pub const SET_CODE_MAX: usize = 16;
+/// See [`CODE_MAX`]: a name.
+pub const NAME_MAX: usize = 120;
+
+/// Whether every text of `record` fits its column; a text that doesn't is logged by its length, never by its value.
+fn fits_columns(record: &LeaderRecord) -> bool {
+    let set_name = record.set_name.as_deref().unwrap_or_default();
+    [
+        ("code", record.code.as_str(), CODE_MAX),
+        ("set code", record.set_code.as_str(), SET_CODE_MAX),
+        ("name", record.name.as_str(), NAME_MAX),
+        ("set name", set_name, NAME_MAX),
+    ]
+    .into_iter()
+    .all(|(field, value, max)| {
+        let len = value.chars().count();
+        if len > max {
+            tracing::warn!(field, len, max, "skipping leader with a value over its column's size");
+        }
+        len <= max
     })
 }
 

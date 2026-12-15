@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 16:35:00.536984
-+ Revised: 	2026/12/15 16:35:00.536984
++ Revised: 	2026/12/15 19:31:02.517874
 */
 
 //! Holding a folder the helper writes in, so it can't be swapped for a junction between the check and the write (the
@@ -9,7 +9,7 @@
 
 use std::fs::{File, Metadata, OpenOptions};
 use std::io;
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 
 /// Whether `meta` is a reparse point: a symbolic link or a junction (which `is_symlink` doesn't always report).
 pub(super) fn is_reparse_point(meta: &Metadata) -> bool {
@@ -20,10 +20,11 @@ pub(super) fn is_reparse_point(meta: &Metadata) -> bool {
 
 /// Opens `folder` and holds it: a handle on the folder itself (a link or a junction is opened as itself, and refused),
 /// shared for reading and writing but not for deleting, so the folder can't be renamed or deleted while the handle is
-/// open. The folder then stays where it was checked, and a name created in it lands there.
+/// open. The folder then stays where it was checked, and a name created in it lands there. The path to it must have
+/// no link or junction at any level (see [`refuse_links_on_the_way`]).
 ///
 /// # Errors
-/// The folder can't be opened, or it is not a folder but a link or a junction.
+/// The folder can't be opened, it is not a folder but a link or a junction, or a link is on the way to it.
 pub(super) fn pin_folder(folder: &Path) -> io::Result<File> {
     use std::os::windows::fs::OpenOptionsExt;
     use windows_sys::Win32::Storage::FileSystem::{
@@ -35,12 +36,37 @@ pub(super) fn pin_folder(folder: &Path) -> io::Result<File> {
         .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)
         .open(folder)?;
     let meta = handle.metadata()?;
-    if meta.is_dir() && !is_reparse_point(&meta) {
-        Ok(handle)
-    } else {
-        Err(io::Error::other(format!(
+    if !meta.is_dir() || is_reparse_point(&meta) {
+        return Err(io::Error::other(format!(
             "{} is a link or a junction, not a folder",
             folder.display()
-        )))
+        )));
     }
+    refuse_links_on_the_way(folder)?;
+    Ok(handle)
 }
+
+/// Refuses `folder` when any folder on its path is a link or a junction, not only the last one: the helper writes as
+/// an administrator, and a junction above the download folder would send its write somewhere else. Called while the
+/// folder is held: a folder can't be renamed while a file beneath it is open without delete sharing, so the path
+/// checked here is the one the write goes by.
+fn refuse_links_on_the_way(folder: &Path) -> io::Result<()> {
+    let mut so_far = PathBuf::new();
+    for part in folder.components() {
+        so_far.push(part);
+        if !matches!(part, Component::Normal(_)) {
+            continue;
+        }
+        let meta = std::fs::symlink_metadata(&so_far)?;
+        if is_reparse_point(&meta) || !meta.is_dir() {
+            return Err(io::Error::other(format!(
+                "{} is a link or a junction on the way to the folder",
+                so_far.display()
+            )));
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+pub(super) mod tests;

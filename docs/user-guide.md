@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/15 11:58:56.859869
++ Revised: 	2026/12/15 19:07:57.283543
 -->
 
 # User guide
@@ -36,7 +36,10 @@ smallest one (4, 8 … 512) that holds the middle of the range; once you enter y
   the newest main booster by then, by English release date (extra boosters, starters and promo packs join the format
   before them). The name follows a type change until you rename it, and a new event you leave without changing
   anything is discarded.
-- **Changing the date** moves the set with it, unless you picked the set yourself.
+- **Changing the date** moves the set with it, unless you picked the set yourself or left it "Not noted". The date
+  can't be blank: clearing it brings the saved one back.
+- **Placement and players** take whole numbers (placement no higher than the players); anything else is refused with
+  a message and the saved number comes back, without moving you out of the field.
 
 ## Rounds
 
@@ -51,9 +54,14 @@ would be).
 - Any round can switch between best of 1 and best of 3. A switch that would drop games holding a result or turn order
   (best of 3 to 1, or a played round to a bye) asks first.
 - Results are W/L only: the OPTCG has no draws.
+- An event holds up to 64 rounds; past that, Add round and Add a bye are greyed out.
 - Everything is edited in place, with no forms. Round notes show on the row. Rounds stay collapsed until you open one,
   and an open round stays open until you close it, also after you leave the event or restart the app (for your last 30
   events).
+
+With a keyboard, round type and best-of are one stop for Tab each; the arrow keys (and Home and End) move between
+their choices. The same goes for Settings › Look's mode. On Android, back closes an open menu, question or leader
+picker before it leaves the screen.
 
 ## Leader picker
 
@@ -86,7 +94,8 @@ leader's portrait framed in its colors.
 - The event card puts your placement in a band of its own and shows each round's turn order, die roll and result.
 - A long event name shrinks and wraps onto a second line rather than being cut.
 - Android opens the system share sheet; desktop shows a save dialog.
-- Rendered cards and exported backups left in the app's temp folder are deleted after a day.
+- On Android the card or backup handed to the share sheet is kept in the app's own cache only until the next share
+  replaces it.
 
 ## Look and language
 

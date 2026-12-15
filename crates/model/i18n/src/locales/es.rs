@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/15 18:37:02.740998
++ Revised: 	2026/12/15 19:31:02.236613
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -120,6 +120,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Delete round", "Borrar ronda"),
     ("Delete round {n}?", "¿Borrar la ronda {n}?"),
     ("Delete this event?", "¿Borrar este evento?"),
+    ("Die roll", "Tirada del dado"),
     ("Die roll — tap to change", "Dado — toca para cambiar"),
     (
         "Downloading Timtapper {version}… {progress}",
@@ -257,6 +258,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Restart now", "Reiniciar ahora"),
     ("Restore", "Restaurar"),
     ("Restore this backup?", "¿Restaurar esta copia?"),
+    ("Result", "Resultado"),
     ("Result — tap to change", "Resultado — toca para cambiar"),
     ("Round kind", "Tipo de ronda"),
     ("Round notes", "Notas de la ronda"),
@@ -336,6 +338,10 @@ pub static ES: &[(&str, &str)] = &[
         "Timtapper no pudo reemplazarse en {path}: {reason}. Descárgalo desde la página de la versión: {page}",
     ),
     (
+        "Timtapper is open in another tab. Close it, then reload this one.",
+        "Timtapper está abierto en otra pestaña. Ciérrala y luego recarga esta.",
+    ),
+    (
         "Timtapper is up to date (checked {time}).",
         "Timtapper está al día (comprobado a las {time}).",
     ),
@@ -378,6 +384,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Treasure Cup #{n}", "Treasure Cup #{n}"),
     ("Try again", "Reintentar"),
     ("Try another search or filter.", "Prueba otra búsqueda u otro filtro."),
+    ("Turn order", "Orden de turno"),
     ("Turn order — tap to change", "Orden de turno — toca para cambiar"),
     ("Type", "Tipo"),
     (
@@ -395,6 +402,7 @@ pub static ES: &[(&str, &str)] = &[
     ("W-L", "V-D"),
     ("Went 1st", "Fui 1º"),
     ("Went 2nd", "Fui 2º"),
+    ("Who chose the turn", "Quién eligió el turno"),
     (
         "Who chose the turn order — tap to change",
         "Quién eligió el turno — toca para cambiarlo",
