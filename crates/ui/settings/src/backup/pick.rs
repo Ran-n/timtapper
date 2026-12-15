@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:29:08.514328
-+ Revised: 	2026/12/15 13:11:29.184244
++ Revised: 	2026/12/15 13:13:14.670279
 */
 
 //! Picking a backup on Android, where Dioxus 0.7.10's mobile build answers a file input with no file: the
@@ -10,6 +10,7 @@
 //! called.
 
 /// What the document picker handed back.
+#[cfg_attr(not(target_os = "android"), expect(dead_code, reason = "only Android's picker builds one"))]
 pub enum Picked {
     /// The file's bytes.
     Bytes(Vec<u8>),
