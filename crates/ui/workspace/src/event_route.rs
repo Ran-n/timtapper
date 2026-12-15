@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:58.645419
-+ Revised: 	2026/12/15 15:01:57.706147
++ Revised: 	2026/12/15 21:09:46.875401
 */
 
 //! An event's place in the routes: its screen (`timtapper_ui_event`), and leaving an untouched new event for another
@@ -9,7 +9,7 @@
 
 use dioxus::prelude::*;
 use timtapper_ui_event::EventPage;
-use timtapper_ui_shared::{use_draft, use_services};
+use timtapper_ui_shared::{use_appearance, use_draft, use_notifier, use_services};
 
 use crate::back::{BackFrom, BackHandler, Trail, back_arrow};
 use crate::driver::DriverState;
@@ -21,11 +21,12 @@ use crate::scroll::ScrollPlace;
 pub fn EventRoute(id: i64) -> Element {
     let services = use_services();
     let draft = use_draft();
+    let (notifier, appearance) = (use_notifier(), use_appearance());
     let trail = use_context::<Signal<Trail>>();
     let menu = use_signal(|| false);
     use_effect(use_reactive!(|id| {
         if draft.id().is_some_and(|draft_id| draft_id != id) {
-            draft.drop_if_untouched(&services);
+            draft.drop_if_untouched(&services, notifier, &appearance);
         }
     }));
     let parent = Route::Events {};

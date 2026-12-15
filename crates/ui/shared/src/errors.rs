@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.972051
-+ Revised: 	2026/12/15 15:01:55.634098
++ Revised: 	2026/12/15 21:09:46.672695
 */
 
 //! The sentence a person reads when the store refuses or fails: one per [`Refusal`] and [`StoreError`] variant, in
@@ -26,6 +26,9 @@ pub fn store_error_sentence(error: &StoreError, tr: Translate<'_>) -> String {
             &[("error", detail)],
         ),
         StoreError::Newer(_) => tr("Your data was saved by a newer version of timtapper. Update timtapper to open it."),
+        StoreError::Stale => tr(
+            "Your data changed in another tab, so this tab stopped saving. Reload this tab to see it; changes made here since are not kept.",
+        ),
         StoreError::Older(revision) => fill(
             &tr(
                 "Your data is from an old version of timtapper (revision {revision}). Open it once in timtapper 1.5 first, then here.",
@@ -42,6 +45,18 @@ pub fn read_error_sentence(error: &StoreError, tr: Translate<'_>) -> String {
     match error {
         StoreError::Database(detail) => fill(&tr("Could not read the data ({error})"), &[("error", detail)]),
         other => store_error_sentence(other, tr),
+    }
+}
+
+/// Two sentences told as one notice: the first gets a full stop when its wording has none (the error sentences don't
+/// end in one), then a space and the second. Each part is already translated, so the joiner is the same in every
+/// language.
+#[must_use]
+pub fn join_sentences(first: &str, second: &str) -> String {
+    if first.ends_with('.') {
+        format!("{first} {second}")
+    } else {
+        format!("{first}. {second}")
     }
 }
 
@@ -97,10 +112,19 @@ fn quoted(text: &str) -> String {
 mod tests {
     use timtapper_events::StoreError;
 
-    use super::{read_error_sentence, store_error_sentence};
+    use super::{join_sentences, read_error_sentence, store_error_sentence};
 
     fn english(s: &str) -> String {
         s.to_owned()
+    }
+
+    #[test]
+    fn two_sentences_are_joined_with_a_full_stop_unless_the_first_has_one() {
+        assert_eq!(
+            join_sentences("Could not read the data (names gone)", "The name stays as it is."),
+            "Could not read the data (names gone). The name stays as it is."
+        );
+        assert_eq!(join_sentences("Done.", "Next."), "Done. Next.");
     }
 
     #[test]

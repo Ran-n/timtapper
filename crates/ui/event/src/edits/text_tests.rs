@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 19:10:00.000000
-+ Revised: 	2026/12/15 20:21:22.216223
++ Revised: 	2026/12/15 21:09:47.174186
 */
 
 //! The typed text fields' saves (the name, the event's notes, a round's notes), rendered by the harness: a refused save
@@ -208,6 +208,8 @@ fn an_unreadable_name_keeps_the_name_and_tells_why() {
         },
     );
     assert!(html.contains("data-testid=\"kept\">None<"), "{html}");
-    assert!(html.contains("Could not read the data (names gone)"), "{html}");
-    assert!(html.contains("The name stays as it is."), "{html}");
+    assert!(
+        html.contains("Could not read the data (names gone). The name stays as it is."),
+        "{html}"
+    );
 }

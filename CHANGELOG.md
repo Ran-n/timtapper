@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/15 20:33:13.955360
++ Revised: 	2026/12/15 21:09:47.616464
 -->
 
 # Changelog
@@ -22,6 +22,14 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 - Windows installer: installing into a folder of your own (Downloads, say) deleted every other file in it, on any install with the 2.2.0 installer and on updates with the 2.3.0 and 2.3.1 ones; the installer now removes only the old Python app's own files, and only where that app is installed. This can't bring back files already deleted: if you installed Timtapper into a folder of your own, check it against your backups or the Recycle Bin
 - On the web, two open tabs no longer overwrite each other's data: only one tab opens it, and the other says "Timtapper is open in another tab"
+- On the web, a tab that another tab has saved past says so once ("Reload this tab to see it") and stops writing, so it never overwrites the other tab's data; a save whose screen closed mid-save is still recorded, so later saves aren't refused
+- The event's date is saved when you leave the field or press Enter, not at each change, so a year typed digit by digit is no longer refused halfway or reset under the cursor
+- The Simulator's player count refuses "1e" or "-" with a message and keeps the size, instead of clearing it
+- A leader update or check the browser refused to save is no longer reported as updated
+- Two sentences told in one notice are separated by a full stop
+- A new event you left untouched that can't be deleted is told, and stays in your events
+- Event share file names keep letters with accents ("Sábado" is "sabado", not "s-bado")
+- Busy buttons ("Update leaders", "Check now") keep focus while they're busy, and the Simulator's steppers at their limit show the normal cursor
 - On the web, two changes made in quick succession in one tab are both saved: the second no longer fails with "Could not save to this browser's storage" and leaves the later change unsaved
 - On the web, a leader update the browser refused to save is checked again at the next start, instead of being remembered as done
 - Leader names and sets fetched online are no longer undone at every start by the list the app ships with

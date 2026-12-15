@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 20:00:00.000000
-+ Revised: 	2026/12/15 20:08:11.429783
++ Revised: 	2026/12/15 21:09:46.547269
 */
 
-//! Text handed to the page's script (`document::eval`) as a JavaScript string literal. Every page script in the UI
-//! builds its strings here, so the escaping is written once.
+//! Text handed to the page's script (`document::eval`) as a JavaScript string literal. Every value a page script takes
+//! from Rust goes through [`js_string`], constants included (an id, a class, a selector), so the escaping is written
+//! once and no value can end the script's string. A number is the one exception: Rust formats its digits itself.
 
 use dioxus::prelude::document;
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.197183
-+ Revised: 	2026/12/15 15:01:55.555742
++ Revised: 	2026/12/15 21:09:46.702243
 */
 
 //! The event "New event" just made, as it was made (the Python app's (1.5.0) `ui/context.py`'s `draft`): leaving its
@@ -9,9 +9,12 @@
 //! Events tab sets it; the shell drops it on leaving the event's route.
 
 use dioxus::prelude::*;
-use timtapper_events::{Event, EventStore};
+use timtapper_events::{Event, EventStore, Refusal, StoreError};
 
-use crate::Services;
+use crate::{Appearance, Notifier, Services, read_error_sentence};
+
+#[cfg(test)]
+mod tests;
 
 /// The untouched new event, if any. Provided once by the shell; read with [`use_draft`].
 #[derive(Clone, Copy, PartialEq)]
@@ -39,16 +42,29 @@ impl Draft {
         self.made.peek().as_ref().map(|e| e.id)
     }
 
-    /// Leaving the draft's screen: deletes it if it is still exactly as made.
-    pub fn drop_if_untouched(mut self, services: &Services) {
+    /// Leaving the draft's screen: deletes it if it is still exactly as made. A draft that can't be deleted, or read,
+    /// is told to the person (it stays in the list); one already gone is only logged.
+    pub fn drop_if_untouched(mut self, services: &Services, notifier: Notifier, appearance: &Appearance) {
         let Some(draft) = self.made.take() else { return };
         match services.store.event(draft.id) {
             Ok(current) if current == draft => match services.write(|store| store.delete_event(draft.id)) {
                 Ok(()) => tracing::info!(id = draft.id, "draft event left untouched, dropped"),
-                Err(e) => tracing::error!(id = draft.id, error = %e, "untouched draft not dropped"),
+                Err(e) => {
+                    tracing::error!(id = draft.id, error = %e, "untouched draft not dropped");
+                    notifier.error(
+                        appearance
+                            .tr("The new event you left untouched could not be deleted, so it stays in your events."),
+                    );
+                }
             },
             Ok(_) => tracing::debug!(id = draft.id, "draft event was changed, kept"),
-            Err(e) => tracing::info!(id = draft.id, error = %e, "draft event already gone"),
+            Err(StoreError::Refused(Refusal::EventNotFound(_))) => {
+                tracing::info!(id = draft.id, "draft event already gone");
+            }
+            Err(e) => {
+                tracing::error!(id = draft.id, error = %e, "draft event unreadable, kept");
+                notifier.error(appearance.with_tr(|tr| read_error_sentence(&e, tr)));
+            }
         }
     }
 }

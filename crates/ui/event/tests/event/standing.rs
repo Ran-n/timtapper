@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:58.055025
-+ Revised: 	2026/12/15 15:03:47.971682
++ Revised: 	2026/12/15 21:09:47.373849
 */
 
 //! The header's standing, set and dropped, and the set following the date (the Python app's (1.5.0)
@@ -113,7 +113,9 @@ fn a_new_event_moved_back_in_time_follows_with_its_set() {
             },
         )
         .expect("saved");
-    after(&setup, id, |h| h.edits.date(&h.event, "2023-01-10"));
+    after(&setup, id, |h| {
+        h.edits.date(&h.event, "2023-01-10");
+    });
     assert_eq!(stored(&setup, id).set_code.as_deref(), Some("OP01"));
 }
 
@@ -127,7 +129,9 @@ fn a_set_picked_by_hand_stays_when_the_date_changes() {
             ..EventChange::default()
         });
     });
-    after(&setup, id, |h| h.edits.date(&h.event, "2024-01-10"));
+    after(&setup, id, |h| {
+        h.edits.date(&h.event, "2024-01-10");
+    });
     assert_eq!(stored(&setup, id).set_code.as_deref(), Some("OP01"));
 }
 
@@ -147,7 +151,9 @@ fn a_set_not_noted_stays_not_noted_when_the_date_changes() {
         )
         .expect("saved");
     // OP05 is the set out on 2026-10-05 in this catalogue, so "not noted" is a choice, not the date's set
-    after(&setup, id, |h| h.edits.date(&h.event, "2024-01-10"));
+    after(&setup, id, |h| {
+        h.edits.date(&h.event, "2024-01-10");
+    });
     assert_eq!(stored(&setup, id).set_code, None);
 }
 

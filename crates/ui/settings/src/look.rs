@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.554586
-+ Revised: 	2026/12/15 18:37:02.511949
++ Revised: 	2026/12/15 21:09:46.966622
 */
 
 //! Settings' Appearance section (the Python app's (1.5.0) `ui/settings_view.py`): the language, the theme (a preview of
@@ -10,8 +10,8 @@
 use dioxus::prelude::*;
 use timtapper_i18n::{Lang, to_translate};
 use timtapper_ui_shared::{
-    AppTheme, Caption, Flag, IconView, Mode, Scheme, Section, focus_segment_script, icons, key_target, next_group,
-    segment_id, themes, use_appearance, use_appearance_actions,
+    AppTheme, Caption, Flag, IconView, Mode, RadioSegment, Scheme, Section, icons, move_choice, next_group, segment_id,
+    themes, use_appearance, use_appearance_actions,
 };
 
 /// The language, theme and mode pickers.
@@ -83,13 +83,13 @@ fn ModeSegment(mode: Mode, index: usize, group: u32) -> Element {
             "data-testid": "mode-{mode.key()}",
             onclick: move |_| actions.set_mode(mode),
             onkeydown: move |e| {
-                let key = e.key();
-                if let Some(target) = key_target(&key, index, Mode::ALL.len()) {
-                    e.prevent_default();
-                    // the focus moves with the choice: the segment that is checked is the one the keys reach
-                    document::eval(&focus_segment_script(group, target));
-                    actions.set_mode(Mode::ALL[target]);
-                }
+                // the focus moves with the choice: the segment that is checked is the one the keys reach
+                let at = RadioSegment {
+                    group,
+                    index,
+                    len: Mode::ALL.len(),
+                };
+                move_choice(&e, at, |target| actions.set_mode(Mode::ALL[target]));
             },
             IconView { icon: if selected { icons::CHECK } else { icon }, size: 18.0 }
             {appearance.tr(label)}

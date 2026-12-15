@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 14:06:27.371211
-+ Revised: 	2026/12/15 19:16:34.562898
++ Revised: 	2026/12/15 21:09:47.283963
 */
 
 //! The segmented controls of a round's editors: a radio group (a kind, a best of), or a group of toggles (a best of
 //! 1's game: who chose, the turn order, the result), where a tap on the picked segment clears it.
 
 use dioxus::prelude::*;
-use timtapper_ui_shared::{focus_segment_script, key_target, next_group, segment_id};
+use timtapper_ui_shared::{RadioSegment, move_choice, next_group, segment_id};
 
 /// One choice of a segmented control.
 #[derive(Clone, PartialEq)]
@@ -103,13 +103,15 @@ pub(super) fn Segmented(choice: Choice, on_pick: EventHandler<Option<String>>) -
     let stop = tab_stop(&choice);
     let group = use_hook(next_group);
     let values: Vec<String> = choice.segments.iter().map(|s| s.value.clone()).collect();
-    let on_key = EventHandler::new(move |(at, key): (usize, Key)| {
-        if let Some(target) = key_target(&key, at, values.len()) {
-            // the focus moves before the pick: a pick can open a sheet or a dialog, which takes the focus and gives it
-            // back to this segment when it closes
-            document::eval(&focus_segment_script(group, target));
-            on_pick.call(Some(values[target].clone()));
-        }
+    // the focus moves before the pick (in `move_choice`): a pick can open a sheet or a dialog, which takes the focus and
+    // gives it back to this segment when it closes
+    let on_key = EventHandler::new(move |(index, event): (usize, Event<KeyboardData>)| {
+        let at = RadioSegment {
+            group,
+            index,
+            len: values.len(),
+        };
+        move_choice(&event, at, |target| on_pick.call(Some(values[target].clone())));
     });
     let count = choice.segments.len();
     rsx! {
@@ -138,7 +140,7 @@ fn SegmentButton(
     segment: Segment,
     place: Place,
     on_pick: EventHandler<Option<String>>,
-    on_key: EventHandler<(usize, Key)>,
+    on_key: EventHandler<(usize, Event<KeyboardData>)>,
 ) -> Element {
     let radio = place.mode == Mode::Choice;
     let value = segment.value.clone();
@@ -150,12 +152,10 @@ fn SegmentButton(
             "aria-checked": radio.then(|| place.picked.to_string()),
             "aria-pressed": (!radio).then(|| place.picked.to_string()),
             tabindex: radio.then_some(if place.stop { "0" } else { "-1" }),
+            // a key that moves the choice is taken here (and not scrolled); Tab and the rest pass through
             onkeydown: move |e| {
-                let key = e.key();
-                // a key that moves the choice is handled here (and not scrolled); Tab and the rest pass through
-                if radio && key_target(&key, place.index, place.count).is_some() {
-                    e.prevent_default();
-                    on_key.call((place.index, key));
+                if radio {
+                    on_key.call((place.index, e));
                 }
             },
             onclick: move |_| {

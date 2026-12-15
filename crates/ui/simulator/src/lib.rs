@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 19:48:10.788572
-+ Revised: 	2026/12/15 20:21:22.558851
++ Revised: 	2026/12/15 21:09:47.057714
 */
 
 //! The Simulator tab: type how many players there are and step a Swiss record (4-1, 3-3 …); it shows the top that
@@ -18,7 +18,8 @@ use timtapper_events::{Projection, standing};
 use timtapper_i18n::{ranks_label, simulated_top};
 use timtapper_prefs::{SIMULATOR_PLAYERS, SIMULATOR_RECORD};
 use timtapper_ui_shared::{
-    SettingsStore, remember_setting, show_text_in_field, use_appearance, use_notifier, use_services,
+    CountText, SettingsStore, not_whole_count, read_count, remember_setting, show_text_in_field, use_appearance,
+    use_notifier, use_services,
 };
 
 pub use record::{Side, SimRecord};
@@ -56,16 +57,13 @@ enum Typed {
     Refused,
 }
 
-/// The field as typed.
+/// The field as typed: the count rules every count field shares, with 0 refused as well (a field of no players).
 fn typed_players(text: &str) -> Typed {
-    let text = text.trim();
-    if text.is_empty() {
-        return Typed::Empty;
+    match read_count(text) {
+        CountText::Cleared => Typed::Empty,
+        CountText::Number(n) if n > 0 => Typed::Count(n),
+        CountText::Number(_) | CountText::TooBig | CountText::NotWhole => Typed::Refused,
     }
-    text.parse::<u32>()
-        .ok()
-        .filter(|n| *n > 0)
-        .map_or(Typed::Refused, Typed::Count)
 }
 
 /// The field size as typed: a count is kept and shown at once; anything else is refused with a notice, and the field
@@ -80,7 +78,7 @@ fn use_players_typed(mut players: Signal<Option<u32>>) -> Callback<String> {
             Typed::Count(n) => Some(n),
             Typed::Refused => {
                 tracing::warn!("a player count that is not a count was not kept");
-                notifier.error(appearance.tr("Not saved: type a whole number from 1 up, or leave the field empty"));
+                notifier.error(appearance.with_tr(not_whole_count));
                 let kept = *players.peek();
                 show_text_in_field(PLAYERS_FIELD, &kept.map(|n| n.to_string()).unwrap_or_default());
                 return;
@@ -116,7 +114,8 @@ pub fn SimulatorTab() -> Element {
         document::Stylesheet { href: SIMULATOR_CSS }
         label { class: "field", "data-testid": "sim-players",
             span { class: "field-label", {tr("Players")} }
-            input { r#type: "number", inputmode: "numeric", min: "1", value: "{field}", "aria-label": tr("Players"),
+            // text, not a number field: a number field reads "1e" or "-" as no value, which would clear the size silently
+            input { r#type: "text", inputmode: "numeric", value: "{field}", "aria-label": tr("Players"),
                 onchange: move |e| type_players.call(e.value()) }
         }
         Steppers { record: current, on_change: choose }
@@ -150,9 +149,9 @@ fn Projected(projection: Projection, record: SimRecord, on_pick: Callback<SimRec
 #[cfg(test)]
 mod tests {
     use dioxus::prelude::*;
-    use timtapper_ui_shared::test_support::{Harness, Setup, render_with};
+    use timtapper_ui_shared::test_support::{Harness, Setup, render, render_with};
 
-    use super::{Typed, typed_players, use_players_typed};
+    use super::{SimulatorTab, Typed, typed_players, use_players_typed};
 
     #[test]
     fn a_count_from_one_up_or_an_empty_field_is_kept() {
@@ -202,6 +201,39 @@ mod tests {
             "{html}"
         );
         assert!(html.contains("data-testid=\"kept\">Some(4)<"), "{html}");
+    }
+
+    #[test]
+    fn a_half_typed_size_is_refused_with_the_size_kept_not_cleared() {
+        for text in ["1e", "-"] {
+            let html = render_with(
+                typing,
+                Scene {
+                    setup: Setup::new(),
+                    text,
+                },
+            );
+            assert!(html.contains("data-testid=\"kept\">Some(4)<"), "{text}: {html}");
+            assert!(
+                html.contains("Not saved: type a whole number from 1 up"),
+                "{text}: {html}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_stepper_at_its_limit_keeps_the_default_cursor_over_the_button_rule() {
+        let css = include_str!("../assets/simulator.css");
+        assert!(css.contains(".stepper button.at-limit { cursor: default; }"), "{css}");
+        assert!(css.contains(".stepper button {"), "{css}");
+    }
+
+    #[test]
+    fn the_size_is_a_text_field_with_a_numeric_keyboard_not_a_number_field() {
+        let html = render(|| rsx! { Harness { setup: Setup::new(), SimulatorTab {} } });
+        assert!(html.contains("inputmode=\"numeric\""), "{html}");
+        assert!(html.contains("type=\"text\""), "{html}");
+        assert!(!html.contains("type=\"number\""), "{html}");
     }
 
     #[test]

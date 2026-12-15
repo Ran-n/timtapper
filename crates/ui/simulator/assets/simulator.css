@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 19:48:10.891726
-+ Revised: 	2026/12/15 20:14:30.055670
++ Revised: 	2026/12/15 21:09:47.091416
 */
 
 /* The Simulator tab: the field size, the record's steppers, the result and every record of as many rounds. */
@@ -12,6 +12,8 @@
 .stepper-value { font-size: 22px; font-weight: 800; min-width: 2ch; text-align: center; }
 .stepper button { width: 44px; height: 44px; border-radius: 22px; border: 0; background: var(--primary-container);
                   color: var(--fg); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+/* more specific than the button rule above (and `.at-limit` alone loses to it): at its limit a step does nothing */
+.stepper button.at-limit { cursor: default; }
 .sim-result { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 18px; }
 .sim-top { font-size: 28px; font-weight: 800; line-height: 1.2; color: var(--primary); }
 .sim-table { display: flex; flex-direction: column; }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.738257
-+ Revised: 	2026/12/15 20:14:29.381781
++ Revised: 	2026/12/15 21:09:47.229356
 */
 
 //! The event's header, edited in place (the Python app's (1.5.0) `ui/event_view.py`'s `_header`, `_standing_fields`,
@@ -17,7 +17,7 @@ mod standing;
 use dioxus::prelude::*;
 use timtapper_events::{Event, EventChange, EventType};
 use timtapper_i18n::{UNRANKED_EVENT_TYPES, event_type_label, projection_label};
-use timtapper_ui_shared::{IconView, icons, use_appearance, use_saved_text};
+use timtapper_ui_shared::{IconView, icons, use_appearance, use_saved_text, verbatim};
 
 use self::{format::Format, own_leader::OwnLeader, standing::Standing};
 use crate::{edits::Edits, notes::NotesField, share::ShareButton};
@@ -143,12 +143,19 @@ fn TypeField(event: Event, edits: Edits) -> Element {
     }
 }
 
-/// The event's date, moved on a day picked (the picker offers a year from today at most).
+/// The event's date, moved on a day picked (the picker offers a year from today at most). The date is saved when the
+/// person leaves the field or presses Enter, not on each change: a year typed digit by digit passes through years
+/// the date may not have ("0002"), which would be refused mid-typing.
 #[component]
 fn DateField(event: Event, edits: Edits) -> Element {
     let appearance = use_appearance();
     let tr = |s: &str| appearance.tr(s);
     let last_day = last_pickable_day();
+    let on_save = {
+        let edits = edits.clone();
+        Callback::new(move |day: String| edits.date_typed(&day))
+    };
+    let saved = use_saved_text(event.date.clone(), verbatim, on_save);
     rsx! {
         label { class: "outlined-button date", "data-testid": "date",
             IconView { icon: icons::CALENDAR_MONTH, size: 18.0 }
@@ -158,7 +165,13 @@ fn DateField(event: Event, edits: Edits) -> Element {
                 min: FIRST_DAY,
                 max: "{last_day}",
                 "aria-label": tr("Date"),
-                onchange: move |e| edits.date(&event, &e.value()),
+                oninput: move |e| saved.typing(e.value()),
+                onblur: move |_| saved.leave(),
+                onkeydown: move |e| {
+                    if e.key() == Key::Enter {
+                        saved.leave();
+                    }
+                },
             }
         }
     }

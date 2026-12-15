@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:26.653703
-+ Revised: 	2026/12/15 20:08:51.761379
++ Revised: 	2026/12/16 00:07:45.696364
 */
 
 //! One database for the whole app, shared by every screen and the background leader check. Each call borrows the
@@ -10,7 +10,7 @@
 
 #[cfg(target_arch = "wasm32")]
 use std::cell::Cell;
-use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
+use std::{cell::RefCell, collections::BTreeMap, future::Future, rc::Rc};
 
 use timtapper_catalog::{Leader, LeaderRecord, LeaderStore, Upserted};
 use timtapper_events::{
@@ -37,6 +37,9 @@ pub struct SharedStore {
     /// next save. Shared by the clones, as the database is.
     #[cfg(target_arch = "wasm32")]
     revision: Rc<Cell<u64>>,
+    /// The web: set once another tab saved first, so this tab writes nothing more (see `save_to_browser`).
+    #[cfg(target_arch = "wasm32")]
+    stale: Rc<Cell<bool>>,
     /// Orders the saves of this page, so one never starts on a revision another is replacing.
     keeps: Rc<KeepQueue>,
 }
@@ -53,6 +56,8 @@ impl SharedStore {
             leader_reads: Reads::default(),
             #[cfg(target_arch = "wasm32")]
             revision: Rc::new(Cell::new(0)),
+            #[cfg(target_arch = "wasm32")]
+            stale: Rc::new(Cell::new(false)),
             keeps: Rc::new(KeepQueue::default()),
         }
     }
@@ -107,12 +112,15 @@ impl SharedStore {
 
     /// Keeps the database for the next run. A file needs nothing (SQLite writes it as it goes); on the web the
     /// database lives in memory and its bytes go to the browser's storage. Call it after every write. Saves run one
-    /// at a time: a call made during a save is kept by one follow-up save of the bytes as they are then.
+    /// at a time: a call made during a save is kept by one follow-up save of the bytes as they are then. A save runs to
+    /// its end even when the caller stops waiting (see `detached`), so the revision it wrote is always recorded.
     ///
     /// # Errors
     /// [`StoreError::Database`] when the browser refuses the bytes; the change stays in memory for this visit.
+    /// [`StoreError::Stale`] once, when another tab saved first: this tab then stops saving (see `save_to_browser`).
     pub async fn keep(&self) -> Result<(), StoreError> {
-        self.keeps.keep(|| self.save_to_browser()).await
+        let store = self.clone();
+        detached(async move { store.keeps.keep(|| store.save_to_browser()).await }).await
     }
 
     /// Saves the bytes now, on the web, against the revision the last save left.
@@ -126,19 +134,57 @@ impl SharedStore {
     }
 
     /// Saves the bytes now: to the browser's storage, if no other tab saved since this one loaded (or last saved) it.
+    /// A refused save records nothing, so the revision stays what the browser holds. A save another tab beat is
+    /// refused once ([`StoreError::Stale`]) and latches this tab: nothing it changes later is written, so no save
+    /// overwrites the other tab's data; each later change returns `Ok` with a warning, the one notice having said so.
     ///
     /// # Errors
-    /// [`StoreError::Database`] when the browser refuses the bytes or another tab saved first.
+    /// [`StoreError::Database`] when the browser refuses the bytes; [`StoreError::Stale`] when another tab saved first.
     #[cfg(target_arch = "wasm32")]
     async fn save_to_browser(&self) -> Result<(), StoreError> {
+        if self.stale.get() {
+            tracing::warn!("change not written: this tab stopped saving after another tab saved");
+            return Ok(());
+        }
         let bytes = self.store.borrow_mut().to_bytes()?;
-        let saved = crate::browser::save(&bytes, self.revision.get()).await.map_err(|e| {
-            tracing::error!(%e, "the database was not saved to browser storage");
-            StoreError::Database(e.to_string())
-        })?;
-        self.revision.set(saved);
-        Ok(())
+        match crate::browser::save(&bytes, self.revision.get()).await {
+            Ok(saved) => {
+                self.revision.set(saved);
+                Ok(())
+            }
+            Err(crate::browser::BrowserStoreError::Stale(found)) => {
+                self.stale.set(true);
+                tracing::error!(found, "another tab saved the database: this tab stopped saving");
+                Err(StoreError::Stale)
+            }
+            Err(e) => {
+                tracing::error!(%e, "the database was not saved to browser storage");
+                Err(StoreError::Database(e.to_string()))
+            }
+        }
     }
+}
+
+/// Runs `task` to its end even when the caller stops waiting for it, so a save is never cut off between the browser's
+/// write and the revision the store records. Its answer reaches the caller while it waits.
+#[cfg(target_arch = "wasm32")]
+async fn detached(task: impl Future<Output = Result<(), StoreError>> + 'static) -> Result<(), StoreError> {
+    let (answer, received) = futures_channel::oneshot::channel();
+    wasm_bindgen_futures::spawn_local(async move {
+        let result = task.await;
+        if let Err(Err(e)) = answer.send(result) {
+            tracing::error!(error = %e, "a database save failed after its caller stopped waiting");
+        }
+    });
+    received
+        .await
+        .unwrap_or_else(|_| Err(StoreError::Database("the save ended without an answer".into())))
+}
+
+/// On the desktop there is no browser to save to: the save is the call itself.
+#[cfg(not(target_arch = "wasm32"))]
+async fn detached(task: impl Future<Output = Result<(), StoreError>>) -> Result<(), StoreError> {
+    task.await
 }
 
 impl EventStore for SharedStore {
