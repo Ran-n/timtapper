@@ -10,7 +10,10 @@
 //! called.
 
 /// What the document picker handed back.
-#[cfg_attr(not(target_os = "android"), expect(dead_code, reason = "only Android's picker builds one"))]
+#[cfg_attr(
+    not(target_os = "android"),
+    expect(dead_code, reason = "only Android's picker builds one")
+)]
 pub enum Picked {
     /// The file's bytes.
     Bytes(Vec<u8>),
