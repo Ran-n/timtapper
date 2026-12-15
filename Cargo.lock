@@ -6221,6 +6221,7 @@ dependencies = [
  "timtapper-storage",
  "timtapper-ui-shared",
  "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 15:46:43.072386
-+ Revised: 	2026/12/15 19:31:02.579278
++ Revised: 	2026/12/16 00:34:30.941913
 */
 
 //! The elevated helper's failure report: written beside the download the app made, where the app reads it into its
@@ -82,22 +82,36 @@ fn create_report(report: &Path) -> io::Result<File> {
         .open(report)
 }
 
-/// The helper's report, if it left one, logged in the app's own log and deleted. Returns whether there was one.
+/// The helper's report, if it left one, logged in the app's own log and deleted whether or not it could be read, so
+/// it never blocks the next one. Returns whether there was one.
 pub(super) fn log_report(download: &Path) -> bool {
     let report = report_path(download);
-    match std::fs::read_to_string(&report) {
-        Ok(text) => {
-            tracing::warn!(target: "timtapper::update", helper = %text.trim(), "the elevated helper reported");
-            if let Err(err) = std::fs::remove_file(&report) {
-                tracing::warn!(target: "timtapper::update", %err, "the helper's report wasn't deleted");
-            }
-            true
-        }
-        Err(err) if err.kind() == io::ErrorKind::NotFound => false,
+    let bytes = match std::fs::read(&report) {
+        Ok(bytes) => bytes,
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return false,
         Err(err) => {
             tracing::warn!(target: "timtapper::update", %err, "the helper's report couldn't be read");
-            true
+            Vec::new()
         }
+    };
+    if !bytes.is_empty() {
+        let text = String::from_utf8_lossy(&bytes);
+        tracing::warn!(target: "timtapper::update", helper = %text.trim(), "the elevated helper reported");
+    }
+    if let Err(err) = std::fs::remove_file(&report) {
+        tracing::warn!(target: "timtapper::update", %err, "the helper's report wasn't deleted");
+    }
+    true
+}
+
+/// Removes a report a run left behind, before the next helper starts: the app's own file in a folder only it writes
+/// (the helper runs as an administrator and only creates a new one), so a stale one must not block this run's report.
+/// A failure is logged; the helper then reports as it can.
+pub(super) fn clear_stale_report(download: &Path) {
+    match std::fs::remove_file(report_path(download)) {
+        Ok(()) => tracing::warn!(target: "timtapper::update", "a stale helper report was removed"),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => {}
+        Err(err) => tracing::warn!(target: "timtapper::update", %err, "a stale helper report wasn't removed"),
     }
 }
 
@@ -106,7 +120,7 @@ mod tests {
     use std::path::Path;
 
     use super::super::pinned::tests::junction;
-    use super::{PREFIX, pin_folder, report_path, report_path_for, write_report};
+    use super::{PREFIX, clear_stale_report, log_report, pin_folder, report_path, report_path_for, write_report};
 
     fn args_naming(download: &Path) -> Vec<String> {
         vec![
@@ -172,6 +186,40 @@ mod tests {
             b"keep me",
             "the linked file is untouched"
         );
+    }
+
+    #[test]
+    fn a_report_that_is_not_utf8_is_still_logged_and_deleted_so_the_next_one_is_written() {
+        let dir = tempfile::tempdir().expect("folder");
+        let download = dir.path().join(format!("{PREFIX}42-2"));
+        std::fs::write(&download, b"download").expect("written");
+        std::fs::write(report_path(&download), [0xff, 0xfe, b'x']).expect("written");
+        assert!(log_report(&download), "a report was there");
+        assert!(!report_path(&download).exists(), "deleted after reading");
+        write_report(&report_path(&download), "the next failure");
+        assert_eq!(
+            std::fs::read(report_path(&download)).expect("read"),
+            b"the next failure",
+            "the next report is written, not refused"
+        );
+    }
+
+    #[test]
+    fn a_stale_report_is_removed_before_the_next_helper_run() {
+        let dir = tempfile::tempdir().expect("folder");
+        let download = dir.path().join(format!("{PREFIX}42-3"));
+        std::fs::write(&download, b"download").expect("written");
+        std::fs::write(report_path(&download), b"left by an earlier run").expect("written");
+        clear_stale_report(&download);
+        assert!(!report_path(&download).exists(), "the stale report is gone");
+        write_report(&report_path(&download), "this run's failure");
+        assert_eq!(
+            std::fs::read(report_path(&download)).expect("read"),
+            b"this run's failure"
+        );
+        clear_stale_report(&download);
+        clear_stale_report(&download);
+        assert!(!log_report(&download), "nothing left to log once cleared");
     }
 
     #[test]

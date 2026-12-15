@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:29.024017
-+ Revised: 	2026/12/15 16:34:35.285711
++ Revised: 	2026/12/16 00:34:30.913527
 */
 
 //! Updating an all-users install (a folder this user can't write, such as `C:\Program Files\Timtapper`): the app
@@ -35,7 +35,7 @@ use crate::registration;
 use crate::signature::minisign::{Signature, Statement};
 use crate::signature::{PublicKey, hashes};
 use crate::target::Asset;
-use report::{log_report, report_failure};
+use report::{clear_stale_report, log_report, report_failure};
 
 /// The helper's argument.
 pub const HELPER_ARG: &str = "--replace-installed";
@@ -96,6 +96,8 @@ impl HelperOutcome {
 /// is the one way back. A run that only had notes still exits 0 or 2 and writes them.
 #[must_use]
 pub fn run_helper(args: &[String]) -> i32 {
+    // the failures this run survives are collected for its report (`notes` keeps none outside a run)
+    notes::start();
     // a panic is a failure like any other: the app must still read why, so it is caught and reported here
     let replaced = std::panic::catch_unwind(AssertUnwindSafe(|| replace_from_args(args))).unwrap_or_else(|panic| {
         Err(InstallError(format!(
@@ -333,6 +335,7 @@ pub fn elevate(request: &Request) -> Result<HelperOutcome, InstallError> {
         request.version.clone(),
         request.file.clone(),
     ]);
+    clear_stale_report(&request.download);
     let outcome = run_as_admin(&request.exe, &params);
     remove_sidecar(&sidecar);
     let reported = log_report(&request.download);

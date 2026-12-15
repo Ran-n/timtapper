@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/05 21:44:44.669809
-#+ Revised: 	2026/12/08 13:00:09.029275
+#+ Revised: 	2026/12/16 00:27:03.769999
 # ------------------------------------------------------------------------------
 
 # What every screen shares: the themes, the icons and the small building blocks of `ui/widgets.py`.
@@ -35,6 +35,7 @@ test-support = ["dep:dioxus-ssr", "test-hooks", "timtapper-storage/test-probes"]
 test-hooks = []
 
 [dev-dependencies]
+tracing-subscriber.workspace = true
 dioxus-ssr.workspace = true
 timtapper-ui-shared = { workspace = true, features = ["test-support"] }
 

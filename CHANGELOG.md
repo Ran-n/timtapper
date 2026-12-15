@@ -17,9 +17,18 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Settings no longer ends with a Thanks section: the credits and third-party licences are on a **Credits** page, opened from a small link in Settings › About; the fan-made notice stays in About
 - The log no longer holds your account name: folders in it start from `~`, your home folder
 - The Spanish and Galician win and loss letters read V and D
+- Credits name the Material Icons' licence as Apache License 2.0 (it was wrongly given as Creative Commons Attribution 4.0), and its bundled text is Apache 2.0 with Google's copyright line
+- Share file names keep the letters of Turkish, Romanian, Polish and other Latin names: "Şanlıurfa" is `timtapper-sanliurfa.png` (it was `timtapper-anl-urfa.png`); a name with no Latin letters is `timtapper-event.png`
+- The Simulator refuses a player count above 100,000 with the event's own sentence, and a count with a sign such as `+4`, as the event does
 
 ### Fixed
 
+- After an upgrade from 2.3.1 or 1.5.0, the online leader list is fetched again at once: the first start had reinstalled the bundled list over it, and the daily check now runs at that start instead of the next day
+- On the web, a tab another tab has saved past says so once, whichever of its saves meets it first (a change or the background leader check), and no longer fails silently in the background; a save that failed after its screen closed is told at the next save
+- A database that couldn't be opened at start is told in the language chosen, not in English
+- A leftover update report from an earlier failed update no longer blocks the report of the next one
+- The log's share lines hold a file's type and size, never its name
+- The updater keeps no failure notes beyond the elevated helper's run (they had piled up for the whole session)
 - Windows installer: installing into a folder of your own (Downloads, say) deleted every other file in it, on any install with the 2.2.0 installer and on updates with the 2.3.0 and 2.3.1 ones; the installer now removes only the old Python app's own files, and only where that app is installed. This can't bring back files already deleted: if you installed Timtapper into a folder of your own, check it against your backups or the Recycle Bin
 - On the web, two open tabs no longer overwrite each other's data: only one tab opens it, and the other says "Timtapper is open in another tab"
 - On the web, a tab that another tab has saved past says so once ("Reload this tab to see it") and stops writing, so it never overwrites the other tab's data; a save whose screen closed mid-save is still recorded, so later saves aren't refused

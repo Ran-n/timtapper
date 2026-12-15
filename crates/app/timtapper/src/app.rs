@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:32.945049
-+ Revised: 	2026/12/15 20:21:20.511259
++ Revised: 	2026/12/16 00:34:30.707383
 */
 
 //! The root component: on the web, first checks that this tab is the one allowed to open the database (another tab
@@ -15,7 +15,8 @@ use dioxus::prelude::*;
 use timtapper_i18n::fill;
 use timtapper_storage::SharedStore;
 use timtapper_ui_shared::{
-    AppFacts, Appearance, BackgroundChange, Build, SHARED_CSS, Services, SettingsStore, UpdateBanner, font_faces,
+    AppFacts, Appearance, BackgroundChange, Build, NoticeOnce, SHARED_CSS, Services, SettingsStore, UpdateBanner,
+    font_faces,
 };
 use timtapper_ui_workspace::{Opening, Workspace};
 
@@ -63,7 +64,12 @@ fn Opened(settings: Settings, opening: Opening) -> Element {
     let for_store = settings.clone();
     let opened = use_resource(move || {
         let settings = Rc::clone(&for_store.0);
-        crate::store::open_shared(settings)
+        let lang = opening.lang;
+        async move {
+            crate::store::open_shared(settings)
+                .await
+                .map_err(|e| crate::store::start_sentence(&e, lang))
+        }
     });
     let state = opened.read().clone();
     match state {
@@ -73,7 +79,7 @@ fn Opened(settings: Settings, opening: Opening) -> Element {
         Some(Err(err)) => rsx! {
             StartLine {
                 opening,
-                text: fill(&opening.lang.translate("timtapper could not open its database: {error}"), &[("error", &err)]),
+                text: err,
             }
         },
         Some(Ok(store)) => rsx! { Ready { store: Shared(store), settings, opening } },
@@ -172,6 +178,7 @@ fn Ready(store: Shared, settings: Settings, opening: Opening) -> Element {
             }),
             cards: Rc::new(AppCards { store: store.0.clone() }),
             revision: Signal::new(0),
+            stale_notice: NoticeOnce::default(),
         }
     });
     use_context_provider(|| services.clone());

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 19:48:10.788572
-+ Revised: 	2026/12/15 21:09:47.057714
++ Revised: 	2026/12/16 00:34:31.247102
 */
 
 //! The Simulator tab: type how many players there are and step a Swiss record (4-1, 3-3 …); it shows the top that
@@ -14,12 +14,12 @@ mod steppers;
 mod table;
 
 use dioxus::prelude::*;
-use timtapper_events::{Projection, standing};
+use timtapper_events::{COUNT_MAX, Projection, Refusal, StoreError, standing};
 use timtapper_i18n::{ranks_label, simulated_top};
 use timtapper_prefs::{SIMULATOR_PLAYERS, SIMULATOR_RECORD};
 use timtapper_ui_shared::{
-    CountText, SettingsStore, not_whole_count, read_count, remember_setting, show_text_in_field, use_appearance,
-    use_notifier, use_services,
+    CountText, SettingsStore, not_whole_count, read_count, remember_setting, show_text_in_field, store_error_sentence,
+    use_appearance, use_notifier, use_services,
 };
 
 pub use record::{Side, SimRecord};
@@ -31,7 +31,10 @@ pub const SIMULATOR_CSS: Asset = asset!("/assets/simulator.css");
 
 /// The field size kept in `settings`: `None` when unset or not a count of players.
 fn kept_players(settings: &dyn SettingsStore) -> Option<u32> {
-    settings.get(SIMULATOR_PLAYERS)?.trim().parse().ok().filter(|n| *n > 0)
+    match typed_players(&settings.get(SIMULATOR_PLAYERS)?) {
+        Typed::Count(n) => Some(n),
+        Typed::Empty | Typed::TooBig | Typed::NotCount => None,
+    }
 }
 
 /// The record the tab was left on; none (no wins, no losses) for a first run or a value that no longer reads.
@@ -53,17 +56,37 @@ enum Typed {
     Empty,
     /// A count from 1 up.
     Count(u32),
-    /// Anything else (0, a negative, a fraction, text): refused.
-    Refused,
+    /// More than [`COUNT_MAX`] players, or digits too big for any count: the event's own refusal.
+    TooBig,
+    /// Anything else (0, a negative, a fraction, text): not a count from 1 up.
+    NotCount,
 }
 
-/// The field as typed: the count rules every count field shares, with 0 refused as well (a field of no players).
+/// The field as typed: the count rules every count field shares, with 0 refused as well (a field of no players) and
+/// a count above [`COUNT_MAX`] refused as the event's players are.
 fn typed_players(text: &str) -> Typed {
     match read_count(text) {
         CountText::Cleared => Typed::Empty,
-        CountText::Number(n) if n > 0 => Typed::Count(n),
-        CountText::Number(_) | CountText::TooBig | CountText::NotWhole => Typed::Refused,
+        CountText::Number(n) if (1..=COUNT_MAX).contains(&n) => Typed::Count(n),
+        CountText::Number(n) if n > COUNT_MAX => Typed::TooBig,
+        CountText::TooBig => Typed::TooBig,
+        CountText::Number(_) | CountText::NotWhole => Typed::NotCount,
     }
+}
+
+/// The notice for a player count that was refused: its own sentence for a count too big, and the "whole number from
+/// 1 up" one for anything else.
+fn refusal_sentence(typed: &Typed) -> Option<fn(timtapper_i18n::Translate<'_>) -> String> {
+    match typed {
+        Typed::Empty | Typed::Count(_) => None,
+        Typed::TooBig => Some(too_many_players),
+        Typed::NotCount => Some(not_whole_count),
+    }
+}
+
+/// The event's sentence for more players than a field can hold.
+fn too_many_players(tr: timtapper_i18n::Translate<'_>) -> String {
+    store_error_sentence(&StoreError::Refused(Refusal::InvalidPlayers), tr)
 }
 
 /// The field size as typed: a count is kept and shown at once; anything else is refused with a notice, and the field
@@ -73,16 +96,17 @@ fn use_players_typed(mut players: Signal<Option<u32>>) -> Callback<String> {
     let appearance = use_appearance();
     let notifier = use_notifier();
     use_callback(move |text: String| {
-        let count = match typed_players(&text) {
-            Typed::Empty => None,
+        let typed = typed_players(&text);
+        if let Some(why) = refusal_sentence(&typed) {
+            tracing::warn!("a player count that is not kept was refused");
+            notifier.error(appearance.with_tr(why));
+            let kept = *players.peek();
+            show_text_in_field(PLAYERS_FIELD, &kept.map(|n| n.to_string()).unwrap_or_default());
+            return;
+        }
+        let count = match typed {
             Typed::Count(n) => Some(n),
-            Typed::Refused => {
-                tracing::warn!("a player count that is not a count was not kept");
-                notifier.error(appearance.with_tr(not_whole_count));
-                let kept = *players.peek();
-                show_text_in_field(PLAYERS_FIELD, &kept.map(|n| n.to_string()).unwrap_or_default());
-                return;
-            }
+            _ => None,
         };
         remember_setting(
             services.settings.as_ref(),
@@ -151,7 +175,22 @@ mod tests {
     use dioxus::prelude::*;
     use timtapper_ui_shared::test_support::{Harness, Setup, render, render_with};
 
-    use super::{SimulatorTab, Typed, typed_players, use_players_typed};
+    use super::{SimulatorTab, Typed, kept_players, typed_players, use_players_typed};
+
+    /// Settings kept in memory.
+    #[derive(Default)]
+    struct Memory(std::cell::RefCell<std::collections::BTreeMap<String, String>>);
+
+    impl timtapper_ui_shared::SettingsStore for Memory {
+        fn get(&self, key: &str) -> Option<String> {
+            self.0.borrow().get(key).cloned()
+        }
+
+        fn set(&self, key: &str, value: &str) -> Result<(), String> {
+            self.0.borrow_mut().insert(key.into(), value.into());
+            Ok(())
+        }
+    }
 
     #[test]
     fn a_count_from_one_up_or_an_empty_field_is_kept() {
@@ -161,10 +200,48 @@ mod tests {
     }
 
     #[test]
-    fn zero_a_negative_or_a_fraction_is_refused() {
-        for text in ["0", "-3", "2.5", "x"] {
-            assert_eq!(typed_players(text), Typed::Refused, "{text}");
+    fn zero_a_negative_or_a_fraction_is_not_a_count() {
+        for text in ["0", "-3", "2.5", "x", "+4"] {
+            assert_eq!(typed_players(text), Typed::NotCount, "{text}");
         }
+    }
+
+    #[test]
+    fn a_count_above_the_event_limit_or_too_big_for_any_count_is_too_big() {
+        assert_eq!(typed_players("100000"), Typed::Count(100_000));
+        for text in ["100001", "4294967295", "99999999999"] {
+            assert_eq!(typed_players(text), Typed::TooBig, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_kept_size_is_read_as_a_typed_one() {
+        let kept = |text: &str| {
+            let settings = Memory::default();
+            timtapper_ui_shared::SettingsStore::set(&settings, timtapper_prefs::SIMULATOR_PLAYERS, text).expect("set");
+            kept_players(&settings)
+        };
+        assert_eq!(kept("12"), Some(12));
+        assert_eq!(kept("+4"), None, "a sign is not a count, as when typed");
+        assert_eq!(kept("0"), None);
+        assert_eq!(kept("99999999999"), None);
+    }
+
+    #[test]
+    fn a_size_too_big_is_refused_with_the_events_sentence() {
+        let html = render_with(
+            typing,
+            Scene {
+                setup: Setup::new(),
+                text: "99999999999",
+            },
+        );
+        assert!(
+            html.contains("players must be a whole number from 1 to 100000"),
+            "{html}"
+        );
+        assert!(!html.contains("type a whole number from 1 up"), "{html}");
+        assert!(html.contains("data-testid=\"kept\">Some(4)<"), "{html}");
     }
 
     #[derive(Clone, PartialEq)]

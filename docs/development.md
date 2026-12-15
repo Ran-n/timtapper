@@ -195,8 +195,9 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   `leader_sources` in `settings.json` in the data folder (local storage on the web); the Python app's values in
   Flet's preferences aren't carried over, so the first Rust start checks once. The state is remembered only after the
   catalogue was kept, so a refused save is checked again at the next start. A build that finds no `bundled_leaders` stamp
-  (the first start after an upgrade from 2.3.1 or 1.5.0) installs the bundled list once; 2.3.1 installed it at every
-  start, so no online list is lost by that, and later corrections survive as above. Downloaded portraits go to
+  (the first start after an upgrade from 2.3.1 or 1.5.0) installs the bundled list once; 2.3.1 had installed it at every
+  start, so an online list fetched before that start was overwritten by it, and that start also marks the daily check
+  due (its time is set to 0), so the online list is fetched again at once. Later corrections survive as above. Downloaded portraits go to
   `<data folder>/leaders/<code>.webp` (as the Python app kept them; lossless WebP), on the web to local storage.
 - Backups: every format the Python app wrote (versions 1 to 3) restores, and an export is byte for byte what the
   Python app writes (`crates/platform/storage/tests/writes/export.rs` against a Python-made export). The app adds
@@ -240,10 +241,11 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   since, so two tabs never overwrite each other. Without Web Locks the revision check alone guards the saves. A save
   runs to its end even when the call that made it stops waiting (a screen that closed, a cancelled resource): it is
   `detached` in `shared.rs`, so the revision it wrote is always recorded, and the next save is not refused for it.
-  A refused save (`StoreError::Stale`) is told once, with "reload this tab"; the tab then stops writing (`stale` in
-  `shared.rs`): a later change is kept in memory only and not told again, so nothing overwrites the other tab's data.
-  The notice is the one a person reads in the UI (`tell_not_kept`, `store_error_sentence`). Both are tested in
-  `crates/platform/storage/tests/browser.rs`.
+  A refused save (`StoreError::Stale`) makes the tab stop writing (`stale` in `shared.rs`): every later keep is refused
+  with `Stale` too, so nothing overwrites the other tab's data. The notice (`tell_not_kept`, `store_error_sentence`,
+  "reload this tab") is told once per tab, by whichever path meets the first `Stale` (a screen's write or the background
+  check; `NoticeOnce` in `services.rs`). A save whose caller stopped waiting and failed is returned by the next keep,
+  so it is told too. The browser tests are in `crates/platform/storage/tests/browser.rs`.
 
 The UI (`crates/ui/*`) follows Dioxus's one-way flow. The app (`crates/app/timtapper/src/app.rs`) opens the database
 once and provides `timtapper_ui_shared::Services`: the `SharedStore`, the settings, leader pictures, the leader update
@@ -344,7 +346,7 @@ and Android, `target=_blank` on the web).
   `data-system`).
 - **Licence texts** are assets in `crates/ui/settings/assets/licences/`, fetched when their section first opens, so
   none weighs on the start (the PayBack License alone is 125 KB): copies of `LICENSE`, Poppins' OFL, the Material
-  Icons' CC BY 4.0 and the bye jester's Fluent Emoji MIT notice, and `rust-crates.html`, every shipped crate's
+  Icons' Apache License 2.0 and the bye jester's Fluent Emoji MIT notice, and `rust-crates.html`, every shipped crate's
   licence by `cargo about` (settings and template in `packaging/licences/`: the release targets, no build or dev
   dependencies, our own unpublished crates left out; every licence met on 2026-12-07 is permissive or MPL-2.0).
   `packaging/tests/test_licences.py` fails while a copy differs from its source. After `cargo update`, a new
@@ -866,7 +868,7 @@ The icons are Google's [Material Icons](https://fonts.google.com/icons), the sam
 through Flet: `packaging/icons/subset_icons.py` cuts the font Flutter ships (`bin/cache/artifacts/material_fonts`)
 down to the names in `packaging/icons/icons.txt` and writes `crates/ui/shared/assets/fonts/material-icons.woff2`
 and the constants in `crates/ui/shared/src/icons.rs`; the licence Flutter ships with the font travels beside it as
-`material-icons-LICENSE.txt`. To add an icon, add its Flutter name to `icons.txt` and run, from the repository root:
+`material-icons-LICENSE.txt` (Apache License 2.0, its first line naming Google's copyright). To add an icon, add its Flutter name to `icons.txt` and run, from the repository root:
 
 ```sh
 uv run --no-project --with fonttools --with brotli python -I packaging/icons/subset_icons.py <flutter>/bin/cache/artifacts/material_fonts

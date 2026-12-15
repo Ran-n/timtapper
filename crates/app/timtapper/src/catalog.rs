@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:33.071367
-+ Revised: 	2026/12/15 21:09:47.557115
++ Revised: 	2026/12/16 00:45:32.949081
 */
 
 //! The leader catalogue in the app: the bundled list is installed into the database when it is newer than the one
 //! last installed (or the database has no leaders), so an app update brings its new leaders without a download and
 //! an online correction survives later starts. A build that finds no stamp saved (the first start after an upgrade
-//! from 2.3.1 or 1.5.0) installs the bundled list once; 2.3.1 installed it at every start, so no online list is lost
-//! by that. Once a day a background check looks for a new set and updates the
+//! from 2.3.1 or 1.5.0) installs the bundled list once and marks the daily check due, so an online list it overwrote is
+//! fetched again at once. Once a day a background check looks for a new set and updates the
 //! catalogue when there is one; and Settings' "Update leaders" runs the full update on demand. All of them work on
 //! the app's one shared database.
 
@@ -19,7 +19,8 @@ mod state;
 
 use timtapper_catalog::{Bundled, CatalogError, LeaderStore, install_bundled};
 use timtapper_catalog_fetch::{CheckOutcome, CheckState, SyncError, Updater};
-use timtapper_prefs::BUNDLED_LEADERS;
+use timtapper_events::StoreError;
+use timtapper_prefs::{BUNDLED_LEADERS, LEADERS_CHECKED};
 use timtapper_storage::SharedStore;
 use timtapper_ui_shared::{LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, SettingsStore};
 
@@ -50,34 +51,42 @@ pub fn install_due(stamp: &str, saved: Option<&str>, leaders: usize) -> bool {
 /// stamp. An installed list is never re-installed while it is current, so corrections made online stay.
 ///
 /// # Errors
-/// The bundled list is broken, the database refused the write, or the browser refused to keep the bytes.
-pub async fn install_if_due(store: &mut SharedStore, settings: &dyn SettingsStore) -> Result<(), String> {
-    let bundled = bundled()?;
+/// The bundled list is broken (as an incompatible database), or the database refused the read, the write or the keep
+/// (typed, so the start screen can tell the person in their language).
+pub async fn install_if_due(store: &mut SharedStore, settings: &dyn SettingsStore) -> Result<(), StoreError> {
+    let bundled = bundled().map_err(StoreError::Incompatible)?;
     let stamp = bundled.generated.clone().unwrap_or_default();
     let saved = settings.get(BUNDLED_LEADERS);
-    let leaders = store
-        .leaders()
-        .map_err(|e| format!("could not read the leaders: {e}"))?
-        .len();
+    let leaders = store.leaders()?.len();
     if !install_due(&stamp, saved.as_deref(), leaders) {
         return Ok(());
     }
-    let upserted = install_bundled(store, &bundled).map_err(|e| format!("could not install the leaders: {e}"))?;
+    let upserted = install_bundled(store, &bundled)?;
     tracing::info!(
         added = upserted.added,
         updated = upserted.updated,
         stamp = %stamp,
         "bundled leaders installed"
     );
-    store
-        .keep()
-        .await
-        .map_err(|e| format!("could not keep the leaders: {e}"))?;
+    store.keep().await?;
     if let Err(why) = settings.set(BUNDLED_LEADERS, &stamp) {
         // the next start installs the same list again: harmless, and the store is already kept
         tracing::warn!(why, "bundled leaders stamp not remembered");
     }
+    if saved.is_none() {
+        // the first start after an upgrade from 2.3.1 or 1.5.0: the bundled list just replaced whatever the online
+        // check had fetched, so the check is due now (a time of 0 is long past) rather than at its next day
+        mark_check_due(settings);
+    }
     Ok(())
+}
+
+/// Remembers that the leader check is due: its last check time becomes 0, which [`timtapper_catalog::is_due`] reads as long past. A
+/// failure is logged; the check then runs at the next start that finds the state as it was.
+fn mark_check_due(settings: &dyn SettingsStore) {
+    if let Err(why) = settings.set(LEADERS_CHECKED, "0") {
+        tracing::warn!(why, "leader check not marked due");
+    }
 }
 
 /// What a background check ended with: its outcome, or an update made in memory that the browser refused to keep (the
@@ -85,12 +94,12 @@ pub async fn install_if_due(store: &mut SharedStore, settings: &dyn SettingsStor
 #[derive(Debug)]
 enum Finished {
     Checked(CheckOutcome),
-    NotKept { why: String },
+    NotKept { why: StoreError },
 }
 
 /// Joins a check's outcome with whether the store it changed was kept: an update that was not kept is [`Finished::NotKept`],
 /// not an update.
-fn finish(outcome: CheckOutcome, kept: Result<(), String>) -> Finished {
+fn finish(outcome: CheckOutcome, kept: Result<(), StoreError>) -> Finished {
     match (outcome, kept) {
         (CheckOutcome::Updated(_), Err(why)) => Finished::NotKept { why },
         (outcome, _) => Finished::Checked(outcome),
@@ -109,7 +118,7 @@ pub async fn check_in_background(mut store: SharedStore, settings: Rc<dyn Settin
     };
     match &finished {
         Finished::NotKept { why } => tracing::error!(
-            why,
+            why = %why,
             "leader catalogue updated but not kept: the next start checks again"
         ),
         Finished::Checked(CheckOutcome::Failed(why)) => tracing::warn!("{why}"),
@@ -154,18 +163,23 @@ async fn check(store: &mut SharedStore, settings: &dyn SettingsStore) -> Result<
     Ok(finish(outcome, kept))
 }
 
-/// Keeps the store after a catalogue update, so the next start has it. A failure is logged and returned.
-async fn keep_store(store: &SharedStore) -> Result<(), String> {
-    store.keep().await.map_err(|e| {
-        tracing::error!(error = %e, "leaders not kept");
-        format!("could not keep the leaders: {e}")
-    })
+/// Keeps the store after a catalogue update, so the next start has it. A failure is logged and returned as it was, so
+/// the person is told it in their language (`store_error_sentence`).
+async fn keep_store(store: &SharedStore) -> Result<(), StoreError> {
+    store
+        .keep()
+        .await
+        .inspect_err(|e| tracing::error!(error = %e, "leaders not kept"))
 }
 
 /// Remembers the check's state, but only once the catalogue it describes was kept: otherwise the next start checks
 /// again, rather than trusting a set list the browser never saved.
-fn remember_if_kept(kept: &Result<(), String>, settings: &dyn SettingsStore, state: &CheckState) -> Result<(), String> {
-    kept.clone()?;
+fn remember_if_kept(
+    kept: &Result<(), StoreError>,
+    settings: &dyn SettingsStore,
+    state: &CheckState,
+) -> Result<(), String> {
+    kept.as_ref().map_err(ToString::to_string)?;
     state::remember(settings, state)
 }
 
@@ -206,7 +220,7 @@ async fn update_now(mut store: SharedStore, settings: &dyn SettingsStore) -> Res
             tracing::warn!(why, "leader check state not remembered");
         }
     }
-    kept.map_err(LeaderUpdateError::Other)?;
+    kept.map_err(|e| LeaderUpdateError::Other(e.to_string()))?;
     Ok(LeadersUpdated {
         added: result.added,
         updated: result.updated,
@@ -221,6 +235,7 @@ mod tests {
 
     use futures_util::FutureExt;
     use timtapper_catalog::{LeaderRecord, LeaderStore};
+    use timtapper_events::StoreError;
     use timtapper_storage::{SharedStore, SqliteStore};
     use timtapper_ui_shared::SettingsStore;
 
@@ -239,9 +254,9 @@ mod tests {
 
     #[test]
     fn an_update_the_browser_refused_to_keep_is_not_reported_as_an_update() {
-        let refused = Err("the browser refused".to_owned());
+        let refused = Err(StoreError::Database("the browser refused".into()));
         assert!(
-            matches!(finish(updated(), refused), Finished::NotKept { why } if why == "the browser refused"),
+            matches!(finish(updated(), refused), Finished::NotKept { why: StoreError::Database(ref why) } if why == "the browser refused"),
             "a refused keep is not an update"
         );
     }
@@ -253,7 +268,7 @@ mod tests {
             Finished::Checked(CheckOutcome::Updated(_))
         ));
         assert!(matches!(
-            finish(CheckOutcome::NotDue, Err("unused".into())),
+            finish(CheckOutcome::NotDue, Err(StoreError::Stale)),
             Finished::Checked(CheckOutcome::NotDue)
         ));
     }
@@ -301,7 +316,7 @@ mod tests {
             sources: ["OP-01".to_owned()].into(),
             portrait_retries: 0,
         };
-        let refused = Err("the browser refused".to_owned());
+        let refused = Err(StoreError::Database("the browser refused".into()));
         assert!(
             remember_if_kept(&refused, &settings, &state).is_err(),
             "a refused keep is reported"
@@ -315,6 +330,50 @@ mod tests {
         assert_eq!(
             settings.get(timtapper_prefs::LEADERS_CHECKED).as_deref(),
             Some("1800000000")
+        );
+    }
+
+    #[test]
+    fn the_first_install_after_an_upgrade_makes_the_online_check_due_at_once() {
+        let mut store = SharedStore::new(SqliteStore::create_in_memory().expect("a fresh database"));
+        let settings = Memory::default();
+        settings
+            .set(timtapper_prefs::LEADERS_CHECKED, "1800000000")
+            .expect("remembered");
+        install_if_due(&mut store, &settings)
+            .now_or_never()
+            .expect("ready")
+            .expect("installed");
+        assert_eq!(
+            super::state::recall(&settings).checked,
+            Some(0),
+            "a check time of 0 is long past, so the check runs now"
+        );
+        assert!(
+            timtapper_catalog::is_due(Some(0), 1_800_000_000),
+            "is_due reads 0 as due"
+        );
+    }
+
+    #[test]
+    fn a_later_start_does_not_make_the_check_due_again() {
+        let mut store = SharedStore::new(SqliteStore::create_in_memory().expect("a fresh database"));
+        let settings = Memory::default();
+        install_if_due(&mut store, &settings)
+            .now_or_never()
+            .expect("ready")
+            .expect("installed");
+        settings
+            .set(timtapper_prefs::LEADERS_CHECKED, "1800000000")
+            .expect("remembered");
+        install_if_due(&mut store, &settings)
+            .now_or_never()
+            .expect("ready")
+            .expect("checked");
+        assert_eq!(
+            settings.get(timtapper_prefs::LEADERS_CHECKED).as_deref(),
+            Some("1800000000"),
+            "the stamp is current, so nothing was installed and the check time stays"
         );
     }
 

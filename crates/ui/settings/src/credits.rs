@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 20:42:42.368595
-+ Revised: 	2026/12/15 20:14:29.633305
++ Revised: 	2026/12/16 00:34:31.044006
 */
 
 //! The Credits page (the global About standard's credits, kept off the Settings tab as apps do: Android's "Open
@@ -50,7 +50,7 @@ pub fn Credits() -> Element {
     rsx! {
         div { class: "card about", "data-testid": "credits",
             LicenceText { title: tr("Poppins font: SIL Open Font License 1.1"), url: POPPINS.to_string(), testid: "licence-poppins" }
-            LicenceText { title: tr("Material Icons: Creative Commons Attribution 4.0"), url: MATERIAL.to_string(), testid: "licence-icons" }
+            LicenceText { title: tr("Material Icons: Apache License 2.0"), url: MATERIAL.to_string(), testid: "licence-icons" }
             LicenceText { title: tr("Bye jester: Microsoft's Fluent Emoji, MIT License"), url: FLUENT.to_string(), testid: "licence-jester" }
             LicenceText { title: tr("Rust libraries the app is built with"), url: CRATES.to_string(), body: LicenceBody::Html, testid: "licence-crates" }
             p { class: "text muted", {tr("Leader portraits are small crops of the official card art, which belongs to its owners.")} }

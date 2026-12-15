@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 23:29:58.190556
-+ Revised: 	2026/12/15 18:37:02.571580
++ Revised: 	2026/12/16 00:34:31.069378
 */
 
 //! Settings › About and the Credits page rendered to HTML (dioxus-ssr): About's version and build, author, Breren,
@@ -112,7 +112,7 @@ fn credits_name_everything_that_is_not_breren_s() {
     let credits = credits_page(Setup::new());
     for text in [
         "Poppins font: SIL Open Font License 1.1",
-        "Material Icons: Creative Commons Attribution 4.0",
+        "Material Icons: Apache License 2.0",
         "Bye jester: Microsoft&#39;s Fluent Emoji, MIT License",
         "Rust libraries the app is built with",
         "small crops of the official card art",
