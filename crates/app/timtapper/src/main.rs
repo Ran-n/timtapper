@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:23.619096
-+ Revised: 	2026/12/13 23:01:17.871485
++ Revised: 	2026/12/15 15:46:57.628541
 */
 
 //! timtapper: a local-first One Piece TCG match tracker with shareable stat cards. This crate is the composition
@@ -60,6 +60,7 @@ fn main() {
         std::process::exit(code);
     }
     logging::init();
+    logging::install_panic_hook(); // before anything else can panic, so every panic reaches the log
     tracing::info!(version = VERSION, "starting");
     #[cfg(not(target_arch = "wasm32"))]
     {

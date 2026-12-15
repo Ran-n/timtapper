@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.359408
-+ Revised: 	2026/12/15 15:01:54.945859
++ Revised: 	2026/12/15 15:46:06.950779
 */
 
 //! Settings' Backup section (the Python app's (1.5.0) `ui/settings_view.py`): export every event as a JSON backup
@@ -46,7 +46,8 @@ pub fn Backup() -> Element {
             });
         }
     };
-    let ask = use_callback(move |bytes: Vec<u8>| {
+    // an Action, not a callback: a pick can come after Settings is left, and a callback of this screen would be gone
+    let ask = Action::new(move |bytes: Vec<u8>| {
         confirmer.ask(restore_question(&services, bytes, appearance, notifier));
     });
     rsx! {

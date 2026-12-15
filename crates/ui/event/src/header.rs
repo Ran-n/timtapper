@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.738257
-+ Revised: 	2026/12/15 15:01:53.357717
++ Revised: 	2026/12/15 15:45:56.957845
 */
 
 //! The event's header, edited in place (the Python app's (1.5.0) `ui/event_view.py`'s `_header`, `_standing_fields`,
@@ -10,6 +10,7 @@
 //! share button. Text fields save when they lose focus and when the screen goes away with them changed; only a changed
 //! text is saved.
 
+mod format;
 mod own_leader;
 mod standing;
 
@@ -18,10 +19,7 @@ use timtapper_events::{Event, EventChange, EventType};
 use timtapper_i18n::{UNRANKED_EVENT_TYPES, event_type_label, projection_label};
 use timtapper_ui_shared::{IconView, icons, use_appearance, use_saved_text};
 
-use self::{
-    own_leader::OwnLeader,
-    standing::{Format, Standing},
-};
+use self::{format::Format, own_leader::OwnLeader, standing::Standing};
 use crate::{edits::Edits, notes::NotesField, share::ShareButton};
 
 /// The earliest day the date picker offers (the OPTCG's English release year).

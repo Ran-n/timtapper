@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.924350
-+ Revised: 	2026/12/15 15:01:53.638935
++ Revised: 	2026/12/15 15:45:54.044336
 */
 
 //! The event's screen (the Python app's (1.5.0) `ui/app.py`'s `/event/<id>` view and the Python app's (1.5.0)
@@ -13,7 +13,7 @@ use std::collections::BTreeSet;
 
 mod rounds;
 
-use dioxus::prelude::*;
+use dioxus::{prelude::*, router::Navigator};
 use timtapper_events::{Event, EventStore, Refusal, StoreError};
 use timtapper_prefs::OPEN_ROUNDS;
 use timtapper_ui_shared::{
@@ -149,8 +149,9 @@ fn use_missing_redirect(id: i64, event: &Result<Event, StoreError>) {
     }));
 }
 
-/// Asks before deleting event `id`; a yes deletes it and leaves for the list.
-fn ask_delete(edits: &Edits, id: i64) {
+/// Asks before deleting event `id`; a yes deletes it and leaves for the list. `leave` is the navigator taken on the
+/// event's screen: the answer arrives from the confirm dialog, outside the router, where no navigator can be found.
+fn ask_delete(edits: &Edits, id: i64, leave: Navigator) {
     let appearance = edits.appearance;
     let yes = edits.clone();
     edits.confirmer.ask(Question {
@@ -161,7 +162,7 @@ fn ask_delete(edits: &Edits, id: i64) {
         on_yes: Action::new(move |()| {
             if yes.guard(|store| store.delete_event(id)) {
                 yes.notifier.info(yes.appearance.tr("Event deleted"));
-                navigator().replace(EVENTS_PATH);
+                leave.replace(EVENTS_PATH);
             }
         }),
     });
@@ -175,7 +176,8 @@ fn TopBar(on_back: Callback<()>, menu: Signal<bool>, edits: Edits) -> Element {
     let id = edits.id;
     let on_delete = Callback::new(move |()| {
         menu.set(false);
-        ask_delete(&edits, id);
+        // taken here, in the menu's own scope under the router: the answer runs outside it
+        ask_delete(&edits, id, navigator());
     });
     rsx! {
         header { class: "top-bar",

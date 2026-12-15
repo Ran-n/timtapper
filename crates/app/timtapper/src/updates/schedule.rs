@@ -1,34 +1,47 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.490752
-+ Revised: 	2026/12/15 14:43:27.250152
++ Revised: 	2026/12/15 15:46:57.859310
 */
 
 //! When the automatic check runs: a minute after start, then a day after a successful check and an hour after a
 //! failed one; a remembered last check sets the first one (a time in the future, the clock set back, waits at most a
 //! day). A newer generation (the schedule started again, or a check that set the next one) leaves older timers
-//! doing nothing, so one chain runs. Newer data is looked for every half second and checks at once.
+//! doing nothing, so one chain runs. Newer data is looked for when it is met: the store wakes the watch, which
+//! checks at once. Nothing polls: each thread sleeps until it is due, replaced or quit.
 
 use std::cell::RefCell;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::{Duration, Instant};
 
 use dioxus::{core::spawn_forever, prelude::*};
-use futures_util::StreamExt;
+use timtapper_lifecycle::Wakeup;
 
+use super::watch::watch_newer_data;
 use super::work::on_thread;
-use super::{Handle, Why, last_check, take_newer_data};
+use super::{Handle, Why, last_check};
 
 /// Wait after a successful check.
 pub(crate) const AFTER_SUCCESS: Duration = Duration::from_hours(24);
 /// Wait after a failed check.
 pub(crate) const AFTER_FAILURE: Duration = Duration::from_hours(1);
 const FIRST: Duration = Duration::from_mins(1);
-const NEWER_DATA_POLL: Duration = Duration::from_millis(500);
-/// How often a waiting timer looks at its stop flag, so quitting ends it within this.
-const STOP_POLL: Duration = Duration::from_millis(250);
+
+/// A waiting timer: its stop flag, and the wake-up that ends its sleep the moment it is stopped.
+#[derive(Clone, Default)]
+pub(super) struct Timer {
+    stop: Arc<AtomicBool>,
+    wake: Arc<Wakeup>,
+}
+
+impl Timer {
+    /// Stops the timer: its wait ends at once and it is not due.
+    fn end(&self) {
+        self.stop.store(true, Ordering::SeqCst);
+        self.wake.wake();
+    }
+}
 
 /// Starts (or starts again) the schedule, and the watch for newer data (once).
 pub(crate) fn start(handle: &Handle) {
@@ -71,19 +84,19 @@ pub(crate) fn after(handle: &Handle, wait: Duration) {
     }
 }
 
-/// Starts the one timer that runs the next scheduled check after `wait`. The timer is a thread waiting on a channel
-/// with a timeout, registered with the lifecycle so quitting ends it; the previous timer's sender is dropped here,
-/// which ends that thread's wait at once, so a stale timer never sleeps on for its day. It is spawned with
-/// `spawn_forever`: a task of the screen that turned the check on would be dropped when that screen is left.
+/// Starts the one timer that runs the next scheduled check after `wait`. The timer is a thread asleep on its
+/// [`Timer`], registered with the lifecycle so quitting wakes it; the previous timer is ended here, so a stale timer
+/// never sleeps on for its day. It is spawned with `spawn_forever`: a task of the screen that turned the check on
+/// would be dropped when that screen is left.
 fn timer(handle: Handle, wait: Duration) {
-    let (cancel, cancelled) = channel::<()>();
-    set_timer(&handle.0.timer, Some(cancel));
-    let stop = Arc::new(AtomicBool::new(false));
-    let task = timtapper_lifecycle::global().register("update timer", Arc::clone(&stop));
+    let timer = Timer::default();
+    set_timer(&handle.0.timer, Some(timer.clone()));
+    let task =
+        timtapper_lifecycle::global().register_waking("update timer", Arc::clone(&timer.stop), Arc::clone(&timer.wake));
     spawn_forever(async move {
         let due = on_thread("timtapper-update-timer", move || {
             let _task = task;
-            wait_due(&cancelled, wait, &stop)
+            wait_due(&timer, wait)
         })
         .await
         .unwrap_or(false);
@@ -93,78 +106,47 @@ fn timer(handle: Handle, wait: Duration) {
     });
 }
 
-/// Keeps `next` as the running timer's sender (none when the timer is stopped), dropping the one it replaces, which
-/// ends that timer's wait.
-fn set_timer(slot: &RefCell<Option<Sender<()>>>, next: Option<Sender<()>>) {
+/// Keeps `next` as the running timer (none when the timer is stopped), ending the one it replaces.
+fn set_timer(slot: &RefCell<Option<Timer>>, next: Option<Timer>) {
     let previous = slot.replace(next);
-    drop(previous);
+    if let Some(previous) = previous {
+        previous.end();
+    }
 }
 
-/// Waits up to `wait` on `cancelled`; whether the time ran out. A sender dropped (the timer replaced) ends the wait
-/// early, and that is not "due", nor is a raised `stop` (the app is quitting).
-pub(crate) fn wait_due(cancelled: &Receiver<()>, wait: Duration, stop: &AtomicBool) -> bool {
+/// Sleeps until `wait` has passed; whether it did. A timer ended while it sleeps (replaced, turned off, or the app
+/// quitting) is not due, and it ends at once rather than sleeping out its wait.
+pub(crate) fn wait_due(timer: &Timer, wait: Duration) -> bool {
     let deadline = Instant::now() + wait;
     loop {
-        if stop.load(Ordering::SeqCst) {
+        if timer.stop.load(Ordering::SeqCst) {
             return false;
         }
         let left = deadline.saturating_duration_since(Instant::now());
         if left.is_zero() {
             return true;
         }
-        match cancelled.recv_timeout(left.min(STOP_POLL)) {
-            Err(RecvTimeoutError::Timeout) => {}
-            Ok(()) | Err(RecvTimeoutError::Disconnected) => return false,
-        }
+        timer.wake.wait_for(left);
     }
-}
-
-fn watch_newer_data(handle: Handle) {
-    if cfg!(feature = "test-driver") {
-        return;
-    }
-    let (found, mut seen) = futures_channel::mpsc::unbounded::<()>();
-    let stop = Arc::new(AtomicBool::new(false));
-    let task = timtapper_lifecycle::global().register("update watch", Arc::clone(&stop));
-    let watching = std::thread::Builder::new()
-        .name("timtapper-update-watch".into())
-        .spawn(move || {
-            let _task = task;
-            // one thread for the app's life, looking at a flag: the store sets it wherever it meets newer data
-            while !stop.load(Ordering::SeqCst) {
-                std::thread::sleep(NEWER_DATA_POLL);
-                if take_newer_data() && found.unbounded_send(()).is_err() {
-                    return; // the app is closing
-                }
-            }
-        });
-    if let Err(err) = watching {
-        tracing::error!(target: "timtapper::update", %err, "no thread to watch for newer data");
-        return;
-    }
-    // spawn_forever, as the timer: the watch lives as long as the app, whichever screen asked for the first check
-    spawn_forever(async move {
-        while seen.next().await.is_some() {
-            handle.check(Why::NewerData);
-        }
-    });
 }
 
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
-    use std::sync::atomic::AtomicBool;
-    use std::sync::mpsc::{TryRecvError, channel};
+    use std::sync::atomic::Ordering;
     use std::time::Duration;
 
-    use super::{AFTER_SUCCESS, FIRST, first_wait, set_timer, wait_due};
+    use super::{AFTER_SUCCESS, FIRST, Timer, first_wait, set_timer, wait_due};
 
     #[test]
     fn a_replaced_timer_ends_at_once_instead_of_sleeping_out_its_wait() {
-        let (cancel, cancelled) = channel::<()>();
-        drop(cancel); // what replacing the timer does
+        let slot = RefCell::new(None);
+        let older = Timer::default();
+        set_timer(&slot, Some(older.clone()));
+        set_timer(&slot, Some(Timer::default()));
+        assert!(older.stop.load(Ordering::SeqCst), "the older timer is stopped");
         assert!(
-            !wait_due(&cancelled, Duration::from_hours(24), &AtomicBool::new(false)),
+            !wait_due(&older, Duration::from_hours(24)),
             "a stale timer is not due, and it doesn't wait"
         );
     }
@@ -172,59 +154,47 @@ mod tests {
     #[test]
     fn turning_the_check_off_ends_the_waiting_timer_at_once() {
         let slot = RefCell::new(None);
-        let (cancel, cancelled) = channel::<()>();
-        set_timer(&slot, Some(cancel));
+        let timer = Timer::default();
+        set_timer(&slot, Some(timer.clone()));
         set_timer(&slot, None); // what turning the daily check off does
-        assert!(
-            matches!(cancelled.try_recv(), Err(TryRecvError::Disconnected)),
-            "the timer's sender is gone, so its wait ends"
-        );
-        assert!(!wait_due(&cancelled, Duration::from_hours(24), &AtomicBool::new(false)));
+        assert!(timer.stop.load(Ordering::SeqCst));
+        assert!(!wait_due(&timer, Duration::from_hours(24)));
     }
 
     #[test]
-    fn a_new_timer_ends_the_one_it_replaces() {
+    fn a_new_timer_keeps_waiting_and_ends_only_the_one_it_replaces() {
         let slot = RefCell::new(None);
-        let (first, older) = channel::<()>();
-        set_timer(&slot, Some(first));
-        let (second, newer) = channel::<()>();
-        set_timer(&slot, Some(second));
-        assert!(
-            matches!(older.try_recv(), Err(TryRecvError::Disconnected)),
-            "the older timer ends"
-        );
-        assert!(
-            matches!(newer.try_recv(), Err(TryRecvError::Empty)),
-            "the new one keeps waiting"
-        );
+        let first = Timer::default();
+        set_timer(&slot, Some(first.clone()));
+        let second = Timer::default();
+        set_timer(&slot, Some(second.clone()));
+        assert!(first.stop.load(Ordering::SeqCst), "the older timer ends");
+        assert!(!second.stop.load(Ordering::SeqCst), "the new one keeps waiting");
     }
 
     #[test]
     fn a_timer_that_runs_out_is_due() {
-        let (_cancel, cancelled) = channel::<()>();
-        assert!(wait_due(&cancelled, Duration::ZERO, &AtomicBool::new(false)));
+        assert!(wait_due(&Timer::default(), Duration::ZERO));
     }
 
     #[test]
-    fn quitting_ends_a_timer_that_is_still_waiting_within_a_poll() {
-        let (_cancel, cancelled) = channel::<()>();
-        let stop = AtomicBool::new(true); // raised by the lifecycle at quit
-        let started = std::time::Instant::now();
-        assert!(!wait_due(&cancelled, Duration::from_hours(24), &stop));
-        assert!(started.elapsed() < Duration::from_secs(1), "the stop is seen at once");
+    fn quitting_ends_a_timer_that_is_still_waiting() {
+        let timer = Timer::default();
+        timer.end(); // what quitting does to a registered timer
+        assert!(
+            !wait_due(&timer, Duration::from_hours(24)),
+            "the stop is seen before any sleep"
+        );
     }
 
     #[test]
-    fn a_timer_stopped_while_it_waits_is_not_due() {
-        let (_cancel, cancelled) = channel::<()>();
-        let stop = std::sync::Arc::new(AtomicBool::new(false));
-        let raiser = std::sync::Arc::clone(&stop);
-        let raise = std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_millis(50));
-            raiser.store(true, std::sync::atomic::Ordering::SeqCst);
-        });
-        assert!(!wait_due(&cancelled, Duration::from_hours(24), &stop));
-        raise.join().expect("raised");
+    fn a_timer_ended_while_it_sleeps_is_woken_and_not_due() {
+        let timer = Timer::default();
+        let ender = timer.clone();
+        // whichever comes first, the end is seen: before the sleep it is the flag, during it the wake-up
+        let ending = std::thread::spawn(move || ender.end());
+        assert!(!wait_due(&timer, Duration::from_hours(24)));
+        ending.join().expect("ended");
     }
 
     #[test]

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 00:59:02.944470
-+ Revised: 	2026/12/07 14:32:51.635383
++ Revised: 	2026/12/15 16:05:26.849461
 */
 
 //! Logging, as the Python app does it (`core/logging.py`): the level from `LOG_LEVEL` (`trace` to `error`, or
@@ -81,6 +81,9 @@ pub use native::{no_file, open_file};
 mod format;
 #[cfg(not(target_arch = "wasm32"))]
 mod native;
+
+mod panics;
+pub use panics::install_panic_hook;
 
 #[cfg(test)]
 mod tests {

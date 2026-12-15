@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.301774
-+ Revised: 	2026/12/15 13:00:49.852917
++ Revised: 	2026/12/15 15:49:47.306903
 */
 
 /* Settings: the theme previews. Each swatch carries its theme's light (--l-*) and dark (--d-*) colours; the rules
@@ -31,10 +31,8 @@
 .swatch-name { flex: 1; font-weight: 600; }
 .swatch-dots { display: flex; }
 .swatch-dot { width: 14px; height: 14px; border-radius: 7px; }
-
-/* Updates: the daily-check switch and a failure (crates/ui/settings/src/updates.rs) */
-.switch-row { display: flex; align-items: center; min-height: 48px; cursor: pointer; }
-.switch-row input { width: 20px; height: 20px; accent-color: var(--primary); }
+/* Updates (updates.rs): the daily-check switch is `.switch` from shared.css, on a 48 px row; a failure is red */
+.switch-row { display: flex; align-items: center; min-height: 48px; }
 .text.error { color: var(--error); font-weight: 600; }
 
 /* About (crates/ui/settings/src/about.rs). Breren's logo in the palette on screen: one file per brightness, shown by
@@ -73,7 +71,6 @@
    side, and takes the rest from its own margin, so its edges stay where they were. */
 .swatch-head > * + * { margin-left: 6px; }
 .swatch-dots > * + * { margin-left: 4px; }
-.switch-row > :first-child { margin-right: 12px; }
 .about > * + * { margin-top: 10px; }
 .about-head > * + * { margin-left: 14px; }
 /* hidden logos come first in the markup: only the text after the visible logo takes the space */

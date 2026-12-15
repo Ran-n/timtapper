@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.444535
-+ Revised: 	2026/12/15 14:06:32.062836
++ Revised: 	2026/12/15 15:49:47.225516
 */
 
 /* The event screen (ui/event_view.py): the header's fields, the round tiles and their editors. */
@@ -17,20 +17,6 @@
 .outlined-button.tall { min-height: 52px; border: 1.5px solid var(--primary); width: 100%; }
 .filled-button.wide { width: 100%; min-height: 52px; }
 .text-button.danger { color: var(--error); }
-.switch { display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap; }
-.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
-.switch-track { position: relative; width: 52px; height: 32px; border-radius: 16px; background: var(--surface-highest);
-                border: 2px solid var(--outline); flex: none; margin-right: 8px; }
-.switch-track::after { content: ""; position: absolute; top: 6px; left: 6px; width: 16px; height: 16px;
-                       border-radius: 8px; background: var(--outline); transition: left 0.15s; }
-.switch input:checked + .switch-track { background: var(--primary); border-color: var(--primary); }
-/* the hidden checkbox is 0 px: its ring is drawn on the track the keyboard reaches (`:focus` is WebView 83's fallback,
-   as in shared.css: the track takes its ring from `:focus` and loses it to a mouse focus, as `:focus-visible` does) */
-.switch input:focus-visible + .switch-track { outline: 2px solid var(--primary); outline-offset: 2px; }
-.switch input:focus + .switch-track { outline: 2px solid var(--primary); outline-offset: 2px; }
-.switch input:focus:not(:focus-visible) + .switch-track { outline: 0; }
-.switch input:checked + .switch-track::after { left: 24px; top: 2px; width: 24px; height: 24px; border-radius: 12px;
-                                               background: var(--on-accent); }
 .own-leader { display: flex; align-items: center; }
 .own-leader-who { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .own-leader-record { display: flex; flex-direction: column; align-items: flex-end; }

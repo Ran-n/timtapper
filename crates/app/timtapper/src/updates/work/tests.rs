@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 21:51:23.999563
-+ Revised: 	2026/12/15 13:51:15.402168
++ Revised: 	2026/12/15 15:46:58.072292
 */
 
 //! Deleting a download once it is placed, and keeping one handed to Android's installer.
@@ -70,5 +70,68 @@ fn a_download_already_gone_is_no_error() {
     discard(
         &dir.path().join("gone.apk"),
         &Ok(Installed::Replaced(dir.path().join("timtapper.exe"))),
+    );
+}
+
+/// A log sink the test can read back: the subscriber writes into it.
+#[derive(Clone, Default)]
+struct Captured(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for Captured {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Captured {
+    type Writer = Captured;
+
+    fn make_writer(&'a self) -> Captured {
+        self.clone()
+    }
+}
+
+#[test]
+fn a_panicking_job_is_logged_with_its_message_and_its_thread() {
+    let sink = Captured::default();
+    let subscriber = tracing_subscriber::fmt()
+        .with_writer(sink.clone())
+        .with_ansi(false)
+        .finish();
+    let got: Option<u8> = tracing::subscriber::with_default(subscriber, || {
+        run_logged("timtapper-update", || panic!("the job broke"))
+    });
+    assert_eq!(got, None, "no value from a panicked job");
+    let text = String::from_utf8_lossy(&sink.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner)).into_owned();
+    assert!(text.contains("the job broke"), "the message is logged: {text}");
+    assert!(text.contains("timtapper-update"), "the thread is named: {text}");
+    assert!(
+        text.contains("timtapper::update"),
+        "the target is the updater's: {text}"
+    );
+}
+
+#[test]
+fn a_job_that_finishes_gives_its_value_and_logs_nothing() {
+    let sink = Captured::default();
+    let subscriber = tracing_subscriber::fmt()
+        .with_writer(sink.clone())
+        .with_ansi(false)
+        .finish();
+    let got = tracing::subscriber::with_default(subscriber, || run_logged("timtapper-update", || 7u8));
+    assert_eq!(got, Some(7));
+    assert!(
+        sink.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .is_empty()
     );
 }

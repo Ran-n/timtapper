@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:51.467936
-+ Revised: 	2026/12/15 13:03:46.120526
++ Revised: 	2026/12/15 15:49:47.441097
 */
 
 //! The look the stylesheets and the screens' Rust give, checked as text. Pills and badges are tinted with the theme's own
@@ -96,6 +96,9 @@ fn the_focus_rules_stand_alone_so_an_old_browser_drops_only_one() {
             ":focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }",
             ":focus { outline: 2px solid var(--primary); outline-offset: 2px; }",
             ":focus:not(:focus-visible) { outline: 0; }",
+            ".switch input:focus-visible + .switch-track { outline: 2px solid var(--primary); outline-offset: 2px; }",
+            ".switch input:focus + .switch-track { outline: 2px solid var(--primary); outline-offset: 2px; }",
+            ".switch input:focus:not(:focus-visible) + .switch-track { outline: 0; }",
         ],
         "the ring rules, each on its own"
     );
@@ -230,4 +233,25 @@ fn no_button_rule_lifts_its_opacity_back_over_a_disabled_one() {
         offenders.is_empty(),
         "a disabled button must look dimmed: {offenders:#?}"
     );
+}
+
+#[test]
+fn no_stylesheet_sets_an_accent_colour_that_chrome_83_lacks() {
+    // `accent-color` is Chrome 93's: WebView 83 ignores it and draws a checkbox in the browser's blue, so a control is
+    // drawn with its own rules instead (the update switch, `settings.css`)
+    const NEWER: &str = "accent-color";
+    assert!(
+        without_comments(".a { accent-color: red; }").contains(NEWER),
+        "the check sees the property"
+    );
+    assert!(
+        !without_comments("/* accent-color */ .a { color: red; }").contains(NEWER),
+        "a comment is not a rule"
+    );
+    let offenders: Vec<String> = stylesheets()
+        .iter()
+        .filter(|(_, css)| without_comments(css).contains(NEWER))
+        .map(|(path, _)| path.display().to_string())
+        .collect();
+    assert!(offenders.is_empty(), "Chrome 83 has no accent-color: {offenders:#?}");
 }

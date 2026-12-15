@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:28.895307
-+ Revised: 	2026/12/15 14:46:43.984559
++ Revised: 	2026/12/15 15:46:57.463894
 */
 
 //! Replacing the program file. The new file is copied whole beside the program first, then the program is moved
@@ -12,6 +12,7 @@
 use std::path::{Path, PathBuf};
 
 use super::InstallError;
+use super::cleanup::{delete_old, delete_old_at_restart};
 use crate::signature::hashes;
 
 /// Puts a verified download where the program is (a port: tests replace a scratch file, never the test binary).
@@ -85,15 +86,33 @@ fn swap(download: &Path, exe: &Path, blake3: &str, retire: &dyn Fn(&Path)) -> Re
     Ok(())
 }
 
-/// Copies `download` to `new` and checks the copy's bytes, the ones that will be installed: their BLAKE3 must be
-/// `blake3`. Hashing the download and copying it again later would leave a gap in which it could change.
+/// Copies `download` to `new`, flushes the copy to disk, and checks the copy's bytes, the ones that will be installed:
+/// their BLAKE3 must be `blake3`. Hashing the download and copying it again later would leave a gap in which it could
+/// change. The copy is synced before it is moved aside, so a power cut after the swap can't leave a program whose
+/// bytes never reached the disk.
 fn copy_checked(download: &Path, new: &Path, blake3: &str) -> Result<(), InstallError> {
-    std::fs::copy(download, new).map_err(|e| fail("couldn't copy the update to", new, &e))?;
+    copy_synced(download, new)?;
     let bytes = std::fs::read(new).map_err(|e| fail("couldn't read the copy at", new, &e))?;
     if hashes::of(&bytes).blake3 != blake3.to_ascii_lowercase() {
         return Err(InstallError("the update changed after it was checked".into()));
     }
     Ok(())
+}
+
+/// Writes a copy of `download` at `new` (replacing any leftover) and syncs it to disk. The sync needs a handle open for
+/// writing (on Windows `FlushFileBuffers` refuses a read-only one), so the copy is made through one.
+fn copy_synced(download: &Path, new: &Path) -> Result<(), InstallError> {
+    let mut source = std::fs::File::open(download).map_err(|e| fail("couldn't copy the update to", new, &e))?;
+    let mut target = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .open(new)
+        .map_err(|e| fail("couldn't copy the update to", new, &e))?;
+    std::io::copy(&mut source, &mut target).map_err(|e| fail("couldn't copy the update to", new, &e))?;
+    target
+        .sync_all()
+        .map_err(|e| fail("couldn't save the copy at", new, &e))
 }
 
 /// Makes room for the program to be moved aside: an older swap's copy still running or locked goes elsewhere.
@@ -130,85 +149,6 @@ fn make_executable(_: &Path) -> Result<(), InstallError> {
     Ok(())
 }
 
-/// The old program: deleted now if nothing runs it, else once this process exits.
-fn delete_old(old: &Path) {
-    if let Err(running) = std::fs::remove_file(old) {
-        tracing::info!(target: "timtapper::update", %running, "the old program goes once this one exits");
-        #[cfg(windows)]
-        if let Err(err) = self_replace::self_delete_at(old) {
-            tracing::info!(target: "timtapper::update", %err, "the old program is deleted at the next start instead");
-        }
-    }
-}
-
-/// The old program, as the elevated helper leaves it: deleted now if nothing holds it, else at the next restart.
-/// The app waits for the helper and exits only after it, so the program is still mapped while the helper runs.
-fn delete_old_at_restart(old: &Path) {
-    if let Err(held) = std::fs::remove_file(old) {
-        tracing::info!(target: "timtapper::update", %held, "the old program goes at the next restart");
-        #[cfg(windows)]
-        schedule_delete_at_restart(old);
-    }
-}
-
-/// Asks Windows to delete `path` at the next restart (`MOVEFILE_DELAY_UNTIL_REBOOT`, which needs the administrator
-/// rights the helper runs with). A failure is logged: the old program then stays until the next elevated update.
-#[cfg(windows)]
-#[expect(
-    unsafe_code,
-    reason = "MoveFileExW with no new name is Windows' only way to delete a file at the next restart"
-)]
-fn schedule_delete_at_restart(path: &Path) {
-    use std::os::windows::ffi::OsStrExt;
-
-    use windows_sys::Win32::Storage::FileSystem::{MOVEFILE_DELAY_UNTIL_REBOOT, MoveFileExW};
-    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
-    // SAFETY: `wide` is a NUL-terminated path that outlives the call; a null new name means "delete"
-    let moved = unsafe { MoveFileExW(wide.as_ptr(), std::ptr::null(), MOVEFILE_DELAY_UNTIL_REBOOT) };
-    if moved == 0 {
-        let error = std::io::Error::last_os_error();
-        tracing::error!(
-            target: "timtapper::update",
-            %error,
-            file = %path.display(),
-            "the old program couldn't be scheduled for deletion at restart"
-        );
-    }
-}
-
-/// Deletes what earlier swaps left beside `exe` (`<exe>.old`, `<exe>.old-<pid>`, `<exe>.new`, the elevated helper's
-/// `<exe>.staged`); a file this user
-/// may not delete (an all-users install) is left for the next elevated update.
-pub fn clean_old_copies(exe: &Path) {
-    let (Some(folder), Some(name)) = (exe.parent(), exe.file_name()) else {
-        return;
-    };
-    let name = name.to_string_lossy();
-    let Some(entries) = super::listing(folder) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let file = entry.file_name().to_string_lossy().into_owned();
-        let leftover = file
-            .strip_prefix(name.as_ref())
-            .is_some_and(|rest| [".new", ".old", ".staged"].contains(&rest) || rest.starts_with(".old-"));
-        if !leftover {
-            continue;
-        }
-        match std::fs::remove_file(entry.path()) {
-            Ok(()) => {}
-            Err(err) if err.kind() == std::io::ErrorKind::PermissionDenied => {
-                tracing::info!(
-                    target: "timtapper::update",
-                    file,
-                    "an old copy this user may not delete stays until an elevated update or a restart removes it"
-                );
-            }
-            Err(err) => tracing::warn!(target: "timtapper::update", %err, file, "an old copy wasn't deleted"),
-        }
-    }
-}
-
 /// Whether replacing the program in `folder` needs administrator rights: only "access denied" when creating a file
 /// there says so (any other failure is reported as it is, so a test never brings up a prompt).
 ///
@@ -234,7 +174,8 @@ mod tests {
     use std::cell::RefCell;
     use std::path::{Path, PathBuf};
 
-    use super::{delete_old_at_restart, swap};
+    use super::{copy_checked, swap};
+    use crate::install::cleanup::delete_old_at_restart;
     use crate::signature::hashes;
 
     #[test]
@@ -270,6 +211,38 @@ mod tests {
         assert!(result.is_err());
         assert_eq!(std::fs::read(&exe).expect("read"), b"old");
         assert_eq!(*retired.borrow(), 0);
+    }
+
+    #[test]
+    fn a_copy_is_written_whole_over_a_stale_one_and_checked() {
+        let dir = tempfile::tempdir().expect("a folder");
+        let download = dir.path().join("download.exe");
+        let new = dir.path().join("timtapper.exe.new");
+        std::fs::write(&download, b"new bytes").expect("written");
+        std::fs::write(&new, b"a longer leftover from an earlier swap").expect("written");
+        copy_checked(&download, &new, &hashes::of(b"new bytes").blake3).expect("copied and checked");
+        assert_eq!(
+            std::fs::read(&new).expect("read"),
+            b"new bytes",
+            "nothing of the leftover is left"
+        );
+    }
+
+    #[test]
+    fn a_copy_whose_bytes_are_not_the_checked_ones_is_refused() {
+        let dir = tempfile::tempdir().expect("a folder");
+        let download = dir.path().join("download.exe");
+        let new = dir.path().join("timtapper.exe.new");
+        std::fs::write(&download, b"changed").expect("written");
+        assert!(copy_checked(&download, &new, &hashes::of(b"checked").blake3).is_err());
+    }
+
+    #[test]
+    fn a_missing_download_makes_no_copy() {
+        let dir = tempfile::tempdir().expect("a folder");
+        let new = dir.path().join("timtapper.exe.new");
+        assert!(copy_checked(&dir.path().join("absent"), &new, &hashes::of(b"x").blake3).is_err());
+        assert!(!new.exists());
     }
 
     #[test]

@@ -2,14 +2,15 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/14 02:11:37.870207
-Revised: 2026/12/14 02:11:37.870207
+Revised: 2026/12/15 15:27:42.508700
 
 The oldest Android WebView the APK must run on: Chrome 83, Android 11's stock WebView on a phone that never updated
 it. That WebView drops a CSS rule it doesn't know (`inset: 0` left every sheet unsized), and dx's CSS minifier writes
 for the targets in the workspace's `.browserslistrc`; it folds four edges back into `inset` for `defaults`. So a
 stylesheet in a built APK or bundle that uses anything newer means those targets were lost, and the build stops.
 
-Flex `gap` (Chrome 84) is allowed: there it only tightens spacing. The JavaScript the app needs on that WebView is
+Flex `gap` (Chrome 84) isn't used either, but a grid's `gap` is fine, so the sources' tests (`ui/shared`'s styles
+tests) check that, not this. The JavaScript the app needs on that WebView is
 stood in by the start page (`launch.rs`)."""
 
 import re
@@ -17,7 +18,19 @@ import zipfile
 from pathlib import Path
 
 # what Chrome 83 lacks and dx's minifier can write or leave in place
-NEWER = ("inset:", "dvh", "svh", "lvh", "aspect-ratio", ":has(", ":is(", ":where(", "color-mix(", "@container")
+NEWER = (
+    "accent-color",
+    "inset:",
+    "dvh",
+    "svh",
+    "lvh",
+    "aspect-ratio",
+    ":has(",
+    ":is(",
+    ":where(",
+    "color-mix(",
+    "@container",
+)
 
 
 def newer_features(css: str) -> list[str]:

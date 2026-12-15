@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.915053
-+ Revised: 	2026/12/15 15:01:55.487391
++ Revised: 	2026/12/15 15:46:09.189909
 */
 
-//! The yes/no question before a destructive action (the Python app's (1.5.0) `ui/widgets.py`'s `confirm`), the one
-//! place a modal is warranted. A component asks through [`Confirmer`]; the shell shows the question with
-//! [`ConfirmDialog`].
+//! The yes/no question before a destructive action (the Python app's (1.5.0) `ui/widgets.py`'s `confirm`): the one
+//! modal question the app asks, shown over a dimmed screen. A component asks through [`Confirmer`]; the shell shows the
+//! question with [`ConfirmDialog`]. The leader sheet picks rather than asks, and the event's ⋮ menu is a menu: both are
+//! overlays of their own (`leader_picker`, `ui/event`), and they follow the same keyboard rules as this one (`overlay.rs`).
 
 use dioxus::prelude::*;
 

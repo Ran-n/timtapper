@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.366145
-+ Revised: 	2026/12/15 14:43:27.036245
++ Revised: 	2026/12/15 15:46:57.724245
 */
 
 //! The in-app updater, wired into the app: it keeps the screens' [`UpdateState`] current and does what Settings
@@ -14,10 +14,12 @@
 //! Under the test driver nothing runs on its own.
 
 mod actions;
+mod place;
 mod schedule;
 #[cfg(test)]
 mod tests;
 mod tidy;
+mod watch;
 mod work;
 
 use std::cell::{Cell, RefCell};
@@ -25,9 +27,11 @@ use std::fmt::Display;
 use std::rc::Rc;
 use std::str::FromStr;
 use std::sync::Arc;
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use dioxus::{core::spawn_forever, prelude::*};
+use timtapper_lifecycle::Wakeup;
 use timtapper_ui_shared::{SettingsStore, UpdateActions, UpdateError, UpdateState, UpdateStatus, UpdateTask, Updates};
 use timtapper_updater::check::{Offer, Status};
 use timtapper_updater::target::{self, Target, VERSION};
@@ -39,10 +43,18 @@ const LAST_CHECK: &str = "update_last_check";
 const SKIPPED: &str = "update_skipped_version";
 
 static NEWER_DATA: AtomicBool = AtomicBool::new(false);
+static NEWER_DATA_WAKE: OnceLock<Arc<Wakeup>> = OnceLock::new();
 
-/// Says data written by a newer version was met (a newer database): the updater checks at once.
+/// Says data written by a newer version was met (a newer database): the updater checks at once. The watch thread
+/// is woken, so it looks at the flag now, not on a poll.
 pub fn met_newer_data() {
     NEWER_DATA.store(true, Ordering::SeqCst);
+    newer_data_wakeup().wake();
+}
+
+/// The wake-up the newer-data watch sleeps on, shared by the store's ring and the watch.
+fn newer_data_wakeup() -> Arc<Wakeup> {
+    Arc::clone(NEWER_DATA_WAKE.get_or_init(Wakeup::new))
 }
 
 /// The updater's state and actions, provided to every screen.
@@ -103,8 +115,8 @@ struct Inner {
     exe: RefCell<Option<std::path::PathBuf>>,
     /// Whether the watch for newer data has started (it starts once, with the first schedule).
     watching: Cell<bool>,
-    /// The sender of the one timer waiting for the next check; replacing it ends the older timer.
-    timer: RefCell<Option<std::sync::mpsc::Sender<()>>>,
+    /// The one timer waiting for the next check; replacing it ends the older timer.
+    timer: RefCell<Option<schedule::Timer>>,
 }
 
 /// The actions' handle: cheap to clone into tasks.

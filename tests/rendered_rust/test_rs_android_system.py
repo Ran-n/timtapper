@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 18:08:55.348068
-Revised: 2026/12/15 09:55:56.204195
+Revised: 2026/12/15 15:25:38.149335
 
 Android's own parts of the shell, on the phone: the back key, the phone's dark mode switched with the app open, the
 log file, and the app removed from Recents.
@@ -31,6 +31,22 @@ def test_androids_back_key_returns_to_the_list_then_leaves_without_a_crash(shown
     shown.press_back()
     shown.bring_back()
     assert shown.state()["screen"] == "/events", "the app was in the background, alive, and came back as it was"
+
+
+def test_androids_back_key_closes_an_open_menu_before_leaving_the_screen(shown):
+    """Back used to leave the event with its menu (or a dialog) still open over the next screen."""
+    if shown.name != "android":
+        pytest.skip("Android's back key")
+    newest = shown.show("/events")
+    shown.tap(f"event-{newest}")
+    shown.wait_state(lambda s: s["screen"] == f"/event/{newest}")
+    shown.tap("event-menu")
+    shown.page.locator("#event-menu").wait_for(state="visible")
+    shown.press_back()
+    shown.page.locator("#event-menu").wait_for(state="detached")
+    assert shown.state()["screen"] == f"/event/{newest}", "back closed the menu and stayed on the event"
+    shown.press_back()
+    shown.wait_state(lambda s: s["screen"] == "/events")
 
 
 def test_androids_back_key_returns_from_the_credits_to_settings(shown):

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:50.658228
-+ Revised: 	2026/12/15 15:01:57.521290
++ Revised: 	2026/12/15 15:46:10.955719
 */
 
 //! Android's back button (the Python app's (1.5.0) `ui/app.py`'s `view_pop`): the activity
@@ -113,10 +113,9 @@ pub fn BackHandler(from: BackFrom, #[props(default)] menu: Option<Signal<bool>>)
     rsx! {}
 }
 
-/// Closes what is open over the screen: the confirm dialog, the leader sheet and the ⋮ menu. Whether anything was open.
-pub fn close_overlays(confirmer: Confirmer, picker: Picker, menu: Option<Signal<bool>>) -> bool {
-    let menu_open = menu.is_some_and(|menu| menu.try_peek().is_ok_and(|open| *open));
-    let was_open = confirmer.is_open() || picker.is_open() || menu_open;
+/// Closes what is open over the screen: the confirm dialog, the leader sheet and the ⋮ menu. The page asks only when one
+/// of them is on screen (see [`bridge`]), so nothing here reports whether anything was open.
+pub fn close_overlays(confirmer: Confirmer, picker: Picker, menu: Option<Signal<bool>>) {
     confirmer.close();
     picker.dismiss();
     if let Some(mut menu) = menu
@@ -124,7 +123,6 @@ pub fn close_overlays(confirmer: Confirmer, picker: Picker, menu: Option<Signal<
     {
         *open = false;
     }
-    was_open
 }
 
 /// Back from a page above the tabs; a tab never sends it, so one that does is logged.
@@ -205,16 +203,18 @@ mod tests {
     }
 
     #[test]
-    fn back_with_overlays_open_closes_them_and_reports_it_once() {
+    fn back_with_overlays_open_closes_them() {
         let mut dom = VirtualDom::new_with_props(opened_page, Setup::new());
         dom.rebuild_in_place();
         let (confirmer, picker, menu) = OPENED.with_borrow(|opened| opened.expect("the screen opened them"));
-        let first = dom.in_scope(ScopeId::ROOT, || close_overlays(confirmer, picker, Some(menu)));
-        assert!(first, "the open overlays were closed by the press");
+        dom.in_scope(ScopeId::ROOT, || close_overlays(confirmer, picker, Some(menu)));
         assert!(!dom.in_scope(ScopeId::ROOT, || confirmer.is_open() || picker.is_open()));
         assert!(!dom.in_scope(ScopeId::ROOT, || *menu.peek()), "the ⋮ menu closed too");
-        let second = dom.in_scope(ScopeId::ROOT, || close_overlays(confirmer, picker, Some(menu)));
-        assert!(!second, "with nothing open, the press is left for the screen");
+        dom.in_scope(ScopeId::ROOT, || close_overlays(confirmer, picker, Some(menu)));
+        assert!(
+            !dom.in_scope(ScopeId::ROOT, || confirmer.is_open() || picker.is_open()),
+            "a second press changes nothing"
+        );
     }
 
     #[test]

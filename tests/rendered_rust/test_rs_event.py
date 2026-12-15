@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.888813
-Revised: 2026/12/14 20:54:13.170179
+Revised: 2026/12/15 15:25:53.082572
 
 The event screen, tapped and typed as a person does (posted input), checked on screen and in the database: the
 cases of the Python app's tests/rendered/test_rendered_event.py and tests/ui/test_event_view.py. The demo's newest
@@ -43,7 +43,9 @@ def notice(app):
 
 
 def segment(app, n, group, *, value_label):
-    round_box(app, n).locator(f"[data-testid={group}] [role=radio]", has_text=value_label).click()
+    """Taps a segment: a radio in a choice group (type, best-of), a button in a toggle group (result, turn)."""
+    group_box = round_box(app, n).locator(f"[data-testid={group}]")
+    group_box.locator("[role=radio], [role=button]", has_text=value_label).click()
     app.settle()
 
 
@@ -165,6 +167,14 @@ def test_a_number_too_big_for_a_field_is_refused_not_cleared(shown):
     assert notice(shown)
     assert shown.event(newest)["players"] == 32
     assert field(shown, "players").input_value() == "32"
+
+
+def test_a_count_that_isnt_a_whole_number_is_refused_not_cleared(shown):
+    """A browser reports a number input holding "3e" as empty, which cleared the stored placement."""
+    newest = shown.show("/event/{newest}")
+    type_into(shown, "placement", "3e")
+    assert notice(shown)
+    assert shown.event(newest)["placement"] == 3
 
 
 def test_placement_and_players_are_typed_in_place(shown):

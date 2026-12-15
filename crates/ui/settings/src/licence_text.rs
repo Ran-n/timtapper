@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 20:42:42.394771
-+ Revised: 	2026/12/15 15:01:55.154584
++ Revised: 	2026/12/15 15:47:29.262890
 */
 
 //! A licence's text, read in place: About's own licence and every one the Credits page names. Each text is an asset
 //! fetched when its section first opens (`packaging/licences.py` writes them), so none weighs on the start.
 
 use dioxus::{core::spawn_forever, prelude::*};
-use timtapper_ui_shared::{InFlight, use_appearance};
+use timtapper_ui_shared::{InFlight, focus_test_id, use_appearance};
 
 /// How a licence's text is shown: as plain text, or as HTML from the app's own asset (the Rust crates' list).
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
@@ -20,26 +20,56 @@ pub enum LicenceBody {
 
 /// A licence's text, read in place: fetched the first time its section opens. Opening it again while the fetch runs
 /// starts no second one, and a text already read is shown as it was. A failed fetch is shown with a Try again button,
-/// which fetches the text again.
+/// which fetches the text again and keeps the focus on the section (the button is gone while the text is fetched).
 #[component]
 pub fn LicenceText(title: String, url: String, #[props(default)] body: LicenceBody, testid: String) -> Element {
     let appearance = use_appearance();
     let text = use_signal(|| None::<Result<String, String>>);
     let busy = InFlight::new(use_signal(|| false));
+    let mut section = use_signal(|| Section::Closed);
+    let summary_id = format!("{testid}-summary");
     let open = {
         let url = url.clone();
-        move |_| begin(text, busy, &url)
+        move |_| {
+            // a toggle event comes on closing too: the section's state flips with each one, so it is tracked here
+            let now = section().toggled();
+            section.set(now);
+            if now == Section::Open {
+                begin(text, busy, &url);
+            }
+        }
     };
-    let retry = Callback::new(move |()| begin(text, busy, &url));
+    let retry = Callback::new(move |()| {
+        begin(text, busy, &url);
+        focus_test_id(&summary_id);
+    });
     rsx! {
         details { class: "licence", "data-testid": "{testid}", ontoggle: open,
-            summary { "{title}" }
+            summary { "data-testid": "{testid}-summary", "{title}" }
             match text() {
                 None => rsx! { p { class: "text muted", {appearance.tr("Opening…")} } },
                 Some(Ok(shown)) if body == LicenceBody::Html => rsx! { div { class: "licence-body", dangerous_inner_html: shown } },
                 Some(Ok(shown)) => rsx! { pre { class: "licence-body", "{shown}" } },
                 Some(Err(_)) => rsx! { LicenceError { retry } },
             }
+        }
+    }
+}
+
+/// Whether a licence's section is open: a toggle event flips it, on closing as on opening.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Section {
+    Closed,
+    Open,
+}
+
+impl Section {
+    /// The state after a toggle event.
+    #[must_use]
+    fn toggled(self) -> Self {
+        match self {
+            Self::Closed => Self::Open,
+            Self::Open => Self::Closed,
         }
     }
 }
@@ -113,7 +143,7 @@ mod tests {
 
     use dioxus::prelude::*;
 
-    use super::{needs_fetch, store_outcome};
+    use super::{LicenceText, Section, needs_fetch, store_outcome};
 
     type Slot = Signal<Option<Result<String, String>>>;
 
@@ -158,5 +188,25 @@ mod tests {
         assert!(html.contains("data-testid=\"licence-retry\""), "{html}");
         assert!(html.contains("Try again"), "{html}");
         assert!(html.contains("role=\"alert\""), "{html}");
+    }
+
+    #[test]
+    fn a_toggle_flips_the_section_so_only_opening_it_fetches() {
+        assert_eq!(Section::Closed.toggled(), Section::Open, "opening starts the fetch");
+        assert_eq!(Section::Open.toggled(), Section::Closed, "closing starts none");
+    }
+
+    #[test]
+    fn the_summary_carries_an_id_so_a_failed_retry_can_keep_the_focus_on_the_section() {
+        let html = timtapper_ui_shared::test_support::render(|| {
+            rsx! {
+                timtapper_ui_shared::test_support::Harness {
+                    setup: timtapper_ui_shared::test_support::Setup::new(),
+                    LicenceText { title: "MIT".to_owned(), url: "/licences/mit.txt".to_owned(), testid: "licence-mit".to_owned() }
+                }
+            }
+        });
+        assert!(html.contains("data-testid=\"licence-mit-summary\""), "{html}");
+        assert!(!html.contains("licence-retry"), "nothing failed yet: {html}");
     }
 }

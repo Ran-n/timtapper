@@ -1,16 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:50.866195
-+ Revised: 	2026/12/15 14:06:32.439846
++ Revised: 	2026/12/15 15:46:07.495914
 */
 
 //! The Import backup button: Android's own document picker there (Dioxus' mobile build answers a file input with
 //! no file), a file input everywhere else. Either hands the picked file's bytes on, or says why it couldn't.
 
-use dioxus::prelude::*;
+use dioxus::{core::spawn_forever, prelude::*};
 use timtapper_backup::MAX_BYTES;
 use timtapper_i18n::fill;
-use timtapper_ui_shared::{Appearance, IconView, InFlight, Notifier, icons, use_appearance, use_notifier};
+use timtapper_ui_shared::{Action, Appearance, IconView, InFlight, Notifier, icons, use_appearance, use_notifier};
 
 use super::pick::{self, Picked};
 
@@ -19,7 +19,7 @@ const FILE_INPUT: &str = "backup-file";
 
 /// Picks a backup file and hands its bytes on.
 #[component]
-pub fn ImportButton(on_bytes: Callback<Vec<u8>>) -> Element {
+pub fn ImportButton(on_bytes: Action<Vec<u8>>) -> Element {
     if cfg!(target_os = "android") {
         rsx! { AndroidImport { on_bytes } }
     } else {
@@ -29,17 +29,20 @@ pub fn ImportButton(on_bytes: Callback<Vec<u8>>) -> Element {
 
 /// The import button on Android, opening the platform's document picker.
 #[component]
-fn AndroidImport(on_bytes: Callback<Vec<u8>>) -> Element {
+fn AndroidImport(on_bytes: Action<Vec<u8>>) -> Element {
     let appearance = use_appearance();
     let notifier = use_notifier();
     let busy = InFlight::new(use_signal(|| false));
     let tr = |s: &str| appearance.tr(s);
     let import = move |_| {
+        let on_bytes = on_bytes.clone();
         // one picker at a time: a tap while it is open does nothing
         let Some(claim) = busy.claim() else {
             return;
         };
-        spawn(async move {
+        // spawn_forever, not spawn: the document picker is still open when Settings is left, and the pick is kept for the
+        // restore question the shell shows (an Action, which outlives the screen; a Callback would not)
+        spawn_forever(async move {
             let _claim = claim;
             handle_pick(on_bytes, notifier, appearance).await;
         });
@@ -53,9 +56,9 @@ fn AndroidImport(on_bytes: Callback<Vec<u8>>) -> Element {
 }
 
 /// Opens Android's document picker and hands the picked file's bytes on, or tells why there are none.
-async fn handle_pick(on_bytes: Callback<Vec<u8>>, notifier: Notifier, appearance: Appearance) {
+async fn handle_pick(on_bytes: Action<Vec<u8>>, notifier: Notifier, appearance: Appearance) {
     match pick::pick_backup().await {
-        Ok(Some(Picked::Bytes(bytes))) if !bytes.is_empty() => on_bytes.call(bytes),
+        Ok(Some(Picked::Bytes(bytes))) if !bytes.is_empty() => on_bytes.run(bytes),
         Ok(Some(Picked::Bytes(_))) => unreadable(notifier, appearance, "empty"),
         Ok(Some(Picked::TooLarge)) => too_large(notifier, appearance),
         Ok(None) => {} // the picker was closed
@@ -66,25 +69,28 @@ async fn handle_pick(on_bytes: Callback<Vec<u8>>, notifier: Notifier, appearance
 /// The import button elsewhere: a file input, labelled as a button. The input is visually hidden rather than hidden,
 /// so the keyboard reaches it; the label takes its focus ring (`.outlined-button:focus-within`).
 #[component]
-fn FileImport(on_bytes: Callback<Vec<u8>>) -> Element {
+fn FileImport(on_bytes: Action<Vec<u8>>) -> Element {
     let appearance = use_appearance();
     let notifier = use_notifier();
     let tr = |s: &str| appearance.tr(s);
-    let import = move |e: FormEvent| async move {
-        let Some(file) = e.files().into_iter().next() else {
-            return; // the picker was closed
-        };
-        // the size is known before the file is read: a file too large for a backup is refused without being read
-        if file.size() > u64::try_from(MAX_BYTES).unwrap_or(u64::MAX) {
+    let import = move |e: FormEvent| {
+        let on_bytes = on_bytes.clone();
+        async move {
+            let Some(file) = e.files().into_iter().next() else {
+                return; // the picker was closed
+            };
+            // the size is known before the file is read: a file too large for a backup is refused without being read
+            if file.size() > u64::try_from(MAX_BYTES).unwrap_or(u64::MAX) {
+                clear_file_input();
+                return too_large(notifier, appearance);
+            }
+            let read = file.read_bytes().await;
             clear_file_input();
-            return too_large(notifier, appearance);
-        }
-        let read = file.read_bytes().await;
-        clear_file_input();
-        match read {
-            Ok(bytes) if !bytes.is_empty() => on_bytes.call(bytes.to_vec()),
-            Ok(_) => unreadable(notifier, appearance, "empty"),
-            Err(err) => unreadable(notifier, appearance, &err.to_string()),
+            match read {
+                Ok(bytes) if !bytes.is_empty() => on_bytes.run(bytes.to_vec()),
+                Ok(_) => unreadable(notifier, appearance, "empty"),
+                Err(err) => unreadable(notifier, appearance, &err.to_string()),
+            }
         }
     };
     rsx! {
@@ -143,7 +149,10 @@ fn picker_message(tr: impl Fn(&str) -> String, why: &str) -> String {
 #[cfg(test)]
 mod tests {
     use dioxus::prelude::*;
-    use timtapper_ui_shared::test_support::{Harness, Setup, render};
+    use timtapper_ui_shared::{
+        Action,
+        test_support::{Harness, Setup, render},
+    };
 
     use super::{ImportButton, picker_message, too_large_text};
     use timtapper_backup::MAX_BYTES;
@@ -161,7 +170,7 @@ mod tests {
 
     #[component]
     fn Page() -> Element {
-        rsx! { Harness { setup: Setup::new(), ImportButton { on_bytes: |_| {} } } }
+        rsx! { Harness { setup: Setup::new(), ImportButton { on_bytes: Action::new(|_| {}) } } }
     }
 
     #[test]
