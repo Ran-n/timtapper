@@ -1,13 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:26.653703
-+ Revised: 	2026/12/08 13:00:08.946929
++ Revised: 	2026/12/15 19:31:02.456033
 */
 
 //! One database for the whole app, shared by every screen and the background leader check. Each call borrows the
 //! store only for itself, so an async task that awaits the network between two calls (the leader update) never
 //! holds it while a screen reads. Dioxus runs on one thread, so a `RefCell` is enough.
 
+#[cfg(target_arch = "wasm32")]
+use std::cell::Cell;
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 
 use timtapper_catalog::{Leader, LeaderRecord, LeaderStore, Upserted};
@@ -30,6 +32,10 @@ pub struct SharedStore {
     /// How often a test saw the catalogue read.
     #[cfg(feature = "test-probes")]
     leader_reads: Reads,
+    /// The web: the revision of the browser's copy this database was loaded at (or last saved as); the base of the
+    /// next save. Shared by the clones, as the database is.
+    #[cfg(target_arch = "wasm32")]
+    revision: Rc<Cell<u64>>,
 }
 
 impl SharedStore {
@@ -42,8 +48,21 @@ impl SharedStore {
             failures: Failures::default(),
             #[cfg(feature = "test-probes")]
             leader_reads: Reads::default(),
+            #[cfg(target_arch = "wasm32")]
+            revision: Rc::new(Cell::new(0)),
         }
     }
+
+    /// Records the revision the browser's copy was loaded at, so the first save is checked against it. Nothing to do
+    /// off the web, where the database is a file.
+    #[cfg(target_arch = "wasm32")]
+    pub fn loaded_at(&self, revision: u64) {
+        self.revision.set(revision);
+    }
+
+    /// Records the revision the browser's copy was loaded at. Nothing to do off the web, where the database is a file.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn loaded_at(&self, _revision: u64) {}
 
     /// Makes the next `write` of this kind fail with `error` and change nothing (feature `test-probes`, for the
     /// UI crates' tests).
@@ -96,17 +115,21 @@ impl SharedStore {
         Ok(())
     }
 
-    /// Keeps the database for the next visit: its bytes go to the browser's storage.
+    /// Keeps the database for the next visit: its bytes go to the browser's storage, if no other tab saved since this
+    /// one loaded (or last saved) it.
     ///
     /// # Errors
-    /// [`StoreError::Database`] when the browser refuses the bytes; the change stays in memory for this visit.
+    /// [`StoreError::Database`] when the browser refuses the bytes or another tab saved first; the change stays in
+    /// memory for this visit.
     #[cfg(target_arch = "wasm32")]
     pub async fn keep(&self) -> Result<(), StoreError> {
         let bytes = self.store.borrow_mut().to_bytes()?;
-        crate::browser::save(&bytes).await.map_err(|e| {
+        let saved = crate::browser::save(&bytes, self.revision.get()).await.map_err(|e| {
             tracing::error!(%e, "the database was not saved to browser storage");
             StoreError::Database(e.to_string())
-        })
+        })?;
+        self.revision.set(saved);
+        Ok(())
     }
 }
 

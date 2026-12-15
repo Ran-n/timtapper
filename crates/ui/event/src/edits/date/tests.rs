@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 16:35:58.746646
-+ Revised: 	2026/12/15 18:43:49.721616
++ Revised: 	2026/12/15 19:16:34.520952
 */
 
 //! The event date's saving, rendered into HTML by the harness: a blank date, and which set a date move keeps.
@@ -168,6 +168,38 @@ fn an_event_dated_before_every_set_keeps_not_noted_when_it_moves() {
 fn a_set_picked_by_hand_stays_when_the_date_moves() {
     let (setup, id) = event_setup("2023-06-01", Some("OP05"));
     assert_eq!(set_after_move(&setup, id, "2026-10-05").as_deref(), Some("OP05"));
+}
+
+/// Refuses a move of event `id` with `sentence`, as the unreadable-sets branch does, once on the first render.
+#[component]
+fn Refuses(id: i64, sentence: &'static str) -> Element {
+    let refusals = use_signal(|| 0_u32);
+    let edits = edits_for(id, refusals);
+    use_hook(move || {
+        let event = edits.services.store.event(id).expect("the event");
+        edits.refuse_date(&event, sentence.to_owned());
+    });
+    let redraws = refusals();
+    rsx! { span { "data-testid": "redraws", "{redraws}" } }
+}
+
+/// A refused move (an unreadable set, a blank date) tells why and shows the stored date in its field in place: the
+/// screen is not redrawn. The unreadable-sets branch can't be reached from a UI test (the storage has no read
+/// failure to inject), so it shares this helper, which is tested here.
+#[test]
+fn a_refused_move_tells_why_and_keeps_the_screen_in_place() {
+    let (setup, id) = event_setup("2026-10-05", None);
+    let html = render_with(
+        |scene: Scene| {
+            rsx! { Harness { setup: scene.setup, Refuses { id: scene.id, sentence: "The sets could not be read" } } }
+        },
+        Scene { setup, id, day: "" },
+    );
+    assert!(html.contains("The sets could not be read"), "{html}");
+    assert!(
+        html.contains("data-testid=\"redraws\">0<"),
+        "the screen is not redrawn: {html}"
+    );
 }
 
 #[test]

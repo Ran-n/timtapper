@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:33.071367
-+ Revised: 	2026/12/15 12:49:58.028499
++ Revised: 	2026/12/15 19:31:01.490977
 */
 
-//! The leader catalogue in the app: the bundled list is installed into the database on every start (an app update
-//! brings its new leaders without a download); once a day a background check looks for a new set and updates the
+//! The leader catalogue in the app: the bundled list is installed into the database when it is newer than the one
+//! last installed (or the database has no leaders), so an app update brings its new leaders without a download and
+//! an online correction survives later starts; once a day a background check looks for a new set and updates the
 //! catalogue when there is one; and Settings' "Update leaders" runs the full update on demand. All of them work on
 //! the app's one shared database.
 
@@ -14,8 +15,9 @@ use std::rc::Rc;
 mod endpoints;
 mod state;
 
-use timtapper_catalog::{Bundled, CatalogError, install_bundled};
+use timtapper_catalog::{Bundled, CatalogError, LeaderStore, install_bundled};
 use timtapper_catalog_fetch::{CheckOutcome, CheckState, SyncError, Updater};
+use timtapper_prefs::BUNDLED_LEADERS;
 use timtapper_storage::SharedStore;
 use timtapper_ui_shared::{LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, SettingsStore};
 
@@ -30,22 +32,49 @@ pub fn bundled() -> Result<Bundled, String> {
     Bundled::parse(BUNDLED).map_err(|e| format!("the bundled leader list is broken: {e}"))
 }
 
-/// Brings `store`'s catalogue up to the bundled list; whether that changed anything.
+/// Whether the bundled list must be installed: it has never been (no stamp saved), it is newer than the one saved, or
+/// the store holds no leaders at all (the browser can lose the database and the settings separately).
+#[must_use]
+pub fn install_due(stamp: &str, saved: Option<&str>, leaders: usize) -> bool {
+    leaders == 0
+        || match saved {
+            None => true,
+            Some(saved) => stamp > saved,
+        }
+}
+
+/// Installs the bundled list into `store` when [`install_due`] says so, keeps the store, then remembers the list's
+/// stamp. An installed list is never re-installed while it is current, so corrections made online stay.
 ///
 /// # Errors
-/// The bundled list is broken or the database refused the write.
-pub fn install(store: &mut SharedStore) -> Result<bool, String> {
+/// The bundled list is broken, the database refused the write, or the browser refused to keep the bytes.
+pub async fn install_if_due(store: &mut SharedStore, settings: &dyn SettingsStore) -> Result<(), String> {
     let bundled = bundled()?;
-    let upserted = install_bundled(store, &bundled).map_err(|e| format!("could not install the leaders: {e}"))?;
-    let changed = upserted.added + upserted.updated > 0;
-    if changed {
-        tracing::info!(
-            added = upserted.added,
-            updated = upserted.updated,
-            "bundled leaders installed"
-        );
+    let stamp = bundled.generated.clone().unwrap_or_default();
+    let saved = settings.get(BUNDLED_LEADERS);
+    let leaders = store
+        .leaders()
+        .map_err(|e| format!("could not read the leaders: {e}"))?
+        .len();
+    if !install_due(&stamp, saved.as_deref(), leaders) {
+        return Ok(());
     }
-    Ok(changed)
+    let upserted = install_bundled(store, &bundled).map_err(|e| format!("could not install the leaders: {e}"))?;
+    tracing::info!(
+        added = upserted.added,
+        updated = upserted.updated,
+        stamp = %stamp,
+        "bundled leaders installed"
+    );
+    store
+        .keep()
+        .await
+        .map_err(|e| format!("could not keep the leaders: {e}"))?;
+    if let Err(why) = settings.set(BUNDLED_LEADERS, &stamp) {
+        // the next start installs the same list again: harmless, and the store is already kept
+        tracing::warn!(why, "bundled leaders stamp not remembered");
+    }
+    Ok(())
 }
 
 /// The daily check, run in the background after start; whether it changed the catalogue. Never fails: what
@@ -136,8 +165,92 @@ async fn update_now(mut store: SharedStore, settings: &dyn SettingsStore) -> Res
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+
+    use futures_util::FutureExt;
+    use timtapper_catalog::{LeaderRecord, LeaderStore};
+    use timtapper_storage::{SharedStore, SqliteStore};
+    use timtapper_ui_shared::SettingsStore;
+
+    use super::{bundled, install_due, install_if_due};
+
+    /// Settings kept in memory.
+    #[derive(Default)]
+    struct Memory(RefCell<HashMap<String, String>>);
+
+    impl SettingsStore for Memory {
+        fn get(&self, key: &str) -> Option<String> {
+            self.0.borrow().get(key).cloned()
+        }
+
+        fn set(&self, key: &str, value: &str) -> Result<(), String> {
+            self.0.borrow_mut().insert(key.into(), value.into());
+            Ok(())
+        }
+    }
+
     #[test]
     fn the_bundled_list_parses() {
-        assert!(super::bundled().expect("parses").leaders.len() > 100);
+        assert!(bundled().expect("parses").leaders.len() > 100);
+    }
+
+    #[test]
+    fn the_bundled_list_is_installed_first_then_only_when_newer() {
+        assert!(install_due("2026-12-01", None, 5), "never installed");
+        assert!(install_due("2026-12-01", Some("2026-11-30"), 5), "a newer list");
+        assert!(!install_due("2026-12-01", Some("2026-12-01"), 5), "the same list");
+        assert!(
+            !install_due("2026-12-01", Some("2026-12-09"), 5),
+            "an older list is not installed"
+        );
+        assert!(
+            install_due("2026-12-01", Some("2026-12-09"), 0),
+            "an empty store gets the list anyway"
+        );
+    }
+
+    #[test]
+    fn a_first_start_installs_and_remembers_the_stamp() {
+        let mut store = SharedStore::new(SqliteStore::create_in_memory().expect("a fresh database"));
+        let settings = Memory::default();
+        install_if_due(&mut store, &settings)
+            .now_or_never()
+            .expect("ready")
+            .expect("installed");
+        let installed = store.leaders().expect("reads").len();
+        assert!(installed > 100, "the bundled leaders are in the store");
+        assert_eq!(
+            settings.get(timtapper_prefs::BUNDLED_LEADERS),
+            bundled().expect("parses").generated
+        );
+    }
+
+    #[test]
+    fn a_later_start_keeps_an_online_correction_to_an_installed_leader() {
+        let mut store = SharedStore::new(SqliteStore::create_in_memory().expect("a fresh database"));
+        let settings = Memory::default();
+        install_if_due(&mut store, &settings)
+            .now_or_never()
+            .expect("ready")
+            .expect("installed");
+        let first = bundled().expect("parses").leaders.remove(0);
+        let corrected = LeaderRecord {
+            name: "Corrected online".into(),
+            ..first.clone()
+        };
+        store
+            .upsert_leaders(std::slice::from_ref(&corrected))
+            .expect("corrected");
+        install_if_due(&mut store, &settings)
+            .now_or_never()
+            .expect("ready")
+            .expect("checked");
+        let kept = store
+            .leaders()
+            .expect("reads")
+            .into_iter()
+            .find(|l| l.code == first.code);
+        assert_eq!(kept.map(|l| l.name).as_deref(), Some("Corrected online"));
     }
 }

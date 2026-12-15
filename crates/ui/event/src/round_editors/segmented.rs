@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 14:06:27.371211
-+ Revised: 	2026/12/15 18:37:02.198941
++ Revised: 	2026/12/15 19:16:34.562898
 */
 
 //! The segmented controls of a round's editors: a radio group (a kind, a best of), or a group of toggles (a best of
@@ -25,7 +25,7 @@ pub(super) enum Mode {
     Toggle,
 }
 
-/// The segments of one control, what is picked and how a tap picks. A radio group is named (its accessible name).
+/// The segments of one control, what is picked and how a tap picks. Every group is named (its accessible name).
 #[derive(Clone, PartialEq)]
 pub(super) struct Choice {
     segments: Vec<Segment>,
@@ -47,11 +47,11 @@ impl Choice {
         }
     }
 
-    /// A group of toggles: each tap picks its segment, and a tap on the picked one clears it.
-    pub(super) fn toggle(segments: Vec<Segment>, picked: Option<String>, testid: &str) -> Self {
+    /// A group of toggles named `name`: each tap picks its segment, and a tap on the picked one clears it.
+    pub(super) fn toggle(segments: Vec<Segment>, picked: Option<String>, testid: &str, name: &str) -> Self {
         Self {
             mode: Mode::Toggle,
-            ..Self::radio(segments, picked, testid, "")
+            ..Self::radio(segments, picked, testid, name)
         }
     }
 }
@@ -114,7 +114,7 @@ pub(super) fn Segmented(choice: Choice, on_pick: EventHandler<Option<String>>) -
     let count = choice.segments.len();
     rsx! {
         div { class: "segmented", role: if radio { "radiogroup" } else { "group" }, "data-testid": "{choice.testid}",
-            "aria-label": radio.then(|| choice.name.clone()),
+            "aria-label": "{choice.name}",
             for (index, segment) in choice.segments.iter().cloned().enumerate() {
                 {
                     let place = Place {
@@ -246,6 +246,7 @@ mod tests {
             segments(&[("W", "Win".into()), ("L", "Loss".into())]),
             Some("W".into()),
             "result",
+            "Result",
         );
         rsx! { Segmented { choice, on_pick: |_: Option<String>| {} } }
     }
@@ -291,6 +292,18 @@ mod tests {
         assert!(html.contains("role=\"group\""), "{html}");
         assert!(!html.contains("role=\"radio\""), "{html}");
         assert!(html.contains("aria-pressed=\"true\""), "{html}");
+    }
+
+    #[test]
+    fn every_group_is_named_for_screen_readers_radio_or_toggle() {
+        let radio = render(|| rsx! { Radio {} });
+        let toggles = render(|| rsx! { Toggles {} });
+        assert!(radio.contains("aria-label=\"Best of\""), "{radio}");
+        assert!(toggles.contains("role=\"group\""), "{toggles}");
+        assert!(
+            toggles.contains("aria-label=\"Result\""),
+            "a toggle group is named: {toggles}"
+        );
     }
 
     #[test]

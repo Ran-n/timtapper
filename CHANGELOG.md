@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/15 18:57:40.707911
++ Revised: 	2026/12/15 19:31:01.346036
 -->
 
 # Changelog
@@ -20,6 +20,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Fixed
 
+- On the web, two open tabs no longer overwrite each other's data: only one tab opens the database, the other says "Timtapper is open in another tab", and a save from a tab that is behind is refused and reported
+- The bundled leader list is installed only when it is newer than the one installed before (or the data has no leaders), so corrections fetched online are no longer undone at every start
+- An elevated update refuses a download folder reached through a junction or link higher up its path, instead of writing through it as administrator
+- The newer-data check keeps running when a second start can't start its thread, and the elevated helper reports a log it can't set up
+- A leader from the catalogue whose code, name or set text is longer than the database holds is skipped and logged, instead of being stored cut or failing the update
 - A panic while the log file is being written no longer deadlocks the app: the panic's log line goes to standard error
 - An update's restart that didn't happen no longer leaves two newer-data watches running; the older one ends at once
 - An all-users update's elevated helper now says why it failed, and each step it survived (a copy it couldn't delete, a deletion Windows refused for the next restart), in the app's log: the helper's log lines reached nowhere before

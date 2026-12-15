@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:36:50.328151
-+ Revised: 	2026/12/15 16:34:39.332845
++ Revised: 	2026/12/15 19:31:01.529899
 */
 
 //! What the command line asks before any window or log: `--version`, and on Windows the updater's elevated helper
@@ -34,15 +34,14 @@ pub fn answer(args: &[String]) -> Next {
 
 /// The elevated helper's log: its error output, at WARNING and above. It runs before the app's log is set up, and when
 /// it runs elevated its output has no console; the report beside the download is what the app reads. A run by hand
-/// shows the same lines on its console.
+/// shows the same lines on its console. If the log can't be set up, that is said on standard error and the helper runs on.
 #[cfg(windows)]
 fn helper_log() {
-    // nothing sets a logger before the helper does, so the set-up finds none in place
-    let _ = tracing_subscriber::fmt()
-        .with_writer(std::io::stderr)
-        .with_ansi(false)
-        .with_max_level(tracing::Level::WARN)
-        .try_init();
+    if let Err(why) = crate::logging::helper::install() {
+        eprintln!(
+            "timtapper: the helper's log is off ({why}); its failures still go to the report beside the download"
+        );
+    }
 }
 
 #[cfg(test)]

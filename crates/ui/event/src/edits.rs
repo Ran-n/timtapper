@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.644385
-+ Revised: 	2026/12/15 18:40:50.396278
++ Revised: 	2026/12/15 19:16:34.604098
 */
 
 //! Saving the event screen's changes (the Python app's (1.5.0) `ui/event_view.py`'s `_guard`, `_save_event`,
@@ -11,6 +11,8 @@
 //! any other failure redraws the header's and the rounds' fields from what's stored. The date's saving is in `date.rs`.
 
 mod date;
+#[cfg(test)]
+mod text_tests;
 
 use dioxus::prelude::{Signal, WritableExt, document};
 use timtapper_events::{
@@ -89,13 +91,40 @@ impl Edits {
 
     /// Saves `change` to the event.
     pub fn event(&self, change: &EventChange) {
-        let _ = self.event_saved(change);
+        let _ = self.save(|store| store.update_event(self.id, change));
     }
 
-    /// Saves `change` to the event. Whether it was saved: a typed field keeps its text only then.
+    /// Saves `change` to the event as a typed field `testid`'s text, which `pick` reads from the event. A refusal is
+    /// told, and the field shows the stored text again in place (no redraw). Whether it was saved: the field keeps its
+    /// text only then.
     #[must_use = "a failure is already told; the result says whether the typed text was kept"]
-    pub fn event_saved(&self, change: &EventChange) -> bool {
-        self.save(|store| store.update_event(self.id, change))
+    pub fn event_text(&self, change: &EventChange, testid: &str, pick: impl Fn(&Event) -> String) -> bool {
+        self.save_field(
+            |store| store.update_event(self.id, change),
+            testid,
+            |event| Some(pick(event)),
+        )
+    }
+
+    /// Saves round `round_no`'s notes as the typed field `testid`'s text. A refusal is told and the field shows the
+    /// stored notes again, in place. Whether it was saved.
+    #[must_use = "a failure is already told; the result says whether the typed text was kept"]
+    pub fn round_notes(&self, round_no: u32, notes: &str, testid: &str) -> bool {
+        let change = RoundChange {
+            notes: Some(notes.to_owned()),
+            ..RoundChange::default()
+        };
+        self.save_field(
+            |store| store.update_round(self.at(round_no), &change),
+            testid,
+            |event| {
+                event
+                    .rounds
+                    .iter()
+                    .find(|r| r.round_no == round_no)
+                    .map(|r| r.notes.clone())
+            },
+        )
     }
 
     /// The event as the store holds it now (what a typed field shows once its value is refused).
@@ -106,14 +135,52 @@ impl Edits {
         self.services.read(|store| store.event(self.id))
     }
 
-    /// Shows `text` in the input of the field `testid` again, in place. A text that is not digits and hyphens is not put
-    /// in the page's script: it is logged and the field keeps what it shows.
-    pub fn show_field(&self, testid: &str, text: &str) {
-        if let Some(script) = field_text_script(testid, text) {
-            document::eval(&script);
-        } else {
-            tracing::error!(field = testid, "the stored text is not plain: the field is not reset");
+    /// Runs `write` for the typed field `testid`. A refusal is told and the field shows what `stored` reads from the
+    /// event, in place; a stored text that can't be read or found redraws the fields instead. Whether it was saved.
+    fn save_field<T>(
+        &self,
+        write: impl FnOnce(&mut timtapper_storage::SharedStore) -> Result<T, StoreError>,
+        testid: &str,
+        stored: impl Fn(&Event) -> Option<String>,
+    ) -> bool {
+        match self.services.write(write) {
+            Ok(_) => {
+                tracing::debug!(event = self.id, "edit saved");
+                true
+            }
+            Err(e) => {
+                tracing::warn!(event = self.id, error = %e, "edit not saved");
+                let sentence = self.appearance.with_tr(|tr| store_error_sentence(&e, tr));
+                self.restore_field(testid, sentence, &stored);
+                false
+            }
         }
+    }
+
+    /// Tells `sentence` and shows the stored text of field `testid` again, in place. A store that can't be read
+    /// tells its own failure instead and redraws the screen.
+    pub fn restore_field(&self, testid: &str, sentence: String, stored: &dyn Fn(&Event) -> Option<String>) {
+        match self.event_now().map(|event| stored(&event)) {
+            Ok(Some(text)) => {
+                self.notifier.error(sentence);
+                self.show_field(testid, &text);
+            }
+            Ok(None) => {
+                tracing::error!(
+                    event = self.id,
+                    field = testid,
+                    "the stored text is not found: redrawing"
+                );
+                self.notifier.error(sentence);
+                self.redraw();
+            }
+            Err(error) => self.refused(&error),
+        }
+    }
+
+    /// Shows `text` in the input (or the notes' text area) of the field `testid` again, in place.
+    pub fn show_field(&self, testid: &str, text: &str) {
+        document::eval(&field_text_script(testid, text));
     }
 
     /// Changes the type; a name still as suggested ("Local #3") follows to the new type's next one ("Regional #2").
@@ -144,13 +211,7 @@ impl Edits {
 
     /// Saves `change` to round `round_no`.
     pub fn round(&self, round_no: u32, change: &RoundChange) {
-        let _ = self.round_saved(round_no, change);
-    }
-
-    /// Saves `change` to round `round_no`. Whether it was saved: a typed field keeps its text only then.
-    #[must_use = "a failure is already told; the result says whether the typed text was kept"]
-    pub fn round_saved(&self, round_no: u32, change: &RoundChange) -> bool {
-        self.save(|store| store.update_round(self.at(round_no), change))
+        self.save(|store| store.update_round(self.at(round_no), change));
     }
 
     /// Saves `change` to game `game_no` of round `round_no`.
@@ -217,16 +278,29 @@ impl Edits {
     }
 }
 
-/// The page script that sets the input of the field `testid` to `text`, or `None` when `text` has other characters than
-/// digits and hyphens (a date's, a count's: the script is built from it). An empty `text` clears the input.
+/// The page script that sets the value of the field `testid` (its input, or a notes' text area) to `text`. The text is
+/// written as a JavaScript string of `\uXXXX` escapes for everything but ASCII letters, digits and spaces, so any text
+/// (a name with quotes, a note with line breaks) reaches the field exactly as typed, and none of it can end the string.
 #[must_use]
-pub(crate) fn field_text_script(testid: &str, text: &str) -> Option<String> {
-    let plain = text.chars().all(|c| c.is_ascii_digit() || c == '-');
-    plain.then(|| {
-        format!(
-            "const field = document.querySelector('[data-testid=\\\"{testid}\\\"] input'); if (field) field.value = '{text}';"
-        )
-    })
+pub(crate) fn field_text_script(testid: &str, text: &str) -> String {
+    let value = js_string(text);
+    format!(
+        "const field = document.querySelector('[data-testid=\"{testid}\"] input, [data-testid=\"{testid}\"] textarea'); \
+         if (field) field.value = {value};"
+    )
+}
+
+/// `text` as a single-quoted JavaScript string literal, escaped so that it holds no quote, backslash or control character
+/// as written: each UTF-16 unit that is not an ASCII letter, digit or space becomes a `\uXXXX` escape.
+fn js_string(text: &str) -> String {
+    let body: String = text
+        .encode_utf16()
+        .map(|unit| match u8::try_from(unit) {
+            Ok(b) if b.is_ascii_alphanumeric() || b == b' ' => char::from(b).to_string(),
+            _ => format!("\\u{unit:04x}"),
+        })
+        .collect();
+    format!("'{body}'")
 }
 
 #[cfg(test)]
@@ -234,11 +308,30 @@ mod tests {
     use super::field_text_script;
 
     #[test]
-    fn only_digits_and_hyphens_go_into_the_page_script() {
-        let script = field_text_script("date", "2026-10-05").expect("a date");
-        assert!(script.contains("field.value = '2026-10-05'"), "{script}");
-        assert!(script.contains("[data-testid=\\\"date\\\"] input"), "{script}");
-        assert!(field_text_script("placement", "").is_some_and(|s| s.contains("field.value = ''")));
-        assert!(field_text_script("date", "x'); alert(1); //").is_none());
+    fn a_date_is_written_with_its_hyphens_escaped_and_the_field_selected_by_test_id() {
+        let script = field_text_script("date", "2026-10-05");
+        assert!(script.contains("field.value = '2026\\u002d10\\u002d05';"), "{script}");
+        assert!(
+            script.contains("[data-testid=\"date\"] input, [data-testid=\"date\"] textarea"),
+            "{script}"
+        );
+    }
+
+    #[test]
+    fn an_empty_text_clears_the_field() {
+        assert!(field_text_script("placement", "").contains("field.value = '';"));
+    }
+
+    #[test]
+    fn quotes_and_breaks_in_a_text_cannot_end_the_script_string() {
+        let script = field_text_script("name", "x'); alert(1); //\n\"");
+        assert!(!script.contains("alert(1)"), "{script}");
+        assert!(script.contains("field.value = 'x\\u0027\\u0029\\u003b"), "{script}");
+        assert!(script.contains("\\u000a\\u0022';"), "{script}");
+    }
+
+    #[test]
+    fn a_non_ascii_text_is_escaped_by_utf16_unit() {
+        assert!(field_text_script("name", "ñ").contains("field.value = '\\u00f1';"));
     }
 }

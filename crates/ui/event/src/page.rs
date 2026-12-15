@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.924350
-+ Revised: 	2026/12/15 18:37:02.263992
++ Revised: 	2026/12/15 19:15:19.012962
 */
 
 //! The event's screen (the Python app's (1.5.0) `ui/app.py`'s `/event/<id>` view and the Python app's (1.5.0)
@@ -67,9 +67,10 @@ pub fn EventPage(id: i64, on_back: Callback<()>, menu: Signal<bool>) -> Element 
             TopBar { on_back, menu, edits: edits.clone() }
         }
         main { class: "screen",
-            // keyed by the refusals: a refused edit that isn't a typed field rebuilds the fields (the header's and the
-            // rounds'), so they show what's stored; a refused typed count is put back in its field in place instead
-            // (`header/standing.rs`), so focus stays where it was. The rounds open stay in `open`, which lives on the page
+            // keyed by the refusals: a refused edit of a control that isn't a typed field (a type, a kind, a game, an
+            // opponent, a deletion) rebuilds the fields (the header's and the rounds'), so they show what's stored. A
+            // refused typed field (the name, the notes, the counts, the date, a round's notes) is put back in its field in
+            // place instead (`edits.rs`'s `restore_field`), so focus stays where it was. The rounds open stay in `open`
             for generation in [refusals()] {
                 Header { key: "{generation}", event: event.clone(), edits: edits.clone() }
             }

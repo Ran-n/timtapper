@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.865838
-+ Revised: 	2026/12/08 16:26:57.308972
++ Revised: 	2026/12/15 19:31:02.606546
 */
 
 //! A fixture release server for the updater's tests: canned replies by path, a declared length that may differ from
@@ -111,9 +111,24 @@ fn accept(listener: &TcpListener, routes: &Routes, hits: &Arc<Mutex<HashMap<Stri
 fn serve(mut stream: TcpStream, routes: &Routes, hits: &Arc<Mutex<HashMap<String, usize>>>) {
     stream.set_nonblocking(false).expect("blocking");
     let mut reader = BufReader::new(stream.try_clone().expect("clone"));
+    let Some(path) = read_request_path(&mut reader) else {
+        return;
+    };
+    *hits.lock().expect("hits").entry(path.clone()).or_default() += 1;
+    let reply = routes
+        .lock()
+        .expect("routes")
+        .get(&path)
+        .cloned()
+        .unwrap_or(Reply::status(404));
+    write_reply(&mut stream, &reply);
+}
+
+/// The path of the request line, after its headers are read; `None` when the request line can't be read.
+fn read_request_path(reader: &mut BufReader<TcpStream>) -> Option<String> {
     let mut line = String::new();
     if reader.read_line(&mut line).is_err() {
-        return;
+        return None;
     }
     let path = line.split_whitespace().nth(1).unwrap_or("/").to_owned();
     loop {
@@ -122,13 +137,11 @@ fn serve(mut stream: TcpStream, routes: &Routes, hits: &Arc<Mutex<HashMap<String
             break;
         }
     }
-    *hits.lock().expect("hits").entry(path.clone()).or_default() += 1;
-    let reply = routes
-        .lock()
-        .expect("routes")
-        .get(&path)
-        .cloned()
-        .unwrap_or(Reply::status(404));
+    Some(path)
+}
+
+/// Writes `reply` paced as it asks, and closes the connection after it.
+fn write_reply(stream: &mut TcpStream, reply: &Reply) {
     let length = reply.declared.unwrap_or(reply.body.len() as u64);
     let length = if reply.no_length {
         String::new()

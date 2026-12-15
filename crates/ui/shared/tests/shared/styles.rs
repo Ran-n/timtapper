@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:51.467936
-+ Revised: 	2026/12/15 15:49:47.441097
++ Revised: 	2026/12/15 19:15:19.246970
 */
 
 //! The look the stylesheets and the screens' Rust give, checked as text. Pills and badges are tinted with the theme's own
@@ -93,15 +93,46 @@ fn the_focus_rules_stand_alone_so_an_old_browser_drops_only_one() {
     assert_eq!(
         rules,
         [
+            ".segment:focus { outline-offset: -2px; }",
             ":focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }",
             ":focus { outline: 2px solid var(--primary); outline-offset: 2px; }",
             ":focus:not(:focus-visible) { outline: 0; }",
+            ".leader-option:focus { outline-offset: -2px; }",
             ".switch input:focus-visible + .switch-track { outline: 2px solid var(--primary); outline-offset: 2px; }",
             ".switch input:focus + .switch-track { outline: 2px solid var(--primary); outline-offset: 2px; }",
             ".switch input:focus:not(:focus-visible) + .switch-track { outline: 0; }",
         ],
         "the ring rules, each on its own"
     );
+}
+
+/// The declarations of the first rule of `css` whose selector is `selector`, or none.
+fn declarations_of(css: &str, selector: &str) -> Option<String> {
+    rule_blocks(css)
+        .into_iter()
+        .find(|(s, _)| s == selector)
+        .map(|(_, body)| body)
+}
+
+#[test]
+fn a_segmented_control_does_not_clip_its_focus_ring() {
+    // `overflow: hidden` clipped the ring of a segment (outline offset 2px lies outside the control's box); the end
+    // segments round their own corners instead, and a focused segment's ring is drawn inside it
+    let css = read_stylesheet("shared/assets/shared.css");
+    let segmented = declarations_of(&css, ".segmented").expect("the segmented control has a rule");
+    assert!(!segmented.contains("overflow"), "{segmented}");
+    let focus = declarations_of(&css, ".segment:focus").expect("a segment's focus rule");
+    assert!(focus.contains("outline-offset: -2px"), "{focus}");
+    assert!(declarations_of(&css, ".segment:first-child").is_some_and(|d| d.contains("border-radius")));
+    assert!(declarations_of(&css, ".segment:last-child").is_some_and(|d| d.contains("border-radius")));
+}
+
+#[test]
+fn a_leader_option_in_the_scrolling_list_has_an_inset_focus_ring() {
+    // the list scrolls (overflow-y: auto clips what lies outside it), so the option's ring is drawn within it
+    let css = read_stylesheet("shared/assets/shared.css");
+    let focus = declarations_of(&css, ".leader-option:focus").expect("an option's focus rule");
+    assert!(focus.contains("outline-offset: -2px"), "{focus}");
 }
 
 /// The text of a stylesheet under `crates/ui`, given from there (`shared/assets/shared.css`).

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:19.596421
-+ Revised: 	2026/12/05 21:44:36.728979
++ Revised: 	2026/12/15 19:31:02.152417
 */
 
 //! Portrait crops: size, placement, strips, refusals, and the same pixels as the Python app's crop.
@@ -183,7 +183,13 @@ proptest! {
     }
 
     #[test]
-    fn strip_boxes_stay_inside_the_card(cx in -0.5..1.5f64, cy in -0.5..2.0f64, side in 0.01..2.0f64, strips in 1u32..4, w in 10u32..900, h in 10u32..1200) {
+    fn strip_boxes_stay_inside_the_card(
+        ((cx, cy, side), strips, (w, h)) in (
+            (-0.5..1.5f64, -0.5..2.0f64, 0.01..2.0f64),
+            1u32..4,
+            (10u32..900, 10u32..1200),
+        )
+    ) {
         let b = strip_box((w, h), Face { cx, cy, side }, strips);
         prop_assert!(b.x + b.width <= w && b.y + b.height <= h);
     }

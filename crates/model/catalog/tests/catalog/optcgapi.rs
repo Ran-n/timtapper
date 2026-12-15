@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:19.336992
-+ Revised: 	2026/12/08 16:14:39.715299
++ Revised: 	2026/12/15 19:31:02.034734
 */
 
 //! Reading optcgapi.com's card and set lists.
@@ -9,7 +9,9 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 use timtapper_catalog::LeaderRecord;
-use timtapper_catalog::optcgapi::{image_url, list_url, parse_leaders, parse_sources};
+use timtapper_catalog::optcgapi::{
+    CODE_MAX, NAME_MAX, SET_CODE_MAX, image_url, list_url, parse_leaders, parse_sources,
+};
 
 fn card(code: &str, name: &str, color: &str, image_id: Option<&str>) -> Value {
     json!({
@@ -149,4 +151,40 @@ fn without_a_base_print_the_first_alternate_art_is_kept() {
     let leaders = parse_leaders(&cards);
     assert_eq!(codes(&leaders), ["OP01-001"]);
     assert_eq!(leaders[0].colors, ["Red"]);
+}
+
+/// A leader card with its code, name and set name as given.
+fn card_with(code: &str, name: &str, set_name: &str) -> Value {
+    json!({
+        "card_set_id": code,
+        "card_name": name,
+        "card_color": "Red",
+        "card_type": "Leader",
+        "card_image_id": code,
+        "set_name": set_name,
+    })
+}
+
+#[test]
+fn a_text_over_its_column_skips_the_leader_and_one_at_the_column_size_is_kept() {
+    let fitting_code = format!("OP01-{}", "1".repeat(CODE_MAX - "OP01-".len()));
+    let long_code = format!("OP01-{}", "1".repeat(CODE_MAX - "OP01-".len() + 1));
+    let fitting_name = "N".repeat(NAME_MAX);
+    let long_name = "N".repeat(NAME_MAX + 1);
+    let long_set = "S".repeat(NAME_MAX + 1);
+    let fitting_set = format!("{}-001", "A".repeat(SET_CODE_MAX));
+    let long_set_code = format!("{}-001", "A".repeat(SET_CODE_MAX + 1));
+    let cards = [
+        card_with(&fitting_code, "Fits", "Romance Dawn"),
+        card_with(&long_code, "Too long code", "Romance Dawn"),
+        card_with("OP02-001", &long_name, "Romance Dawn"),
+        card_with("OP03-001", &fitting_name, &long_set),
+        card_with(&long_set_code, "Too long set code", "Romance Dawn"),
+        card_with(&fitting_set, "Set code at the size", "Romance Dawn"),
+        card_with("OP04-001", &fitting_name, "Romance Dawn"),
+    ];
+    assert_eq!(
+        codes(&parse_leaders(&cards)),
+        [fitting_set.as_str(), fitting_code.as_str(), "OP04-001"]
+    );
 }

@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 15:46:44.663244
-+ Revised: 	2026/12/15 16:34:38.960086
++ Revised: 	2026/12/15 19:31:01.825018
 */
 
 //! The newer-data watch: data written by a newer version (met by the store) makes the updater check at once. One
 //! thread sleeps on the newer-data wake-up and looks at the flag when it rings; quitting wakes it too, and it ends.
 
+use std::io;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
@@ -26,18 +27,20 @@ pub(super) fn watch_newer_data(handle: Handle) {
     if cfg!(feature = "test-driver") {
         return;
     }
-    let generation = CURRENT.fetch_add(1, Ordering::SeqCst) + 1;
     let (found, mut seen) = futures_channel::mpsc::unbounded::<()>();
     let stop = Arc::new(AtomicBool::new(false));
     let wake = newer_data_wakeup();
-    let task = timtapper_lifecycle::global().register_waking("update watch", Arc::clone(&stop), Arc::clone(&wake));
-    let watching = std::thread::Builder::new()
-        .name("timtapper-update-watch".into())
-        .spawn(move || {
-            let _task = task;
-            watch_loop(&wake, &stop, generation, &|| found.unbounded_send(()).is_ok());
-        });
-    if let Err(err) = watching {
+    let started = start_generation(|generation| {
+        let task = timtapper_lifecycle::global().register_waking("update watch", Arc::clone(&stop), Arc::clone(&wake));
+        std::thread::Builder::new()
+            .name("timtapper-update-watch".into())
+            .spawn(move || {
+                let _task = task;
+                watch_loop(&wake, &stop, generation, &|| found.unbounded_send(()).is_ok());
+            })
+            .map(drop)
+    });
+    if let Err(err) = started {
         tracing::error!(target: "timtapper::update", %err, "no thread to watch for newer data");
         return;
     }
@@ -47,6 +50,22 @@ pub(super) fn watch_newer_data(handle: Handle) {
             handle.check(Why::NewerData);
         }
     });
+}
+
+/// Makes the next generation current, then starts its thread with `spawn`. When the thread can't start, the
+/// generation before stays current, so the watch that is already running keeps going.
+fn start_generation(spawn: impl FnOnce(u64) -> io::Result<()>) -> io::Result<()> {
+    let previous = CURRENT.fetch_add(1, Ordering::SeqCst);
+    let generation = previous + 1;
+    let result = spawn(generation);
+    if result.is_err() {
+        // a newer start that already took the number stays current; the restore is then refused
+        let superseded = CURRENT
+            .compare_exchange(generation, previous, Ordering::SeqCst, Ordering::SeqCst)
+            .is_err();
+        tracing::debug!(superseded, "newer-data watch did not start: the running one stays");
+    }
+    result
 }
 
 /// Whether the watch of `generation` may still act: not stopped, and no newer watch started since.
@@ -79,7 +98,7 @@ mod tests {
 
     use timtapper_lifecycle::Wakeup;
 
-    use super::{CURRENT, watch_loop};
+    use super::{CURRENT, start_generation, watch_loop};
     use crate::updates::NEWER_DATA;
 
     /// The tests share the newer-data flag and the generation, so they run one at a time.
@@ -142,5 +161,28 @@ mod tests {
         let stop = AtomicBool::new(true); // quitting raised the flag before the watch ran
         watch_loop(&wake, &stop, current, &|| panic!("a stopped watch reports nothing"));
         assert!(NEWER_DATA.swap(false, Ordering::SeqCst), "the flag is left as it was");
+    }
+
+    #[test]
+    fn a_thread_that_cannot_start_leaves_the_running_watch_current() {
+        let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let running = newer_start();
+        let failed = start_generation(|_| Err(std::io::Error::other("no thread")));
+        assert!(failed.is_err(), "the spawn's error is reported");
+        assert_eq!(
+            CURRENT.load(Ordering::SeqCst),
+            running,
+            "the running watch is still the current one"
+        );
+        let started = start_generation(|generation| {
+            assert_eq!(generation, running + 1, "the next generation is handed to the spawn");
+            Ok(())
+        });
+        assert!(started.is_ok());
+        assert_eq!(
+            CURRENT.load(Ordering::SeqCst),
+            running + 1,
+            "a started watch is the current one"
+        );
     }
 }

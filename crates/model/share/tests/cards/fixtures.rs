@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:26:21.756249
-+ Revised: 	2026/12/05 22:26:54.845157
++ Revised: 	2026/12/15 19:31:02.337264
 */
 
 //! The same events and leaders as the Python card goldens (`tests/share/test_card_snapshots.py`), so the two
@@ -69,17 +69,21 @@ pub fn swiss(no: u32, opp: usize, (letter, first, die): (&str, bool, Option<bool
     }
 }
 
-/// A bye, Swiss rounds, a top-cut best of 3, the standing with its bracket and a title long enough to wrap.
-pub fn event() -> Event {
-    let bye = Round {
+/// A round with a bye.
+fn bye_round() -> Round {
+    Round {
         round_no: 1,
         kind: Kind::Bye,
         opponent: None,
         best_of: 1,
         notes: String::new(),
         games: vec![],
-    };
-    let top_cut = Round {
+    }
+}
+
+/// The top cut: a best of 3 against leader 3.
+fn top_cut_round() -> Round {
+    Round {
         round_no: 5,
         kind: Kind::TopCut,
         opponent: Some(leader_ref(3)),
@@ -90,7 +94,13 @@ pub fn event() -> Event {
             game(2, ("W", false, None)),
             game(3, ("W", true, None)),
         ],
-    };
+    }
+}
+
+/// A bye, Swiss rounds, a top-cut best of 3, the standing with its bracket and a title long enough to wrap.
+pub fn event() -> Event {
+    let bye = bye_round();
+    let top_cut = top_cut_round();
     Event {
         id: 1,
         name: "Regional Championship Madrid — Day 2".into(),

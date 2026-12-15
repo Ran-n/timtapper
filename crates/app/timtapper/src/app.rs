@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:32.945049
-+ Revised: 	2026/12/15 12:49:57.997666
++ Revised: 	2026/12/15 19:31:01.440632
 */
 
-//! The root component: opens the database once, wires the real services (settings, pictures, the leader update,
-//! the share cards) and hands them to the workspace, the UI. While the database opens it shows a line; if it can't
-//! be opened it says why, in the language the app would have spoken.
+//! The root component: on the web, first checks that this tab is the one allowed to open the database (another tab
+//! gets a line saying so and opens nothing); then opens the database once, wires the real services (settings,
+//! pictures, the leader update, the share cards) and hands them to the workspace, the UI. While the database opens it
+//! shows a line; if it can't be opened it says why, in the language the app would have spoken.
 
 use std::rc::Rc;
 
@@ -30,15 +31,37 @@ pub fn App() -> Element {
     let settings: Rc<dyn SettingsStore> = use_hook(|| Rc::new(crate::settings::take_or_open()));
     #[cfg(not(target_arch = "wasm32"))]
     crate::updates::use_updater(Rc::clone(&settings));
-    let opened = use_resource(crate::store::open_shared);
-    let opening = use_hook(|| {
-        let (lang, theme, mode) = Appearance::remembered(settings.as_ref(), crate::lang::system().as_deref());
-        Opening {
-            lang,
-            theme,
-            mode,
-            problem: start_problem(lang),
-        }
+    let claimed = use_resource(crate::store::claim_tab);
+    let opening = use_hook(|| opening_for(settings.as_ref()));
+    let state = claimed.read().clone();
+    match state {
+        None => rsx! {
+            StartLine { opening, text: opening.lang.translate("Opening…") }
+        },
+        Some(Err(err)) => rsx! {
+            StartLine {
+                opening,
+                text: fill(&opening.lang.translate("timtapper could not open its database: {error}"), &[("error", &err)]),
+            }
+        },
+        // another tab has the database: this one doesn't open it, so its saves can't overwrite that tab's
+        Some(Ok(false)) => rsx! {
+            StartLine {
+                opening,
+                text: opening.lang.translate("Timtapper is open in another tab. Close it, then reload this one."),
+            }
+        },
+        Some(Ok(true)) => rsx! { Opened { settings: Settings(settings), opening } },
+    }
+}
+
+/// Opens the database once this tab may, then shows the workspace (or why the database can't be opened).
+#[component]
+fn Opened(settings: Settings, opening: Opening) -> Element {
+    let for_store = settings.clone();
+    let opened = use_resource(move || {
+        let settings = Rc::clone(&for_store.0);
+        crate::store::open_shared(settings)
     });
     let state = opened.read().clone();
     match state {
@@ -51,7 +74,18 @@ pub fn App() -> Element {
                 text: fill(&opening.lang.translate("timtapper could not open its database: {error}"), &[("error", &err)]),
             }
         },
-        Some(Ok(store)) => rsx! { Ready { store: Shared(store), settings: Settings(settings), opening } },
+        Some(Ok(store)) => rsx! { Ready { store: Shared(store), settings, opening } },
+    }
+}
+
+/// The language, theme and mode the app opens in, and what went wrong before the UI ran.
+fn opening_for(settings: &dyn SettingsStore) -> Opening {
+    let (lang, theme, mode) = Appearance::remembered(settings, crate::lang::system().as_deref());
+    Opening {
+        lang,
+        theme,
+        mode,
+        problem: start_problem(lang),
     }
 }
 

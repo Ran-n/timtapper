@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 18:08:55.348068
-Revised: 2026/12/15 15:25:38.149335
+Revised: 2026/12/15 19:08:28.694267
 
 Android's own parts of the shell, on the phone: the back key, the phone's dark mode switched with the app open, the
 log file, and the app removed from Recents.
@@ -47,6 +47,25 @@ def test_androids_back_key_closes_an_open_menu_before_leaving_the_screen(shown):
     assert shown.state()["screen"] == f"/event/{newest}", "back closed the menu and stayed on the event"
     shown.press_back()
     shown.wait_state(lambda s: s["screen"] == "/events")
+
+
+@pytest.mark.parametrize(
+    ("opens", "overlay"),
+    [(("event-menu", "delete-event"), "#confirm-dialog"), (("add-round",), "#leader-picker-sheet")],
+    ids=["delete-question", "leader-picker"],
+)
+def test_androids_back_key_closes_a_question_or_the_picker_and_stays(shown, opens, overlay):
+    """Back used to leave the event with the question or the picker still open over the next screen."""
+    if shown.name != "android":
+        pytest.skip("Android's back key")
+    newest = shown.show("/event/{newest}")
+    for testid in opens:
+        shown.tap(testid)
+    shown.page.locator(overlay).wait_for(state="visible")
+    shown.press_back()
+    shown.page.locator(overlay).wait_for(state="detached")
+    assert shown.state()["screen"] == f"/event/{newest}", "back closed it and stayed on the event"
+    assert any(e["id"] == newest for e in shown.state()["events"]), "closing the question deleted nothing"
 
 
 def test_androids_back_key_returns_from_the_credits_to_settings(shown):

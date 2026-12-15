@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.395089
-+ Revised: 	2026/12/15 18:40:50.470292
++ Revised: 	2026/12/15 19:15:18.680285
 */
 
 //! Placement and players, typed in place (the Python app's (1.5.0) `ui/event_view.py`'s `_standing_fields`).
@@ -83,12 +83,13 @@ fn read_count(text: &str) -> Typed {
 }
 
 /// Saves a typed count. Cleared means unknown; a number too big for any field is refused (the store never sees it);
-/// an entry that is not a whole number is not saved. Whether it was saved; a count that was not is put back in its
-/// field in place (the field is not redrawn, so the focus stays where the person moved it).
+/// an entry that is not a whole number is not saved; the store refuses a count it doesn't accept (a placement past the
+/// players, say). Whether it was saved. A count that was not is put back in its field in place: the field is never
+/// redrawn, so the focus stays where the person moved it.
 fn save_count(edits: &Edits, text: &str, count: Count) -> bool {
     match read_count(text) {
-        Typed::Cleared => edits.event_saved(&count.change(None)),
-        Typed::Number(n) => edits.event_saved(&count.change(Some(n))),
+        Typed::Cleared => edits.event_text(&count.change(None), count.testid(), |ev| count.text(ev)),
+        Typed::Number(n) => edits.event_text(&count.change(Some(n)), count.testid(), |ev| count.text(ev)),
         Typed::TooBig => {
             let refusal = StoreError::Refused(count.refusal());
             let sentence = edits.appearance.with_tr(|tr| store_error_sentence(&refusal, tr));
@@ -104,14 +105,9 @@ fn save_count(edits: &Edits, text: &str, count: Count) -> bool {
     }
 }
 
-/// Tells why a typed count was not saved, and shows the stored count in its field again. A store that can't be read
-/// redraws the screen instead (its fields then show what the store was asked for).
+/// Tells why a typed count was not saved, and shows the stored count in its field again (in place).
 fn refuse_count(edits: &Edits, count: Count, sentence: String) -> bool {
-    edits.notifier.error(sentence);
-    match edits.event_now() {
-        Ok(event) => edits.show_field(count.testid(), &count.text(&event)),
-        Err(error) => edits.refused(&error),
-    }
+    edits.restore_field(count.testid(), sentence, &|event| Some(count.text(event)));
     false
 }
 
@@ -287,6 +283,42 @@ mod tests {
             !html.contains("99999999999999"),
             "the refused value is not shown: {html}"
         );
+    }
+
+    #[test]
+    fn a_store_refused_count_is_told_and_restored_in_place_without_a_redraw() {
+        let (setup, id) = event_with(Some(3));
+        let zero = typed(Typing {
+            setup: setup.clone(),
+            id,
+            text: "0",
+        });
+        assert!(zero.contains("placement must be a whole number from 1 to"), "{zero}");
+        assert!(
+            zero.contains("data-testid=\"redraws\">0<"),
+            "no redraw, so the focus stays: {zero}"
+        );
+        assert_eq!(setup.store.event(id).expect("the event").placement, Some(3));
+    }
+
+    #[test]
+    fn a_placement_past_the_players_is_refused_in_place_without_a_redraw() {
+        let (setup, id) = event_with(Some(3));
+        let mut store = setup.store.clone();
+        store
+            .update_event(id, &Count::Players.change(Some(5)))
+            .expect("players stored");
+        let html = typed(Typing {
+            setup: setup.clone(),
+            id,
+            text: "9",
+        });
+        assert!(html.contains("placement 9 is past the 5 players"), "{html}");
+        assert!(
+            html.contains("data-testid=\"redraws\">0<"),
+            "no redraw, so the focus stays: {html}"
+        );
+        assert_eq!(setup.store.event(id).expect("the event").placement, Some(3));
     }
 
     #[test]
