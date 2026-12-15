@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/15 12:54:23.506408
++ Revised: 	2026/12/15 14:04:37.419151
 -->
 
 # Changelog
@@ -33,11 +33,17 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Every screen works with the keyboard: event tiles, round heads and your leader are buttons, dialogs keep focus inside and close with Escape, and the focused control is outlined
 - Pills and dice keep their colour on older Android phones (Android 11's WebView)
 - A check for updates no longer starts another daily check beside the first, and a prerelease on one site no longer hides a newer stable version on the other
-- An update cut off by closing the app leaves no partial file behind, and the app closes before the updated one starts
+- An update cut off by closing the app leaves at most a partial file, which the next start removes; the app closes before the updated one starts
+- An all-users update still running after its 10-minute wait keeps its download, since it may still finish on its own; restart Timtapper later to see
+- A per-user update checks its downloaded file again just before replacing the program, and refuses one changed since the check
+- A restart that didn't happen after an update leaves the app running, with its daily check and newer-data watch running again
+- Settings carried over from the Python app are tried again at the next start when its settings file couldn't be read
+- Startup clean-up of old downloads and program copies runs in the background, so the window doesn't wait for it
 - A settings file that can't be read is kept beside the new one (`settings.unreadable.json`) instead of being lost on the next save
 - The Windows window always appears, even if the page is slow to draw
 - A backup file larger than 50 MB is refused with a clear message, and a database from a Python version before 1.5 says to open it there first
 - A backup with a leader, set or opponent code that is too long, or with more than 64 rounds in an event, is refused with a message naming where
+- An event stops at 64 rounds (the Add round button is greyed out there), so every backup the app writes can be restored
 - An all-users update whose administrator step never ends no longer leaves the app waiting forever (it gives up after 10 minutes), and the old program it moved aside is removed, at the next restart if it is still in use
 - Settings and remembered choices are written to disk before they replace the old file, so a power cut can't leave them empty
 
@@ -45,7 +51,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 - An all-users (administrator) update checks the release signature again in its administrator helper, and only ever replaces its own program; until you update to this version, an all-users install could be made to install another program if you said yes to a Windows administrator prompt you didn't expect, so say no to any you didn't ask for
 - The signing tool's secret key is readable only by its owner on Windows too; its `verify` trusts only the built-in keys unless told otherwise
-- Card data and TCG+ downloads have size limits and timeouts on every platform; TCG+ takes only `https://` and `socks5h://` proxies
+- Card data downloads have size limits and timeouts on every platform, and the app fetches them over HTTPS only (a redirect to plain HTTP is refused)
 - The release build's GitHub actions are pinned to exact versions
 
 ## [2.3.1] — 2026-12-15

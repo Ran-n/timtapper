@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 06:32:18.480112
-+ Revised: 	2026/12/08 06:32:18.480112
++ Revised: 	2026/12/15 13:51:15.742196
 */
 
 //! The Python app's settings, carried over once on the first start after the upgrade.
@@ -34,7 +34,8 @@ pub use stores::read_file;
 pub use stores::read_web;
 pub use stores::{from_json, from_web_value, from_xml};
 
-/// The key the carry-over marks itself done under, so later starts never look again.
+/// The key the carry-over marks itself done under, so later starts never look again. An unreadable store doesn't mark
+/// it: the next start reads the store again.
 pub const PYTHON_CHECKED: &str = "python_settings_checked";
 
 /// Each Python key (as the plugin stored it) and the Rust key its value goes to.
@@ -81,7 +82,8 @@ pub fn carry_over(prefs: &mut Prefs, found: Found, known: &dyn Fn(&str, &str) ->
     }
     let outcome = match found {
         Ok(None) => CarryOver::NoStore,
-        Err(why) => CarryOver::Unreadable(why),
+        // a store that couldn't be read may be readable at the next start (a file another program held): not done
+        Err(why) => return CarryOver::Unreadable(why),
         Ok(Some(values)) => save(prefs, &values, known),
     };
     if let Err(why) = prefs.set(PYTHON_CHECKED, "1") {

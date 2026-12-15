@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.738257
-+ Revised: 	2026/12/15 13:00:49.466907
++ Revised: 	2026/12/15 14:06:32.145550
 */
 
 //! The event's header, edited in place (`ui/event_view.py`'s `_header`, `_standing_fields`, `_format_row`): name,
 //! type and date, placement and players (not for unranked types), the set and whether you dropped, your leader with
-//! the record and, while the event is played, which top it is on track for, notes, and the share button. Text fields save when they lose focus or on Enter, and only a change.
+//! the record and, while the event is played, which top it is on track for, notes, and the share button. Text fields save when they lose focus and when the screen goes away with them changed; only a changed text is saved.
 
 mod own_leader;
 mod standing;
@@ -14,7 +14,7 @@ mod standing;
 use dioxus::prelude::*;
 use timtapper_events::{Event, EventChange, EventType};
 use timtapper_i18n::{UNRANKED_EVENT_TYPES, event_type_label, projection_label};
-use timtapper_ui_shared::{IconView, icons, use_appearance};
+use timtapper_ui_shared::{IconView, icons, use_appearance, use_saved_text};
 
 use self::{
     own_leader::OwnLeader,
@@ -62,23 +62,29 @@ fn NameTypeDate(event: Event, edits: Edits) -> Element {
     }
 }
 
-/// The event's name, saved when it is left changed.
+/// The event's name, saved when it is left changed (or when the screen goes away with it changed).
 #[component]
 fn NameField(event: Event, edits: Edits) -> Element {
     let appearance = use_appearance();
     let tr = |s: &str| appearance.tr(s);
-    let stored = event.name.clone();
+    let saved = use_saved_text(
+        event.name.clone(),
+        str::trim,
+        EventHandler::new(move |name: String| {
+            edits.event(&EventChange {
+                name: Some(name),
+                ..EventChange::default()
+            });
+        }),
+    );
     rsx! {
         label { class: "field big", "data-testid": "name",
             span { class: "field-label", {tr("Event name")} }
             input {
                 value: "{event.name}",
                 "aria-label": tr("Event name"),
-                onchange: move |e| {
-                    if e.value().trim() != stored {
-                        edits.event(&EventChange { name: Some(e.value()), ..EventChange::default() });
-                    }
-                },
+                oninput: move |e| saved.typing(e.value()),
+                onchange: move |e| saved.keep(&e.value()),
             }
         }
     }

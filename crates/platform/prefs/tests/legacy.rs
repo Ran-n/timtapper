@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 06:33:36.370475
-+ Revised: 	2026/12/15 12:49:58.765043
++ Revised: 	2026/12/15 13:51:15.782610
 */
 
 //! The Python app's settings carried over once: each platform's recorded store (`tests/fixtures/`, Español, Nord and
@@ -98,6 +98,20 @@ fn an_unreadable_store_changes_nothing() {
     let outcome = legacy::carry_over(&mut fresh(dir.path()), found, &known);
     assert!(matches!(outcome, CarryOver::Unreadable(_)), "{outcome:?}");
     assert_eq!(values(dir.path()), [None, None, None]);
+    assert!(legacy::wanted(&fresh(dir.path())), "a later start still looks");
+}
+
+#[test]
+fn a_store_read_at_a_later_start_is_carried_after_an_unreadable_first_look() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let broken = dir.path().join("shared_preferences.json");
+    std::fs::write(&broken, "{not json").expect("written");
+    let first = legacy::carry_over(&mut fresh(dir.path()), legacy::read_file(&broken), &known);
+    assert!(matches!(first, CarryOver::Unreadable(_)), "{first:?}");
+    std::fs::write(&broken, r#"{"flutter.timtapper.lang":"gl"}"#).expect("written");
+    let second = legacy::carry_over(&mut fresh(dir.path()), legacy::read_file(&broken), &known);
+    assert!(matches!(second, CarryOver::Carried { .. }), "{second:?}");
+    assert_eq!(values(dir.path())[0].as_deref(), Some("gl"));
 }
 
 #[test]

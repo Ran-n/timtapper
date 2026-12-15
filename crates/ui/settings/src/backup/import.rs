@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:50.866195
-+ Revised: 	2026/12/15 13:11:29.213994
++ Revised: 	2026/12/15 14:06:32.439846
 */
 
 //! The Import backup button: Android's own document picker there (Dioxus' mobile build answers a file input with
@@ -10,7 +10,7 @@
 use dioxus::prelude::*;
 use timtapper_backup::MAX_BYTES;
 use timtapper_i18n::fill;
-use timtapper_ui_shared::{Appearance, IconView, Notifier, icons, use_appearance, use_notifier};
+use timtapper_ui_shared::{Appearance, IconView, InFlight, Notifier, icons, use_appearance, use_notifier};
 
 use super::pick::{self, Picked};
 
@@ -32,21 +32,34 @@ pub fn ImportButton(on_bytes: Callback<Vec<u8>>) -> Element {
 fn AndroidImport(on_bytes: Callback<Vec<u8>>) -> Element {
     let appearance = use_appearance();
     let notifier = use_notifier();
+    let busy = InFlight::new(use_signal(|| false));
     let tr = |s: &str| appearance.tr(s);
+    let import = move |_| {
+        // one picker at a time: a tap while it is open does nothing
+        let Some(claim) = busy.claim() else {
+            return;
+        };
+        spawn(async move {
+            let _claim = claim;
+            handle_pick(on_bytes, notifier, appearance).await;
+        });
+    };
     rsx! {
-        button { class: "outlined-button", "data-testid": "import",
-            onclick: move |_| async move {
-                match pick::pick_backup().await {
-                    Ok(Some(Picked::Bytes(bytes))) if !bytes.is_empty() => on_bytes.call(bytes),
-                    Ok(Some(Picked::Bytes(_))) => unreadable(notifier, appearance, "empty"),
-                    Ok(Some(Picked::TooLarge)) => too_large(notifier, appearance),
-                    Ok(None) => {} // the picker was closed
-                    Err(why) => picker_failed(notifier, appearance, &why),
-                }
-            },
+        button { class: "outlined-button", "data-testid": "import", onclick: import,
             IconView { icon: icons::DOWNLOAD, size: 18.0 }
             {tr("Import backup")}
         }
+    }
+}
+
+/// Opens Android's document picker and hands the picked file's bytes on, or tells why there are none.
+async fn handle_pick(on_bytes: Callback<Vec<u8>>, notifier: Notifier, appearance: Appearance) {
+    match pick::pick_backup().await {
+        Ok(Some(Picked::Bytes(bytes))) if !bytes.is_empty() => on_bytes.call(bytes),
+        Ok(Some(Picked::Bytes(_))) => unreadable(notifier, appearance, "empty"),
+        Ok(Some(Picked::TooLarge)) => too_large(notifier, appearance),
+        Ok(None) => {} // the picker was closed
+        Err(why) => picker_failed(notifier, appearance, &why),
     }
 }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.487685
-+ Revised: 	2026/12/15 13:00:50.418685
++ Revised: 	2026/12/15 14:04:37.664752
 */
 
 //! Every refusal and store failure reads as a translated sentence, never the raw English error.
@@ -23,6 +23,7 @@ fn every_refusal() -> Vec<Refusal> {
         },
         Refusal::UnknownLeader("OP99-001".into()),
         Refusal::UnknownSet("OP-99".into()),
+        Refusal::TooManyRounds,
         Refusal::InvalidBestOf,
         Refusal::ByeHasNoOpponent,
         Refusal::OpponentRequired,
@@ -87,7 +88,7 @@ const UPDATE_REASONS: &[&str] = &[
     "the download was cancelled",
     "no permission",
     "the update failed with administrator rights",
-    "the update with administrator rights took too long",
+    "the update with administrator rights took too long, and may still finish on its own: restart timtapper later",
     "the folder isn't writable",
     "allow timtapper to install apps, then try again",
     "the update changed after it was checked",

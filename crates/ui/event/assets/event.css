@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.444535
-+ Revised: 	2026/12/15 13:00:49.409702
++ Revised: 	2026/12/15 14:06:32.062836
 */
 
 /* The event screen (ui/event_view.py): the header's fields, the round tiles and their editors. */
@@ -20,7 +20,7 @@
 .switch { display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap; }
 .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
 .switch-track { position: relative; width: 52px; height: 32px; border-radius: 16px; background: var(--surface-highest);
-                border: 2px solid var(--outline); flex: none; }
+                border: 2px solid var(--outline); flex: none; margin-right: 8px; }
 .switch-track::after { content: ""; position: absolute; top: 6px; left: 6px; width: 16px; height: 16px;
                        border-radius: 8px; background: var(--outline); transition: left 0.15s; }
 .switch input:checked + .switch-track { background: var(--primary); border-color: var(--primary); }
@@ -55,7 +55,6 @@
          position: relative; z-index: 1; }
 .round-editors { padding: 0 12px 12px; display: flex; flex-direction: column; }
 .round-actions { display: flex; flex-wrap: wrap; justify-content: space-between; }
-.top-bar { position: sticky; }
 
 /* Android 11's WebView 83 has no flex `gap` (Chrome 84+), so a flex container's space between its children is a margin
    on every child after the first (the same space everywhere). Grid containers keep `gap`, which 83 has. */

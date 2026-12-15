@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.366145
-+ Revised: 	2026/12/15 12:49:58.310783
++ Revised: 	2026/12/15 13:51:15.528617
 */
 
 //! The in-app updater, wired into the app: it keeps the screens' [`UpdateState`] current and does what Settings
@@ -61,7 +61,7 @@ pub fn use_updater(settings: Rc<dyn SettingsStore>) -> Updates {
             timer: RefCell::default(),
         });
         if target.is_some() {
-            tidy::tidy_up();
+            tidy::tidy_in_background();
             schedule::start(&Handle(Rc::clone(&inner)));
         }
         Updates {

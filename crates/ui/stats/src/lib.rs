@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:20:27.037789
-+ Revised: 	2026/12/15 13:04:57.816325
++ Revised: 	2026/12/15 14:06:32.877114
 */
 
 //! The Stats tab (`ui/stats_view.py`): the filters of the Events tab (remembered apart), the summary, the matchups,
@@ -12,7 +12,7 @@ mod matchups;
 mod scope;
 mod summary;
 
-use dioxus::prelude::*;
+use dioxus::{core::spawn_forever, prelude::*};
 use timtapper_events::EventStore;
 use timtapper_stats::{Filters, Matchup, matchups, summarize};
 use timtapper_ui_shared::{
@@ -100,7 +100,8 @@ fn ShareCard(kind: StatsCardKind, request: Option<StatsCardRequest>) -> Element 
             return;
         };
         let services = services.clone();
-        spawn(async move {
+        // spawn_forever, not spawn: the card is drawn and handed over even when the Stats tab is left meanwhile
+        spawn_forever(async move {
             let _claim = claim;
             let name = match request.kind {
                 StatsCardKind::Summary => "timtapper-summary.png",

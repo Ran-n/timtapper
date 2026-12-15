@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:20.681164
-+ Revised: 	2026/12/15 11:36:57.286353
++ Revised: 	2026/12/15 14:09:21.163217
 */
 
 //! Where the catalogue comes from: [`CatalogSource`], and [`HttpSource`], which asks optcgapi.com and Limitless
@@ -23,6 +23,9 @@ const LIST_CAP: usize = 64 << 20;
 const PAGE_CAP: usize = 8 << 20;
 /// The largest card image accepted.
 const IMAGE_CAP: usize = 8 << 20;
+/// The most redirects one request follows (natively: the browser's `fetch` applies its own limit on the web).
+#[cfg(not(target_arch = "wasm32"))]
+const MAX_REDIRECTS: usize = 5;
 
 /// Everything a catalogue update downloads.
 pub trait CatalogSource {
@@ -65,11 +68,21 @@ pub struct HttpSource {
 }
 
 impl HttpSource {
-    /// A source asking `endpoints` directly.
+    /// A source asking `endpoints` directly, over HTTPS only: a plain-HTTP address fails, and so does a redirect to
+    /// one (see [`secure_builder`]).
     ///
     /// # Errors
     /// [`CatalogError::Network`] when the HTTP client can't be built (no TLS roots).
     pub fn new(endpoints: Endpoints) -> Result<Self, CatalogError> {
+        Self::build(secure_builder(), endpoints)
+    }
+
+    /// A source asking a local test server, plain HTTP included. The app never uses it: [`Self::new`] is HTTPS only.
+    ///
+    /// # Errors
+    /// [`CatalogError::Network`] when the HTTP client can't be built (no TLS roots).
+    #[doc(hidden)]
+    pub fn for_local_server(endpoints: Endpoints) -> Result<Self, CatalogError> {
         Self::build(reqwest::Client::builder(), endpoints)
     }
 
@@ -137,6 +150,32 @@ fn kind(value: &Value) -> &'static str {
         Value::String(_) => "text",
         Value::Array(_) => "a list",
         Value::Object(_) => "an object",
+    }
+}
+
+/// The app's client builder: HTTPS only, and a redirect is followed only to HTTPS, at most [`MAX_REDIRECTS`] times.
+#[cfg(not(target_arch = "wasm32"))]
+fn secure_builder() -> reqwest::ClientBuilder {
+    reqwest::Client::builder()
+        .https_only(true)
+        .redirect(reqwest::redirect::Policy::custom(follow_https))
+}
+
+/// The browser's `fetch` makes the requests on the web and has no builder options for either rule.
+#[cfg(target_arch = "wasm32")]
+fn secure_builder() -> reqwest::ClientBuilder {
+    reqwest::Client::builder()
+}
+
+/// Follows a redirect to HTTPS only, and only while under [`MAX_REDIRECTS`]; anything else is an error.
+#[cfg(not(target_arch = "wasm32"))]
+fn follow_https(attempt: reqwest::redirect::Attempt<'_>) -> reqwest::redirect::Action {
+    if attempt.previous().len() >= MAX_REDIRECTS {
+        attempt.error("too many redirects")
+    } else if attempt.url().scheme() != "https" {
+        attempt.error("a redirect to a plain HTTP address is refused")
+    } else {
+        attempt.follow()
     }
 }
 

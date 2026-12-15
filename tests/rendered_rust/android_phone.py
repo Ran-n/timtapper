@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/13 23:47:06.054826
-Revised: 2026/12/15 08:22:21.618262
+Revised: 2026/12/15 13:44:42.153337
 
 Drive an Android phone, normally the test emulator, through adb (the Android SDK's platform-tools): boot it when none is
 running, install and start apps, capture the screen between the system bars, and send real touches, keys and drags. Used
@@ -148,7 +148,9 @@ class Phone:
         online = [line.split()[0] for line in out.splitlines()[1:] if line.endswith("\tdevice")]
         wanted = os.environ.get("ANDROID_SERIAL")
         if wanted:
-            return wanted if wanted in online else None
+            if wanted not in online:  # booting the shared emulator would never bring a named device up
+                raise RuntimeError(f"ANDROID_SERIAL names {wanted}, which isn't online (adb devices: {online})")
+            return wanted
         # only an emulator unless named: the tests uninstall the app and change settings, and a person's own phone
         # plugged in for its log must never get that
         emulators = [serial for serial in online if serial.startswith("emulator-")]

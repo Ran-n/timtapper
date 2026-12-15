@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.792025
-+ Revised: 	2026/12/15 11:36:56.989558
++ Revised: 	2026/12/15 13:58:25.289439
 */
 
 //! Putting an update in place, on scratch files (never the test binary): the swap and its rollback, the start-up
@@ -13,9 +13,10 @@ use std::path::Path;
 
 use semver::Version;
 use timtapper_updater::install::{
-    Replacer, SwapExe, clean_leftovers, clean_old_copies, command_line, needs_elevation, relaunch,
+    Replacer, SwapExe, clean_leftovers, clean_old_copies, command_line, needs_elevation, relaunch, replace_verified,
 };
 use timtapper_updater::registration::{Record, Registration, same_folder, update};
+use timtapper_updater::signature::hashes;
 
 fn write(path: &Path, bytes: &[u8]) {
     std::fs::write(path, bytes).expect("write");
@@ -269,4 +270,40 @@ impl Drop for Locked {
 fn a_folder_that_refuses_new_files_needs_elevation() {
     let locked = Locked::new();
     assert_eq!(needs_elevation(locked.0.path()), Ok(true));
+}
+
+#[test]
+fn a_download_that_changed_after_its_check_is_never_swapped_in() {
+    let dir = tempfile::tempdir().expect("dir");
+    let (exe, download) = (dir.path().join("timtapper.exe"), dir.path().join("download"));
+    write(&exe, b"old");
+    write(&download, b"checked");
+    let checked = hashes::of(b"checked").blake3;
+    write(&download, b"swapped");
+    let refused = replace_verified(&SwapExe, &download, &checked, &exe).expect_err("changed");
+    assert_eq!(refused.0, "the update changed after it was checked");
+    assert_eq!(std::fs::read(&exe).expect("read"), b"old");
+    assert!(!dir.path().join("timtapper.exe.new").exists());
+}
+
+#[test]
+fn an_unchanged_download_is_swapped_in_whatever_the_hash_s_case() {
+    let dir = tempfile::tempdir().expect("dir");
+    let (exe, download) = (dir.path().join("timtapper.exe"), dir.path().join("download"));
+    write(&exe, b"old");
+    write(&download, b"checked");
+    let checked = hashes::of(b"checked").blake3.to_ascii_uppercase();
+    replace_verified(&SwapExe, &download, &checked, &exe).expect("replaced");
+    assert_eq!(std::fs::read(&exe).expect("read"), b"checked");
+}
+
+#[test]
+fn a_folder_that_cannot_be_listed_is_left_alone_without_a_panic() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = dir.path().join("a-file");
+    write(&file, b"not a folder");
+    clean_leftovers(&file);
+    clean_leftovers(&dir.path().join("missing"));
+    clean_old_copies(&file.join("timtapper.exe"));
+    assert!(file.is_file());
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 14:52:13.693284
-+ Revised: 	2026/12/15 12:49:58.672639
++ Revised: 	2026/12/15 13:58:25.224403
 */
 
 //! Quitting: work is told to stop, slow work is awaited, and the limit holds.
@@ -79,6 +79,24 @@ fn work_started_after_quitting_began_is_stopped_at_once() {
     let cancel = Arc::new(AtomicBool::new(false));
     let _task = life.register("late", Arc::clone(&cancel));
     assert!(cancel.load(Ordering::SeqCst));
+}
+
+#[test]
+fn a_restart_that_did_not_happen_lets_later_work_run_as_usual() {
+    let life = Lifecycle::new();
+    assert!(life.shutdown(Duration::ZERO).is_empty());
+    life.resume();
+    let cancel = Arc::new(AtomicBool::new(false));
+    let _task = life.register("again", Arc::clone(&cancel));
+    assert!(
+        !cancel.load(Ordering::SeqCst),
+        "work after a resume is not stopped at once"
+    );
+    assert_eq!(
+        life.shutdown(Duration::ZERO),
+        ["again"],
+        "and a later quit still waits for it"
+    );
 }
 
 #[test]

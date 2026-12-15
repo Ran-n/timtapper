@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:04.693701
-+ Revised: 	2026/12/15 11:36:58.358922
++ Revised: 	2026/12/15 14:04:37.477115
 */
 
 //! Why a change to an event, round or game was turned down. The texts are the Python app's `EventError` sentences
@@ -39,6 +39,9 @@ pub enum Refusal {
     /// No set has this code.
     #[error("unknown set {0:?}")]
     UnknownSet(String),
+    /// The event already has [`crate::ROUNDS_MAX`] rounds (a backup holds no more).
+    #[error("an event has at most {max} rounds", max = crate::ROUNDS_MAX)]
+    TooManyRounds,
     /// A round's best-of other than 1 or 3.
     #[error("best_of must be 1 or 3")]
     InvalidBestOf,

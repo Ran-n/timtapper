@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.542269
-+ Revised: 	2026/12/15 11:21:00.602650
++ Revised: 	2026/12/15 14:06:32.092470
 */
 
 //! A game's badges on a round row (`ui/event_view.py`'s `_game_badges`, `_cycler`, `_indicators`, `_game_lines`):
@@ -28,6 +28,8 @@ fn Cycler(children: Element, tip: String, testid: String, on_tap: EventHandler<(
         button {
             class: "cycler",
             title: "{tip}",
+            // the title is a tooltip only: a screen reader needs the full name the badge's tap does
+            "aria-label": "{tip}",
             "data-testid": "{testid}",
             onclick: move |e| {
                 e.stop_propagation();

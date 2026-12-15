@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.428961
-+ Revised: 	2026/12/15 11:36:56.341968
++ Revised: 	2026/12/15 13:51:15.496269
 */
 
 //! What Settings and the banner can ask of the updater: check, install, cancel, skip, the daily check, restart and
@@ -29,6 +29,16 @@ pub(super) fn stop_then_start(
 /// Whether an update is downloading or installing (its download is then the one that can be cancelled).
 pub(super) fn downloading(task: &UpdateTask) -> bool {
     matches!(task, UpdateTask::Downloading { .. })
+}
+
+impl Handle {
+    /// The app keeps running after a restart that didn't happen: quitting's mark is cleared, and the schedule and the
+    /// newer-data watch that quitting stopped start again.
+    fn resume_after_failed_restart(&self) {
+        timtapper_lifecycle::global().resume();
+        self.0.watching.set(false);
+        schedule::start(self);
+    }
 }
 
 impl UpdateActions for Handle {
@@ -108,6 +118,7 @@ impl UpdateActions for Handle {
             Err(err) => {
                 // background work has stopped; the person must start the app again to keep it running
                 tracing::error!(target: "timtapper::update", %err, "the updated program didn't start");
+                self.resume_after_failed_restart();
                 self.set_state(|s| {
                     s.error = Some(UpdateError::Replace {
                         path: exe.display().to_string(),

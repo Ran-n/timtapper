@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.644385
-+ Revised: 	2026/12/15 13:00:49.438334
++ Revised: 	2026/12/15 14:06:32.119619
 */
 
 //! Saving the event screen's changes (`ui/event_view.py`'s `_guard`, `_save_event`, `_change_type`, `_cut_round`
@@ -9,7 +9,7 @@
 //! translated sentence and nothing of it is kept: the screen redraws its fields from what's stored (a typed value
 //! that was refused would otherwise stay in its field, looking saved).
 
-use dioxus::prelude::Signal;
+use dioxus::prelude::{Signal, WritableExt};
 use timtapper_catalog::{LeaderStore, set_codes, set_on};
 use timtapper_events::{
     Event, EventChange, EventStore, EventType, GameChange, Kind, NewRound, Refusal, Round, RoundAt, RoundChange,
@@ -69,8 +69,12 @@ impl Edits {
         tracing::warn!(event = self.id, error = %e, "edit not saved");
         self.notifier
             .error(self.appearance.with_tr(|tr| store_error_sentence(e, tr)));
-        let mut refusals = self.refusals;
-        refusals += 1;
+        // a refusal made as the screen goes away (a typed field saved on leaving) finds its counter gone: the notice
+        // above is all there is to show then, so the redraw it would ask for is skipped
+        let mut counter = self.refusals;
+        if let Ok(mut refusals) = counter.try_write() {
+            *refusals += 1;
+        }
     }
 
     /// Runs `write` for a change whose failure needs nothing more than the notice [`Edits::guard`] shows.

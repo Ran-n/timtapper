@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:29.024017
-+ Revised: 	2026/12/15 13:11:29.245626
++ Revised: 	2026/12/15 13:58:30.650124
 */
 
 //! Updating an all-users install (a folder this user can't write, such as `C:\Program Files\Timtapper`): the app
@@ -17,8 +17,9 @@
 use std::panic::AssertUnwindSafe;
 use std::path::{Path, PathBuf};
 
+use super::helper_wait::{HELPER_WAIT_MS, wait_and_close};
 use super::swap::{Replacer, SwapExeElevated};
-use super::{InstallError, command_line};
+use super::{HELPER_TOO_SLOW, InstallError, command_line};
 use crate::registration;
 use crate::signature::minisign::{Signature, Statement};
 use crate::signature::{PublicKey, hashes};
@@ -354,13 +355,6 @@ fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
-/// How long the app waits for the helper. A copy and a few hash checks take seconds; ten minutes covers a slow disk
-/// or a person who answers a second prompt. Past it the app stops waiting rather than hang on a helper it can't see.
-const HELPER_WAIT_MS: u32 = 10 * 60 * 1000;
-
-/// The reason given when the helper outlasts [`HELPER_WAIT_MS`]; the UI translates it.
-pub const HELPER_TOO_SLOW: &str = "the update with administrator rights took too long";
-
 #[expect(
     unsafe_code,
     reason = "ShellExecuteExW with the runas verb is Windows' only way to ask for administrator rights"
@@ -395,7 +389,7 @@ fn run_as_admin(exe: &Path, params: &str) -> Result<HelperOutcome, InstallError>
         )));
     }
     // SAFETY: hProcess is the helper's handle (SEE_MASK_NOCLOSEPROCESS), closed once here, after its wait
-    let code = unsafe { wait_and_close(info.hProcess) };
+    let code = unsafe { wait_and_close(info.hProcess) }?;
     code.map(HelperOutcome::from_code).ok_or_else(|| {
         tracing::warn!(
             target: "timtapper::update",
@@ -406,60 +400,9 @@ fn run_as_admin(exe: &Path, params: &str) -> Result<HelperOutcome, InstallError>
     })
 }
 
-/// Waits for the helper up to [`HELPER_WAIT_MS`] and closes its handle; its exit code, or `None` if it was still
-/// running.
-///
-/// # Safety
-/// `process` is an open process handle owned by the caller, not used after this.
-#[expect(unsafe_code, reason = "waits on and closes a process handle")]
-unsafe fn wait_and_close(process: windows_sys::Win32::Foundation::HANDLE) -> Option<u32> {
-    use windows_sys::Win32::Foundation::CloseHandle;
-    // SAFETY: the caller's handle is open
-    let finished = unsafe { wait_for_helper(process, HELPER_WAIT_MS) };
-    // SAFETY: the helper has ended, and the handle is still open
-    let code = finished.then(|| unsafe { exit_code(process) });
-    // SAFETY: as above; the handle is not used after this
-    unsafe { CloseHandle(process) };
-    code
-}
-
-/// Waits up to `timeout_ms` for `process`; whether it ended.
-///
-/// # Safety
-/// `process` is a process handle this thread may wait on.
-#[expect(
-    unsafe_code,
-    reason = "WaitForSingleObject on the helper's process handle, which the caller owns"
-)]
-unsafe fn wait_for_helper(process: windows_sys::Win32::Foundation::HANDLE, timeout_ms: u32) -> bool {
-    use windows_sys::Win32::Foundation::WAIT_OBJECT_0;
-    use windows_sys::Win32::System::Threading::WaitForSingleObject;
-    // SAFETY: the caller's contract
-    unsafe { WaitForSingleObject(process, timeout_ms) == WAIT_OBJECT_0 }
-}
-
-/// The helper's exit code, once it has ended; 1 when the API doesn't give one (a failure, as before).
-///
-/// # Safety
-/// `process` is a process handle this thread may query, and it has ended.
-#[expect(
-    unsafe_code,
-    reason = "GetExitCodeProcess on the helper's process handle, which the caller owns"
-)]
-unsafe fn exit_code(process: windows_sys::Win32::Foundation::HANDLE) -> u32 {
-    use windows_sys::Win32::System::Threading::GetExitCodeProcess;
-    let mut code = 1u32;
-    // SAFETY: the caller's contract; `code` is written through a valid pointer
-    unsafe { GetExitCodeProcess(process, &raw mut code) };
-    code
-}
-
 #[cfg(test)]
 mod tests {
-    use std::os::windows::io::AsRawHandle;
-    use std::process::Command;
-
-    use super::{panic_text, wait_for_helper};
+    use super::panic_text;
 
     #[test]
     fn a_panic_is_reported_with_its_message_whatever_its_payload_type() {
@@ -469,28 +412,5 @@ mod tests {
         assert_eq!(panic_text(text.as_ref()), "a fixed message");
         assert_eq!(panic_text(owned.as_ref()), "a formatted message");
         assert_eq!(panic_text(other.as_ref()), "no message");
-    }
-
-    #[test]
-    #[expect(unsafe_code, reason = "the wait is the code under test, on a child process's handle")]
-    fn a_wait_gives_up_on_a_running_process_and_ends_once_it_has_ended() {
-        let mut child = Command::new("ping")
-            .args(["-n", "60", "127.0.0.1"])
-            .stdout(std::process::Stdio::null())
-            .spawn()
-            .expect("ping starts");
-        let handle: windows_sys::Win32::Foundation::HANDLE = child.as_raw_handle();
-        // SAFETY: the child's handle, open until the wait's end
-        assert!(
-            !unsafe { wait_for_helper(handle, 100) },
-            "a running process is given up on after 100 ms"
-        );
-        child.kill().expect("the child is killed");
-        child.wait().expect("the child is reaped");
-        // SAFETY: as above, and the child has ended
-        assert!(
-            unsafe { wait_for_helper(handle, 10_000) },
-            "an ended process is waited for"
-        );
     }
 }

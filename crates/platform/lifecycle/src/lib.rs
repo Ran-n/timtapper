@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 14:52:13.654366
-+ Revised: 	2026/12/15 11:36:58.582576
++ Revised: 	2026/12/15 13:51:15.633968
 */
 
 //! Stopping cleanly. Work that runs beside the UI (an update's download and install, today) registers here with the
@@ -70,6 +70,12 @@ impl Lifecycle {
             .wait_timeout_while(state, limit, |s| !s.running.is_empty())
             .unwrap_or_else(PoisonError::into_inner);
         state.running.iter().map(|(_, name, _)| *name).collect()
+    }
+
+    /// Clears the mark a shutdown left, so work registered from now on runs as usual: a restart that didn't happen
+    /// keeps the app running. Work already told to stop stays stopped; the caller starts it again.
+    pub fn resume(&self) {
+        self.state().stopping = false;
     }
 
     fn end(&self, id: u64) {

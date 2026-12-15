@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:25:28.866229
-+ Revised: 	2026/12/15 13:00:50.221917
++ Revised: 	2026/12/15 14:06:32.597472
 */
 
 //! The sheet on screen: its dialog, and one opening's body, which filters the catalogue as the person sets the
@@ -9,6 +9,7 @@
 
 use dioxus::prelude::*;
 use timtapper_catalog::{Leader, LeaderStore, filter_leaders, set_codes};
+use timtapper_events::StoreError;
 use timtapper_i18n::fill;
 
 use super::{
@@ -19,7 +20,7 @@ use super::{
 };
 use crate::{
     overlay::{focus_into, handle_key, restore_focus},
-    use_appearance, use_services,
+    read_error_sentence, use_appearance, use_services,
 };
 
 /// The sheet's element id: its focus rules and its title are named from it.
@@ -52,6 +53,8 @@ fn Sheet(opening: u64, request: PickRequest) -> Element {
             "aria-modal": "true",
             "aria-labelledby": "{SHEET}-title",
             "data-testid": "leader-picker",
+            // focusable as a whole: a click on the sheet's text focuses it, so its keys (Escape, Tab) still reach it
+            tabindex: "-1",
             onclick: move |e| e.stop_propagation(),
             onmounted: move |_| focus_into(SHEET),
             onkeydown: move |e| handle_key(&e, SHEET, || picker.close()),
@@ -62,15 +65,30 @@ fn Sheet(opening: u64, request: PickRequest) -> Element {
     }
 }
 
+/// The catalogue to pick from, and the sentence that says why it couldn't be read (logged, and shown in the sheet): an
+/// empty list alone would look like no leaders at all.
+fn catalogue(
+    read: Result<Vec<Leader>, StoreError>,
+    sentence: impl FnOnce(&StoreError) -> String,
+) -> (Vec<Leader>, Option<String>) {
+    match read {
+        Ok(leaders) => (leaders, None),
+        Err(e) => {
+            tracing::error!(error = %e, "leaders unreadable for the picker");
+            let notice = sentence(&e);
+            (Vec::new(), Some(notice))
+        }
+    }
+}
+
 /// One opening's body: the catalogue narrowed by the remembered filters, each change of which is remembered.
 #[component]
 fn PickerBody(request: PickRequest) -> Element {
     let appearance = use_appearance();
     let services = use_services();
     let picker = use_picker();
-    let leaders = services.read(LeaderStore::leaders).unwrap_or_else(|e| {
-        tracing::error!(error = %e, "leaders unreadable for the picker");
-        Vec::new()
+    let (leaders, notice) = catalogue(services.read(LeaderStore::leaders), |e| {
+        appearance.with_tr(|tr| read_error_sentence(e, tr))
     });
     let codes = set_codes(&leaders);
     let filters = use_picker_filters(services.settings.clone(), &codes);
@@ -88,9 +106,35 @@ fn PickerBody(request: PickRequest) -> Element {
     );
     rsx! {
         h3 { class: "sheet-title", id: "{SHEET}-title", "{request.title}" }
+        if let Some(notice) = notice {
+            p { class: "text error", role: "alert", "{notice}" }
+        }
         SearchField { query: (filters.query)(), on_input: filters.on_input }
         ColorChips { colors: (filters.colors)(), on_toggle: filters.on_toggle }
         SetSelect { code: (filters.set_code)(), codes, on_change: filters.on_set }
         Results { leaders: shown, more_text: more, total, on_pick }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use timtapper_events::StoreError;
+
+    use super::catalogue;
+
+    #[test]
+    fn an_unreadable_catalogue_is_empty_and_its_sentence_is_shown() {
+        let (leaders, notice) = catalogue(Err(StoreError::Database("disk".into())), |_| {
+            "could not read".to_owned()
+        });
+        assert!(leaders.is_empty());
+        assert_eq!(notice.as_deref(), Some("could not read"));
+    }
+
+    #[test]
+    fn a_readable_catalogue_shows_no_notice() {
+        let (leaders, notice) = catalogue(Ok(Vec::new()), |_| "unused".to_owned());
+        assert!(leaders.is_empty());
+        assert!(notice.is_none());
     }
 }

@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.208348
-+ Revised: 	2026/12/15 13:00:49.704666
++ Revised: 	2026/12/15 14:06:32.320661
 */
 
 //! "Share result" (`ui/event_view.py`'s `_share`): the event's card, drawn by the app's
 //! [`timtapper_ui_shared::CardPainter`] in the reader's language and handed to the share sheet (a save dialog on
 //! Windows, a download on the web).
 
-use dioxus::prelude::*;
+use dioxus::{core::spawn_forever, prelude::*};
 use timtapper_events::Event;
 use timtapper_ui_shared::{IconView, InFlight, Reporter, hand_over, icons, use_appearance, use_services};
 
@@ -18,7 +18,7 @@ pub fn ShareButton(event: Event) -> Element {
     let appearance = use_appearance();
     let services = use_services();
     let busy = InFlight::new(use_signal(|| false));
-    // taken in the button's scope: the task below outlives a tap, and reports through what was taken here
+    // taken in the button's scope: the task below outlives the screen, and reports through what was taken here
     let reporter = Reporter::here();
     let share = move |_| {
         let Some(claim) = busy.claim() else {
@@ -26,7 +26,9 @@ pub fn ShareButton(event: Event) -> Element {
         };
         let (services, event) = (services.clone(), event.clone());
         let lang = (appearance.lang)();
-        spawn(async move {
+        // spawn_forever, not spawn: a task spawned here is dropped when the screen goes away (Android's back button),
+        // which would leave the card drawn but never handed over
+        spawn_forever(async move {
             let _claim = claim;
             let name = format!("timtapper-{}.png", slug(&event.name));
             let made = services.cards.event_card(event, lang).await.map_err(|why| {

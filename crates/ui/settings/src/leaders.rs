@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.426142
-+ Revised: 	2026/12/15 13:00:49.966500
++ Revised: 	2026/12/15 14:06:32.499815
 */
 
 //! Settings' Leaders section (`ui/settings_view.py`): how many leaders the catalogue has, and "Update leaders", which
@@ -80,7 +80,7 @@ fn UpdateButton() -> Element {
                 if busy { {tr("Updating…")} } else { {tr("Update leaders")} }
             }
             if busy {
-                span { class: "spinner", role: "progressbar" }
+                span { class: "spinner", role: "progressbar", "aria-label": tr("Updating leaders") }
             }
         }
     }

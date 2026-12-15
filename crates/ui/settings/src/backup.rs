@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.359408
-+ Revised: 	2026/12/15 13:00:49.909445
++ Revised: 	2026/12/15 14:06:32.409034
 */
 
 //! Settings' Backup section (`ui/settings_view.py`): export every event as a JSON backup through the share sheet
@@ -10,7 +10,7 @@
 mod import;
 mod pick;
 
-use dioxus::prelude::*;
+use dioxus::{core::spawn_forever, prelude::*};
 use timtapper_events::EventStore;
 use timtapper_i18n::fill;
 use timtapper_storage::ImportError;
@@ -38,7 +38,8 @@ pub fn Backup() -> Element {
                 return;
             };
             let services = services.clone();
-            spawn(async move {
+            // spawn_forever, not spawn: the share sheet or save dialog is still to come when Settings is left
+            spawn_forever(async move {
                 let _claim = claim;
                 export_backup(&services, reporter).await;
             });

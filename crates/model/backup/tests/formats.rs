@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.504512
-+ Revised: 	2026/12/15 12:49:58.520872
++ Revised: 	2026/12/15 13:51:15.165401
 */
 
 //! Every backup format the Python app wrote reads back, using its own golden files (copied from
@@ -272,7 +272,7 @@ fn a_round_opponent_longer_than_its_column_is_refused_naming_the_round() {
 #[test]
 fn an_event_with_more_rounds_than_the_limit_is_refused() {
     let round = r#"{"best_of": 1, "games": []}"#;
-    let rounds = vec![round; timtapper_backup::MAX_ROUNDS + 1].join(",");
+    let rounds = vec![round; timtapper_events::ROUNDS_MAX + 1].join(",");
     let json = with_events(&format!(
         r#"[{{"name": "x", "event_type": "locals", "date": "2026-01-02", "rounds": [{rounds}]}}]"#
     ));

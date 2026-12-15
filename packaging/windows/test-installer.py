@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 02:41:31.076937
-Revised: 2026/12/14 19:42:35.254781
+Revised: 2026/12/15 13:44:42.049040
 
 Test the Windows installer end to end: install fresh into a folder already holding other files, then upgrade it, and
 check they are kept, then install silently into a scratch folder (desktop shortcut on), check the program, the
@@ -12,12 +12,17 @@ is left. Run locally and by CI before a release is uploaded.
 It refuses to run beside a real installation (its record, its folder or its shortcuts), and only ever deletes its
 own scratch folder under target/.
 
-With `--over <older setup>` (the Python app's `timtapper-1.5.0-windows-x64-setup.exe`) it first installs that release,
-then checks the upgrade leaves exactly the new program in its folder. The data folder is never touched: no
-installer writes it and the test never starts the app beyond `--version`.
+With `--over <older setup>` (repeatable: the Python app's `timtapper-1.5.0-windows-x64-setup.exe`, a 2.x one) it
+first installs each older release in turn, then checks the upgrade over it leaves exactly the new program in its
+folder. The data folder is never touched: no installer writes it and the test never starts the app beyond
+`--version`.
+
+With `--all-users` every install is for all users (`/ALLUSERS`, the record in HKLM): run it from an administrator
+prompt, since a silent all-users install can't ask for rights itself.
 
 Usage: python packaging/windows/test-installer.py [--setup dist/timtapper-<version>-windows-x86_64-setup.exe]
-       [--over dist/timtapper-1.5.0-windows-x64-setup.exe]
+       [--over dist/timtapper-1.5.0-windows-x64-setup.exe] [--over dist/timtapper-2.3.1-windows-x86_64-setup.exe]
+       [--all-users]
 """
 
 import argparse
@@ -34,7 +39,38 @@ if sys.platform == "win32":  # imported by tests collected on the Linux CI too
 ROOT = Path(__file__).resolve().parents[2]
 SCRATCH = ROOT / "target" / "installer-test"
 UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{C05E84E0-BC94-4C61-91D8-AFDD3726A92E}_is1"
-SILENT = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER"]
+SILENT = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"]
+
+
+class Scope:
+    """Who the installs are for: the person running the test (the default) or all users."""
+
+    def __init__(self, all_users: bool) -> None:
+        self.switch = "/ALLUSERS" if all_users else "/CURRENTUSER"
+        self.hive = winreg.HKEY_LOCAL_MACHINE if all_users else winreg.HKEY_CURRENT_USER
+        self.hive_name = "HKLM" if all_users else "HKCU"
+        self.real_folder = (
+            Path(r"C:\Program Files\Timtapper")
+            if all_users
+            else Path.home() / "AppData" / "Local" / "Programs" / "Timtapper"
+        )
+        self.shell_prefix = "Common" if all_users else ""
+
+
+SCOPE: Scope | None = None
+
+
+def scope() -> Scope:
+    """The installs' scope: `--all-users` or, by default (and for other scripts importing this one), per user."""
+    global SCOPE
+    if SCOPE is None:
+        SCOPE = Scope(all_users=False)
+    return SCOPE
+
+
+def quoted(text: object) -> str:
+    """`text` as a single-quoted PowerShell string (an apostrophe in a profile name, O'Neil say, is doubled)."""
+    return "'" + str(text).replace("'", "''") + "'"
 
 
 def version() -> str:
@@ -43,24 +79,25 @@ def version() -> str:
 
 def folder(name: str) -> Path:
     """A shell folder ("Desktop", "Programs") as Windows resolves it (it may be redirected, e.g. to OneDrive)."""
-    script = f"[Environment]::GetFolderPath('{name}')"
+    script = f"[Environment]::GetFolderPath({quoted(name)})"
     out = subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True, check=True)
     return Path(out.stdout.strip())
 
 
 def shortcuts() -> list[Path]:
-    return [folder("Programs") / "Timtapper.lnk", folder("Desktop") / "Timtapper.lnk"]
+    prefix = scope().shell_prefix
+    return [folder(f"{prefix}Programs") / "Timtapper.lnk", folder(f"{prefix}DesktopDirectory") / "Timtapper.lnk"]
 
 
 def shortcut_target(link: Path) -> Path:
-    script = f"(New-Object -ComObject WScript.Shell).CreateShortcut('{link}').TargetPath"
+    script = f"(New-Object -ComObject WScript.Shell).CreateShortcut({quoted(link)}).TargetPath"
     out = subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True, check=True)
     return Path(out.stdout.strip())
 
 
 def record() -> dict[str, str] | None:
     try:
-        key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, UNINSTALL_KEY)
+        key = winreg.OpenKey(scope().hive, UNINSTALL_KEY)
     except FileNotFoundError:
         return None
     with key:
@@ -74,16 +111,15 @@ def record() -> dict[str, str] | None:
 
 
 def refuse_beside_a_real_install() -> None:
-    real = Path.home() / "AppData" / "Local" / "Programs" / "Timtapper"
-    found = [str(p) for p in [real, *shortcuts()] if p.exists()]
+    found = [str(p) for p in [scope().real_folder, *shortcuts()] if p.exists()]
     if record() is not None:
-        found.append(rf"HKCU\{UNINSTALL_KEY}")
+        found.append(rf"{scope().hive_name}\{UNINSTALL_KEY}")
     if found:
         raise SystemExit("a real installation exists; not testing beside it:\n  " + "\n  ".join(found))
 
 
 def install(setup: Path, target: Path) -> None:
-    subprocess.run([str(setup), *SILENT, f"/DIR={target}", "/TASKS=desktopicon"], check=True)
+    subprocess.run([str(setup), *SILENT, scope().switch, f"/DIR={target}", "/TASKS=desktopicon"], check=True)
 
 
 INSTALLED = {"timtapper.exe", "timtapper.ico", "unins000.dat", "unins000.exe"}
@@ -153,21 +189,47 @@ def clean_up() -> None:
             )
             time.sleep(3)
         if record() is not None:
-            winreg.DeleteKey(winreg.HKEY_CURRENT_USER, UNINSTALL_KEY)
+            winreg.DeleteKey(scope().hive, UNINSTALL_KEY)
     for link in shortcuts():
         if link.is_file() and SCRATCH.resolve() in shortcut_target(link).resolve().parents:
             link.unlink()
     shutil.rmtree(SCRATCH, ignore_errors=True)
 
 
-def main() -> None:
+def arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Test the Windows installer end to end.")
     parser.add_argument("--setup", type=Path, default=ROOT / "dist" / f"timtapper-{version()}-windows-x86_64-setup.exe")
-    parser.add_argument("--over", type=Path, help="an older release's installer (the Python app's) to upgrade from")
+    parser.add_argument(
+        "--over",
+        type=Path,
+        action="append",
+        default=[],
+        help="an older release's installer to upgrade from (repeatable)",
+    )
+    parser.add_argument(
+        "--all-users", action="store_true", help="install for all users (needs an administrator prompt)"
+    )
     args = parser.parse_args()
-    for setup in (args.setup, args.over):
-        if setup is not None and not setup.is_file():
+    for setup in (args.setup, *args.over):
+        if not setup.is_file():
             raise SystemExit(f"{setup} is missing: build it first (packaging/windows/build-installer.py)")
+    return args
+
+
+def check_upgrades(setup: Path, olders: list[Path], target: Path) -> None:
+    """Each older release installed, then this one over it: exactly the new program is left, then uninstalled."""
+    for older in olders:
+        install(older, target)  # the older release's own files, which the upgrade must clear away
+        assert record() is not None, f"{older} left no installed-app record"
+        install(setup, target)
+        check_installed(target, version())
+        uninstall(target)
+
+
+def main() -> None:
+    args = arguments()
+    global SCOPE
+    SCOPE = Scope(all_users=args.all_users)
     refuse_beside_a_real_install()
     if SCRATCH.resolve().parent != (ROOT / "target").resolve():
         raise SystemExit(f"{SCRATCH} isn't in the build folder: not deleting it")
@@ -175,9 +237,7 @@ def main() -> None:
     target = SCRATCH / "Timtapper"
     try:
         check_fresh_install_keeps_others(args.setup)
-        if args.over:
-            install(args.over, target)  # the older release's own files, which the upgrade must clear away
-            assert record() is not None, f"{args.over} left no installed-app record"
+        check_upgrades(args.setup, args.over, target)
         install(args.setup, target)
         check_installed(target, version())
         install(args.setup, target)  # again, over itself

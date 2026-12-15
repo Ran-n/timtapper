@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/15 12:54:23.536376
++ Revised: 	2026/12/15 13:51:16.040733
 -->
 
 # Development guide
@@ -181,7 +181,7 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   JSON-encoded. The first start of the Rust app with none of its own `lang`, `theme` and `theme_mode` reads them and
   saves each value it knows under its own key (`timtapper_prefs::legacy`, called from `settings.rs`); an unknown value
   is logged and skipped, a missing or unreadable store is logged at info. It then sets `python_settings_checked`, so
-  later starts never look again. The formats are recorded in `legacy.rs` and in `crates/platform/prefs/tests/fixtures/`
+  later starts never look again; a store that couldn't be read leaves it unset, and the next start reads the store again. The formats are recorded in `legacy.rs` and in `crates/platform/prefs/tests/fixtures/`
   (the Windows one copied from a real Python install; the Android and web ones from the plugin's source,
   `LegacySharedPreferencesPlugin.kt` and `shared_preferences_web.dart`). The Windows carry-over is tested in the real
   app by `packaging/tests/test_settings_carry_over.py` (marker `rust_windows`).
@@ -192,7 +192,7 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   Flet's preferences aren't carried over, so the first Rust start checks once. Downloaded portraits go to
   `<data folder>/leaders/<code>.webp` (as the Python app kept them; lossless WebP), on the web to local storage.
 - Backups: every format the Python app wrote (versions 1 to 3) restores, and an export is byte for byte what the
-  Python app writes (`tests/writes/export.rs` against a Python-made export).
+  Python app writes (`crates/platform/storage/tests/writes/export.rs` against a Python-made export).
 - The schema is still the Python app's 0006; a change to it comes as a migration of its own.
 - Languages: `crates/model/i18n` keeps the Python app's scheme: every text is keyed by its English wording, and
   `src/locales/es.rs` and `gl.rs` hold the Spanish and Galician texts sorted by key (generated once from
@@ -211,7 +211,7 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   row height a round's pill shrinks with its row and a bye shows "Bye" alone, so nothing sticks out of its panel. The
   app looks each leader's face up as the Python app did: a downloaded portrait first, else the bundled one
   (`dioxus::asset_resolver::read_asset_bytes`, which reads the bundle on every target); a leader without one is an
-  empty framed tile. `tests/cards/` pins each card against its own reviewed image in `tests/golden/`, pixel for pixel
+  empty framed tile. `crates/model/share/tests/cards/` pins each card against its own reviewed image in its `tests/golden/`, pixel for pixel
   (`compare.rs`: a 1-pixel layout slip is a failure), and against the Python goldens copied into
   `tests/fixtures/python/` at layout level (downscaled tenfold, under 3% of pixels off by more than 40), since two
   rasterisers never agree pixel for pixel. The text is read with skrifa and drawn with ab_glyph's rasterizer and
@@ -244,7 +244,7 @@ a tab opened for the first time is never drawn unstyled; a new screen's styleshe
 HTML with dioxus-ssr inside `timtapper_ui_shared::test_support::Harness` (feature `test-support`): a real SQLite
 database in memory, settings in a map, and stand-ins for the network and the cards.
 
-Tests: `cargo test --workspace`. The browser tests (`tests/browser.rs` in `timtapper-storage`, `timtapper-prefs` and
+Tests: `cargo test --workspace`. The browser tests (`tests/browser.rs` in the crates `timtapper-storage`, `timtapper-prefs` and
 `timtapper-catalog-fetch`) run in headless
 Chrome: install `wasm-bindgen-cli` at the `wasm-bindgen` version in `Cargo.lock` (0.2.130:
 `cargo install wasm-bindgen-cli --version 0.2.130 --locked`), unzip the chromedriver for your Chrome's version from
@@ -338,15 +338,17 @@ python packaging/licences.py
 
 Closing the window (its button, Alt+F4) and the Windows session ending both end tao's event loop; its last event
 (`LoopDestroyed`, seen through `with_custom_event_handler` in `launch.rs`) runs `shutdown::run`, and so does restarting
-into an update. Background work on its own thread registers with `timtapper_lifecycle` (today the update's download and
-install, `updates/work.rs`) with the flag it watches; quitting raises every flag and waits up to 1.5 s for the work to
-end (a cancelled download removes its partial file; an exe swap finishes), then logs `stopped`, or `stopped, with work
-still running` naming what was cut off. The process is gone within 2 s.
+into an update. Background work on its own thread registers with `timtapper_lifecycle` with the flag it watches: the
+update's download and install (`updates/work.rs`), the update timer and the newer-data watch (`updates/schedule.rs`,
+which look at their flag every 250 ms and 500 ms) and the start-up tidy (`updates/tidy.rs`). Quitting raises every flag
+and waits up to 1.5 s for the work to end: a cancelled download stops at its next read and may leave a partial file,
+which the next start's tidy removes (an exe swap finishes). Then the app logs `stopped`, or `stopped, with work still
+running` naming what was cut off. The process is gone within 2 s.
 
 What needs nothing: the database and settings are written on the UI thread, so a write ends before the close is even
 handled, and each write is atomic (SQLite's transaction; settings and portraits go to a temporary file, then a
 rename). The leader check is a future on the UI's runtime that ends with it, and the update checks wait on one timer
-thread that ends when the app quits.
+thread that ends when the app quits (the same as the watch and the tidy).
 
 On Android the app never finishes its activity (the back button moves it to the background), so it is destroyed
 only when the app is swiped away in Recents or Android destroys it: `MainActivity.onDestroy` calls the app's
@@ -433,6 +435,8 @@ format, by the release key); one function names them all (`crates/platform/updat
 python packaging/windows/build-installer.py            # dist/: portable exe + installer, .b3, .minisig
 python packaging/windows/test-installer.py             # install, reinstall, uninstall in a scratch folder
 python packaging/windows/test-installer.py --over dist/timtapper-1.5.0-windows-x64-setup.exe  # from Python (v1.5.0's)
+python packaging/windows/test-installer.py --over dist/timtapper-2.3.1-windows-x86_64-setup.exe  # from a 2.x one
+python packaging/windows/test-installer.py --all-users …  # all users: from an administrator prompt
 python packaging/android/build.py                      # dist/: three APKs, the universal APK, the AAB
 python packaging/web/build.py                          # dist/: the site zip, .b3, .minisig (the site: target/web-site)
 uv run pytest packaging/tests/test_web_release.py -m rust_web   # first visit, offline, a new release takes over
@@ -490,7 +494,8 @@ it against a local server (`crates/platform/updater/tests/support/server.rs`); r
 Android app gets no environment, so its debug build also takes `TIMTAPPER_UPDATE_SOURCES` and `TIMTAPPER_UPDATE_KEY`
 as they were at compile time. A handed-over APK isn't deleted at once: Android's installer reads it after the
 hand-over returns (deleting it made every update fail with "There was a problem parsing the package"); a later
-start's tidy-up removes it once it is 40 minutes old. A download is written as `<name>.part` and renamed once
+start's tidy-up removes it once it is 40 minutes old. An elevated helper that outlasts its 10-minute wait may still be
+copying its download, so that download is kept the same way (`HELPER_TOO_SLOW`, `updates/work.rs`). A download is written as `<name>.part` and renamed once
 verified, so one cut off by a quit is removed at the next start whatever its age.
 
 **The whole update, end to end** (opt-in; the first run builds for several minutes into `target/e2e`, apart from the
@@ -509,7 +514,8 @@ uv run pytest packaging/tests/test_self_update_android.py -m rust_android       
 key first, then the backup) and printed in the README. The signing key is to live GPG-encrypted in
 `~/.release-keys/timtapper-release-signing.key.gpg` (decrypted only into the pipe), with a copy in the maintainer's
 KeePass, and the backup key only in KeePass; until the maintainer confirms both are in KeePass (TODO.md, "Key
-custody") both are still plain files in `~/.release-keys`, and releases are signed from the plain one. Neither goes to CI or a forge. Sign by hand with either pipe:
+custody") both are still plain files in `~/.release-keys`, and releases are signed from the plain one
+(`release_files.py` uses the `.gpg` file when it exists, else the plain one). Neither goes to CI or a forge. Sign by hand with either pipe:
 
 ```sh
 gpg --batch -q -d ~/.release-keys/timtapper-release-signing.key.gpg | cargo run -q --release -p timtapper-sign -- sign - dist/timtapper-<v>-*
@@ -550,8 +556,9 @@ still hand theirs to Android like a downloaded file (`ACTION_VIEW`), so their up
 
 Every push and merge request runs the lint and tests on GitHub (`.github/workflows/ci.yml`: all three targets);
 GitLab runs the tooling's lint and tests (`packaging/ci.sh`). The release workflow also runs the installer test with
-`--over` the Python app's last installer (v1.5.0, pinned by its BLAKE3), after a fresh install into a folder of
-someone else's files that must keep them.
+`--over` the Python app's last installer (v1.5.0, pinned by its BLAKE3) and 2.3.1's (checked against its `.b3`),
+after a fresh install into a folder of someone else's files that must keep them, then again for all users (the
+runner is an administrator) over 2.3.1.
 
 ### Rendered tests
 
@@ -816,7 +823,7 @@ ships as `assets/LICENSE-fluent-emoji.txt`, copied into the About section's lice
 
 The icons are Google's [Material Icons](https://fonts.google.com/icons), the same glyphs the Python app drew
 through Flet: `packaging/icons/subset_icons.py` cuts the font Flutter ships (`bin/cache/artifacts/material_fonts`)
-down to the names in `packaging/icons/icons.txt` and writes `crates/app/timtapper/assets/fonts/material-icons.woff2`
+down to the names in `packaging/icons/icons.txt` and writes `crates/ui/shared/assets/fonts/material-icons.woff2`
 and the constants in `crates/ui/shared/src/icons.rs`; the licence Flutter ships with the font travels beside it as
 `material-icons-LICENSE.txt`. To add an icon, add its Flutter name to `icons.txt` and run, from the repository root:
 

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:25.587195
-Revised: 2026/12/15 13:11:29.154750
+Revised: 2026/12/15 13:44:42.348772
 
 packaging/android/build.py, activity.py and launcher_icon.py: version codes, file names, checksums, the manifest's
 FileProvider and the launcher icon, without building anything.
@@ -326,3 +326,40 @@ def test_the_picker_refuses_a_backup_over_the_apps_size_limit() -> None:
     assert "pub const MAX_BYTES: usize = 50 << 20;" in rust
     assert "const val MAX_PICKED_BYTES = 50 shl 20" in kotlin
     assert 'picked.put("tooLarge", true)' in kotlin
+
+
+def test_the_newest_build_tools_win_by_version_not_text(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """35.0.0 is newer than 9.0.0, though "9" sorts after "3" as text."""
+    import signing
+
+    for name in ("9.0.0", "35.0.0", "34.0.0-rc1"):
+        (tmp_path / "build-tools" / name).mkdir(parents=True)
+    monkeypatch.setenv("ANDROID_HOME", str(tmp_path))
+    assert signing.build_tools().name == "35.0.0"
+
+
+def test_signing_uses_the_plain_key_only_while_no_encrypted_one_exists(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With no `.gpg` key the plain one is piped to the signing tool; with one, the plain one is never read."""
+    calls: list[tuple[list[str], bytes | None]] = []
+
+    def run(cmd: list[str], **kwargs: object) -> object:
+        calls.append((cmd, kwargs.get("input")))  # type: ignore[arg-type]
+        return type("Done", (), {"returncode": 0})()
+
+    encrypted = tmp_path / "timtapper-release-signing.key.gpg"
+    plain = tmp_path / "timtapper-release-signing.key"
+    plain.write_bytes(b"secret")
+    monkeypatch.setattr(release_files, "SIGNING_KEY", encrypted)
+    monkeypatch.setattr(release_files, "PLAIN_SIGNING_KEY", plain)
+    monkeypatch.setattr(release_files.subprocess, "run", run)
+    release_files.sign([tmp_path / "a.exe"], key=encrypted)
+    assert calls[0][0][-3:-1] == ["sign", "-"]
+    assert calls[0][1] == b"secret"
+    assert calls[1][0][-2] == "verify"
+    encrypted.write_bytes(b"x")
+    monkeypatch.setattr(release_files, "sign_encrypted", lambda paths, key: run(["gpg", str(key)]))
+    calls.clear()
+    release_files.sign([tmp_path / "a.exe"], key=encrypted)
+    assert calls[0] == (["gpg", str(encrypted)], None)

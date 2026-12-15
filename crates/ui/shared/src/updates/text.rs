@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.359659
-+ Revised: 	2026/12/15 13:00:50.393321
++ Revised: 	2026/12/15 13:58:25.331905
 */
 
 //! Every sentence the updater shows, translated: the Settings status line, the download's progress, the errors and
@@ -61,8 +61,10 @@ pub fn reason_text(reason: &str, tr: Translate<'_>) -> String {
         "the download was cancelled" => tr("the download was cancelled"),
         "no permission" => tr("no permission"),
         "the update failed with administrator rights" => tr("the update failed with administrator rights"),
-        "the update with administrator rights took too long" => {
-            tr("the update with administrator rights took too long")
+        "the update with administrator rights took too long, and may still finish on its own: restart timtapper later" => {
+            tr(
+                "the update with administrator rights took too long, and may still finish on its own: restart timtapper later",
+            )
         }
         "the folder isn't writable" => tr("the folder isn't writable"),
         "allow timtapper to install apps, then try again" => tr("allow Timtapper to install apps, then try again"),

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:05.334551
-Revised: 2026/12/07 23:15:22.847198
+Revised: 2026/12/15 13:44:42.308628
 
 Signing Android release artifacts with the upload key, the one the Python app's releases carry, so an update
 installs over them.
@@ -45,7 +45,9 @@ class UploadKey:
 
 
 def build_tools() -> Path:
-    return sorted((sdk() / "build-tools").iterdir())[-1]
+    """The newest build-tools folder, by version number (as text, 9.0.0 would beat 35.0.0)."""
+    folders = [p for p in (sdk() / "build-tools").iterdir() if p.is_dir()]
+    return max(folders, key=lambda p: tuple(int(n) if n.isdigit() else -1 for n in p.name.replace("-", ".").split(".")))
 
 
 def sign_apk(unsigned: Path, out: Path, key: UploadKey) -> None:
