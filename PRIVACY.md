@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 11:08:24.982110
-+ Revised: 	2026/12/10 22:02:01.678369
++ Revised: 	2026/12/15 11:58:56.892725
 -->
 
 # Privacy policy
@@ -16,7 +16,9 @@ no data from the app.
 ## What stays on your device
 
 The events, rounds, leaders and settings you enter are stored only in the app's own storage on your device. Uninstalling
-the app deletes them. In the web version they are stored in that browser's own storage on your device instead, and
+the app deletes them. On Android, if you have Android's own backup turned on (Settings › Google › Backup), Android
+also copies them to your Google account, as it does for most apps, and puts them back when you install timtapper
+again; timtapper itself never sends them anywhere. In the web version they are stored in that browser's own storage on your device instead, and
 clearing the site's data deletes them. To open faster and work offline, the web version also keeps its own files
 there; they hold nothing you entered.
 

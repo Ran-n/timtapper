@@ -70,8 +70,14 @@ pub fn check(sources: &[Box<dyn ReleaseSource>], copy: &Copy) -> Status {
             }
         }
     }
-    let Some(newest) = releases.iter().map(|r| r.version.clone()).max() else {
+    if releases.is_empty() {
         return Status::Failed(failures);
+    }
+    // only releases this copy may take: a prerelease on one forge never hides the stable one on the other
+    let takes_prereleases = !copy.version.pre.is_empty();
+    releases.retain(|r| !r.prerelease || takes_prereleases);
+    let Some(newest) = releases.iter().map(|r| r.version.clone()).max() else {
+        return Status::UpToDate;
     };
     // the newest version, from the first source whose release of it has this copy's files: a forge still uploading
     // them doesn't hide a complete one

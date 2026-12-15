@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.924350
-+ Revised: 	2026/12/14 20:45:41.208043
++ Revised: 	2026/12/15 11:21:00.186723
 */
 
 //! The event's screen (`ui/app.py`'s `/event/<id>` view and `ui/event_view.py`'s `_controls`, `delete_event`): the
@@ -15,13 +15,15 @@ use timtapper_catalog::Leader;
 use timtapper_events::{Event, EventStore, Kind};
 use timtapper_prefs::OPEN_ROUNDS;
 use timtapper_ui_shared::{
-    IconView, PickRequest, Question, Section, UpdateBanner, icons, use_appearance, use_confirmer, use_notifier,
-    use_picker, use_services,
+    IconView, PickRequest, Question, Section, UpdateBanner, icons, remember_setting, use_appearance, use_confirmer,
+    use_notifier, use_picker, use_services,
 };
 
 use crate::{
-    edits::{Edits, next_kind},
+    cycles::next_kind,
+    edits::Edits,
     header::Header,
+    open_rounds::{kept_open_rounds, open_rounds_key},
     round_tile::RoundTile,
 };
 
@@ -31,56 +33,31 @@ pub const EVENT_CSS: Asset = asset!("/assets/event.css");
 /// The path of the events list, where leaving or deleting an event returns.
 const EVENTS_PATH: &str = "/events";
 
-/// Event `id`'s screen.
+/// Event `id`'s screen. `on_back` is the Back arrow's action: the workspace's, which knows the screen before this one.
 #[component]
-pub fn EventPage(id: i64) -> Element {
-    let appearance = use_appearance();
+pub fn EventPage(id: i64, on_back: Callback<()>) -> Element {
     let services = use_services();
-    let notifier = use_notifier();
-    let confirmer = use_confirmer();
-    let open = use_signal(|| kept_open_rounds(services.settings.get(OPEN_ROUNDS).as_deref(), id));
-    let settings = services.settings.clone();
-    use_effect(move || {
-        // the rounds opened on this event are remembered, beside those of the last events shown
-        let kept = open_rounds_key(settings.get(OPEN_ROUNDS).as_deref(), id, &open.read());
-        if let Err(e) = settings.set(OPEN_ROUNDS, &kept) {
-            tracing::warn!(error = %e, "opened rounds not remembered");
-        }
-    });
+    let open = use_remembered_rounds(id);
     let mut menu = use_signal(|| false);
     let refusals = use_signal(|| 0_u32);
     let event = services.read(|store| store.event(id));
+    use_missing_redirect(id, &event);
     let Ok(event) = event else {
-        tracing::warn!(id, "route points at no event, back to the list");
-        notifier.error(appearance.tr("That event no longer exists"));
-        navigator().replace(EVENTS_PATH);
         return rsx! {};
     };
     let edits = Edits {
         id,
         services,
-        appearance,
-        notifier,
-        confirmer,
+        appearance: use_appearance(),
+        notifier: use_notifier(),
+        confirmer: use_confirmer(),
         refusals,
     };
     let delete = {
         let edits = edits.clone();
-        move |_| {
+        move |()| {
             menu.set(false);
-            let edits = edits.clone();
-            confirmer.ask(Question {
-                title: appearance.tr("Delete this event?"),
-                body: appearance.tr("The event and all its rounds will be removed. This can't be undone."),
-                confirm: appearance.tr("Delete"),
-                cancel: appearance.tr("Cancel"),
-                on_yes: Callback::new(move |()| {
-                    if edits.guard(|store| store.delete_event(id)) {
-                        edits.notifier.info(edits.appearance.tr("Event deleted"));
-                        navigator().replace(EVENTS_PATH);
-                    }
-                }),
-            });
+            ask_delete(&edits);
         }
     };
     rsx! {
@@ -88,30 +65,90 @@ pub fn EventPage(id: i64) -> Element {
         // the update banner and the title stay on top as the screen scrolls
         div { class: "top-area",
             UpdateBanner {}
-            header { class: "top-bar",
-                button { class: "icon-button", "aria-label": appearance.tr("Back"), "data-testid": "back", onclick: move |_| navigator().go_back(),
-                    IconView { icon: icons::ARROW_BACK }
-                }
-                h1 { {appearance.tr("Event")} }
-                button { class: "icon-button", "aria-label": appearance.tr("More options"), "data-testid": "event-menu", onclick: move |_| menu.toggle(),
-                    IconView { icon: icons::MORE_VERT }
-                }
-                if menu() {
-                    div { class: "menu", role: "menu",
-                        button { class: "menu-item danger", role: "menuitem", "data-testid": "delete-event", onclick: delete,
-                            IconView { icon: icons::DELETE_OUTLINE, size: 20.0, color: "var(--error)" }
-                            {appearance.tr("Delete event")}
-                        }
-                    }
-                }
-            }
+            TopBar { on_back, menu, on_delete: Callback::new(delete) }
         }
         main { class: "screen event-screen",
-            // keyed by the refusals: a refused edit rebuilds the fields, so they show what's stored
+            // keyed by the refusals: a refused edit rebuilds the fields (the header's and the rounds'), so they show
+            // what's stored; the rounds open stay in `open`, which lives on the page
             for generation in [refusals()] {
                 Header { key: "{generation}", event: event.clone(), edits: edits.clone() }
             }
-            Rounds { event, edits, open }
+            for generation in [refusals()] {
+                Rounds { key: "{generation}", event: event.clone(), edits: edits.clone(), open }
+            }
+        }
+    }
+}
+
+/// The rounds open on event `id`, remembered beside those of the last events shown.
+fn use_remembered_rounds(id: i64) -> Signal<BTreeSet<u32>> {
+    let services = use_services();
+    let open = use_signal(|| kept_open_rounds(services.settings.get(OPEN_ROUNDS).as_deref(), id));
+    let settings = services.settings.clone();
+    use_effect(move || {
+        let kept = open_rounds_key(settings.get(OPEN_ROUNDS).as_deref(), id, &open.read());
+        remember_setting(settings.as_ref(), OPEN_ROUNDS, &kept);
+    });
+    open
+}
+
+/// An id that names no event goes back to the list, once, and says so; a redirect is a navigation, so it is not
+/// made on every render.
+fn use_missing_redirect<T, E>(id: i64, event: &Result<T, E>) {
+    let missing = event.is_err();
+    let appearance = use_appearance();
+    let notifier = use_notifier();
+    use_effect(use_reactive!(|missing| {
+        if missing {
+            tracing::warn!(id, "route points at no event, back to the list");
+            notifier.error(appearance.tr("That event no longer exists"));
+            navigator().replace(EVENTS_PATH);
+        }
+    }));
+}
+
+/// Asks before deleting the event; a yes deletes it and leaves for the list.
+fn ask_delete(edits: &Edits) {
+    let (id, appearance) = (edits.id, edits.appearance);
+    let yes = edits.clone();
+    edits.confirmer.ask(Question {
+        title: appearance.tr("Delete this event?"),
+        body: appearance.tr("The event and all its rounds will be removed. This can't be undone."),
+        confirm: appearance.tr("Delete"),
+        cancel: appearance.tr("Cancel"),
+        on_yes: Callback::new(move |()| {
+            if yes.guard(|store| store.delete_event(id)) {
+                yes.notifier.info(yes.appearance.tr("Event deleted"));
+                navigator().replace(EVENTS_PATH);
+            }
+        }),
+    });
+}
+
+/// The top bar: the way back, the title and the ⋮ menu, which holds the delete.
+#[component]
+fn TopBar(on_back: Callback<()>, menu: Signal<bool>, on_delete: Callback<()>) -> Element {
+    let appearance = use_appearance();
+    let mut menu = menu;
+    rsx! {
+        header { class: "top-bar",
+            button { class: "icon-button", "aria-label": appearance.tr("Back"), "data-testid": "back", onclick: move |_| on_back.call(()),
+                IconView { icon: icons::ARROW_BACK }
+            }
+            h1 { {appearance.tr("Event")} }
+            button { class: "icon-button", "aria-label": appearance.tr("More options"), "data-testid": "event-menu", onclick: move |_| menu.toggle(),
+                IconView { icon: icons::MORE_VERT }
+            }
+            if menu() {
+                // a tap anywhere outside the menu closes it
+                div { class: "menu-scrim", onclick: move |_| menu.set(false) }
+                div { class: "menu", role: "menu",
+                    button { class: "menu-item danger", role: "menuitem", "data-testid": "delete-event", onclick: move |_| on_delete.call(()),
+                        IconView { icon: icons::DELETE_OUTLINE, size: 20.0, color: "var(--error)" }
+                        {appearance.tr("Delete event")}
+                    }
+                }
+            }
         }
     }
 }
@@ -160,40 +197,6 @@ fn Rounds(event: Event, edits: Edits, open: Signal<BTreeSet<u32>>) -> Element {
             }
         }
     }
-}
-
-/// How many events' open rounds are kept: the most recently shown, so the setting never grows.
-const KEPT_EVENTS: usize = 30;
-
-/// Each event in `kept` (`"<event id>:<round>,<round>…;<event id>:…"`, the latest shown first) with its line.
-fn kept_events(kept: Option<&str>) -> impl Iterator<Item = (i64, &str)> {
-    kept.unwrap_or_default()
-        .split(';')
-        .filter_map(|entry| entry.split_once(':'))
-        .filter_map(|(event, rounds)| Some((event.trim().parse().ok()?, rounds)))
-}
-
-/// The rounds kept open for event `id` in `kept`; none when it has none kept.
-pub(crate) fn kept_open_rounds(kept: Option<&str>, id: i64) -> BTreeSet<u32> {
-    kept_events(kept)
-        .find(|(event, _)| *event == id)
-        .map(|(_, rounds)| rounds.split(',').filter_map(|r| r.trim().parse().ok()).collect())
-        .unwrap_or_default()
-}
-
-/// `kept` with event `id`'s `open` rounds first (none open: left out), the other events after it, up to
-/// [`KEPT_EVENTS`].
-pub(crate) fn open_rounds_key(kept: Option<&str>, id: i64, open: &BTreeSet<u32>) -> String {
-    let rounds: Vec<String> = open.iter().map(u32::to_string).collect();
-    let this = (!open.is_empty()).then(|| format!("{id}:{}", rounds.join(",")));
-    let others = kept_events(kept)
-        .filter(|(event, _)| *event != id)
-        .map(|(event, rounds)| format!("{event}:{rounds}"));
-    this.into_iter()
-        .chain(others)
-        .take(KEPT_EVENTS)
-        .collect::<Vec<_>>()
-        .join(";")
 }
 
 #[cfg(test)]

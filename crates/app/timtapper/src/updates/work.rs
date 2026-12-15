@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.556446
-+ Revised: 	2026/12/14 19:41:49.139011
++ Revised: 	2026/12/15 11:36:56.307006
 */
 
 //! The updater's work off the UI thread: the check (thread `timtapper-update`) and the download and install
@@ -16,7 +16,7 @@ use dioxus::prelude::*;
 use futures_util::StreamExt;
 use timtapper_ui_shared::{UpdateError, UpdateState, UpdateTask};
 use timtapper_updater::check::{Copy, Offer, Status, check as decide};
-use timtapper_updater::download::{Download, DownloadError, Limits};
+use timtapper_updater::download::{Download, DownloadError, Limits, Verified};
 use timtapper_updater::http::Http;
 use timtapper_updater::install;
 use timtapper_updater::signature::trusted_keys;
@@ -81,7 +81,11 @@ pub(crate) async fn download_and_install(
     });
     let page = offer.release.page.clone();
     let version = offer.release.version.to_string();
-    // quitting cancels it and waits for it to end: a partial download is removed, an exe swap finishes
+    // Quitting raises the flag and waits up to 1.5 s for this task. The download checks the flag between reads, so a
+    // read in progress can outlast that wait and the process exits with a partial file; the next start's tidy_up
+    // removes it (a file another run still holds locked is kept). The swap doesn't check the flag: a plain one takes
+    // a few milliseconds, and shutdown waits for it. An elevated update's helper is a separate process, which runs on
+    // after the app exits.
     let task = timtapper_lifecycle::global().register("update download", Arc::clone(&cancel));
     let job = move || {
         let _task = task;
@@ -105,6 +109,21 @@ fn install_verified(
 ) -> Result<Installed, UpdateError> {
     let version = offer.release.version.to_string();
     let page = offer.release.page.clone();
+    let verified = fetch_verified(offer, cancel, progress)?;
+    tracing::info!(target: "timtapper::update", version, "update downloaded and verified");
+    let placed = place(&verified, &version, &page);
+    discard(&verified.path, &placed);
+    placed
+}
+
+/// Downloads `offer` into the download folder and checks it; the failure says what went wrong, for this version.
+fn fetch_verified(
+    offer: &Offer,
+    cancel: Arc<AtomicBool>,
+    progress: &futures_channel::mpsc::UnboundedSender<(u64, Option<u64>)>,
+) -> Result<Verified, UpdateError> {
+    let version = offer.release.version.to_string();
+    let page = offer.release.page.clone();
     let failed = |reason: String| UpdateError::Download {
         version: version.clone(),
         reason,
@@ -120,16 +139,8 @@ fn install_verified(
         cancel,
         limits: Limits::RELEASE,
     };
-    let mut shown = (0u64, 0u64);
-    let mut report = |done: u64, total: Option<u64>| {
-        // once per whole percent, or per MiB without a size
-        let step = total.map_or(done >> 20, |t| done.saturating_mul(100) / t.max(1));
-        if step != shown.1 || shown.0 == 0 {
-            shown = (done, step);
-            let _ = progress.unbounded_send((done, total));
-        }
-    };
-    let verified = download.run(offer, &mut report).map_err(|e| match e {
+    let mut report = progress_reporter(progress);
+    download.run(offer, &mut report).map_err(|e| match e {
         DownloadError::Mismatch => UpdateError::Checksum {
             version: version.clone(),
         },
@@ -137,11 +148,21 @@ fn install_verified(
             version: version.clone(),
         },
         other => failed(other.to_string()),
-    })?;
-    tracing::info!(target: "timtapper::update", version, "update downloaded and verified");
-    let placed = place(&verified.path, &verified.blake3, &page);
-    discard(&verified.path, &placed);
-    placed
+    })
+}
+
+/// The download's progress callback: sends the bytes to the UI once per whole percent (or per MiB without a size).
+fn progress_reporter(
+    progress: &futures_channel::mpsc::UnboundedSender<(u64, Option<u64>)>,
+) -> impl FnMut(u64, Option<u64>) + use<'_> {
+    let mut shown = (0u64, 0u64);
+    move |done: u64, total: Option<u64>| {
+        let step = total.map_or(done >> 20, |t| done.saturating_mul(100) / t.max(1));
+        if step != shown.1 || shown.0 == 0 {
+            shown = (done, step);
+            let _ = progress.unbounded_send((done, total));
+        }
+    }
 }
 
 /// Deletes the download once it is placed, unless it was handed to Android's installer: that reads the APK after
@@ -157,7 +178,8 @@ fn discard(download: &std::path::Path, placed: &Result<Installed, UpdateError>) 
 }
 
 #[cfg(target_os = "android")]
-fn place(apk: &std::path::Path, _blake3: &str, page: &str) -> Result<Installed, UpdateError> {
+fn place(verified: &Verified, _version: &str, page: &str) -> Result<Installed, UpdateError> {
+    let apk = verified.path.as_path();
     install::hand_to_installer(apk)
         .map(|()| Installed::HandedOver)
         .map_err(|e| UpdateError::Replace {
@@ -168,7 +190,7 @@ fn place(apk: &std::path::Path, _blake3: &str, page: &str) -> Result<Installed, 
 }
 
 #[cfg(not(target_os = "android"))]
-fn place(download: &std::path::Path, blake3: &str, page: &str) -> Result<Installed, UpdateError> {
+fn place(verified: &Verified, version: &str, page: &str) -> Result<Installed, UpdateError> {
     use timtapper_updater::install::{Replacer, SwapExe};
     let exe = std::env::current_exe().map_err(|e| UpdateError::Replace {
         path: String::new(),
@@ -182,21 +204,30 @@ fn place(download: &std::path::Path, blake3: &str, page: &str) -> Result<Install
     };
     let folder = exe.parent().unwrap_or(&exe).to_path_buf();
     if install::needs_elevation(&folder).map_err(|e| refused(e.0))? {
-        return elevated(&exe, download, blake3, &refused);
+        return elevated(&exe, verified, version, &refused);
     }
-    SwapExe.replace(download, &exe).map_err(|e| refused(e.0))?;
+    SwapExe.replace(&verified.path, &exe).map_err(|e| refused(e.0))?;
     Ok(Installed::Replaced(exe))
 }
 
 #[cfg(all(windows, not(target_os = "android")))]
 fn elevated(
     exe: &std::path::Path,
-    download: &std::path::Path,
-    blake3: &str,
+    verified: &Verified,
+    version: &str,
     refused: &dyn Fn(String) -> UpdateError,
 ) -> Result<Installed, UpdateError> {
-    use timtapper_updater::install::{HelperOutcome, elevate};
-    match elevate(exe, download, blake3).map_err(|e| refused(e.0))? {
+    use timtapper_updater::install::{HelperOutcome, Request, elevate};
+    use timtapper_updater::target::Asset;
+    let request = Request {
+        exe: exe.to_path_buf(),
+        download: verified.path.clone(),
+        blake3: verified.blake3.clone(),
+        version: version.into(),
+        file: Asset::WindowsPortable.file_name(version),
+        signature: verified.signature.clone(),
+    };
+    match elevate(&request).map_err(|e| refused(e.0))? {
         HelperOutcome::Done => Ok(Installed::Replaced(exe.to_path_buf())),
         HelperOutcome::NotRegistered => {
             // the program is new; only Windows' list of apps shows the old version until the next all-users update
@@ -211,7 +242,7 @@ fn elevated(
 #[cfg(not(any(windows, target_os = "android")))]
 fn elevated(
     _: &std::path::Path,
-    _: &std::path::Path,
+    _: &Verified,
     _: &str,
     refused: &dyn Fn(String) -> UpdateError,
 ) -> Result<Installed, UpdateError> {

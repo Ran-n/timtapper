@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.772936
-+ Revised: 	2026/12/07 00:19:02.677857
++ Revised: 	2026/12/15 11:36:58.069514
 */
 
 //! The Rust app opens what the Python app left behind. `fixtures/python-0006.db` was built by the Python app's
@@ -75,7 +75,8 @@ fn another_schema_revision_is_refused_and_a_later_one_is_a_newer_versions() {
     set("0007");
     assert!(matches!(SqliteStore::open(&path), Err(StoreError::Newer(r)) if r == "0007"));
     set("0005");
-    assert!(matches!(SqliteStore::open(&path), Err(StoreError::Incompatible(_))));
+    // an older schema is told to be opened once in the Python app first
+    assert!(matches!(SqliteStore::open(&path), Err(StoreError::Older(r)) if r == "0005"));
 }
 
 #[test]
@@ -90,6 +91,19 @@ fn a_file_that_is_no_timtapper_database_is_refused() {
     let garbage = dir.path().join("garbage.db");
     std::fs::write(&garbage, b"not a database at all, not even close to one").expect("write");
     assert!(SqliteStore::open(&garbage).is_err());
+}
+
+#[test]
+fn a_first_start_that_stopped_before_its_schema_is_created_on_the_next() {
+    // the file SQLite makes on opening, with nothing in it yet (the app stopped before the schema was written)
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = dir.path().join("timtapper.db");
+    drop(rusqlite::Connection::open(&path).expect("open"));
+    assert!(path.exists());
+    let store = SqliteStore::open_or_create(&path).expect("created on the next start");
+    assert!(store.events().expect("events").is_empty());
+    drop(store);
+    assert!(SqliteStore::open(&path).is_ok(), "a whole 0006 database now");
 }
 
 #[test]

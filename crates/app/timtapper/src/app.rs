@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:32.945049
-+ Revised: 	2026/12/14 20:37:17.247822
++ Revised: 	2026/12/15 11:36:56.662909
 */
 
 //! The root component: opens the database once, wires the real services (settings, pictures, the leader update,
@@ -59,15 +59,19 @@ pub fn App() -> Element {
 fn start_problem(lang: timtapper_i18n::Lang) -> Option<&'static str> {
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(err) = crate::data_folder::problem() {
-        let text = fill(
-            &lang.translate("Couldn't move your data to {to} ({reason}): using {from} until the next start"),
-            &[
-                ("to", &err.to.display().to_string()),
-                ("reason", &err.reason),
-                ("from", &err.from.display().to_string()),
-            ],
-        );
-        return Some(Box::leak(text.into_boxed_str()));
+        // the workspace wants a `'static` text; it is built once per run, not once per mount of the app
+        static PROBLEM: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        let text = PROBLEM.get_or_init(|| {
+            fill(
+                &lang.translate("Couldn't move your data to {to} ({reason}): using {from} until the next start"),
+                &[
+                    ("to", &err.to.display().to_string()),
+                    ("reason", &err.reason),
+                    ("from", &err.from.display().to_string()),
+                ],
+            )
+        });
+        return Some(text.as_str());
     }
     let _ = lang;
     None

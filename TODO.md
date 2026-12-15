@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/14 19:42:35.191949
++ Revised: 	2026/12/15 11:58:57.140503
 -->
 
 # TODO
@@ -12,9 +12,9 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **5** | **0** |
+| **7** | **0** |
 
-Next item number: 48
+Next item number: 50
 
 ## Index
 
@@ -23,6 +23,8 @@ Next item number: 48
 - [44. Refresh the bundled leaders and ship them](#44-refresh-the-bundled-leaders-and-ship-them)
 - [46. Link Bandai TCG+: fill in events, pairings and standings](#46-link-bandai-tcg-fill-in-events-pairings-and-standings)
 - [47. Register the app with Google's Android developer verification](#47-register-the-app-with-googles-android-developer-verification)
+- [48. Database constraints the code relies on](#48-database-constraints-the-code-relies-on)
+- [49. Build the Android app in CI](#49-build-the-android-app-in-ci)
 
 ## Adding an item
 
@@ -118,8 +120,9 @@ and CI builds, tests and drafts every release.
 - One function builds every asset name (`crates/platform/updater/src/asset.rs`); a tiny bin
   `timtapper-asset-name <target>` prints it for CI, so the names can't drift.
 - Signing: `crates/tools/sign` (`timtapper-sign sign|verify`, minisign format). The key pair is made once; the
-  secret key lives GPG-encrypted in `~/.release-keys/timtapper-release-signing.key.gpg` for unattended signing,
-  with the backup in the user's KeePass (the rule's "Release key custody"). It never goes to CI or a forge.
+  secret key is to live GPG-encrypted in `~/.release-keys/timtapper-release-signing.key.gpg` for unattended
+  signing, with the backup in the user's KeePass (the rule's "Release key custody"); still plain for now (Status,
+  "Key custody"). It never goes to CI or a forge.
 - CI on the tag `vX.Y.Z`, on GitHub Actions (GitLab CI runs only the Linux `check` job, decided 2026-12-14: its free
   minutes don't cover a release; GitLab releases are made by hand from the signed GitHub files): fail when the tag and the workspace version differ; clippy
   on three targets, tests, the coverage gate (`packaging/rust_coverage.py lines`); build each target; pinned `b3sum`
@@ -341,3 +344,46 @@ identity.
 
 ### Done when
 - [ ] The user decided, and if yes the package is registered.
+
+## 48. Database constraints the code relies on
+
+**Why:** the 2.4.0 sweep (2026-12-15) found rules only the code enforces in `crates/platform/storage/src/schema.sql`
+(revision 0006, the Python app's, pinned to `tests/fixtures/python-0006.db` by `python_database.rs`): `event.date`
+has no shape check, though screens sort it as text; `card_set.code` and `leader.code` are `VARCHAR(16|24)`, which
+SQLite doesn't enforce, and `crates/model/backup/src/codes.rs` accepts any length; `game.went_first`, `chose_turn`
+and `dropped` have no `IN (0, 1)`; nothing ties a match's `game` rows to its `best_of`. They weren't added in 2.4.0
+because the schema is shared at 0006 with the Python app's database and changing it needs a migration.
+**Goal:** the database refuses what the code assumes can't happen.
+
+### Implementation
+1. Add revision 0007: `SCHEMA_REVISION` and `schema.sql` in `crates/platform/storage/src/store.rs`, and a migration
+   step from 0006 in `SqliteStore::checked` (copy each table into one with the CHECKs, in one transaction): `event.date`
+   `GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`, `length(code) <= 16|24`, the three `IN (0, 1)`.
+2. Refuse over-long codes in `crates/model/backup/src/codes.rs` too, so a backup fails with a clear message first.
+3. A trigger (or the write paths in `write_round.rs` only, documented) for games beyond `best_of`.
+4. A database at 0007 opened by 2.3.x reads as `Newer`, which already offers the update: check the message.
+
+### Done when
+- [ ] A 0006 database (the fixture) migrates to 0007 keeping every row; tests for each new CHECK refusing.
+- [ ] An older app meeting 0007 shows the newer-data message and offers the update.
+
+## 49. Build the Android app in CI
+
+**Why:** `packaging/android/MainActivity.kt` and `UpdateInstaller.kt` are compiled only by the maintainer's
+`packaging/android/build.py`: a Kotlin mistake surfaces at release time, and 2.3.0 shipped a release-only Android
+setting that blanked the app (fixed in 2.3.1) because no automated run used a release-configured APK. The upload
+key never goes to CI, so CI can build only an unsigned or debug-signed APK.
+**Goal:** every push to main builds the Android app in release configuration (unsigned) on GitHub Actions and starts
+it on an emulator to check its first screen draws.
+
+### Implementation
+1. A `android` job in `.github/workflows/ci.yml` on `ubuntu-latest`: the NDK and SDK (android-actions/setup-android,
+   pinned to a commit), dx 0.7.10, then `packaging/android/build.py --unsigned` with a throwaway key made in the job
+   (`keytool -genkeypair`), never the real one.
+2. reactivecircus/android-emulator-runner (pinned) with API 34, installing the x86_64 APK and checking the first
+   frame isn't only the window background (as `packaging/tests/test_android_upgrade.py` reads the screen).
+3. Keep the job's run time in mind: public repositories have free minutes on GitHub, the user's rule is free compute
+   only.
+
+### Done when
+- [ ] A push builds the APK and the emulator check passes; a broken Kotlin file or a blank first screen fails it.

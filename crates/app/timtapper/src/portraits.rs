@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:33.349648
-+ Revised: 	2026/12/13 17:45:52.028961
++ Revised: 	2026/12/15 11:36:56.625969
 */
 
 //! Leader pictures: one downloaded by a leader update (in the data folder, or the browser's storage) wins over the
@@ -80,17 +80,34 @@ fn downloaded(code: &str) -> Option<Vec<u8>> {
     }
 }
 
+/// The downloaded pictures' folder as the app holds it: opened once, because opening it creates it on disk.
+#[cfg(not(target_arch = "wasm32"))]
+type Folder = timtapper_catalog_fetch::DirPortraits;
+/// The browser's storage, as the app holds it.
+#[cfg(target_arch = "wasm32")]
+type Folder = timtapper_catalog_fetch::BrowserPortraits;
+
 /// The app's [`Portraits`]: downloaded pictures as data URLs (remembered once read), bundled ones by URL.
 pub struct AppPortraits {
     bundled: BTreeSet<String>,
+    /// The downloaded pictures, opened once when the app starts; `None` (logged then) when they can't be opened.
+    folder: Option<Folder>,
     seen: RefCell<BTreeMap<String, String>>,
 }
 
 impl AppPortraits {
     /// Pictures for the leaders bundled with this build (`bundled`, by card code) and any downloaded since.
     pub fn new(bundled: BTreeSet<String>) -> Self {
+        let folder = match folder() {
+            Ok(folder) => Some(folder),
+            Err(e) => {
+                tracing::warn!(error = %e, "downloaded portraits unavailable");
+                None
+            }
+        };
         Self {
             bundled,
+            folder,
             seen: RefCell::new(BTreeMap::new()),
         }
     }
@@ -101,7 +118,8 @@ impl Portraits for AppPortraits {
         if let Some(src) = self.seen.borrow().get(code) {
             return Some(src.clone());
         }
-        let src = match downloaded(code) {
+        let downloaded = self.folder.as_ref().and_then(|folder| folder.read(code));
+        let src = match downloaded {
             Some(webp) => Some(format!(
                 "data:image/webp;base64,{}",
                 base64::engine::general_purpose::STANDARD.encode(webp)

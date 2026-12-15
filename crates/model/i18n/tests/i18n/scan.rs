@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 13:11:01.243327
-+ Revised: 	2026/12/13 19:48:40.156898
++ Revised: 	2026/12/15 11:25:20.474498
 */
 
 //! Reading the sources for the texts they look up: every string literal passed to `t(…)`, `tf(…)`, `tr(…)`,
@@ -40,27 +40,40 @@ pub const BY_NAME: [(&str, &str); 11] = [
     ),
 ];
 
-/// The texts every crate's sources look up, and the arguments they pass by name.
-pub fn sources() -> (BTreeSet<String>, BTreeSet<String>) {
-    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let (mut keys, mut by_name) = (BTreeSet::new(), BTreeSet::new());
-    let mut dirs = vec![crates];
+/// The contents of every `.rs` file under `crates/` whose directories `skip` doesn't name.
+fn rust_sources(skip: impl Fn(&str) -> bool) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut dirs = vec![Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")];
     while let Some(dir) = dirs.pop() {
         for entry in std::fs::read_dir(&dir)
             .expect("readable")
             .map(|e| e.expect("entry").path())
         {
             let name = entry.file_name().and_then(|n| n.to_str()).unwrap_or_default();
-            if entry.is_dir() && name != "target" && name != "locales" && name != "tests" {
+            if entry.is_dir() && !skip(name) {
                 dirs.push(entry);
             } else if entry.extension().is_some_and(|e| e == "rs") {
-                let (found, named) = calls(&std::fs::read_to_string(&entry).expect("utf-8"));
-                keys.extend(found);
-                by_name.extend(named);
+                found.push(std::fs::read_to_string(&entry).expect("utf-8"));
             }
         }
     }
+    found
+}
+
+/// The texts every crate's sources look up, and the arguments they pass by name.
+pub fn sources() -> (BTreeSet<String>, BTreeSet<String>) {
+    let (mut keys, mut by_name) = (BTreeSet::new(), BTreeSet::new());
+    for source in rust_sources(|name| matches!(name, "target" | "locales" | "tests")) {
+        let (found, named) = calls(&source);
+        keys.extend(found);
+        by_name.extend(named);
+    }
     (keys, by_name)
+}
+
+/// The sources' text as one string, tests included: a text none of it quotes is dead.
+pub fn quoted_text() -> String {
+    rust_sources(|name| matches!(name, "target" | "locales")).concat()
 }
 
 /// What one lookup passes: a literal text, or the start of something else.

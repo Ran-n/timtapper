@@ -22,6 +22,7 @@ timtapper-events.workspace = true
 timtapper-stats.workspace = true
 timtapper-storage.workspace = true
 timtapper-i18n.workspace = true
+timtapper-prefs.workspace = true
 timtapper-ui-shared.workspace = true
 tracing.workspace = true
 dioxus = { workspace = true, features = ["macro", "html", "signals", "hooks", "router"] }

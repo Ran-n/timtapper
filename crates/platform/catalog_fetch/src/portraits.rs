@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:20.533996
-+ Revised: 	2026/12/05 22:26:54.899415
++ Revised: 	2026/12/15 11:36:57.329173
 */
 
 //! Where downloaded portraits are kept: a folder in the data folder on Windows and Android (`<data>/leaders/`, as
@@ -83,7 +83,16 @@ mod native {
         }
 
         fn read(&self, code: &str) -> Option<Vec<u8>> {
-            std::fs::read(self.path(code)?).ok()
+            let path = self.path(code)?;
+            match std::fs::read(&path) {
+                Ok(bytes) => Some(bytes),
+                // no portrait yet is the normal case; any other failure is worth a line in the log
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => None,
+                Err(err) => {
+                    tracing::warn!(file = %path.display(), error = %err, "a saved portrait couldn't be read");
+                    None
+                }
+            }
         }
     }
 }
@@ -121,8 +130,21 @@ mod web {
         }
 
         fn read(&self, code: &str) -> Option<Vec<u8>> {
-            let text = storage()?.get_item(&format!("{PREFIX}{code}")).ok()??;
-            STANDARD.decode(text).ok()
+            let key = format!("{PREFIX}{code}");
+            let text = match storage()?.get_item(&key) {
+                Ok(text) => text?,
+                Err(error) => {
+                    tracing::warn!(key, ?error, "the browser couldn't read a saved portrait");
+                    return None;
+                }
+            };
+            match STANDARD.decode(text) {
+                Ok(bytes) => Some(bytes),
+                Err(error) => {
+                    tracing::warn!(key, %error, "a saved portrait isn't base64: ignored");
+                    None
+                }
+            }
         }
     }
 }

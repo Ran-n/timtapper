@@ -4,7 +4,7 @@
 + Revised: 	2026/12/13 20:42:42.394771
 */
 
-//! A licence's text, read in place: About's own licence and every one Thanks credits. Each text is an asset fetched
+//! A licence's text, read in place: About's own licence and every one the Credits page names. Each text is an asset fetched
 //! when its section first opens (`packaging/licences.py` writes them), so none weighs on the start.
 
 use dioxus::prelude::*;

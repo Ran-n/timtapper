@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.362434
-+ Revised: 	2026/12/05 21:44:33.914834
++ Revised: 	2026/12/15 11:36:58.502931
 */
 
 //! timtapper's JSON backup format. [`parse_backup`] validates a file written by any app version (1 to 3) and
@@ -17,7 +17,7 @@ mod round;
 
 pub use codes::{is_card_code, is_set_code};
 pub use error::BackupError;
-pub use event::{BackupEvent, parse_backup};
+pub use event::{BackupEvent, MAX_BYTES, parse_backup};
 pub use export::export_backup;
 pub use round::BackupRound;
 

@@ -1,0 +1,27 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/15 11:16:46.334704
+#+ Revised: 	2026/12/15 11:36:57.136805
+# ------------------------------------------------------------------------------
+
+# Reads an HTTP answer's body under a size cap, on native targets and in the browser, for the clients that fetch
+# third-party data (the catalogue, TCG+).
+[package]
+name = "timtapper-bounded-body"
+description = "Reads an HTTP response body under a size cap, native and in the browser"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+reqwest.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+tokio = { version = "1", features = ["rt", "macros", "net", "io-util"] }
+
+[lints]
+workspace = true

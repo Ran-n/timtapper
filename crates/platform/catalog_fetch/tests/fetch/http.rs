@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:21.359932
-+ Revised: 	2026/12/08 16:18:05.372872
++ Revised: 	2026/12/15 11:36:57.379376
 */
 
 //! `HttpSource` against the test server: both card lists merged, errors named, set ids and release days read.
@@ -148,4 +148,27 @@ async fn a_list_that_is_something_else_says_what_it_was() {
             other => panic!("{body}: {other:?}"),
         }
     }
+}
+
+#[tokio::test]
+async fn a_card_code_that_is_not_one_is_never_asked_for() {
+    // the address answers nothing: a request would fail as a network error, not as a refusal of the code
+    let src = source(vec![]).await;
+    for code in ["../admin", "OP01-001/../../x", "OP01", "OP01-", ""] {
+        assert!(
+            matches!(src.card_image(code).await, Err(CatalogError::Invalid(_))),
+            "{code:?} is refused before the request"
+        );
+    }
+}
+
+#[tokio::test]
+async fn an_image_or_page_over_its_cap_is_refused_not_read() {
+    let big = vec![0u8; (8 << 20) + 1];
+    let src = source(vec![("/img/OP01-001.jpg", ok(big.clone())), ("/cards", ok(big))]).await;
+    assert!(matches!(
+        src.card_image("OP01-001").await,
+        Err(CatalogError::Invalid(_))
+    ));
+    assert!(matches!(src.release_dates().await, Err(CatalogError::Invalid(_))));
 }

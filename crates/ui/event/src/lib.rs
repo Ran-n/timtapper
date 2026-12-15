@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.833804
-+ Revised: 	2026/12/06 03:28:22.143602
++ Revised: 	2026/12/15 11:21:00.520682
 */
 
 //! The event screen (`ui/event_view.py`): everything edited in place. The header holds the name, type, date,
@@ -11,14 +11,17 @@
 //! the shared leader picker.
 
 mod badges;
+mod cycles;
 mod edits;
 mod header;
+mod open_rounds;
 mod page;
 mod round_editors;
 mod round_tile;
 mod share;
 
 pub use badges::{RESULT_CYCLE, TRISTATE_CYCLE};
-pub use edits::{Edits, next_in, next_kind};
+pub use cycles::{next_in, next_kind};
+pub use edits::Edits;
 pub use page::{EVENT_CSS, EventPage};
 pub use share::slug;

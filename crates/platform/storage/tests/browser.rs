@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.667642
-+ Revised: 	2026/12/02 21:15:26.091257
++ Revised: 	2026/12/15 11:36:57.899561
 */
 
 //! On the web the database lives in memory and its bytes in IndexedDB: a write saved with `persist` is there
@@ -25,7 +25,8 @@ async fn a_saved_write_is_there_after_a_reload() {
         leader: None,
     };
     store.create_event(&new).expect("created");
-    browser::persist(&mut store).await.expect("saved");
+    let bytes = store.to_bytes().expect("bytes");
+    browser::save(&bytes).await.expect("saved");
     drop(store);
     let bytes = browser::load().await.expect("loads").expect("saved bytes");
     let reloaded = SqliteStore::from_bytes(&bytes).expect("opens");

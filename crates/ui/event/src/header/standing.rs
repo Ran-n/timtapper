@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.395089
-+ Revised: 	2026/12/06 01:18:12.815935
++ Revised: 	2026/12/15 11:21:00.681764
 */
 
 //! Placement and players, and the set and whether you dropped (`_standing_fields`, `_format_row`).
@@ -99,11 +99,15 @@ pub fn Standing(event: Event, edits: Edits) -> Element {
 pub fn Format(event: Event, edits: Edits, ranked: bool) -> Element {
     let appearance = use_appearance();
     let tr = |s: &str| appearance.tr(s);
-    let mut codes = edits
-        .services
-        .read(timtapper_catalog::LeaderStore::leaders)
-        .map(|l| set_codes(&l))
-        .unwrap_or_default();
+    let mut codes = match edits.services.read(timtapper_catalog::LeaderStore::leaders) {
+        Ok(leaders) => set_codes(&leaders),
+        Err(e) => {
+            // only logged: this renders on every redraw, so a notice here would repeat; the set list then shows
+            // just the event's own set
+            tracing::error!(error = %e, "sets unreadable, the set list shows only the event's own");
+            Vec::new()
+        }
+    };
     if let Some(code) = event.set_code.as_ref().filter(|c| !codes.contains(c)) {
         codes.insert(0, code.clone()); // a set the catalogue no longer lists still shows
     }

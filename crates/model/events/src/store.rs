@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.870429
-+ Revised: 	2026/12/06 02:44:24.205955
++ Revised: 	2026/12/15 11:36:58.394272
 */
 
 //! What the app asks of the storage that keeps its events. The platform layer implements it with `SQLite`.
@@ -19,6 +19,12 @@ pub enum StoreError {
     /// The database was written by a newer version of the app (a later schema revision): only an update opens it.
     #[error("the database is from a newer version (schema revision {0})")]
     Newer(String),
+    /// The database is from the Python app's time (an older schema revision): the Python app upgrades it, once.
+    #[error(
+        "the database is from an older version (schema revision {0}): open it once in the Python app first, so it is \
+         upgraded, then open it here"
+    )]
+    Older(String),
     /// The database refused a read or a write.
     #[error("database error: {0}")]
     Database(String),

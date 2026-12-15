@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:23.814474
-+ Revised: 	2026/12/06 03:07:35.932644
++ Revised: 	2026/12/15 11:36:56.751950
 */
 
 //! Opening this platform's store: the database file in the shared data folder, or on the web the bytes the
@@ -52,6 +52,13 @@ pub async fn open_shared() -> Result<SharedStore, String> {
     if let Err(StoreError::Newer(revision)) = &opened {
         tracing::warn!(revision, "the database is from a newer version: checking for updates");
         crate::updates::met_newer_data();
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Err(StoreError::Older(revision)) = &opened {
+        tracing::warn!(
+            revision,
+            "the database is from an older version: the Python app upgrades it first"
+        );
     }
     let mut store = SharedStore::new(opened.map_err(|e| e.to_string())?);
     if crate::catalog::install(&mut store)? {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.542269
-+ Revised: 	2026/12/05 22:13:56.542269
++ Revised: 	2026/12/15 11:21:00.602650
 */
 
 //! A game's badges on a round row (`ui/event_view.py`'s `_game_badges`, `_cycler`, `_indicators`, `_game_lines`):
@@ -14,7 +14,7 @@ use timtapper_events::{GameChange, GameResult, Round};
 use timtapper_i18n::fill;
 use timtapper_ui_shared::{ChooserBadge, DieBadge, ResultBadge, ScoreBadge, TurnBadge, use_appearance};
 
-use crate::edits::{Edits, next_in};
+use crate::{cycles::next_in, edits::Edits};
 
 /// What a result badge steps through, back to unknown.
 pub const RESULT_CYCLE: [Option<GameResult>; 3] = [None, Some(GameResult::Win), Some(GameResult::Loss)];

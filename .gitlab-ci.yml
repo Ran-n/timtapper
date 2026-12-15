@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.077524
-#+ Revised: 	2026/12/14 17:31:16.596620
+#+ Revised: 	2026/12/15 10:53:58.895025
 # ------------------------------------------------------------------------------
 
 # GitLab runs only the quick Linux check (about half a minute). The Windows build, the Rust tests and the release
@@ -12,7 +12,7 @@ stages: [check]
 
 check:
   stage: check
-  image: ghcr.io/astral-sh/uv:python3.14-bookworm-slim
+  image: ghcr.io/astral-sh/uv:python3.14-bookworm-slim@sha256:7cf77f594be8042dab6daa9fe326f90962252268b4f120a7f5dccce4d947e6c1  # pinned
   variables:
     UV_LINK_MODE: copy
   rules:

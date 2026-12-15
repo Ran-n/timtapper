@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.576499
-+ Revised: 	2026/12/05 21:44:42.316510
++ Revised: 	2026/12/15 11:36:57.654593
 */
 
 //! Preferences in the browser's local storage, under `timtapper.<key>`.
@@ -30,7 +30,20 @@ impl Prefs {
     /// The value under `key`.
     #[must_use]
     pub fn get(&self, key: &str) -> Option<String> {
-        storage().ok()?.get_item(&format!("timtapper.{key}")).ok()?
+        let storage = match storage() {
+            Ok(storage) => storage,
+            Err(err) => {
+                tracing::warn!(key, err, "a preference couldn't be read: its default applies");
+                return None;
+            }
+        };
+        match storage.get_item(&format!("timtapper.{key}")) {
+            Ok(value) => value,
+            Err(err) => {
+                tracing::warn!(key, error = ?err, "a preference couldn't be read: its default applies");
+                None
+            }
+        }
     }
 
     /// Keeps `value` under `key`.

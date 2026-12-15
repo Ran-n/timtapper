@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:22.043957
-+ Revised: 	2026/12/08 12:37:39.695073
++ Revised: 	2026/12/15 11:21:00.907670
 */
 
 //! The Events tab (`ui/events_view.py`'s `build`): the list, or a welcome when there are no events yet, and the
@@ -10,8 +10,8 @@
 use dioxus::prelude::*;
 use timtapper_events::EventStore;
 use timtapper_ui_shared::{
-    Appearance, Draft, EmptyState, IconView, Logo, Notifier, Services, event_path, icons, store_error_sentence,
-    use_appearance, use_draft, use_notifier, use_services,
+    Appearance, Draft, EmptyState, IconView, Logo, Notifier, Services, event_path, icons, read_error_sentence,
+    store_error_sentence, use_appearance, use_draft, use_notifier, use_services,
 };
 
 use crate::{list::EventList, new_event::create_new_event};
@@ -39,7 +39,7 @@ pub fn EventsTab() -> Element {
     let body = match events {
         Err(e) => {
             tracing::error!(error = %e, "events unreadable");
-            let sentence = appearance.with_tr(|t| store_error_sentence(&e, t));
+            let sentence = appearance.with_tr(|t| read_error_sentence(&e, t));
             rsx! { p { class: "text", "{sentence}" } }
         }
         Ok(events) if events.is_empty() => rsx! {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 20:42:42.368595
-+ Revised: 	2026/12/15 09:45:47.025341
++ Revised: 	2026/12/15 11:21:01.281411
 */
 
 //! The Credits page (the global About standard's credits, kept off the Settings tab as apps do: Android's "Open
@@ -23,9 +23,10 @@ const MATERIAL: Asset = asset!("/assets/licences/material-icons-license.txt");
 const FLUENT: Asset = asset!("/assets/licences/fluent-emoji-license.txt");
 const CRATES: Asset = asset!("/assets/licences/rust-crates.html");
 
-/// The Credits page, above the Settings tab: a back arrow and the credits.
+/// The Credits page, above the Settings tab: a back arrow and the credits. `on_back` is the arrow's action: the
+/// workspace's, which knows the screen before this one (a page opened from its address has none).
 #[component]
-pub fn CreditsPage() -> Element {
+pub fn CreditsPage(on_back: Callback<()>) -> Element {
     let appearance = use_appearance();
     rsx! {
         document::Stylesheet { href: SETTINGS_CSS }
@@ -34,7 +35,7 @@ pub fn CreditsPage() -> Element {
             UpdateBanner {}
             header { class: "top-bar",
                 button { class: "icon-button", "aria-label": appearance.tr("Back"), "data-testid": "back",
-                    onclick: move |_| navigator().go_back(),
+                    onclick: move |_| on_back.call(()),
                     IconView { icon: icons::ARROW_BACK }
                 }
                 h1 { {appearance.tr("Credits")} }

@@ -1,27 +1,56 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:29.024017
-+ Revised: 	2026/12/14 20:47:51.921610
++ Revised: 	2026/12/15 11:36:56.876581
 */
 
 //! Updating an all-users install (a folder this user can't write, such as `C:\Program Files\Timtapper`): the app
 //! runs its own program again with administrator rights, as a helper (`--replace-installed <exe> <download>
-//! <blake3>`, handled in `main` before any window or log). The helper copies the download beside the program,
-//! checks the copy's BLAKE3 against the hash the app verified (the download folder is the user's to write, so the
-//! file could have changed since), swaps it in and brings the all-users installed-app record to the new version.
+//! <blake3> <version> <file>`, handled in `main` before any window or log). The helper trusts none of its arguments:
+//! it must be the program that runs it, the file must be this target's asset of a newer version, and the release's
+//! signature (written beside the download by the app, `<download>.minisig`) must hold for the copy it makes, by a
+//! built-in key. Only then does it swap the copy in and bring the all-users installed-app record to the new version.
 //! It answers by exit code: 0 done, 1 failed, 2 swapped but the record wasn't updated. It runs before the app's log
 //! is set up (and maybe as another Windows user), so it writes why it failed beside the download
 //! (`<download>.helper.txt`), which the app reads into its own log once the helper is done.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::swap::{Replacer, SwapExe};
 use super::{InstallError, command_line};
 use crate::registration;
-use crate::signature::hashes;
+use crate::signature::minisign::{Signature, Statement};
+use crate::signature::{PublicKey, hashes};
+use crate::target::Asset;
 
 /// The helper's argument.
 pub const HELPER_ARG: &str = "--replace-installed";
+/// What the app asks the elevated helper to put in place, and what it must prove about it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Request {
+    /// The program to replace (the helper refuses any other, as it must be its own).
+    pub exe: PathBuf,
+    /// The verified download, whose bytes the helper copies.
+    pub download: PathBuf,
+    /// The BLAKE3 hash the app verified the download to have.
+    pub blake3: String,
+    /// The release version the download is.
+    pub version: String,
+    /// The download's release file name.
+    pub file: String,
+    /// The release's `.minisig` text.
+    pub signature: String,
+}
+
+/// What the helper trusts: the program it is (the one it may replace), the keys and the version it runs.
+pub struct Trust<'a> {
+    /// The helper's own program.
+    pub me: &'a Path,
+    /// The keys a signature must be by.
+    pub keys: &'a [PublicKey],
+    /// The version the helper runs; the update must be newer.
+    pub running: &'a str,
+}
 
 /// How the elevated helper ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,27 +75,78 @@ impl HelperOutcome {
     }
 }
 
-/// The helper itself; returns its exit code. `args` are the three after [`HELPER_ARG`].
+/// The helper itself; returns its exit code. `args` are the five after [`HELPER_ARG`].
 #[must_use]
 pub fn run_helper(args: &[String]) -> i32 {
-    let [exe, download, blake3] = args else {
-        tracing::error!(target: "timtapper::update", "the helper takes <exe> <download> <blake3>");
-        return 1;
-    };
-    let report = report_path(Path::new(download));
-    match replace_checked(Path::new(exe), Path::new(download), blake3) {
+    let download = args.get(1);
+    match replace_from_args(args) {
         Err(err) => {
-            write_report(&report, &format!("the elevated update failed: {err}"));
+            report_failure(download, &format!("the elevated update failed: {err}"));
             1
         }
-        Ok(()) => match register(Path::new(exe)) {
+        Ok(exe) => match register(&exe) {
             Ok(()) => 0,
             Err(err) => {
-                write_report(&report, &format!("updated, but the installed-app record wasn't: {err}"));
+                report_failure(
+                    download,
+                    &format!("updated, but the installed-app record wasn't: {err}"),
+                );
                 2
             }
         },
     }
+}
+
+/// Logs why the helper failed and, when its download is named, writes it beside the download for the app.
+fn report_failure(download: Option<&String>, text: &str) {
+    if let Some(download) = download {
+        write_report(&report_path(Path::new(download)), text);
+    } else {
+        tracing::error!(target: "timtapper::update", text);
+    }
+}
+
+/// The helper's work: the request its arguments name, checked against the built-in keys and this program, and
+/// replaced if it holds. Returns the program's path.
+fn replace_from_args(args: &[String]) -> Result<PathBuf, InstallError> {
+    let request = trusted_request(args)?;
+    let me = std::env::current_exe().map_err(|e| InstallError(format!("the helper's program is unknown: {e}")))?;
+    let keys = crate::signature::trusted_keys().map_err(|e| InstallError(e.to_string()))?;
+    let trust = Trust {
+        me: &me,
+        keys: &keys,
+        running: crate::target::VERSION,
+    };
+    replace_checked(&request, &trust)?;
+    Ok(request.exe)
+}
+
+/// The request from the helper's arguments, with its signature read from `<download>.minisig`.
+fn trusted_request(args: &[String]) -> Result<Request, InstallError> {
+    let [exe, download, blake3, version, file] = args else {
+        return Err(InstallError(
+            "the helper takes <exe> <download> <blake3> <version> <file>".into(),
+        ));
+    };
+    let download = PathBuf::from(download);
+    let signature = std::fs::read_to_string(signature_path(&download))
+        .map_err(|e| InstallError(format!("the release's signature couldn't be read: {e}")))?;
+    Ok(Request {
+        exe: PathBuf::from(exe),
+        download,
+        blake3: blake3.clone(),
+        version: version.clone(),
+        file: file.clone(),
+        signature,
+    })
+}
+
+/// `<download>.minisig`: where the app writes the release's signature for the helper to read.
+#[must_use]
+pub fn signature_path(download: &Path) -> PathBuf {
+    let mut name = download.as_os_str().to_owned();
+    name.push(".minisig");
+    PathBuf::from(name)
 }
 
 /// Where the helper writes why it failed, for the app to log.
@@ -99,25 +179,76 @@ fn log_report(download: &Path) {
     }
 }
 
-fn replace_checked(exe: &Path, download: &Path, blake3: &str) -> Result<(), InstallError> {
-    let mut staged = exe.as_os_str().to_owned();
+/// Checks the request against `trust` and, only if all of it holds, swaps the verified copy in: the program is the
+/// helper itself, the file is this target's asset of a newer version, and the copy's bytes are the ones the release's
+/// signature states, by a trusted key.
+///
+/// # Errors
+/// [`InstallError`] saying what refused it; the program is then as it was.
+pub fn replace_checked(request: &Request, trust: &Trust) -> Result<(), InstallError> {
+    check_target(request, trust)?;
+    let mut staged = request.exe.as_os_str().to_owned();
     staged.push(".staged");
-    let staged = std::path::PathBuf::from(staged);
-    let copied = std::fs::copy(download, &staged)
-        .map_err(|e| InstallError(format!("couldn't copy the update: {e}")))
-        .and_then(|_| std::fs::read(&staged).map_err(|e| InstallError(format!("couldn't read the copy: {e}"))));
-    let outcome = copied.and_then(|bytes| {
-        if hashes::of(&bytes).blake3 != blake3.to_ascii_lowercase() {
-            return Err(InstallError("the update changed after it was checked".into()));
-        }
-        SwapExe.replace(&staged, exe)
-    });
+    let staged = PathBuf::from(staged);
+    let outcome = stage_verified(request, trust, &staged).and_then(|()| SwapExe.replace(&staged, &request.exe));
     match std::fs::remove_file(&staged) {
         Ok(()) => {}
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => {} // the copy never started
         Err(err) => tracing::warn!(target: "timtapper::update", %err, "the staged copy wasn't deleted"),
     }
     outcome
+}
+
+/// Refuses any program but the helper's own, any file but this target's asset of a newer version.
+fn check_target(request: &Request, trust: &Trust) -> Result<(), InstallError> {
+    let same = |a: &Path, b: &Path| -> Result<bool, InstallError> {
+        let canon = |p: &Path| std::fs::canonicalize(p).map_err(|e| InstallError(format!("{}: {e}", p.display())));
+        Ok(canon(a)? == canon(b)?)
+    };
+    if !same(&request.exe, trust.me)? {
+        return Err(InstallError(format!(
+            "{} isn't the program that runs the helper",
+            request.exe.display()
+        )));
+    }
+    let expected = Asset::WindowsPortable.file_name(&request.version);
+    if request.file != expected {
+        return Err(InstallError(format!(
+            "{} isn't this program's update ({expected})",
+            request.file
+        )));
+    }
+    let newer = |text: &str| semver::Version::parse(text).ok();
+    match (newer(&request.version), newer(trust.running)) {
+        (Some(new), Some(running)) if new > running => Ok(()),
+        _ => Err(InstallError(format!(
+            "{} isn't newer than the running {}",
+            request.version, trust.running
+        ))),
+    }
+}
+
+/// Copies the download to `staged` and checks the copy: its BLAKE3 is the app's, and the release's signature holds
+/// for its bytes and for this request's version and file.
+fn stage_verified(request: &Request, trust: &Trust, staged: &Path) -> Result<(), InstallError> {
+    std::fs::copy(&request.download, staged).map_err(|e| InstallError(format!("couldn't copy the update: {e}")))?;
+    let bytes = std::fs::read(staged).map_err(|e| InstallError(format!("couldn't read the copy: {e}")))?;
+    let digests = hashes::of(&bytes);
+    if digests.blake3 != request.blake3.to_ascii_lowercase() {
+        return Err(InstallError("the update changed after it was checked".into()));
+    }
+    let statement = Statement {
+        version: request.version.clone(),
+        file: request.file.clone(),
+        blake3: digests.blake3,
+    };
+    let signature = Signature::parse(&request.signature).map_err(|e| InstallError(e.to_string()))?;
+    let key = signature
+        .accept(trust.keys, &statement)
+        .map_err(|e| InstallError(e.to_string()))?;
+    signature
+        .check_file(&key, &digests.blake2b)
+        .map_err(|e| InstallError(e.to_string()))
 }
 
 /// The all-users record brought to the version the new program reports (`--version`).
@@ -169,20 +300,36 @@ fn version_of(exe: &Path) -> Result<String, String> {
     Ok(text)
 }
 
-/// Runs the helper with administrator rights and waits for it.
+/// Runs the helper with administrator rights and waits for it. The release's signature is written beside the download
+/// for it to read, and removed once it has ended.
 ///
 /// # Errors
-/// [`InstallError`] when it couldn't be started.
-pub fn elevate(exe: &Path, download: &Path, blake3: &str) -> Result<HelperOutcome, InstallError> {
+/// [`InstallError`] when the signature couldn't be written or the helper couldn't be started.
+pub fn elevate(request: &Request) -> Result<HelperOutcome, InstallError> {
+    let sidecar = signature_path(&request.download);
+    std::fs::write(&sidecar, &request.signature)
+        .map_err(|e| InstallError(format!("the signature couldn't be saved beside the update: {e}")))?;
     let params = command_line(&[
         HELPER_ARG.into(),
-        exe.display().to_string(),
-        download.display().to_string(),
-        blake3.into(),
+        request.exe.display().to_string(),
+        request.download.display().to_string(),
+        request.blake3.clone(),
+        request.version.clone(),
+        request.file.clone(),
     ]);
-    let outcome = run_as_admin(exe, &params);
-    log_report(download);
+    let outcome = run_as_admin(&request.exe, &params);
+    remove_sidecar(&sidecar);
+    log_report(&request.download);
     outcome
+}
+
+/// Deletes the signature file the helper read; a failure is logged, the update's own outcome stands.
+fn remove_sidecar(sidecar: &Path) {
+    match std::fs::remove_file(sidecar) {
+        Ok(()) => {}
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+        Err(err) => tracing::warn!(target: "timtapper::update", %err, "the update's signature file wasn't deleted"),
+    }
 }
 
 fn wide(text: &str) -> Vec<u16> {

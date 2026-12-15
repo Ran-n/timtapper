@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.504512
-+ Revised: 	2026/12/08 16:15:10.241969
++ Revised: 	2026/12/15 11:36:58.537882
 */
 
 //! Every backup format the Python app wrote reads back, using its own golden files (copied from
@@ -240,4 +240,17 @@ fn a_refusal_fills_its_values_into_the_translated_template() {
     .expect_err("refused");
     let marked = error.translated(&|template: &str| format!("<{template}>"));
     assert_eq!(marked, "<event 1: placement 9 is past the 8 players>");
+}
+
+#[test]
+fn a_file_over_the_size_cap_is_refused_before_it_is_parsed() {
+    use timtapper_backup::MAX_BYTES;
+    // not even JSON: the size is judged first, so an oversized file never gets parsed
+    let oversized = vec![b' '; MAX_BYTES + 1];
+    let error = parse_backup(&oversized).expect_err("over the cap");
+    assert!(error.to_string().contains("50 MB"), "{error}");
+    assert!(
+        parse_backup(&vec![b' '; MAX_BYTES]).is_err(),
+        "at the cap it is parsed (and is no backup)"
+    );
 }

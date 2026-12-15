@@ -1,12 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/15 09:45:47.317145
++ Revised: 	2026/12/15 11:25:20.349012
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary
 //! search. Generated once from the Python app's `i18n/translations.py`; edit it by hand from now on, adding
 //! every new text to every locale in the same change.
+//! One flat list of pairs: it runs past the 500-line rule on purpose, since splitting it would scatter the
+//! sorted lookup.
 
 /// Galician, sorted by key.
 pub static GL: &[(&str, &str)] = &[
@@ -60,7 +62,6 @@ pub static GL: &[(&str, &str)] = &[
     ),
     ("Check now", "Comprobar agora"),
     ("Checking for updates…", "Buscando actualizacións…"),
-    ("Choose a backup file", "Escolle un ficheiro de copia"),
     ("Classic", "Clásico"),
     ("Clear filters", "Quitar filtros"),
     (
@@ -78,8 +79,8 @@ pub static GL: &[(&str, &str)] = &[
     ("Could not open this text", "Non se puido abrir este texto"),
     ("Could not read that file", "Non se puido ler ese ficheiro"),
     (
-        "Could not restore the backup ({error})",
-        "Non se puido restaurar a copia ({error})",
+        "Could not read the data ({error})",
+        "Non se puideron ler os datos ({error})",
     ),
     (
         "Could not save the change ({error})",
@@ -153,6 +154,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Heroines Battle #{n}", "Heroines Battle #{n}"),
     ("Hide", "Agochar"),
     ("Import backup", "Importar copia"),
+    ("L", "D"),
     ("Language", "Idioma"),
     ("Leader data from optcgapi.com.", "Datos de líderes de optcgapi.com."),
     (
@@ -369,6 +371,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Updates", "Actualizacións"),
     ("Updating…", "Actualizando…"),
     ("Version {version}", "Versión {version}"),
+    ("W", "V"),
     ("W-L", "V-D"),
     ("Went 1st", "Fun 1º"),
     ("Went 2nd", "Fun 2º"),
@@ -392,6 +395,10 @@ pub static GL: &[(&str, &str)] = &[
     ("Yellow", "Amarelo"),
     ("You", "Ti"),
     ("You chose turn", "Escolliches quenda"),
+    (
+        "Your data is from an old version of timtapper (revision {revision}). Open it once in timtapper 1.5 first, then here.",
+        "Os teus datos son dunha versión antiga de timtapper (revisión {revision}). Ábreos unha vez en timtapper 1.5 e logo aquí.",
+    ),
     (
         "Your data only lives on this device. Export a backup now and then so you never lose it.",
         "Os teus datos só están neste dispositivo. Exporta unha copia de cando en vez para non perdelos nunca.",
@@ -572,6 +579,14 @@ pub static GL: &[(&str, &str)] = &[
     ),
     ("round {round_id} not found", "non se atopou a rolda {round_id}"),
     ("the answer was too large", "a resposta era demasiado grande"),
+    (
+        "the backup file is larger than {megabytes} MB, so it is not read",
+        "o ficheiro de copia ocupa máis de {megabytes} MB, así que non se le",
+    ),
+    (
+        "the change drops games that hold a result or a turn order",
+        "o cambio quita partidas que teñen resultado ou orde de turno",
+    ),
     ("the check crashed", "a comprobación fallou de xeito inesperado"),
     ("the connection failed", "fallou a conexión"),
     ("the download stopped", "a descarga detívose"),
@@ -631,7 +646,6 @@ pub static GL: &[(&str, &str)] = &[
         "{n} leaders in the catalogue. New sets are added automatically.",
         "{n} líderes no catálogo. As coleccións novas engádense soas.",
     ),
-    ("{n} new leaders added", "{n} líderes novos engadidos"),
     (
         "{n} pictures could not be downloaded",
         "{n} imaxes non se puideron descargar",

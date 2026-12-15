@@ -5,8 +5,8 @@
 */
 
 //! Remembered settings for this install: a JSON file in the data folder, or the browser's local storage on the web.
-//! A settings file that can't be read is logged and started over, so the app still opens (in the system's
-//! language and the default look); the first setting saved replaces the broken file. On the first start after the
+//! A settings file that can't be read is logged, copied aside (`settings.unreadable.json`) and started over, so the
+//! app still opens (in the system's language and the default look); the first setting saved replaces the broken file. On the first start after the
 //! upgrade from the Python app, the language, theme and mode it kept are carried over (`timtapper_prefs::legacy`).
 
 use std::cell::RefCell;
@@ -51,8 +51,23 @@ fn open_prefs() -> Prefs {
     };
     Prefs::open(&path).unwrap_or_else(|e| {
         tracing::warn!(error = %e, "settings unreadable, starting over");
+        keep_unreadable(&path);
         Prefs::empty(&path)
     })
+}
+
+/// A copy of the unreadable settings file beside it (`settings.unreadable.json`), before the first save replaces it:
+/// a file that was only locked for a moment, or one to look into, isn't lost.
+#[cfg(not(target_arch = "wasm32"))]
+fn keep_unreadable(path: &std::path::Path) {
+    if !path.exists() {
+        return;
+    }
+    let copy = path.with_extension("unreadable.json");
+    match std::fs::copy(path, &copy) {
+        Ok(_) => tracing::warn!(copy = %copy.display(), "the unreadable settings were kept"),
+        Err(e) => tracing::error!(error = %e, "the unreadable settings couldn't be kept: the next save replaces them"),
+    }
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -103,5 +118,21 @@ fn log_carry_over(outcome: &CarryOver) {
         CarryOver::SaveFailed(why) => {
             tracing::error!(error = %why, "the Python app's settings could not be saved: tried again next start");
         }
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests {
+    #[test]
+    fn an_unreadable_settings_file_is_kept_aside_before_it_is_replaced() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join("settings.json");
+        std::fs::write(&path, b"{ not json").expect("write");
+        super::keep_unreadable(&path);
+        let kept = dir.path().join("settings.unreadable.json");
+        assert_eq!(std::fs::read(kept).expect("kept"), b"{ not json");
+        // nothing to keep when there is no file
+        super::keep_unreadable(&dir.path().join("absent.json"));
+        assert!(!dir.path().join("absent.unreadable.json").exists());
     }
 }

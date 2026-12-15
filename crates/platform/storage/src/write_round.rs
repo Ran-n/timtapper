@@ -74,7 +74,8 @@ fn set_games(conn: &Connection, id: i64, count: u8) -> Result<(), StoreError> {
     .map_err(|e| db_error(&e))?;
     for game_no in 1..=count {
         conn.execute(
-            "INSERT OR IGNORE INTO game (match_id, game_no) VALUES (?1, ?2)",
+            // a game already there is kept; any other refusal (a broken CHECK) is an error, never skipped
+            "INSERT INTO game (match_id, game_no) VALUES (?1, ?2) ON CONFLICT (match_id, game_no) DO NOTHING",
             params![id, game_no],
         )
         .map_err(|e| db_error(&e))?;
@@ -93,7 +94,8 @@ pub(crate) fn update_game(
     let id = round_id(conn, at)?;
     // rounds stored before their games were created have none yet
     conn.execute(
-        "INSERT OR IGNORE INTO game (match_id, game_no) VALUES (?1, ?2)",
+        // a game already there is kept; any other refusal (a broken CHECK) is an error, never skipped
+        "INSERT INTO game (match_id, game_no) VALUES (?1, ?2) ON CONFLICT (match_id, game_no) DO NOTHING",
         params![id, game_no],
     )
     .map_err(|e| db_error(&e))?;

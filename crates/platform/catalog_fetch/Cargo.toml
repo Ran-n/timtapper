@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 21:15:20.163966
-#+ Revised: 	2026/12/05 21:44:40.811174
+#+ Revised: 	2026/12/15 11:36:57.249133
 # ------------------------------------------------------------------------------
 
 # Downloads for the leader catalogue: card and set lists, release days, card images; portrait folders; the update.
@@ -16,6 +16,7 @@ license-file.workspace = true
 publish.workspace = true
 
 [dependencies]
+timtapper-bounded-body.workspace = true
 timtapper-catalog.workspace = true
 futures-util.workspace = true
 reqwest.workspace = true

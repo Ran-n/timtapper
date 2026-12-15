@@ -92,6 +92,8 @@ fn an_iso_day_is_shaped_yyyy_mm_dd_and_exists() {
         "2024-01-011",
         "2024-1-1",
         "2024-13-01",
+        "0000-02-29", // no year 0, as timtapper_events' dates
+        "0000-01-01",
     ] {
         assert!(!is_iso_day(bad), "{bad}");
     }

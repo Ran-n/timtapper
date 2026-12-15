@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:26:21.899313
-+ Revised: 	2026/12/05 22:26:54.158261
++ Revised: 	2026/12/15 11:36:56.710018
 */
 
 //! Share cards in the app: the leaders a card shows, with their colours from the catalogue and their faces (a
@@ -125,16 +125,43 @@ async fn card_leaders(catalog: &[Leader], refs: &BTreeSet<&LeaderRef>) -> Leader
     leaders
 }
 
+/// The largest portrait file read (the bundled ones are a few kilobytes; a downloaded one is no bigger).
+const PORTRAIT_MAX_BYTES: usize = 4 << 20;
+/// The largest width or height of a portrait picture decoded.
+const PORTRAIT_MAX_SIDE: u32 = 4096;
+
 /// `code`'s portrait; `None` when there is none or it can't be read (drawn as an empty framed tile).
 async fn face(code: &str) -> Option<RgbImage> {
     let bytes = crate::portraits::bytes(code).await?;
-    match image::load_from_memory(&bytes) {
-        Ok(picture) => Some(picture.to_rgb8()),
+    match decode_portrait(&bytes) {
+        Ok(picture) => Some(picture),
         Err(e) => {
             tracing::warn!(code, error = %e, "portrait unreadable, drawn empty");
             None
         }
     }
+}
+
+/// Decodes a portrait, refusing a file over [`PORTRAIT_MAX_BYTES`] and a picture over [`PORTRAIT_MAX_SIDE`] a side
+/// before any pixel is decoded, so a crafted file can't take the memory.
+fn decode_portrait(bytes: &[u8]) -> Result<RgbImage, String> {
+    if bytes.len() > PORTRAIT_MAX_BYTES {
+        return Err(format!(
+            "{} bytes is more than the {PORTRAIT_MAX_BYTES} allowed",
+            bytes.len()
+        ));
+    }
+    let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .map_err(|e| e.to_string())?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(PORTRAIT_MAX_SIDE);
+    limits.max_image_height = Some(PORTRAIT_MAX_SIDE);
+    reader.limits(limits);
+    reader
+        .decode()
+        .map(|picture| picture.to_rgb8())
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -157,6 +184,25 @@ mod tests {
             notes: String::new(),
             games: vec![],
         }
+    }
+
+    #[test]
+    fn a_portrait_is_decoded_within_its_limits_only() {
+        let mut png = std::io::Cursor::new(Vec::new());
+        image::RgbImage::new(2, 3)
+            .write_to(&mut png, image::ImageFormat::Png)
+            .expect("encoded");
+        assert_eq!(
+            super::decode_portrait(png.get_ref()).map(|p| p.dimensions()),
+            Ok((2, 3))
+        );
+        let mut wide = std::io::Cursor::new(Vec::new());
+        image::RgbImage::new(super::PORTRAIT_MAX_SIDE + 1, 1)
+            .write_to(&mut wide, image::ImageFormat::Png)
+            .expect("encoded");
+        assert!(super::decode_portrait(wide.get_ref()).is_err(), "too wide is refused");
+        assert!(super::decode_portrait(&vec![0u8; super::PORTRAIT_MAX_BYTES + 1]).is_err());
+        assert!(super::decode_portrait(b"not a picture").is_err());
     }
 
     #[test]

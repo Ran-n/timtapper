@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.644385
-+ Revised: 	2026/12/05 22:54:40.673545
++ Revised: 	2026/12/15 11:21:00.255016
 */
 
 //! Saving the event screen's changes (`ui/event_view.py`'s `_guard`, `_save_event`, `_change_type`, `_cut_round`
@@ -16,7 +16,9 @@ use timtapper_events::{
     StoreError, numbered, suggest_name,
 };
 use timtapper_i18n::{event_name_template, fill};
-use timtapper_ui_shared::{Appearance, Confirmer, Notifier, Question, Services, store_error_sentence};
+use timtapper_ui_shared::{
+    Appearance, Confirmer, Notifier, Question, Services, read_error_sentence, store_error_sentence,
+};
 
 /// What the event screen changes with, for event `id`.
 #[derive(Clone)]
@@ -31,7 +33,8 @@ pub struct Edits {
     pub notifier: Notifier,
     /// Asks before destructive changes.
     pub confirmer: Confirmer,
-    /// How many edits were refused or failed: each one redraws the header's fields from what's stored.
+    /// How many edits were refused or failed: each one redraws the header's and the rounds' fields from what's stored
+    /// (the open rounds stay as they are, since they live on the page).
     pub refusals: Signal<u32>,
 }
 
@@ -115,16 +118,32 @@ impl Edits {
             date: Some(day.to_owned()),
             ..EventChange::default()
         };
-        if day != event.date && event.set_code == self.set_on(&event.date) {
-            change.set_code = Some(self.set_on(day));
+        if day != event.date {
+            // without both sets the date can't be moved safely: the change is not made, and the reason is told
+            let sets = self
+                .set_on_day(&event.date)
+                .and_then(|was| Ok((was, self.set_on_day(day)?)));
+            let (was, to) = match sets {
+                Ok(sets) => sets,
+                Err(e) => {
+                    tracing::warn!(event = self.id, error = %e, "sets unreadable, the date is not changed");
+                    self.notifier
+                        .error(self.appearance.with_tr(|tr| read_error_sentence(&e, tr)));
+                    return;
+                }
+            };
+            if event.set_code == was {
+                change.set_code = Some(to);
+            }
         }
         self.event(&change);
     }
 
-    fn set_on(&self, day: &str) -> Option<String> {
+    /// The set `day` falls in (`None` for a day before every set), or why the catalogue couldn't be read.
+    fn set_on_day(&self, day: &str) -> Result<Option<String>, StoreError> {
         let store = &self.services.store;
-        let (leaders, releases) = (store.leaders().ok()?, store.release_dates().ok()?);
-        set_on(day, &set_codes(&leaders), &releases)
+        let leaders = store.leaders()?;
+        Ok(set_on(day, &set_codes(&leaders), &store.release_dates()?))
     }
 
     /// Saves `change` to round `round_no`.
@@ -156,7 +175,14 @@ impl Edits {
             confirm: tr("Remove"),
             cancel: tr("Cancel"),
             on_yes: dioxus::prelude::Callback::new(move |()| {
-                edits.round(round_no, &change);
+                // the person confirmed that the noted games go: the store refuses the change without that
+                edits.round(
+                    round_no,
+                    &RoundChange {
+                        drop_noted: true,
+                        ..change.clone()
+                    },
+                );
             }),
         });
     }
@@ -186,22 +212,4 @@ impl Edits {
             round_no,
         }
     }
-}
-
-/// The kind a new round continues with: top cut after top cut, else Swiss (a bye is a Swiss round).
-#[must_use]
-pub fn next_kind(event: &Event) -> Kind {
-    match event.rounds.last() {
-        Some(last) if last.kind == Kind::TopCut => Kind::TopCut,
-        _ => Kind::Swiss,
-    }
-}
-
-/// The value after `value` in `cycle`, wrapping; an unknown value starts the cycle over (`_next`).
-#[must_use]
-pub fn next_in<T: PartialEq + Copy>(value: T, cycle: &[T]) -> T {
-    cycle
-        .iter()
-        .position(|v| *v == value)
-        .map_or(cycle[0], |at| cycle[(at + 1) % cycle.len()])
 }

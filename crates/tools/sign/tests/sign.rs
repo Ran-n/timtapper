@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:33:13.609066
-+ Revised: 	2026/12/14 19:41:32.249231
++ Revised: 	2026/12/15 11:36:58.851726
 */
 
 //! `timtapper-sign` end to end: a generated key signs a release file that the updater's check and an independent
@@ -179,7 +179,8 @@ fn signed_assets(dir: &Path) -> (Vec<String>, PublicKey) {
 fn verify_names_every_good_file_and_the_key_it_holds_for() {
     let dir = tempfile::tempdir().expect("dir");
     let (assets, public) = signed_assets(dir.path());
-    let (ok, out) = program(&["verify", &assets[0], &assets[1]], Some(&public));
+    let hex = public.to_hex();
+    let (ok, out) = program(&["verify", "--key", &hex, &assets[0], &assets[1]], None);
     assert!(ok, "{out}");
     for asset in &assets {
         assert!(
@@ -199,11 +200,37 @@ fn verify_refuses_another_key_and_changed_bytes_naming_each_file() {
     std::fs::create_dir(dir.path().join("other")).expect("dir");
     let (_, public) = key_file(&dir.path().join("other"));
     std::fs::write(&assets[1], b"changed").expect("tamper");
-    let (ok, out) = program(&["verify", &assets[0], &assets[1]], Some(&public));
+    let hex = public.to_hex();
+    let (ok, out) = program(&["verify", "--key", &hex, &assets[0], &assets[1]], None);
     assert!(!ok && out.contains(&assets[0]) && out.contains(&assets[1]), "{out}");
     std::fs::remove_file(signature_path(Path::new(&assets[0]))).expect("unsigned");
-    let (ok, out) = program(&["verify", &assets[0]], Some(&public));
+    let (ok, out) = program(&["verify", "--key", &hex, &assets[0]], None);
     assert!(!ok && out.contains(".minisig"), "{out}");
+}
+
+#[test]
+fn verify_trusts_only_the_built_in_keys_unless_told_another() {
+    let dir = tempfile::tempdir().expect("dir");
+    let (assets, public) = signed_assets(dir.path());
+    // a debug build's TIMTAPPER_UPDATE_KEY is not a key to verify with
+    let (ok, out) = program(&["verify", &assets[0]], Some(&public));
+    assert!(!ok && out.contains(&assets[0]), "{out}");
+    let (ok, out) = program(&["verify", "--key", "not hex", &assets[0]], None);
+    assert!(!ok && out.contains("--key"), "{out}");
+    let (ok, _) = program(&["verify", "--key"], None);
+    assert!(!ok, "a flag with no key is refused");
+}
+
+#[cfg(windows)]
+#[test]
+fn a_new_key_is_readable_by_its_owner_alone() {
+    let dir = tempfile::tempdir().expect("dir");
+    let (file, _) = key_file(dir.path());
+    let acl = timtapper_sign::acl::dacl_text(&file).expect("read the access list");
+    // protected (no inherited entries), and one allow entry: full access for the owner
+    assert!(acl.starts_with("D:P"), "{acl}");
+    assert_eq!(acl.matches("(A;").count(), 1, "{acl}");
+    assert!(acl.contains("(A;;FA;;;"), "{acl}");
 }
 
 #[test]

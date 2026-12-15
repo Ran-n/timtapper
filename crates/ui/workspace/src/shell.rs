@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.974327
-+ Revised: 	2026/12/13 19:48:11.019135
++ Revised: 	2026/12/15 11:20:59.923546
 */
 
 //! The frame around the tabs (`ui/app.py`'s `build_view` and `navbar`): the top bar with the screen's title (the
@@ -10,7 +10,9 @@
 use dioxus::prelude::*;
 use timtapper_i18n::to_translate;
 use timtapper_prefs::TAB;
-use timtapper_ui_shared::{IconView, Logo, UpdateBanner, icons, use_appearance, use_draft, use_services};
+use timtapper_ui_shared::{
+    IconView, Logo, UpdateBanner, icons, remember_setting, use_appearance, use_draft, use_services,
+};
 
 use crate::back::{BackFrom, BackHandler};
 use crate::driver::DriverState;
@@ -26,9 +28,7 @@ pub fn TabShell() -> Element {
     let draft = use_draft();
     let tab = Tab::of(&route).unwrap_or(Tab::Events);
     use_effect(use_reactive!(|tab| {
-        if let Err(e) = services.settings.set(TAB, tab.key()) {
-            tracing::warn!(error = %e, "last tab not remembered");
-        }
+        remember_setting(services.settings.as_ref(), TAB, tab.key());
         // a tab is never the draft's screen: a new event left untouched was never wanted
         draft.drop_if_untouched(&services);
     }));

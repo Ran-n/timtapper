@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.318893
-+ Revised: 	2026/12/06 02:44:24.234250
++ Revised: 	2026/12/15 11:36:57.797733
 */
 
 //! Opening the database: a file on disk, or (on the web) bytes loaded from the browser's storage.
@@ -38,16 +38,22 @@ impl SqliteStore {
         Self::checked(conn)
     }
 
-    /// Open the database at `path`, creating it with the 0006 schema when no file is there (a fresh install).
+    /// Open the database at `path`, creating it with the 0006 schema when no file is there (a fresh install) or the
+    /// file holds no tables (a first start that stopped before its schema was written: the schema goes in one
+    /// transaction, so it is all there or none of it).
     ///
     /// # Errors
     /// As [`SqliteStore::open`].
     pub fn open_or_create(path: &Path) -> Result<Self, StoreError> {
-        if path.exists() {
-            return Self::open(path);
-        }
         let conn = Connection::open(path).map_err(|e| db_error(&e))?;
-        conn.execute_batch(SCHEMA).map_err(|e| db_error(&e))?;
+        let tables: i64 = conn
+            .query_row("SELECT count(*) FROM sqlite_master", [], |row| row.get(0))
+            .map_err(|e| db_error(&e))?;
+        if tables > 0 {
+            tracing::info!(path = %path.display(), "database opened");
+            return Self::checked(conn);
+        }
+        create_schema(&conn).map_err(|e| db_error(&e))?;
         tracing::info!(path = %path.display(), "new database created");
         Self::checked(conn)
     }
@@ -58,7 +64,7 @@ impl SqliteStore {
     /// [`StoreError::Database`] when SQLite fails.
     pub fn create_in_memory() -> Result<Self, StoreError> {
         let conn = Connection::open_in_memory().map_err(|e| db_error(&e))?;
-        conn.execute_batch(SCHEMA).map_err(|e| db_error(&e))?;
+        create_schema(&conn).map_err(|e| db_error(&e))?;
         Self::checked(conn)
     }
 
@@ -95,9 +101,24 @@ impl SqliteStore {
             Some(later) if later.len() == SCHEMA_REVISION.len() && later > SCHEMA_REVISION => {
                 Err(StoreError::Newer(later.to_owned()))
             }
+            // only the Python app (its last release, 1.5.0) upgrades an older schema
+            Some(older) if older.len() == SCHEMA_REVISION.len() && older < SCHEMA_REVISION => {
+                Err(StoreError::Older(older.to_owned()))
+            }
             other => Err(StoreError::Incompatible(format!(
                 "schema revision {other:?}, this app reads {SCHEMA_REVISION}"
             ))),
         }
     }
+}
+
+/// The 0006 schema written into `conn` in one transaction: a failure (or the app stopped) midway leaves no tables,
+/// which the next start creates afresh, never a half-made database it would refuse.
+fn create_schema(conn: &Connection) -> rusqlite::Result<()> {
+    conn.execute_batch(&format!("BEGIN;\n{SCHEMA}\nCOMMIT;"))
+        .inspect_err(|_| {
+            if let Err(e) = conn.execute_batch("ROLLBACK") {
+                tracing::warn!(error = %e, "rolling back the half-written schema failed");
+            }
+        })
 }

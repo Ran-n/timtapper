@@ -1,13 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.915053
-+ Revised: 	2026/12/05 22:42:23.195848
++ Revised: 	2026/12/15 11:25:19.099624
 */
 
 //! The yes/no question before a destructive action (`ui/widgets.py`'s `confirm`), the one place a modal is
 //! warranted. A component asks through [`Confirmer`]; the shell shows the question with [`ConfirmDialog`].
 
 use dioxus::prelude::*;
+
+use crate::overlay::{focus_into, handle_key, restore_focus};
+
+/// The dialog's element id: its focus rules and its labels are named from it.
+const DIALOG: &str = "confirm-dialog";
 
 /// A question waiting for an answer.
 #[derive(Clone, PartialEq)]
@@ -44,7 +49,8 @@ impl Confirmer {
         self.open.set(Some(question));
     }
 
-    fn close(mut self) {
+    /// Closes the open question without answering it (the screen it was asked on is gone).
+    pub fn close(mut self) {
         self.open.set(None);
     }
 
@@ -94,12 +100,29 @@ pub fn ConfirmDialog() -> Element {
     let Some(question) = (confirmer.open)() else {
         return rsx! {};
     };
+    rsx! { ConfirmBody { question } }
+}
+
+/// The question on screen, mounted only while it is open: focus moves in on mount and returns when it goes.
+#[component]
+fn ConfirmBody(question: Question) -> Element {
+    let confirmer = use_confirmer();
+    use_drop(restore_focus);
     let on_yes = question.on_yes;
     rsx! {
         div { class: "scrim",
-            div { class: "dialog", role: "alertdialog", "aria-modal": "true", "data-testid": "confirm",
-                h3 { class: "dialog-title", "{question.title}" }
-                p { class: "dialog-body", "{question.body}" }
+            div {
+                class: "dialog",
+                id: DIALOG,
+                role: "alertdialog",
+                "aria-modal": "true",
+                "aria-labelledby": "{DIALOG}-title",
+                "aria-describedby": "{DIALOG}-body",
+                "data-testid": "confirm",
+                onmounted: move |_| focus_into(DIALOG),
+                onkeydown: move |e| handle_key(&e, DIALOG, || confirmer.close()),
+                h3 { class: "dialog-title", id: "{DIALOG}-title", "{question.title}" }
+                p { class: "dialog-body", id: "{DIALOG}-body", "{question.body}" }
                 div { class: "dialog-actions",
                     button { class: "text-button", "data-testid": "confirm-cancel", onclick: move |_| confirmer.close(), "{question.cancel}" }
                     button {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.428961
-+ Revised: 	2026/12/14 20:46:47.661569
++ Revised: 	2026/12/15 11:36:56.341968
 */
 
 //! What Settings and the banner can ask of the updater: check, install, cancel, skip, the daily check, restart and
@@ -15,12 +15,33 @@ use timtapper_ui_shared::{Schedule, UpdateActions, UpdateError, UpdateStatus, Up
 
 use super::{AUTOMATIC, Handle, SKIPPED, Why, schedule, work};
 
+/// Stops the background work, then starts `exe`: in that order, so the new program never opens the database or the
+/// log while this one still writes them. A start that fails is returned for the person to see.
+pub(super) fn stop_then_start(
+    exe: &std::path::Path,
+    stop: impl FnOnce(),
+    start: impl FnOnce(&std::path::Path) -> Result<(), timtapper_updater::install::InstallError>,
+) -> Result<(), timtapper_updater::install::InstallError> {
+    stop();
+    start(exe)
+}
+
+/// Whether an update is downloading or installing (its download is then the one that can be cancelled).
+pub(super) fn downloading(task: &UpdateTask) -> bool {
+    matches!(task, UpdateTask::Downloading { .. })
+}
+
 impl UpdateActions for Handle {
     fn check_now(&self) {
         self.check(Why::Asked);
     }
 
     fn install(&self) {
+        // a second install would replace the first one's cancel flag, so the first could no longer be stopped
+        if downloading(&self.0.state.peek().task) {
+            tracing::warn!(target: "timtapper::update", "an update is already downloading: not started again");
+            return;
+        }
         let Some(offer) = self.0.offer.borrow().clone() else {
             // a check since the button was drawn found nothing to offer: ask again, which shows what there is
             tracing::info!(target: "timtapper::update", "no update offered any more: checking again");
@@ -77,13 +98,15 @@ impl UpdateActions for Handle {
         let Some(exe) = self.0.exe.borrow().clone() else {
             return;
         };
-        match timtapper_updater::install::relaunch(&exe, &[]) {
+        match stop_then_start(&exe, crate::shutdown::run, |exe| {
+            timtapper_updater::install::relaunch(exe, &[])
+        }) {
             Ok(()) => {
                 tracing::info!(target: "timtapper::update", "restarting into the update");
-                crate::shutdown::run();
                 std::process::exit(0);
             }
             Err(err) => {
+                // background work has stopped; the person must start the app again to keep it running
                 tracing::error!(target: "timtapper::update", %err, "the updated program didn't start");
                 self.set_state(|s| {
                     s.error = Some(UpdateError::Replace {

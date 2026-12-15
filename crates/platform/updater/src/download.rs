@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:28.640351
-+ Revised: 	2026/12/06 03:07:36.176599
++ Revised: 	2026/12/15 11:36:56.798017
 */
 
 //! The verified download. Nothing of the file is requested before its checksum and signature are fetched and the
@@ -17,7 +17,7 @@ use std::time::{Duration, Instant};
 
 use crate::check::Offer;
 use crate::http::{Http, PROOF_CAP};
-use crate::signature::hashes::{Hashes, parse_b3};
+use crate::signature::hashes::{Digests, Hashes, parse_b3};
 use crate::signature::minisign::{Signature, SignatureError, Statement};
 use crate::signature::{KeyError, PublicKey};
 
@@ -25,6 +25,8 @@ use crate::signature::{KeyError, PublicKey};
 pub const MAX_SIZE: u64 = 200 << 20;
 /// The prefix of every download's file, which the start-up cleanup looks for.
 pub const PREFIX: &str = "timtapper-update-";
+/// The suffix of a download still being written: a run that quit leaves one, which the next start removes at once.
+pub const PARTIAL: &str = ".part";
 const CHUNK: usize = 64 << 10;
 const IDLE: Duration = Duration::from_mins(1);
 /// The longest a download may take.
@@ -103,6 +105,8 @@ pub struct Verified {
     pub path: PathBuf,
     /// Its BLAKE3 hash, lowercase hex.
     pub blake3: String,
+    /// The release's `.minisig` text, which an elevated install checks the file with again.
+    pub signature: String,
 }
 
 impl Download<'_> {
@@ -111,32 +115,36 @@ impl Download<'_> {
     /// # Errors
     /// [`DownloadError`]; the partial file is deleted.
     pub fn run(&self, offer: &Offer, progress: &mut dyn FnMut(u64, Option<u64>)) -> Result<Verified, DownloadError> {
-        let (signature, key, statement) = self.proof(offer)?;
-        let path = self.temp_path()?;
-        let fetched = self.fetch(&offer.asset.url, &path, progress);
+        let proof = self.proof(offer)?;
+        let (partial, finished) = self.paths()?;
+        let fetched = self.fetch(&offer.asset.url, &partial, progress);
         let verified = fetched.and_then(|digests| {
-            if digests.blake3 != statement.blake3 {
+            if digests.blake3 != proof.statement.blake3 {
                 return Err(DownloadError::Mismatch);
             }
-            signature
-                .check_file(&key, &digests.blake2b)
+            proof
+                .signature
+                .check_file(&proof.key, &digests.blake2b)
                 .map_err(DownloadError::Signature)?;
             if self.cancel.load(Ordering::SeqCst) {
                 return Err(DownloadError::Cancelled);
             }
+            // only a whole, verified file gets its name: until now it was a partial
+            std::fs::rename(&partial, &finished).map_err(|e| DownloadError::Disk(e.to_string()))?;
             Ok(Verified {
-                path: path.clone(),
+                path: finished.clone(),
                 blake3: digests.blake3,
+                signature: proof.text.clone(),
             })
         });
         if verified.is_err() {
-            remove(&path);
+            remove(&partial);
         }
         verified
     }
 
     /// The checksum and signature, checked for this version, file name and hash before the file is asked for.
-    fn proof(&self, offer: &Offer) -> Result<(Signature, PublicKey, Statement), DownloadError> {
+    fn proof(&self, offer: &Offer) -> Result<Proof, DownloadError> {
         let network = |e: crate::release::ReleaseError| DownloadError::Network(e.to_string());
         let b3 = self
             .http
@@ -156,15 +164,25 @@ impl Download<'_> {
         let key = signature
             .accept(self.keys, &statement)
             .map_err(DownloadError::Signature)?;
-        Ok((signature, key, statement))
+        Ok(Proof {
+            text,
+            signature,
+            key,
+            statement,
+        })
     }
 
-    fn temp_path(&self) -> Result<PathBuf, DownloadError> {
+    /// The partial file and the name the verified file gets, in the download folder.
+    fn paths(&self) -> Result<(PathBuf, PathBuf), DownloadError> {
         std::fs::create_dir_all(self.folder).map_err(|e| DownloadError::Disk(e.to_string()))?;
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_nanos());
-        Ok(self.folder.join(format!("{PREFIX}{}-{stamp}", std::process::id())))
+        let finished = self.folder.join(format!("{PREFIX}{}-{stamp}", std::process::id()));
+        let partial = self
+            .folder
+            .join(format!("{PREFIX}{}-{stamp}{PARTIAL}", std::process::id()));
+        Ok((partial, finished))
     }
 
     /// Streams `url` into `path`, hashing as it goes.
@@ -173,7 +191,7 @@ impl Download<'_> {
         url: &str,
         path: &Path,
         progress: &mut dyn FnMut(u64, Option<u64>),
-    ) -> Result<crate::signature::hashes::Digests, DownloadError> {
+    ) -> Result<Digests, DownloadError> {
         let mut answer = self
             .http
             .download(url, self.limits.idle)
@@ -183,7 +201,23 @@ impl Download<'_> {
             return Err(DownloadError::TooLarge);
         }
         let mut file = File::create(path).map_err(|e| DownloadError::Disk(e.to_string()))?;
+        // held while written, so a start-up cleanup in another process leaves it ([`crate::install::clean_leftovers`])
+        file.try_lock()
+            .map_err(|e| DownloadError::Disk(format!("the file is locked: {e}")))?;
         let mut reader = answer.body_mut().as_reader();
+        let digests = self.copy(&mut reader, &mut file, &mut |done| progress(done, declared))?;
+        file.sync_all().map_err(|e| DownloadError::Disk(e.to_string()))?;
+        Ok(digests)
+    }
+
+    /// Copies `reader` into `file` chunk by chunk, stopping on cancel, past the size limit or the whole-time limit,
+    /// and hashing what is written.
+    fn copy(
+        &self,
+        reader: &mut dyn Read,
+        file: &mut File,
+        progress: &mut dyn FnMut(u64),
+    ) -> Result<Digests, DownloadError> {
         let mut hashes = Hashes::default();
         let (mut buffer, mut total, started) = (vec![0u8; CHUNK], 0u64, Instant::now());
         loop {
@@ -192,7 +226,7 @@ impl Download<'_> {
             }
             let read = reader.read(&mut buffer).map_err(|e| stream_error(&e))?;
             if read == 0 {
-                break;
+                return Ok(hashes.finish());
             }
             total += read as u64;
             if total > self.limits.max_size {
@@ -204,11 +238,18 @@ impl Download<'_> {
             hashes.update(&buffer[..read]);
             file.write_all(&buffer[..read])
                 .map_err(|e| DownloadError::Disk(e.to_string()))?;
-            progress(total, declared);
+            progress(total);
         }
-        file.sync_all().map_err(|e| DownloadError::Disk(e.to_string()))?;
-        Ok(hashes.finish())
     }
+}
+
+/// What the checks before the download established: the signature's text and the parsed signature, the trusted key
+/// that made it and the statement it makes.
+struct Proof {
+    text: String,
+    signature: Signature,
+    key: PublicKey,
+    statement: Statement,
 }
 
 fn stream_error(error: &std::io::Error) -> DownloadError {

@@ -82,6 +82,12 @@ fn the_python_app_s_settings_sit_beside_its_old_data_folder() {
         )
     );
     assert_eq!(timtapper_paths::python_settings_from(&env_of(vec![])), None);
+    // a test's or a portable copy's own data folder: the person's Python settings stay unread
+    let overridden = env_of(vec![
+        ("APPDATA", "C:/roaming".into()),
+        (timtapper_paths::OVERRIDE_ENV, "C:/scratch".into()),
+    ]);
+    assert_eq!(timtapper_paths::python_settings_from(&overridden), None);
 }
 
 #[cfg(target_os = "windows")]

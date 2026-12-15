@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.862392
-+ Revised: 	2026/12/05 22:26:55.672127
++ Revised: 	2026/12/15 11:21:00.780125
 */
 
 //! The leader picker (`tests/ui/test_leader_picker.py`): opened from a screen, it lists the catalogue most played
-//! first, starts clean every time and hands the pick back. Typing and dot taps narrow through
+//! first, opens with the search, colours and set it was left with and hands the pick back. Typing and dot taps narrow through
 //! `timtapper_catalog::filter_leaders`, whose cases the catalog crate's tests cover; here the sheet itself.
 
 use dioxus::prelude::*;
@@ -27,7 +27,10 @@ fn the_sheet_lists_every_leader_with_six_colour_dots_and_the_sets() {
     let (setup, id) = with_event("Locals");
     let html = after(&setup, id, |h| open(h, |_| {}));
     assert!(html.contains("data-testid=\"leader-picker\""), "{html}");
-    assert!(html.contains("class=\"sheet-title\">Opponent"), "{html}");
+    assert!(
+        html.contains("class=\"sheet-title\" id=\"leader-picker-sheet-title\">Opponent"),
+        "{html}"
+    );
     for code in ["OP01-001", "OP01-060", "OP01-024", "OP05-001"] {
         assert!(html.contains(&format!("pick-{code}")), "{code}");
     }

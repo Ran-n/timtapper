@@ -150,7 +150,7 @@ impl Hands {
         for scope in [FilterScope::Events, FilterScope::Stats] {
             remember_filters(settings.as_ref(), scope, &timtapper_stats::Filters::default())?;
         }
-        settings.set("events_filters_open", "false")?;
+        settings.set(timtapper_prefs::EVENTS_FILTERS_OPEN, "false")?;
         settings.set(SIMULATOR_PLAYERS, "")?;
         settings.set(SIMULATOR_RECORD, "")?;
         for key in [PICKER_QUERY, PICKER_COLORS, PICKER_SET, OPEN_ROUNDS] {

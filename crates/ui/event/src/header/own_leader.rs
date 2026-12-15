@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.300790
-+ Revised: 	2026/12/05 22:26:55.406571
++ Revised: 	2026/12/15 11:25:20.194904
 */
 
 //! Your leader with the event's record (`_header`'s "Playing" card); a tap opens the leader picker.

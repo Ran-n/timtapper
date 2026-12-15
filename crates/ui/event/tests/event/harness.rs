@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.586037
-+ Revised: 	2026/12/05 22:54:40.762871
++ Revised: 	2026/12/15 11:21:00.727127
 */
 
 //! Driving the event screen in a test: a database with a few leaders and an event, the screen rendered inside the
@@ -122,7 +122,7 @@ fn Acting(id: i64, step: Option<Step>) -> Element {
             });
         }
     });
-    rsx! { EventPage { id } }
+    rsx! { EventPage { id, on_back: Callback::new(|()| {}) } }
 }
 
 /// The screen of event `id` once `step` has run, as HTML.
@@ -145,7 +145,7 @@ pub fn page(setup: &Setup, id: i64) -> String {
 
 fn render_scene(scene: Scene) -> String {
     render_with(
-        |s: Scene| rsx! { Harness { setup: s.setup, Acting { id: s.id, step: s.step } } },
+        |s: Scene| rsx! { Harness { setup: s.setup.clone(), Routed { scene: s } } },
         scene,
     )
 }
@@ -153,4 +153,39 @@ fn render_scene(scene: Scene) -> String {
 /// Event `id` as stored.
 pub fn stored(setup: &Setup, id: i64) -> Event {
     setup.store.event(id).expect("the event")
+}
+
+/// The addresses the screen is shown under: the event's own, and anywhere else (where a missing event is sent, as
+/// the app sends it to the list).
+#[derive(Routable, Clone, PartialEq, Debug)]
+#[rustfmt::skip]
+enum Probe {
+    #[route("/event/:id")]
+    Shown { id: i64 },
+    #[route("/:..rest")]
+    Elsewhere { rest: Vec<String> },
+}
+
+/// The event's own address: the screen, acting first when the scene has a step.
+#[component]
+fn Shown(id: i64) -> Element {
+    let scene = use_context::<Scene>();
+    rsx! { Acting { id, step: scene.step } }
+}
+
+#[component]
+fn Elsewhere(rest: Vec<String>) -> Element {
+    let _ = rest;
+    rsx! {}
+}
+
+/// The scene's router, on the event's address; the scene is provided to the screen through context.
+#[component]
+fn Routed(scene: Scene) -> Element {
+    use_context_provider(|| scene.clone());
+    use_hook(move || {
+        let path = format!("/event/{}", scene.id);
+        dioxus::history::provide_history_context(Rc::new(dioxus::history::MemoryHistory::with_initial_path(path)));
+    });
+    rsx! { Router::<Probe> {} }
 }

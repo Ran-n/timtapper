@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.820951
-+ Revised: 	2026/12/02 21:15:26.539525
++ Revised: 	2026/12/15 11:36:58.162773
 */
 
 //! Switching a round's best-of, directly or through its kind, and the games that come and go with it.
 
-use timtapper_events::{EventStore, GameResult, Kind, RoundChange};
+use timtapper_events::{EventStore, GameResult, Kind, Refusal, RoundChange};
 
-use crate::harness::{LEADERS, at, fresh, played, result, sample_event};
+use crate::harness::{LEADERS, at, fresh, played, refusal, result, sample_event};
 
 fn change_kind(kind: Kind) -> RoundChange {
     RoundChange {
@@ -67,16 +67,6 @@ fn top_cut_brings_its_usual_best_of_unless_that_drops_games() {
         (3, Some(GameResult::Loss)),
         "game 2 is kept"
     );
-    let explicit = RoundChange {
-        kind: Some(Kind::TopCut),
-        best_of: Some(1),
-        ..RoundChange::default()
-    };
-    assert_eq!(
-        store.update_round(here, &explicit).expect("explicit").best_of,
-        1,
-        "an explicit best-of wins"
-    );
 }
 
 #[test]
@@ -95,5 +85,36 @@ fn saving_the_same_kind_keeps_the_best_of() {
             .expect("same")
             .best_of,
         3
+    );
+}
+
+#[test]
+fn an_explicit_best_of_that_drops_a_noted_game_needs_confirmation() {
+    let (_dir, mut store) = fresh();
+    let ev = sample_event(&mut store);
+    let r = store.add_round(ev.id, &played(LEADERS[1])).expect("added");
+    let here = at(&ev, r.round_no);
+    store.update_round(here, &change_kind(Kind::TopCut)).expect("top");
+    store
+        .update_game(here, 2, &result(Some(GameResult::Loss)))
+        .expect("game 2");
+    let explicit = RoundChange {
+        kind: Some(Kind::TopCut),
+        best_of: Some(1),
+        ..RoundChange::default()
+    };
+    // game 2 holds a result: a best-of of 1 is refused until the person confirms dropping it
+    assert!(matches!(
+        refusal(store.update_round(here, &explicit)),
+        Refusal::NotedGamesWouldBeDropped
+    ));
+    let confirmed = RoundChange {
+        drop_noted: true,
+        ..explicit
+    };
+    assert_eq!(
+        store.update_round(here, &confirmed).expect("explicit").best_of,
+        1,
+        "an explicit, confirmed best-of wins"
     );
 }

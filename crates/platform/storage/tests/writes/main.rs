@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:27.058802
-+ Revised: 	2026/12/02 21:15:27.361377
++ Revised: 	2026/12/15 11:36:58.113789
 */
 
 //! Writing events, rounds and games, case for case as `tests/events/test_events_repository.py` checks the Python
@@ -18,5 +18,6 @@ mod games;
 mod harness;
 mod leaders;
 mod queries;
+mod restore;
 mod rounds;
 mod standing;

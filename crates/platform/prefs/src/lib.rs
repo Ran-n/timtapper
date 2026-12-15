@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.240194
-+ Revised: 	2026/12/14 20:53:28.600307
++ Revised: 	2026/12/15 11:25:20.271867
 */
 
 //! Small remembered values (the leader check's state now; every setting later): text by key, kept in
@@ -45,3 +45,21 @@ pub const PICKER_COLORS: &str = "picker_colors";
 pub const PICKER_SET: &str = "picker_set";
 /// The key the rounds left open on the last 30 events shown are kept under (`"<event id>:<round>,<round>…;…"`).
 pub const OPEN_ROUNDS: &str = "open_rounds";
+/// The key whether the Events tab's filter panel is open is kept under (`"true"` or `"false"`).
+pub const EVENTS_FILTERS_OPEN: &str = "events_filters_open";
+/// The key the Events tab's leader filter is kept under (a catalogue code, empty for any leader).
+pub const EVENTS_FILTER_LEADER: &str = "events_filter_leader";
+/// The key the Events tab's event-type filter is kept under (an event type key, empty for any type).
+pub const EVENTS_FILTER_TYPE: &str = "events_filter_type";
+/// The key the Events tab's search is kept under.
+pub const EVENTS_FILTER_QUERY: &str = "events_filter_query";
+/// The key the Events tab's set filter is kept under (a set code, empty for all sets).
+pub const EVENTS_FILTER_SET: &str = "events_filter_set";
+/// The key the Stats tab's leader filter is kept under (a catalogue code, empty for any leader).
+pub const STATS_FILTER_LEADER: &str = "stats_filter_leader";
+/// The key the Stats tab's event-type filter is kept under (an event type key, empty for any type).
+pub const STATS_FILTER_TYPE: &str = "stats_filter_type";
+/// The key the Stats tab's search is kept under.
+pub const STATS_FILTER_QUERY: &str = "stats_filter_query";
+/// The key the Stats tab's set filter is kept under (a set code, empty for all sets).
+pub const STATS_FILTER_SET: &str = "stats_filter_set";

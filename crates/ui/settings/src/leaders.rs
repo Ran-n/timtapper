@@ -1,19 +1,23 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.426142
-+ Revised: 	2026/12/05 22:26:55.971328
++ Revised: 	2026/12/15 11:21:01.369590
 */
 
 //! Settings' Leaders section (`ui/settings_view.py`): how many leaders the catalogue has, and "Update leaders", which
 //! downloads the catalogue now and says what changed.
 
-use dioxus::prelude::*;
+use dioxus::{core::spawn_forever, prelude::*};
 use timtapper_catalog::LeaderStore;
 use timtapper_i18n::{Translate, fill};
 use timtapper_ui_shared::{
-    Appearance, IconView, LeaderUpdateError, LeadersUpdated, NoticeKind, Notifier, Section, icons, use_appearance,
-    use_notifier, use_services,
+    Appearance, IconView, LeaderUpdateError, LeadersUpdated, NoticeKind, Notifier, Reporter, Section, icons,
+    use_appearance, use_notifier, use_services,
 };
+
+/// Whether a leader update is running. It is app-wide, not the screen's: the download outlives the screen that
+/// started it, so leaving Settings and coming back shows it still running.
+static UPDATING: GlobalSignal<bool> = GlobalSignal::new(|| false);
 
 /// The catalogue's size and the on-demand update.
 #[component]
@@ -21,7 +25,7 @@ pub fn Leaders() -> Element {
     let appearance = use_appearance();
     let services = use_services();
     let notifier = use_notifier();
-    let mut busy = use_signal(|| false);
+    let busy = *UPDATING.read();
     let count = services.read(|store| store.leaders().map(|l| l.len()));
     let tr = |s: &str| appearance.tr(s);
     let count_text = match count {
@@ -34,27 +38,34 @@ pub fn Leaders() -> Element {
             String::new()
         }
     };
+    // taken in this screen's scope: the task below outlives the screen, so it reports through what was taken here
+    let reporter = Reporter::here();
     let update = move |_| {
+        if *UPDATING.peek() {
+            return;
+        }
+        *UPDATING.write() = true;
         let services = services.clone();
-        busy.set(true);
-        spawn(async move {
+        // spawn_forever, not spawn: a task spawned here is dropped when Settings is left, which would cancel the
+        // download and skip the change it makes
+        spawn_forever(async move {
             let outcome = services.leader_updates.run(services.store.clone()).await;
             if outcome.is_ok() {
-                services.changed();
+                services.changed_reporting(reporter);
             }
             report(&outcome, appearance, notifier);
-            busy.set(false);
+            *UPDATING.write() = false;
         });
     };
     rsx! {
         Section { title: tr("Leaders") }
         p { class: "text", "{count_text}" }
         div { class: "buttons",
-            button { class: "tonal-button", disabled: busy(), "data-testid": "update-leaders", onclick: update,
+            button { class: "tonal-button", disabled: busy, "aria-busy": "{busy}", "data-testid": "update-leaders", onclick: update,
                 IconView { icon: icons::CLOUD_DOWNLOAD, size: 18.0 }
-                if busy() { {tr("Updating…")} } else { {tr("Update leaders")} }
+                if busy { {tr("Updating…")} } else { {tr("Update leaders")} }
             }
-            if busy() {
+            if busy {
                 span { class: "spinner", role: "progressbar" }
             }
         }

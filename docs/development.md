@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/15 09:45:46.925740
++ Revised: 	2026/12/15 11:58:56.826963
 -->
 
 # Development guide
@@ -290,7 +290,8 @@ cargo clippy --target wasm32-unknown-unknown -p timtapper-stats -p timtapper-bac
   memory (1 MiB at most) and go first. With no data folder the file is given up and the lines are dropped. The web
   logs to the browser's console.
 - **Privacy:** lines never carry what a person typed (`Filters::for_log` says only whether there is a search, the
-  share sheet logs the file's type and size, not its name). They do carry folder paths, so the Windows account name.
+  share sheet logs the file's type and size, not its name). Folder paths are logged with the home folder written
+  `~` (`logging/format.rs` rewrites `USERPROFILE`, `HOME` and `HOMEDRIVE`+`HOMEPATH`), so no account name.
 
 `packaging/tests/test_data_folder_move.py` checks it in the real app: `LOG_LEVEL=debug` shows DEBUG lines, the move is
 logged on standard output and in the file. It points `ALL_PROXY`, `HTTPS_PROXY` and `HTTP_PROXY` at a closed local
@@ -425,7 +426,7 @@ format, by the release key); one function names them all (`crates/platform/updat
 ```sh
 python packaging/windows/build-installer.py            # dist/: portable exe + installer, .b3, .minisig
 python packaging/windows/test-installer.py             # install, reinstall, uninstall in a scratch folder
-python packaging/windows/test-installer.py --over ../timtapper/dist/timtapper-1.5.0-windows-x64-setup.exe  # from Python
+python packaging/windows/test-installer.py --over dist/timtapper-1.5.0-windows-x64-setup.exe  # from Python (v1.5.0's)
 python packaging/android/build.py                      # dist/: three APKs, the universal APK, the AAB
 python packaging/web/build.py                          # dist/: the site zip, .b3, .minisig (the site: target/web-site)
 uv run pytest packaging/tests/test_web_release.py -m rust_web   # first visit, offline, a new release takes over
@@ -468,7 +469,9 @@ with the Python installer's `AppId`, so it upgrades a Python install in place (a
 asked at once for the latest release; a newer one with this target's file, `.b3` and `.minisig` is offered; the
 signature's trusted comment (`timtapper-release-v2 version:<v> file:<name> blake3:<hash>`) must hold for a built-in
 key before a byte of the file is fetched, and the bytes must match both hashes after. Windows swaps the running exe
-(an all-users install through an elevated copy of itself, `--replace-installed`) and restarts; Android hands the APK
+(an all-users install through an elevated copy of itself, `--replace-installed <exe> <download> <version> <file>`,
+which checks the target is its own program and verifies the release signature again from `<download>.minisig`, since
+the download folder is the user's to write) and restarts; Android hands the APK
 to the package installer through a `PackageInstaller` session (`packaging/android/UpdateInstaller.kt`), Android's
 API for an app updating itself (renar-admin's way too); until 2.2.0 it opened the APK with `ACTION_VIEW`, as a browser
 opens a download, and 2.2.0 then met Play Protect's "Harmful app blocked". The network config is dx's, untouched:
@@ -480,7 +483,8 @@ it against a local server (`crates/platform/updater/tests/support/server.rs`); r
 Android app gets no environment, so its debug build also takes `TIMTAPPER_UPDATE_SOURCES` and `TIMTAPPER_UPDATE_KEY`
 as they were at compile time. A handed-over APK isn't deleted at once: Android's installer reads it after the
 hand-over returns (deleting it made every update fail with "There was a problem parsing the package"); a later
-start's tidy-up removes it once it is 40 minutes old.
+start's tidy-up removes it once it is 40 minutes old. A download is written as `<name>.part` and renamed once
+verified, so one cut off by a quit is removed at the next start whatever its age.
 
 **The whole update, end to end** (opt-in; the first run builds for several minutes into `target/e2e`, apart from the
 rendered suite's builds): a 0.0.1 build finds 0.0.2 on a local release server, downloads and checks it, and restarts
@@ -495,9 +499,10 @@ uv run pytest packaging/tests/test_self_update_android.py -m rust_android       
 ```
 
 **Keys.** The two public keys are built in (`RELEASE_KEYS` in `crates/platform/updater/src/signature.rs`, the signing
-key first, then the backup) and printed in the README. The signing key lives GPG-encrypted in
+key first, then the backup) and printed in the README. The signing key is to live GPG-encrypted in
 `~/.release-keys/timtapper-release-signing.key.gpg` (decrypted only into the pipe), with a copy in the maintainer's
-KeePass; the backup key lives only in KeePass. Neither goes to CI or a forge. Sign by hand with either pipe:
+KeePass, and the backup key only in KeePass; until the maintainer confirms both are in KeePass (TODO.md, "Key
+custody") both are still plain files in `~/.release-keys`, and releases are signed from the plain one. Neither goes to CI or a forge. Sign by hand with either pipe:
 
 ```sh
 gpg --batch -q -d ~/.release-keys/timtapper-release-signing.key.gpg | cargo run -q --release -p timtapper-sign -- sign - dist/timtapper-<v>-*

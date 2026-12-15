@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/15 09:45:46.959267
++ Revised: 	2026/12/15 11:58:56.859869
 -->
 
 # User guide
@@ -132,7 +132,7 @@ once, so the banner offers the version that can open it.
 
 The same app runs in any modern browser at [timtapper.breren.com](https://timtapper.breren.com/) (mirrors:
 [ran-n.codeberg.page/timtapper](https://ran-n.codeberg.page/timtapper/),
-[ran-n.gitlab.io/timtapper](https://ran-n.gitlab.io/timtapper/)), iPhones included. Nothing is sent anywhere:
+[ran-n.gitlab.io/timtapper](https://ran-n.gitlab.io/timtapper/), updated on the first of each month), iPhones included. Nothing is sent anywhere:
 the app runs in the page itself.
 
 - **Your data stays in that browser.** Events are saved to the browser's storage after every change and come back on
@@ -167,8 +167,8 @@ back arrow (or Android's back) returns to Settings.
 
 The Windows and Android apps keep a log of what they did, a file a day for the last week, to attach to a bug report.
 On Windows it is in `%APPDATA%\Breren\timtapper\data\logs` (paste that into File Explorer's address bar). It never
-holds what you typed (the names of events and players, your searches), but it names folders, which on Windows
-include your account name. Set `LOG_LEVEL=debug` before starting the app for more detail.
+holds what you typed (the names of events and players, your searches), and the folders it names start from `~`,
+your home folder, so your account name isn't in it. Set `LOG_LEVEL=debug` before starting the app for more detail.
 
 ## Troubleshooting
 
@@ -188,7 +188,7 @@ include your account name. Set `LOG_LEVEL=debug` before starting the app for mor
 **Collecting a log for a report:** the Windows and Android apps keep a log a day for the last week (see
 [Logs](#logs)). On Windows, close the app, start it again from a command prompt with `set LOG_LEVEL=debug` first, do
 what went wrong, and attach the newest file from `%APPDATA%\Breren\timtapper\data\logs`. Look through it first:
-it never holds what you typed, but it names folders, which include your Windows account name.
+it never holds what you typed, nor your account name.
 
 ## Help
 
