@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.359408
-+ Revised: 	2026/12/15 11:25:20.076111
++ Revised: 	2026/12/15 13:00:49.909445
 */
 
 //! Settings' Backup section (`ui/settings_view.py`): export every event as a JSON backup through the share sheet
@@ -13,11 +13,10 @@ mod pick;
 use dioxus::prelude::*;
 use timtapper_events::EventStore;
 use timtapper_i18n::fill;
-use timtapper_share_sheet::{Delivery, SharedFile, deliver};
 use timtapper_storage::ImportError;
 use timtapper_ui_shared::{
-    Appearance, IconView, Notifier, Question, Section, Services, icons, store_error_sentence, use_appearance,
-    use_confirmer, use_notifier, use_services,
+    Appearance, IconView, InFlight, Notifier, Question, Reporter, Section, Services, hand_over, icons,
+    read_error_sentence, store_error_sentence, use_appearance, use_confirmer, use_notifier, use_services,
 };
 
 use import::ImportButton;
@@ -29,12 +28,20 @@ pub fn Backup() -> Element {
     let services = use_services();
     let notifier = use_notifier();
     let confirmer = use_confirmer();
+    let reporter = Reporter::here();
+    let busy = InFlight::new(use_signal(|| false));
     let tr = |s: &str| appearance.tr(s);
     let export = {
         let services = services.clone();
         move |_| {
+            let Some(claim) = busy.claim() else {
+                return;
+            };
             let services = services.clone();
-            spawn(async move { export_backup(&services, appearance, notifier).await });
+            spawn(async move {
+                let _claim = claim;
+                export_backup(&services, reporter).await;
+            });
         }
     };
     let ask = use_callback(move |bytes: Vec<u8>| {
@@ -66,33 +73,26 @@ fn restore_question(services: &Services, bytes: Vec<u8>, appearance: Appearance,
     }
 }
 
-async fn export_backup(services: &Services, appearance: Appearance, notifier: Notifier) {
-    let tr = |s: &str| appearance.tr(s);
-    let created = services.store.events().map_err(|e| e.to_string()).and_then(|events| {
-        timtapper_backup::export_backup(&events, &timtapper_clock::now_iso_utc()).map_err(|e| e.to_string())
-    });
-    let bytes = match created {
-        Ok(bytes) => bytes,
-        Err(err) => {
-            tracing::error!(%err, "backup not created");
-            notifier.error(fill(&tr("Could not create the file ({error})"), &[("error", &err)]));
-            return;
-        }
-    };
+/// Exports every event as a backup file. Why one couldn't be made is told in the app's language.
+async fn export_backup(services: &Services, reporter: Reporter) {
+    let made = create_backup(services, reporter);
     let name = format!("timtapper-backup-{}.json", timtapper_clock::today_local());
-    let file = SharedFile {
-        name: &name,
-        mime: "application/json",
-        bytes: &bytes,
-    };
-    match deliver(file).await {
-        Ok(Delivery::Saved) => notifier.info(tr("Saved")),
-        Ok(Delivery::Shared | Delivery::Cancelled) => {}
-        Err(err) => notifier.error(fill(
-            &tr("Could not share or save the file ({error})"),
-            &[("error", &err.reason)],
-        )),
-    }
+    hand_over(reporter, &name, "application/json", made).await;
+}
+
+/// The backup file's bytes, or the translated sentence that says why they couldn't be made.
+fn create_backup(services: &Services, reporter: Reporter) -> Result<Vec<u8>, String> {
+    let events = services.store.events().map_err(|e| {
+        tracing::error!(error = %e, "backup not created: the events are unreadable");
+        reporter.with_tr(|tr| read_error_sentence(&e, tr))
+    })?;
+    timtapper_backup::export_backup(&events, &timtapper_clock::now_iso_utc()).map_err(|e| {
+        tracing::error!(error = %e, "backup not created: the file could not be written");
+        reporter.filled(
+            "Could not create the file ({error})",
+            &[("error", &reporter.translate("the backup couldn't be written"))],
+        )
+    })
 }
 
 fn restore(services: &Services, bytes: &[u8], appearance: Appearance, notifier: Notifier) {

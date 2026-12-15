@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:33.071367
-+ Revised: 	2026/12/14 20:53:28.625871
++ Revised: 	2026/12/15 12:49:58.028499
 */
 
 //! The leader catalogue in the app: the bundled list is installed into the database on every start (an app update
@@ -11,9 +11,11 @@
 
 use std::rc::Rc;
 
+mod endpoints;
+mod state;
+
 use timtapper_catalog::{Bundled, CatalogError, install_bundled};
-use timtapper_catalog_fetch::{CheckOutcome, CheckState, Endpoints, HttpSource, SyncError, Updater};
-use timtapper_prefs::{LEADER_PORTRAIT_RETRIES, LEADER_SOURCES, LEADERS_CHECKED};
+use timtapper_catalog_fetch::{CheckOutcome, CheckState, SyncError, Updater};
 use timtapper_storage::SharedStore;
 use timtapper_ui_shared::{LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, SettingsStore};
 
@@ -46,15 +48,6 @@ pub fn install(store: &mut SharedStore) -> Result<bool, String> {
     Ok(changed)
 }
 
-/// The catalogue's web source. A driven build (feature `test-driver`) has none: the rendered tests never reach the
-/// network, so its check and its "Update leaders" fail as offline ones do.
-fn source() -> Result<HttpSource, String> {
-    if cfg!(feature = "test-driver") {
-        return Err("a driven build never goes online".into());
-    }
-    HttpSource::new(Endpoints::default()).map_err(|e| e.to_string())
-}
-
 /// The daily check, run in the background after start; whether it changed the catalogue. Never fails: what
 /// happened is logged, and a failure leaves the remembered state so the next start tries again.
 pub async fn check_in_background(mut store: SharedStore, settings: Rc<dyn SettingsStore>) -> bool {
@@ -83,8 +76,8 @@ pub async fn check_in_background(mut store: SharedStore, settings: Rc<dyn Settin
 
 async fn check(store: &mut SharedStore, settings: &dyn SettingsStore) -> Result<CheckOutcome, String> {
     let bundled = bundled()?;
-    let mut state = recall(settings);
-    let source = source()?;
+    let mut state = state::recall(settings);
+    let source = endpoints::source()?;
     let portraits = crate::portraits::folder()?;
     let updater = Updater {
         source: &source,
@@ -93,44 +86,9 @@ async fn check(store: &mut SharedStore, settings: &dyn SettingsStore) -> Result<
     };
     let outcome = updater.run_if_due(store, &mut state, timtapper_clock::now_unix()).await;
     if matches!(outcome, CheckOutcome::Current { .. } | CheckOutcome::Updated(_)) {
-        remember(settings, &state)?;
+        state::remember(settings, &state)?;
     }
     Ok(outcome)
-}
-
-/// The check's state as last remembered; a value that doesn't read is logged and treated as never checked.
-fn recall(settings: &dyn SettingsStore) -> CheckState {
-    let checked = settings.get(LEADERS_CHECKED).and_then(|v| {
-        let parsed = v.parse::<i64>().ok();
-        if parsed.is_none() {
-            tracing::warn!(value = %v, "ignoring a malformed leader check time");
-        }
-        parsed
-    });
-    let sources = settings
-        .get(LEADER_SOURCES)
-        .map(|v| v.split(',').filter(|s| !s.is_empty()).map(str::to_owned).collect())
-        .unwrap_or_default();
-    let portrait_retries = settings.get(LEADER_PORTRAIT_RETRIES).map_or(0, |v| {
-        v.parse().unwrap_or_else(|_| {
-            tracing::warn!(value = %v, "ignoring a malformed portrait retry count");
-            0
-        })
-    });
-    CheckState {
-        checked,
-        sources,
-        portrait_retries,
-    }
-}
-
-fn remember(settings: &dyn SettingsStore, state: &CheckState) -> Result<(), String> {
-    if let Some(checked) = state.checked {
-        settings.set(LEADERS_CHECKED, &checked.to_string())?;
-    }
-    let sources: Vec<&str> = state.sources.iter().map(String::as_str).collect();
-    settings.set(LEADER_SOURCES, &sources.join(","))?;
-    settings.set(LEADER_PORTRAIT_RETRIES, &state.portrait_retries.to_string())
 }
 
 /// Settings' "Update leaders": the whole catalogue downloaded now.
@@ -148,7 +106,7 @@ impl LeaderUpdates for AppLeaderUpdates {
 
 async fn update_now(mut store: SharedStore, settings: &dyn SettingsStore) -> Result<LeadersUpdated, LeaderUpdateError> {
     let bundled = bundled().map_err(LeaderUpdateError::Other)?;
-    let source = source().map_err(LeaderUpdateError::Other)?;
+    let source = endpoints::source().map_err(LeaderUpdateError::Other)?;
     let portraits = crate::portraits::folder().map_err(LeaderUpdateError::Other)?;
     let updater = Updater {
         source: &source,
@@ -165,7 +123,7 @@ async fn update_now(mut store: SharedStore, settings: &dyn SettingsStore) -> Res
             sources: sources.clone(),
             portrait_retries: 0,
         };
-        if let Err(e) = remember(settings, &state) {
+        if let Err(e) = state::remember(settings, &state) {
             tracing::warn!(error = %e, "leader check state not remembered");
         }
     }
@@ -178,47 +136,8 @@ async fn update_now(mut store: SharedStore, settings: &dyn SettingsStore) -> Res
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
-    use std::{cell::RefCell, collections::BTreeMap};
-
-    use timtapper_catalog_fetch::CheckState;
-    use timtapper_ui_shared::SettingsStore;
-
-    #[derive(Default)]
-    struct Memory(RefCell<BTreeMap<String, String>>);
-
-    impl SettingsStore for Memory {
-        fn get(&self, key: &str) -> Option<String> {
-            self.0.borrow().get(key).cloned()
-        }
-
-        fn set(&self, key: &str, value: &str) -> Result<(), String> {
-            self.0.borrow_mut().insert(key.into(), value.into());
-            Ok(())
-        }
-    }
-
     #[test]
     fn the_bundled_list_parses() {
         assert!(super::bundled().expect("parses").leaders.len() > 100);
-    }
-
-    #[test]
-    fn state_round_trips_through_settings_and_bad_values_read_as_never() {
-        let settings = Memory::default();
-        let state = CheckState {
-            checked: Some(1_800_000_000),
-            sources: ["OP-01".to_owned(), "ST-01".to_owned()].into(),
-            portrait_retries: 2,
-        };
-        super::remember(&settings, &state).expect("written");
-        assert_eq!(super::recall(&settings), state);
-        settings
-            .set(timtapper_prefs::LEADERS_CHECKED, "yesterday")
-            .expect("written");
-        settings.set(timtapper_prefs::LEADER_SOURCES, "").expect("written");
-        settings
-            .set(timtapper_prefs::LEADER_PORTRAIT_RETRIES, "many")
-            .expect("written");
-        assert_eq!(super::recall(&settings), CheckState::default());
     }
 }

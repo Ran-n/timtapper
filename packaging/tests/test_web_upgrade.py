@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/10 21:25:38.669288
-Revised: 2026/12/10 22:06:56.851441
+Revised: 2026/12/15 12:49:59.403887
 
 A visitor of the Python web app (1.5.0, its release zip) meets the Rust release, in headless Edge: the Python site
 makes an event and is set to Nord, Dark and Español through its own screens; then the Rust site is published in its
@@ -133,7 +133,10 @@ def test_the_page_proxy_reaches_only_the_cdns(browser):
     context = browser.new_context()
     try:
         page = context.new_page()
-        reached = page.evaluate("fetch('https://optcgapi.com/api/allSets/').then(() => true, () => false)")
+        # no-cors: any answer counts as reached (a CORS refusal too); only a failed connection doesn't
+        reached = page.evaluate(
+            "fetch('https://optcgapi.com/api/allSets/', {mode: 'no-cors'}).then(() => true, () => false)"
+        )
         assert not reached, "the browser reached a third-party site that isn't a CDN of the Python site"
     finally:
         context.close()

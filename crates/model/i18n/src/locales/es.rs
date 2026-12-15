@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/15 11:25:20.309229
++ Revised: 	2026/12/15 13:00:49.353476
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary
@@ -188,6 +188,7 @@ pub static ES: &[(&str, &str)] = &[
         "Material Icons: Creative Commons Attribution 4.0",
         "Iconos Material: Creative Commons Attribution 4.0",
     ),
+    ("MiB", "MiB"),
     ("More losses", "Más derrotas"),
     ("More options", "Más opciones"),
     ("More wins", "Más victorias"),
@@ -261,6 +262,7 @@ pub static ES: &[(&str, &str)] = &[
         "Rust libraries the app is built with",
         "Bibliotecas de Rust con las que está hecha la app",
     ),
+    ("R{round_no}", "R{round_no}"),
     ("Saved", "Guardado"),
     ("Sealed", "Sellado"),
     ("Sealed #{n}", "Sellado #{n}"),
@@ -286,6 +288,10 @@ pub static ES: &[(&str, &str)] = &[
     ("Testing", "Testeo"),
     ("Testing #{n}", "Testeo #{n}"),
     ("That event no longer exists", "Ese evento ya no existe"),
+    (
+        "That file is larger than {megabytes} MB, so it is not read",
+        "Ese archivo supera los {megabytes} MB, así que no se lee",
+    ),
     (
         "The download of Timtapper {version} didn't match its checksum, so it wasn't installed.",
         "La descarga de Timtapper {version} no coincidía con su suma de comprobación, así que no se instaló.",
@@ -349,6 +355,7 @@ pub static ES: &[(&str, &str)] = &[
         "Timtapper {version} was handed to Android's installer.",
         "Timtapper {version} se entregó al instalador de Android.",
     ),
+    // "Top cut" is the game's own term, kept as written: not checked against an official translation
     ("Top cut", "Top cut"),
     ("Top {n}", "Top {n}"),
     (
@@ -479,6 +486,10 @@ pub static ES: &[(&str, &str)] = &[
         "evento {event}, ronda {round}: las notas tienen que ser texto, no {value!r}",
     ),
     (
+        "event {event}, round {round}: the opponent code is longer than {max} characters",
+        "evento {event}, ronda {round}: el código del rival pasa de {max} caracteres",
+    ),
+    (
         "event {event}, round {round}: the opponent must be a leader code, not {value!r}",
         "evento {event}, ronda {round}: el rival tiene que ser un código de líder, no {value!r}",
     ),
@@ -503,12 +514,20 @@ pub static ES: &[(&str, &str)] = &[
         "evento {event}: se esperaba un objeto",
     ),
     (
+        "event {event}: has more than {max} rounds",
+        "evento {event}: tiene más de {max} rondas",
+    ),
+    (
         "event {event}: invalid date {value!r}",
         "evento {event}: fecha no válida {value!r}",
     ),
     (
         "event {event}: placement {placement} is past the {players} players",
         "evento {event}: el puesto {placement} supera los {players} jugadores",
+    ),
+    (
+        "event {event}: the leader code is longer than {max} characters",
+        "evento {event}: el código de líder pasa de {max} caracteres",
     ),
     (
         "event {event}: the leader must be a leader code, not {value!r}",
@@ -537,6 +556,10 @@ pub static ES: &[(&str, &str)] = &[
     (
         "event {event}: the rounds are not a list",
         "evento {event}: las rondas no son una lista",
+    ),
+    (
+        "event {event}: the set code is longer than {max} characters",
+        "evento {event}: el código de colección pasa de {max} caracteres",
     ),
     (
         "event {event}: the set must be a set code, not {value!r}",
@@ -580,6 +603,10 @@ pub static ES: &[(&str, &str)] = &[
     ("round {round_id} not found", "no se encontró la ronda {round_id}"),
     ("the answer was too large", "la respuesta era demasiado grande"),
     (
+        "the backup couldn't be written",
+        "no se pudo escribir la copia de seguridad",
+    ),
+    (
         "the backup file is larger than {megabytes} MB, so it is not read",
         "el archivo de copia ocupa más de {megabytes} MB, así que no se lee",
     ),
@@ -608,6 +635,10 @@ pub static ES: &[(&str, &str)] = &[
     (
         "the update failed with administrator rights",
         "la actualización falló con permisos de administrador",
+    ),
+    (
+        "the update with administrator rights took too long",
+        "la actualización con permisos de administrador tardó demasiado",
     ),
     (
         "this device reported an error (the details are in the log)",

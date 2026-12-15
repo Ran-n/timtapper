@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.750907
-Revised: 2026/12/10 22:46:44.083643
+Revised: 2026/12/15 12:49:59.312018
 
 The driven APK (`com.breren.timtapper.driven`) on an Android emulator, driven through its WebView's developer tools
 socket, forwarded by adb. tests/rendered_rust/android_phone.py boots the emulator headless when none runs; everything
@@ -44,6 +44,9 @@ class AndroidTarget(Target):
         self.relay = None
         self.browser = None
         try:
+            # Wi-Fi and mobile data off for the run (Phone.close puts them back): the driven app asks no site, and a
+            # request that did would fail here rather than reach the internet
+            self.phone.go_offline()
             self.phone.size_app(APP_AREA[0] / self.phone.scale, APP_AREA[1] / self.phone.scale)
             self.phone.run("logcat", "-b", "crash", "-c")  # only this run's crashes are reported in quit()
             self.phone.install(APK)
@@ -157,6 +160,10 @@ class AndroidTarget(Target):
         if self.phone.shell("pidof", PACKAGE, check=False).strip() != pid:
             raise DriverError("the app was started again: it had died")
         self.settle()
+
+    def log_text(self) -> str:
+        """The app's log files, read as the debug build allows (run-as); the app writes them under its files folder."""
+        return self.phone.shell("run-as", PACKAGE, "sh", "-c", "cat files/data/logs/*.log", check=False)
 
     def quit(self) -> None:
         crash = self.phone.run("logcat", "-d", "-b", "crash", check=False)

@@ -21,3 +21,13 @@ dist/
 .claude/
 # Flet's build cache, left by the Python app's tooling
 .flet/
+# keys and secrets never belong here (signing keys live in ~/.release-keys, the upload key outside the repo)
+*.jks
+*.keystore
+*.p12
+*.key
+*.gpg
+*.kdbx
+.env
+# release notes written by packaging/release_notes.py when run locally
+notes.md

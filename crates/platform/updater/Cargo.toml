@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/06 01:38:07.457438
-#+ Revised: 	2026/12/10 21:42:40.666293
+#+ Revised: 	2026/12/15 12:49:58.914885
 # ------------------------------------------------------------------------------
 
 # The in-app updater: release keys and signatures, asset names, the check against GitHub and GitLab, the verified
@@ -29,6 +29,10 @@ getrandom = "0.3"
 thiserror.workspace = true
 tracing.workspace = true
 
+[features]
+# a driven build (the app's `test-driver`): update checks go to a closed local port unless a test names its own
+test-driver = []
+
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 semver = "1"
 serde_json.workspace = true
@@ -37,7 +41,7 @@ ureq = { version = "3.5", default-features = false, features = ["rustls"] }
 [target.'cfg(windows)'.dependencies]
 self-replace = "1.5"
 windows-registry = "0.6"
-windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 jni.workspace = true

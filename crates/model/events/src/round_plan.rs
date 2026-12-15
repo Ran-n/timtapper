@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:04.839309
-+ Revised: 	2026/12/15 11:36:58.287170
++ Revised: 	2026/12/15 12:49:58.549480
 */
 
 //! What adding or changing a round does to its opponent, kind, best-of and games (`add_round` and `update_round`
@@ -69,6 +69,9 @@ pub fn plan_round_change(round: &Round, change: &RoundChange) -> Result<RoundPla
 }
 
 /// The plan for `change` to `round`, whatever games it drops.
+///
+/// A change to a bye keeps no best-of: a bye has no games, so its best-of is 1 with none, and a best-of given along
+/// with the bye is checked (1 or 3) but then ignored. The contract is the Python app's: a bye stores no games.
 fn change_plan(round: &Round, change: &RoundChange) -> Result<RoundPlan, Refusal> {
     let best_of = change.best_of.map(check_best_of).transpose()?;
     let kind = change.kind.unwrap_or(round.kind);

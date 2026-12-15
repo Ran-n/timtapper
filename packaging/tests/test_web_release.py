@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:39:45.657496
-Revised: 2026/12/14 21:33:07.771398
+Revised: 2026/12/15 12:49:59.372561
 
 The web release as a visitor meets it, in headless Edge against the built site (target/web-site, from
 packaging/web/build.py): a first visit at 18 Mbit/s is ready no slower than the Rust slice's 1.47 s (medians of
@@ -19,6 +19,7 @@ import importlib.util
 import logging
 import shutil
 import statistics
+import sys
 import threading
 import time
 from pathlib import Path
@@ -26,6 +27,9 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests" / "rendered_rust"))
+from rs_targets import LOCAL_ONLY  # noqa: E402 - every host but the test's own fails to resolve (Chromium's rules)
+
 # loaded under its own name: test_android_build.py imports packaging/android/build.py as `build`
 _SPEC = importlib.util.spec_from_file_location("web_build", ROOT / "packaging" / "web" / "build.py")
 web_build = importlib.util.module_from_spec(_SPEC)
@@ -41,9 +45,6 @@ MBIT_18 = 18_000_000 / 8  # bytes a second
 SLICE_FIRST_VISIT = 1.47  # seconds, docs/development.md's start-up table
 SLICE_REPEAT_VISIT = 1.34
 READY = "[data-testid=nav-events]"
-# every host but the test's own fails to resolve: no request leaves the machine, and nothing is intercepted
-# (Playwright's request routing held up a new service worker's install)
-LOCAL_ONLY = "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"
 
 
 class PagesServer:
@@ -134,7 +135,10 @@ def local_context(browser, server: PagesServer):
     context = browser.new_context()
     page = context.new_page()
     page.goto(server.url + "sw.js")
-    reached = page.evaluate("fetch('https://optcgapi.com/api/allSets/').then(() => true, () => false)")
+    # no-cors: any answer, even a refusal of the page's origin, counts as reached; only a failed connection does not
+    reached = page.evaluate(
+        "fetch('https://optcgapi.com/api/allSets/', {mode: 'no-cors'}).then(() => true, () => false)"
+    )
     assert not reached, "the browser reached a third-party site"
     page.close()
     return context

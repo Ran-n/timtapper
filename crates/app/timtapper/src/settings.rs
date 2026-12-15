@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:33.412544
-+ Revised: 	2026/12/08 06:38:07.863784
++ Revised: 	2026/12/15 12:49:58.182723
 */
 
 //! Remembered settings for this install: a JSON file in the data folder, or the browser's local storage on the web.
@@ -18,6 +18,25 @@ use timtapper_ui_shared::{Mode, themes};
 
 /// The app's [`SettingsStore`].
 pub struct AppSettings(RefCell<Prefs>);
+
+thread_local! {
+    /// The settings the desktop launch opened before the app starts, for the app to take instead of reading the file
+    /// again. Both run on the UI thread.
+    static OPENED_AT_LAUNCH: RefCell<Option<AppSettings>> = const { RefCell::new(None) };
+}
+
+/// Keeps `settings` for the app's first screen to take ([`take_or_open`]); the desktop launch does so.
+#[cfg(all(feature = "desktop", not(target_os = "android")))]
+pub fn keep_for_app(settings: AppSettings) {
+    OPENED_AT_LAUNCH.with(|slot| *slot.borrow_mut() = Some(settings));
+}
+
+/// The settings the launch kept, else the settings opened now (a launch that opened none, as on Android).
+pub fn take_or_open() -> AppSettings {
+    OPENED_AT_LAUNCH
+        .with(|slot| slot.borrow_mut().take())
+        .unwrap_or_else(AppSettings::open)
+}
 
 impl AppSettings {
     /// This install's settings.

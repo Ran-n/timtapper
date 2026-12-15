@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.554586
-+ Revised: 	2026/12/08 13:11:01.345648
++ Revised: 	2026/12/15 13:00:50.021583
 */
 
 //! Settings' Appearance section (`ui/settings_view.py`): the language, the theme (a preview of each, drawn in its own
@@ -40,7 +40,7 @@ pub fn Look() -> Element {
         Caption { text: tr("Theme") }
         div { class: "swatches",
             for theme in themes() {
-                Swatch { key: "{theme.key}", theme: *theme }
+                Swatch { key: "{theme.key}", theme }
             }
         }
         div { class: "segmented", role: "radiogroup", "data-testid": "mode",
@@ -77,20 +77,19 @@ fn ModeSegment(mode: Mode) -> Element {
 /// A theme's preview in its own colours, in the brightness on screen (the stylesheet picks the light or dark set of
 /// variables this sets, following the mode and, for System, the platform).
 #[component]
-fn Swatch(theme: AppTheme) -> Element {
+fn Swatch(theme: &'static AppTheme) -> Element {
     let appearance = use_appearance();
     let actions = use_appearance_actions();
     let selected = (appearance.theme)().key == theme.key;
     let vars = format!("{} {}", swatch_vars(&theme.light, "l"), swatch_vars(&theme.dark, "d"));
     let name = appearance.with_tr(|tr| theme.label(tr));
-    let chosen: &'static AppTheme = timtapper_ui_shared::get_theme(Some(theme.key));
     rsx! {
         button {
             class: if selected { "swatch selected" } else { "swatch" },
             style: "{vars}",
             "aria-pressed": "{selected}",
             "data-testid": "theme-{theme.key}",
-            onclick: move |_| actions.set_theme(chosen),
+            onclick: move |_| actions.set_theme(theme),
             span { class: "swatch-head",
                 span { class: "swatch-name", "{name}" }
                 if selected {

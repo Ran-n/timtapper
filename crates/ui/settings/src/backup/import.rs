@@ -1,17 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:50.866195
-+ Revised: 	2026/12/15 11:25:20.112870
++ Revised: 	2026/12/15 13:11:29.213994
 */
 
 //! The Import backup button: Android's own document picker there (Dioxus' mobile build answers a file input with
 //! no file), a file input everywhere else. Either hands the picked file's bytes on, or says why it couldn't.
 
 use dioxus::prelude::*;
+use timtapper_backup::MAX_BYTES;
 use timtapper_i18n::fill;
 use timtapper_ui_shared::{Appearance, IconView, Notifier, icons, use_appearance, use_notifier};
 
-use super::pick;
+use super::pick::{self, Picked};
 
 /// The id of the file input, so a pick can clear it: picking the same file again after a cancel must fire a change.
 const FILE_INPUT: &str = "backup-file";
@@ -36,8 +37,9 @@ fn AndroidImport(on_bytes: Callback<Vec<u8>>) -> Element {
         button { class: "outlined-button", "data-testid": "import",
             onclick: move |_| async move {
                 match pick::pick_backup().await {
-                    Ok(Some(bytes)) if !bytes.is_empty() => on_bytes.call(bytes),
-                    Ok(Some(_)) => unreadable(notifier, appearance, "empty"),
+                    Ok(Some(Picked::Bytes(bytes))) if !bytes.is_empty() => on_bytes.call(bytes),
+                    Ok(Some(Picked::Bytes(_))) => unreadable(notifier, appearance, "empty"),
+                    Ok(Some(Picked::TooLarge)) => too_large(notifier, appearance),
                     Ok(None) => {} // the picker was closed
                     Err(why) => picker_failed(notifier, appearance, &why),
                 }
@@ -59,6 +61,11 @@ fn FileImport(on_bytes: Callback<Vec<u8>>) -> Element {
         let Some(file) = e.files().into_iter().next() else {
             return; // the picker was closed
         };
+        // the size is known before the file is read: a file too large for a backup is refused without being read
+        if file.size() > u64::try_from(MAX_BYTES).unwrap_or(u64::MAX) {
+            clear_file_input();
+            return too_large(notifier, appearance);
+        }
         let read = file.read_bytes().await;
         clear_file_input();
         match read {
@@ -94,6 +101,21 @@ fn unreadable(notifier: Notifier, appearance: Appearance, why: &str) {
     notifier.error(appearance.tr("Could not read that file"));
 }
 
+/// Says a picked file is larger than a backup can be, so it was not read.
+fn too_large(notifier: Notifier, appearance: Appearance) {
+    tracing::warn!(limit = MAX_BYTES, "picked backup over the size limit");
+    notifier.error(too_large_text(|s| appearance.tr(s)));
+}
+
+/// The notice for a file over the backup size limit, in the language `tr` gives.
+fn too_large_text(tr: impl Fn(&str) -> String) -> String {
+    let megabytes = (MAX_BYTES >> 20).to_string();
+    fill(
+        &tr("That file is larger than {megabytes} MB, so it is not read"),
+        &[("megabytes", &megabytes)],
+    )
+}
+
 /// Says Android's document picker didn't open or hand the file back (`why` is the reason, logged).
 fn picker_failed(notifier: Notifier, appearance: Appearance, why: &str) {
     tracing::warn!(error = %why, "backup picker failed");
@@ -110,8 +132,19 @@ mod tests {
     use dioxus::prelude::*;
     use timtapper_ui_shared::test_support::{Harness, Setup, render};
 
-    use super::{ImportButton, picker_message};
+    use super::{ImportButton, picker_message, too_large_text};
+    use timtapper_backup::MAX_BYTES;
     use timtapper_i18n::Lang;
+
+    #[test]
+    fn a_file_over_the_backup_limit_names_the_limit_in_each_language() {
+        let english = too_large_text(|s| Lang::En.translate(s));
+        assert_eq!(english, "That file is larger than 50 MB, so it is not read");
+        assert_eq!(MAX_BYTES, 50 << 20);
+        let spanish = too_large_text(|s| Lang::Es.translate(s));
+        assert!(spanish.contains("50 MB") && !spanish.contains('{'), "{spanish}");
+        assert_ne!(spanish, english);
+    }
 
     #[component]
     fn Page() -> Element {

@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.444535
-+ Revised: 	2026/12/15 11:25:20.233079
++ Revised: 	2026/12/15 13:00:49.409702
 */
 
 /* The event screen (ui/event_view.py): the header's fields, the round tiles and their editors. */
-.row { display: flex; gap: 10px; align-items: center; }
+.row { display: flex; align-items: center; }
 .grow { flex: 1; min-width: 0; }
 .centered { display: flex; justify-content: center; }
 .field.big input { font-size: 20px; }
@@ -17,38 +17,53 @@
 .outlined-button.tall { min-height: 52px; border: 1.5px solid var(--primary); width: 100%; }
 .filled-button.wide { width: 100%; min-height: 52px; }
 .text-button.danger { color: var(--error); }
-.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; white-space: nowrap; }
+.switch { display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap; }
 .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
 .switch-track { position: relative; width: 52px; height: 32px; border-radius: 16px; background: var(--surface-highest);
                 border: 2px solid var(--outline); flex: none; }
 .switch-track::after { content: ""; position: absolute; top: 6px; left: 6px; width: 16px; height: 16px;
                        border-radius: 8px; background: var(--outline); transition: left 0.15s; }
 .switch input:checked + .switch-track { background: var(--primary); border-color: var(--primary); }
-/* the hidden checkbox is 0 px: its ring is drawn on the track the keyboard reaches */
+/* the hidden checkbox is 0 px: its ring is drawn on the track the keyboard reaches (`:focus` is WebView 83's fallback,
+   as in shared.css: the track takes its ring from `:focus` and loses it to a mouse focus, as `:focus-visible` does) */
 .switch input:focus-visible + .switch-track { outline: 2px solid var(--primary); outline-offset: 2px; }
+.switch input:focus + .switch-track { outline: 2px solid var(--primary); outline-offset: 2px; }
+.switch input:focus:not(:focus-visible) + .switch-track { outline: 0; }
 .switch input:checked + .switch-track::after { left: 24px; top: 2px; width: 24px; height: 24px; border-radius: 12px;
                                                background: var(--on-accent); }
-.own-leader { display: flex; align-items: center; gap: 10px; }
-.own-leader-who { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.own-leader { display: flex; align-items: center; }
+.own-leader-who { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .own-leader-record { display: flex; flex-direction: column; align-items: flex-end; }
-.projection { margin: 2px 4px 8px; }
+/* after the rows above, which the screen's spacing (`.screen > * + *`) puts 10 px from it: 2 + 10 */
+.projection { margin: 12px 4px 8px; }
 .round-tile { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 18px; }
-.round-head { position: relative; padding: 6px 8px 6px 6px; display: flex; flex-direction: column; gap: 6px; }
-.round-title { display: flex; align-items: center; gap: 4px; }
+.round-head { position: relative; padding: 6px 8px 6px 6px; display: flex; flex-direction: column; }
+.round-title { display: flex; align-items: center; }
 /* the toggle is a button of its own; its overlay (positioned against the head, not inset: Chrome 87) opens the round
    from anywhere on the head; each badge button (`.cycler`) stacks above it and takes its own tap */
-.round-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 0; border: 0;
+.round-toggle { flex: 1; min-width: 0; display: flex; align-items: center; padding: 0; border: 0;
                 background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .round-toggle::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
 .round-label { width: 26px; flex: none; display: flex; flex-direction: column; color: var(--fg-muted); }
 .round-label.top-cut { color: var(--tertiary); }
 .round-label .stage { font-size: 10px; font-weight: 800; }
 .bye-name { font-size: 13px; font-weight: 800; }
-.game-line { display: flex; align-items: center; gap: 4px; }
+.game-line { display: flex; align-items: center; }
 .game-name { font-size: 12px; font-weight: 800; color: var(--fg-muted); }
 .row-notes { margin: 0; padding-left: 30px; font-size: 11px; color: var(--fg-muted); white-space: pre-wrap; }
 .cycler { border: 0; background: none; padding: 0; cursor: pointer; border-radius: 12px; display: inline-flex;
          position: relative; z-index: 1; }
-.round-editors { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+.round-editors { padding: 0 12px 12px; display: flex; flex-direction: column; }
 .round-actions { display: flex; flex-wrap: wrap; justify-content: space-between; }
 .top-bar { position: sticky; }
+
+/* Android 11's WebView 83 has no flex `gap` (Chrome 84+), so a flex container's space between its children is a margin
+   on every child after the first (the same space everywhere). Grid containers keep `gap`, which 83 has. */
+.row > * + * { margin-left: 10px; }
+.own-leader > * + * { margin-left: 10px; }
+.own-leader-who > * + * { margin-top: 4px; }
+.round-head > * + * { margin-top: 6px; }
+.round-title > * + * { margin-left: 4px; }
+.round-toggle > * + * { margin-left: 4px; }
+.game-line > * + * { margin-left: 4px; }
+.round-editors > * + * { margin-top: 10px; }

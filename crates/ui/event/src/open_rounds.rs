@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:20:56.808369
-+ Revised: 	2026/12/15 11:21:00.456984
++ Revised: 	2026/12/15 13:00:49.556900
 */
 
 //! The rounds kept open per event, remembered between runs (`ui/event_view.py`'s open rounds): the string the setting
 //! keeps, read and written as plain functions so the page only says which event and rounds.
 
+use std::cmp::Ordering;
 use std::collections::BTreeSet;
 
 /// How many events' open rounds are kept: the most recently shown, so the setting never grows.
@@ -26,6 +27,18 @@ pub(crate) fn kept_open_rounds(kept: Option<&str>, id: i64) -> BTreeSet<u32> {
         .find(|(event, _)| *event == id)
         .map(|(_, rounds)| rounds.split(',').filter_map(|r| r.trim().parse().ok()).collect())
         .unwrap_or_default()
+}
+
+/// `open` once round `deleted` is gone: its own entry drops, and each later round (the store renumbers those down by
+/// one) keeps its open state under its new number.
+pub(crate) fn open_after_delete(open: &BTreeSet<u32>, deleted: u32) -> BTreeSet<u32> {
+    open.iter()
+        .filter_map(|&round| match round.cmp(&deleted) {
+            Ordering::Less => Some(round),
+            Ordering::Equal => None,
+            Ordering::Greater => Some(round - 1),
+        })
+        .collect()
 }
 
 /// `kept` with event `id`'s `open` rounds first (none open: left out), the other events after it, up to

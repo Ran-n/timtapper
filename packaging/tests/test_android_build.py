@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:25.587195
-Revised: 2026/12/15 08:22:21.702997
+Revised: 2026/12/15 13:11:29.154750
 
 packaging/android/build.py, activity.py and launcher_icon.py: version codes, file names, checksums, the manifest's
 FileProvider and the launcher icon, without building anything.
@@ -317,3 +317,12 @@ def test_an_apk_is_aligned_then_signed_without_a_v4_signature_file(tmp_path, mon
     assert zipalign[0].endswith("zipalign.exe") and apksigner[0].endswith("apksigner.bat")
     assert apksigner[apksigner.index("--v4-signing-enabled") + 1] == "false", "a .idsig file would ship"
     assert "secret" not in apksigner, "the password goes through the environment, never the command line"
+
+
+def test_the_picker_refuses_a_backup_over_the_apps_size_limit() -> None:
+    """The activity stops reading a picked file at the same limit the app's backup reader has."""
+    rust = (activity.HERE.parents[1] / "crates/model/backup/src/event.rs").read_text(encoding="utf-8")
+    kotlin = MAIN_ACTIVITY.read_text(encoding="utf-8")
+    assert "pub const MAX_BYTES: usize = 50 << 20;" in rust
+    assert "const val MAX_PICKED_BYTES = 50 shl 20" in kotlin
+    assert 'picked.put("tooLarge", true)' in kotlin

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.915053
-+ Revised: 	2026/12/15 11:25:19.099624
++ Revised: 	2026/12/15 13:00:50.133651
 */
 
 //! The yes/no question before a destructive action (`ui/widgets.py`'s `confirm`), the one place a modal is
@@ -107,7 +107,7 @@ pub fn ConfirmDialog() -> Element {
 #[component]
 fn ConfirmBody(question: Question) -> Element {
     let confirmer = use_confirmer();
-    use_drop(restore_focus);
+    use_drop(|| restore_focus(DIALOG));
     let on_yes = question.on_yes;
     rsx! {
         div { class: "scrim",

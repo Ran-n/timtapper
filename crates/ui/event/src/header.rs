@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.738257
-+ Revised: 	2026/12/13 16:44:56.701861
++ Revised: 	2026/12/15 13:00:49.466907
 */
 
 //! The event's header, edited in place (`ui/event_view.py`'s `_header`, `_standing_fields`, `_format_row`): name,
@@ -20,7 +20,7 @@ use self::{
     own_leader::OwnLeader,
     standing::{Format, Standing},
 };
-use crate::{edits::Edits, share::ShareButton};
+use crate::{edits::Edits, notes::NotesField, share::ShareButton};
 
 /// The earliest day the date picker offers (the OPTCG's English release year).
 const FIRST_DAY: &str = "2022-01-01";
@@ -29,17 +29,45 @@ const FIRST_DAY: &str = "2022-01-01";
 #[component]
 pub fn Header(event: Event, edits: Edits) -> Element {
     let appearance = use_appearance();
-    let tr = |s: &str| appearance.tr(s);
     let ranked = !UNRANKED_EVENT_TYPES.contains(&event.event_type.key());
-    let (e1, e2, e3, e4) = (edits.clone(), edits.clone(), edits.clone(), edits.clone());
-    let (ev1, ev2, ev3, ev4) = (event.clone(), event.clone(), event.clone(), event.clone());
-    let types = appearance.with_tr(|t| {
-        EventType::ALL
-            .iter()
-            .map(|k| ((*k).to_owned(), event_type_label(t, k)))
-            .collect::<Vec<_>>()
-    });
-    let last_day = last_pickable_day();
+    rsx! {
+        NameTypeDate { event: event.clone(), edits: edits.clone() }
+        if ranked {
+            Standing { event: event.clone(), edits: edits.clone() }
+        }
+        Format { event: event.clone(), edits: edits.clone() }
+        OwnLeader { event: event.clone(), edits: edits.clone() }
+        if ranked {
+            Projection { event: event.clone() }
+        }
+        NotesField {
+            stored: event.notes.clone(),
+            label: appearance.tr("Notes"),
+            testid: "notes",
+            on_save: {
+                let edits = edits.clone();
+                move |notes: String| edits.event(&EventChange { notes: Some(notes), ..EventChange::default() })
+            },
+        }
+        ShareButton { event: event.clone() }
+    }
+}
+
+/// The name, the type and the date: changed in place, each on its own change.
+#[component]
+fn NameTypeDate(event: Event, edits: Edits) -> Element {
+    rsx! {
+        NameField { event: event.clone(), edits: edits.clone() }
+        TypeAndDate { event, edits }
+    }
+}
+
+/// The event's name, saved when it is left changed.
+#[component]
+fn NameField(event: Event, edits: Edits) -> Element {
+    let appearance = use_appearance();
+    let tr = |s: &str| appearance.tr(s);
+    let stored = event.name.clone();
     rsx! {
         label { class: "field big", "data-testid": "name",
             span { class: "field-label", {tr("Event name")} }
@@ -47,69 +75,93 @@ pub fn Header(event: Event, edits: Edits) -> Element {
                 value: "{event.name}",
                 "aria-label": tr("Event name"),
                 onchange: move |e| {
-                    if e.value().trim() != ev1.name {
-                        e1.event(&EventChange { name: Some(e.value()), ..EventChange::default() });
+                    if e.value().trim() != stored {
+                        edits.event(&EventChange { name: Some(e.value()), ..EventChange::default() });
                     }
                 },
             }
         }
+    }
+}
+
+/// The type and the date, in one row.
+#[component]
+fn TypeAndDate(event: Event, edits: Edits) -> Element {
+    rsx! {
         div { class: "row",
-            label { class: "field dense grow", "data-testid": "type",
-                span { class: "field-label", {tr("Type")} }
-                select {
-                    "aria-label": tr("Type"),
-                    onchange: move |e| {
-                        if let Some(to) = EventType::from_key(&e.value()).filter(|t| *t != ev2.event_type) {
-                            e2.event_type(&ev2, to);
-                        }
-                    },
-                    for (key, label) in types {
-                        option { value: "{key}", selected: key == event.event_type.key(), "{label}" }
-                    }
-                }
-            }
-            label { class: "outlined-button date", "data-testid": "date",
-                IconView { icon: icons::CALENDAR_MONTH, size: 18.0 }
-                input {
-                    r#type: "date",
-                    value: "{event.date}",
-                    min: FIRST_DAY,
-                    max: "{last_day}",
-                    "aria-label": tr("Date"),
-                    onchange: move |e| {
-                        let day = e.value();
-                        if !day.is_empty() {
-                            e3.date(&ev3, &day);
-                        }
-                    },
-                }
-            }
+            TypeField { event: event.clone(), edits: edits.clone() }
+            DateField { event, edits }
         }
-        if ranked {
-            Standing { event: event.clone(), edits: edits.clone() }
-        }
-        Format { event: event.clone(), edits: edits.clone(), ranked }
-        OwnLeader { event: event.clone(), edits: edits.clone() }
-        // which top the Swiss record so far is on track for, while the event is being played
-        if let Some(projection) = event.projection().filter(|_| ranked) {
-            p { class: "text muted projection", "data-testid": "projection",
-                {appearance.with_tr(|t| projection_label(t, projection))}
-            }
-        }
-        label { class: "field notes", "data-testid": "notes",
-            span { class: "field-label", {tr("Notes")} }
-            textarea {
-                rows: 1,
-                value: "{event.notes}",
-                "aria-label": tr("Notes"),
+    }
+}
+
+/// The event's type, changed on its choice.
+#[component]
+fn TypeField(event: Event, edits: Edits) -> Element {
+    let appearance = use_appearance();
+    let tr = |s: &str| appearance.tr(s);
+    let types = appearance.with_tr(|t| {
+        EventType::ALL
+            .iter()
+            .map(|k| ((*k).to_owned(), event_type_label(t, k)))
+            .collect::<Vec<_>>()
+    });
+    let current = event.event_type;
+    rsx! {
+        label { class: "field dense grow", "data-testid": "type",
+            span { class: "field-label", {tr("Type")} }
+            select {
+                "aria-label": tr("Type"),
                 onchange: move |e| {
-                    if e.value() != ev4.notes {
-                        e4.event(&EventChange { notes: Some(e.value()), ..EventChange::default() });
+                    if let Some(to) = EventType::from_key(&e.value()).filter(|t| *t != current) {
+                        edits.event_type(&event, to);
+                    }
+                },
+                for (key, label) in types {
+                    option { value: "{key}", selected: key == current.key(), "{label}" }
+                }
+            }
+        }
+    }
+}
+
+/// The event's date, moved on a day picked (the picker offers a year from today at most).
+#[component]
+fn DateField(event: Event, edits: Edits) -> Element {
+    let appearance = use_appearance();
+    let tr = |s: &str| appearance.tr(s);
+    let last_day = last_pickable_day();
+    rsx! {
+        label { class: "outlined-button date", "data-testid": "date",
+            IconView { icon: icons::CALENDAR_MONTH, size: 18.0 }
+            input {
+                r#type: "date",
+                value: "{event.date}",
+                min: FIRST_DAY,
+                max: "{last_day}",
+                "aria-label": tr("Date"),
+                onchange: move |e| {
+                    let day = e.value();
+                    if !day.is_empty() {
+                        edits.date(&event, &day);
                     }
                 },
             }
         }
-        ShareButton { event: event.clone() }
+    }
+}
+
+/// While the event is played, which top the Swiss record so far is on track for.
+#[component]
+fn Projection(event: Event) -> Element {
+    let appearance = use_appearance();
+    let Some(projection) = event.projection() else {
+        return rsx! {};
+    };
+    rsx! {
+        p { class: "text muted projection", "data-testid": "projection",
+            {appearance.with_tr(|t| projection_label(t, projection))}
+        }
     }
 }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:38:29.061520
-+ Revised: 	2026/12/13 23:01:17.805133
++ Revised: 	2026/12/15 12:49:58.122932
 */
 
 //! Starting the UI on each platform: on the desktop a phone-shaped window like the Python app's (412 x 892 with
@@ -96,9 +96,15 @@ fn launch_desktop(app: fn() -> Element, start: Start) {
         .with_custom_index(INDEX.to_owned())
         .with_disable_context_menu(!start.devtools);
     #[cfg(not(target_os = "android"))]
-    let config = config
-        .with_background_color(crate::start_colour::background())
-        .with_on_window(crate::start_window::on_built(start)); // cloaked until the page has painted
+    let config = {
+        // opened once here, before the webview: the app takes these settings rather than reading the file again
+        let settings = crate::settings::AppSettings::open();
+        let config = config
+            .with_background_color(crate::start_colour::background(&settings))
+            .with_on_window(crate::start_window::on_built(start)); // cloaked until the page has painted
+        crate::settings::keep_for_app(settings);
+        config
+    };
     let mut config = config.with_custom_event_handler(|event, _| {
         if matches!(event, dioxus::desktop::tao::event::Event::LoopDestroyed) {
             crate::shutdown::run();

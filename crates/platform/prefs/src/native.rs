@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.411823
-+ Revised: 	2026/12/05 21:44:42.257492
++ Revised: 	2026/12/15 12:49:58.734747
 */
 
 //! Preferences as one JSON object in a file.
@@ -62,8 +62,17 @@ impl Prefs {
             std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         }
         let partial = self.path.with_extension("json.part");
-        std::fs::write(&partial, text)
+        write_durably(&partial, &text)
             .and_then(|()| std::fs::rename(&partial, &self.path))
             .map_err(|e| format!("{}: {e}", self.path.display()))
     }
+}
+
+/// Writes `text` to `path` and syncs it to the disk before returning: the rename that follows must not reach the disk
+/// ahead of the data, or a power cut leaves the settings file empty.
+fn write_durably(path: &Path, text: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut file = std::fs::File::create(path)?;
+    file.write_all(text.as_bytes())?;
+    file.sync_all()
 }

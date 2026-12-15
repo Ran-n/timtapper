@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.784322
-+ Revised: 	2026/12/15 11:25:19.679656
++ Revised: 	2026/12/15 13:00:50.252238
 */
 
 //! What every screen shares, as `ui/theme.py` and `ui/widgets.py`: the eight themes in light and dark, the colour
@@ -13,6 +13,7 @@ use dioxus::prelude::*;
 mod appearance;
 mod color;
 mod confirm;
+mod delivery;
 mod draft;
 mod errors;
 mod facts;
@@ -20,6 +21,7 @@ mod filters;
 mod fonts;
 mod icon;
 pub mod icons;
+mod in_flight;
 mod leader_picker;
 mod leaders;
 mod legible;
@@ -40,6 +42,7 @@ pub const SHARED_CSS: Asset = asset!("/assets/shared.css");
 pub use appearance::{Appearance, AppearanceActions, use_appearance, use_appearance_actions};
 pub use color::{contrast, mix};
 pub use confirm::{ConfirmDialog, Confirmer, Question, use_confirmer};
+pub use delivery::hand_over;
 pub use draft::{Draft, event_path, use_draft};
 pub use errors::{read_error_sentence, refusal_reason, store_error_sentence};
 pub use facts::{AppFacts, Build, use_app_facts};
@@ -47,11 +50,12 @@ pub use filters::{FilterDropdowns, FilterScope, remember_filters, remembered_fil
 pub use fonts::font_faces;
 pub use icon::IconView;
 pub use icons::Icon;
+pub use in_flight::{Claim, InFlight};
 pub use leader_picker::{LeaderPickerSheet, MAX_RESULTS, PickRequest, Picker, use_picker};
 pub use leaders::{leader_of, provide_leaders, use_leaders};
 pub use legible::{INK_AIM, Inks, MIN_TEXT_CONTRAST};
 pub use notifier::{Notice, NoticeKind, Notices, Notifier, use_notifier};
-pub use overlay::{KeyAction, key_action};
+pub use overlay::{KeyAction, focus_into, focus_test_id, handle_key, key_action, restore_focus};
 pub use reporter::{Reporter, remember_setting};
 pub use services::{
     CardPainter, LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, Portraits, Services, SettingsStore,

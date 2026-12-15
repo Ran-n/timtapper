@@ -1,10 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.077468
-+ Revised: 	2026/12/05 21:44:33.601123
++ Revised: 	2026/12/15 12:49:58.370711
 */
 
-//! The shapes of card and set codes, as `catalog/optcgapi.py` checks them.
+//! The shapes of card and set codes, as `catalog/optcgapi.py` checks them, and their longest lengths: the widths of
+//! the database's columns (`leader.code`, `card_set.code`), so a longer code is refused rather than cut short.
+
+/// The longest card code the database keeps (`leader.code`, `VARCHAR(24)`).
+pub const CARD_CODE_MAX: usize = 24;
+/// The longest set code the database keeps (`card_set.code`, `VARCHAR(16)`).
+pub const SET_CODE_MAX: usize = 16;
 
 /// `value` is shaped like a set code: capital letters then digits, e.g. `"OP16"`, `"PRB01"`.
 #[must_use]

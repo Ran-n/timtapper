@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:32.945049
-+ Revised: 	2026/12/15 11:36:56.662909
++ Revised: 	2026/12/15 12:49:57.997666
 */
 
 //! The root component: opens the database once, wires the real services (settings, pictures, the leader update,
@@ -16,7 +16,7 @@ use timtapper_storage::SharedStore;
 use timtapper_ui_shared::{AppFacts, Appearance, Build, SHARED_CSS, Services, SettingsStore, UpdateBanner, font_faces};
 use timtapper_ui_workspace::{Opening, Workspace};
 
-use crate::{cards::AppCards, catalog::AppLeaderUpdates, portraits::AppPortraits, settings::AppSettings};
+use crate::{cards::AppCards, catalog::AppLeaderUpdates, portraits::AppPortraits};
 
 /// The app.
 #[component]
@@ -27,7 +27,7 @@ pub fn App() -> Element {
     crate::bundle::use_appended_assets();
     #[cfg(target_os = "android")]
     crate::phone_assets::use_typed_assets();
-    let settings: Rc<dyn SettingsStore> = use_hook(|| Rc::new(AppSettings::open()));
+    let settings: Rc<dyn SettingsStore> = use_hook(|| Rc::new(crate::settings::take_or_open()));
     #[cfg(not(target_arch = "wasm32"))]
     crate::updates::use_updater(Rc::clone(&settings));
     let opened = use_resource(crate::store::open_shared);

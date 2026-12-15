@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.208348
-+ Revised: 	2026/12/05 22:26:55.558609
++ Revised: 	2026/12/15 13:00:49.704666
 */
 
 //! "Share result" (`ui/event_view.py`'s `_share`): the event's card, drawn by the app's
@@ -10,47 +10,30 @@
 
 use dioxus::prelude::*;
 use timtapper_events::Event;
-use timtapper_i18n::fill;
-use timtapper_share_sheet::{Delivery, SharedFile, deliver};
-use timtapper_ui_shared::{IconView, icons, use_appearance, use_notifier, use_services};
+use timtapper_ui_shared::{IconView, InFlight, Reporter, hand_over, icons, use_appearance, use_services};
 
-/// The full-width share button.
+/// The full-width share button. A tap while a card is being drawn or handed over does nothing.
 #[component]
 pub fn ShareButton(event: Event) -> Element {
     let appearance = use_appearance();
     let services = use_services();
-    let notifier = use_notifier();
+    let busy = InFlight::new(use_signal(|| false));
+    // taken in the button's scope: the task below outlives a tap, and reports through what was taken here
+    let reporter = Reporter::here();
     let share = move |_| {
+        let Some(claim) = busy.claim() else {
+            return;
+        };
         let (services, event) = (services.clone(), event.clone());
         let lang = (appearance.lang)();
         spawn(async move {
+            let _claim = claim;
             let name = format!("timtapper-{}.png", slug(&event.name));
-            let drawn = services.cards.event_card(event, lang).await;
-            let delivered = match drawn {
-                Ok(png) => deliver(SharedFile {
-                    name: &name,
-                    mime: "image/png",
-                    bytes: &png,
-                })
-                .await
-                .map_err(|e| e.reason),
-                Err(why) => {
-                    tracing::error!(%why, "card not drawn");
-                    notifier.error(fill(
-                        &appearance.tr("Could not create the file ({error})"),
-                        &[("error", &why)],
-                    ));
-                    return;
-                }
-            };
-            match delivered {
-                Ok(Delivery::Saved) => notifier.info(appearance.tr("Saved")),
-                Ok(Delivery::Shared | Delivery::Cancelled) => {}
-                Err(why) => notifier.error(fill(
-                    &appearance.tr("Could not share or save the file ({error})"),
-                    &[("error", &why)],
-                )),
-            }
+            let made = services.cards.event_card(event, lang).await.map_err(|why| {
+                tracing::error!(%why, "card not drawn");
+                reporter.filled("Could not create the file ({error})", &[("error", &why)])
+            });
+            hand_over(reporter, &name, "image/png", made).await;
         });
     };
     rsx! {

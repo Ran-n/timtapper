@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:16:46.949278
-+ Revised: 	2026/12/15 11:36:58.246873
++ Revised: 	2026/12/15 12:49:58.857197
 */
 
 //! A restore is one transaction: a database failure part way through changes nothing, and a damaged row fails the
@@ -9,7 +9,7 @@
 
 use rusqlite::Connection;
 use timtapper_backup::export_backup;
-use timtapper_events::EventStore;
+use timtapper_events::{EventStore, StoreError};
 use timtapper_storage::{ImportError, SqliteStore};
 
 use crate::harness::{new_event, sample_event};
@@ -67,8 +67,9 @@ fn a_game_result_that_is_no_result_fails_the_read() {
             )
         })
         .expect("damaged");
+    let outcome = store.events();
     assert!(
-        store.events().is_err(),
-        "a damaged game row is an error, not an unplayed game"
+        matches!(&outcome, Err(StoreError::Database(text)) if text.contains("game result")),
+        "a damaged game row is a database error naming the result, not an unplayed game: {outcome:?}"
     );
 }

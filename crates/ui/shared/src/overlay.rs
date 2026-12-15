@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:50.173343
-+ Revised: 	2026/12/15 11:25:19.047549
++ Revised: 	2026/12/15 13:00:50.280962
 */
 
 //! The keyboard rules of the app's overlays (the confirm dialog, the leader picker sheet): focus moves into an overlay
@@ -33,24 +33,35 @@ pub fn key_action(key: &Key, modifiers: Modifiers) -> Option<KeyAction> {
     }
 }
 
-/// Moves focus into the overlay `root` (its element id). The element that had focus is remembered to return to,
-/// unless focus is already inside the overlay (a control took it on mount): then that is not the element to return to.
+/// Moves focus into the overlay `root` (its element id). The element that had focus is remembered, on a stack with
+/// the other open overlays' (each returns its own), unless focus is already inside the overlay (a control took it on
+/// mount): then that is not the element to return to.
 pub fn focus_into(root: &str) {
     // a missing root (the overlay closed meanwhile) has nothing to focus; the script then does nothing
     document::eval(&format!(
         "(() => {{ const root = document.getElementById('{root}'); if (!root) return; \
-         if (!root.contains(document.activeElement)) window.__timtapperReturnFocus = document.activeElement; \
+         const stack = window.__timtapperReturnFocus || (window.__timtapperReturnFocus = []); \
+         if (!root.contains(document.activeElement)) stack.push({{ root: '{root}', el: document.activeElement }}); \
          const first = Array.from(root.querySelectorAll(\"{CONTROLS}\")).find(e => !e.disabled); \
          if (first) first.focus(); }})();"
     ));
 }
 
-/// Gives focus back to the element that had it before the overlay opened.
-pub fn restore_focus() {
-    document::eval(
-        "(() => { const el = window.__timtapperReturnFocus; window.__timtapperReturnFocus = null; \
-         if (el && el.focus) el.focus(); })();",
-    );
+/// Gives focus back to the element that had it before the overlay `root` opened (its entry is taken off the stack;
+/// one that was removed meanwhile has nothing to focus, and the call does nothing).
+pub fn restore_focus(root: &str) {
+    document::eval(&format!(
+        "(() => {{ const stack = window.__timtapperReturnFocus || []; \
+         const at = stack.map(e => e.root).lastIndexOf('{root}'); if (at < 0) return; \
+         const [entry] = stack.splice(at, 1); if (entry.el && entry.el.focus) entry.el.focus(); }})();"
+    ));
+}
+
+/// Moves focus to the control with `test_id` (a control that takes the place of one just removed).
+pub fn focus_test_id(test_id: &str) {
+    document::eval(&format!(
+        "document.querySelector('[data-testid=\"{test_id}\"]')?.focus();"
+    ));
 }
 
 /// What a key does in an open overlay `root`: Escape calls `close`, and Tab moves to the next control (Shift+Tab to

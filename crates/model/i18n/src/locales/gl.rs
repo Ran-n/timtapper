@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/15 11:25:20.349012
++ Revised: 	2026/12/15 13:00:49.381155
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary
@@ -188,6 +188,7 @@ pub static GL: &[(&str, &str)] = &[
         "Material Icons: Creative Commons Attribution 4.0",
         "Iconas Material: Creative Commons Attribution 4.0",
     ),
+    ("MiB", "MiB"),
     ("More losses", "Máis derrotas"),
     ("More options", "Máis opcións"),
     ("More wins", "Máis vitorias"),
@@ -261,6 +262,7 @@ pub static GL: &[(&str, &str)] = &[
         "Rust libraries the app is built with",
         "Bibliotecas de Rust coas que está feita a app",
     ),
+    ("R{round_no}", "R{round_no}"),
     ("Saved", "Gardado"),
     ("Sealed", "Selado"),
     ("Sealed #{n}", "Selado #{n}"),
@@ -286,6 +288,10 @@ pub static GL: &[(&str, &str)] = &[
     ("Testing", "Testeo"),
     ("Testing #{n}", "Testeo #{n}"),
     ("That event no longer exists", "Ese evento xa non existe"),
+    (
+        "That file is larger than {megabytes} MB, so it is not read",
+        "Ese ficheiro supera os {megabytes} MB, polo que non se le",
+    ),
     (
         "The download of Timtapper {version} didn't match its checksum, so it wasn't installed.",
         "A descarga de Timtapper {version} non coincidía coa súa suma de comprobación, así que non se instalou.",
@@ -349,6 +355,7 @@ pub static GL: &[(&str, &str)] = &[
         "Timtapper {version} was handed to Android's installer.",
         "Timtapper {version} entregouse ao instalador de Android.",
     ),
+    // "Top cut" is the game's own term, kept as written: not checked against an official translation
     ("Top cut", "Top cut"),
     ("Top {n}", "Top {n}"),
     (
@@ -479,6 +486,10 @@ pub static GL: &[(&str, &str)] = &[
         "evento {event}, rolda {round}: as notas teñen que ser texto, non {value!r}",
     ),
     (
+        "event {event}, round {round}: the opponent code is longer than {max} characters",
+        "evento {event}, rolda {round}: o código do rival pasa de {max} caracteres",
+    ),
+    (
         "event {event}, round {round}: the opponent must be a leader code, not {value!r}",
         "evento {event}, rolda {round}: o rival ten que ser un código de líder, non {value!r}",
     ),
@@ -503,12 +514,20 @@ pub static GL: &[(&str, &str)] = &[
         "evento {event}: agardábase un obxecto",
     ),
     (
+        "event {event}: has more than {max} rounds",
+        "evento {event}: ten máis de {max} roldas",
+    ),
+    (
         "event {event}: invalid date {value!r}",
         "evento {event}: data non válida {value!r}",
     ),
     (
         "event {event}: placement {placement} is past the {players} players",
         "evento {event}: o posto {placement} supera os {players} xogadores",
+    ),
+    (
+        "event {event}: the leader code is longer than {max} characters",
+        "evento {event}: o código de líder pasa de {max} caracteres",
     ),
     (
         "event {event}: the leader must be a leader code, not {value!r}",
@@ -537,6 +556,10 @@ pub static GL: &[(&str, &str)] = &[
     (
         "event {event}: the rounds are not a list",
         "evento {event}: as roldas non son unha lista",
+    ),
+    (
+        "event {event}: the set code is longer than {max} characters",
+        "evento {event}: o código de colección pasa de {max} caracteres",
     ),
     (
         "event {event}: the set must be a set code, not {value!r}",
@@ -580,6 +603,10 @@ pub static GL: &[(&str, &str)] = &[
     ("round {round_id} not found", "non se atopou a rolda {round_id}"),
     ("the answer was too large", "a resposta era demasiado grande"),
     (
+        "the backup couldn't be written",
+        "non se puido escribir a copia de seguridade",
+    ),
+    (
         "the backup file is larger than {megabytes} MB, so it is not read",
         "o ficheiro de copia ocupa máis de {megabytes} MB, así que non se le",
     ),
@@ -608,6 +635,10 @@ pub static GL: &[(&str, &str)] = &[
     (
         "the update failed with administrator rights",
         "a actualización fallou con permisos de administrador",
+    ),
+    (
+        "the update with administrator rights took too long",
+        "a actualización con permisos de administrador tardou de máis",
     ),
     (
         "this device reported an error (the details are in the log)",

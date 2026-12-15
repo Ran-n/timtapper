@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.359659
-+ Revised: 	2026/12/14 19:28:46.921184
++ Revised: 	2026/12/15 13:00:50.393321
 */
 
 //! Every sentence the updater shows, translated: the Settings status line, the download's progress, the errors and
@@ -61,6 +61,9 @@ pub fn reason_text(reason: &str, tr: Translate<'_>) -> String {
         "the download was cancelled" => tr("the download was cancelled"),
         "no permission" => tr("no permission"),
         "the update failed with administrator rights" => tr("the update failed with administrator rights"),
+        "the update with administrator rights took too long" => {
+            tr("the update with administrator rights took too long")
+        }
         "the folder isn't writable" => tr("the folder isn't writable"),
         "allow timtapper to install apps, then try again" => tr("allow Timtapper to install apps, then try again"),
         "the update changed after it was checked" => tr("the update changed after it was checked"),
@@ -108,15 +111,15 @@ pub fn error_sentence(error: &UpdateError, tr: Translate<'_>) -> String {
     }
 }
 
-/// "42 %", or "3.1 MiB" when the size is unknown.
+/// "42 %", or "3.1 MiB" (the unit translated) when the size is unknown.
 #[must_use]
-pub fn progress_text(done: u64, total: Option<u64>) -> String {
+pub fn progress_text(done: u64, total: Option<u64>, tr: Translate<'_>) -> String {
     match total {
         Some(total) if total > 0 => format!("{} %", done.saturating_mul(100) / total),
         _ => {
             #[expect(clippy::cast_precision_loss, reason = "a size shown to one decimal")]
             let mib = done as f64 / f64::from(1 << 20);
-            format!("{mib:.1} MiB")
+            format!("{mib:.1} {}", tr("MiB"))
         }
     }
 }

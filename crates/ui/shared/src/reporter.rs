@@ -1,13 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:20:56.053409
-+ Revised: 	2026/12/15 11:25:19.374204
++ Revised: 	2026/12/15 13:00:50.310163
 */
 
 //! Telling the person about a failure the screens can't show themselves: a database the browser didn't keep, a
 //! setting that couldn't be remembered. Every such failure is logged too, never silent.
 
 use dioxus::prelude::*;
+
+use timtapper_i18n::{Translate, fill};
 
 use crate::{Appearance, Notifier, services::SettingsStore};
 
@@ -29,13 +31,48 @@ impl Reporter {
         }
     }
 
-    /// Tells the person `english` as an error, translated. Without the shell's notifier (no app around the scope)
-    /// it is logged only, so the failure is never silent.
-    pub fn tell(&self, english: &str) {
-        if let (Some(notifier), Some(appearance)) = (self.notifier, self.appearance) {
-            notifier.error(appearance.tr(english));
+    /// `english` in the app's language (in English without the shell around the scope).
+    #[must_use]
+    pub fn translate(&self, english: &str) -> String {
+        self.appearance
+            .map_or_else(|| english.to_owned(), |appearance| appearance.tr(english))
+    }
+
+    /// What `f` makes of the app's translation (the English one without the shell around the scope).
+    pub fn with_tr(&self, f: impl FnOnce(Translate<'_>) -> String) -> String {
+        match self.appearance {
+            Some(appearance) => appearance.with_tr(f),
+            None => f(&|s: &str| s.to_owned()),
+        }
+    }
+
+    /// `english` translated, with its `{name}` values filled in.
+    #[must_use]
+    pub fn filled(&self, english: &str, values: &[(&str, &str)]) -> String {
+        fill(&self.translate(english), values)
+    }
+
+    /// `text`, a translated sentence, as an error notice. Without the shell's notifier (no app around the scope) it is
+    /// logged only, so the failure is never silent.
+    pub fn tell_text(&self, text: &str) {
+        if let Some(notifier) = self.notifier {
+            notifier.error(text.to_owned());
         } else {
-            tracing::error!(notice = english, "no notifier in this scope: the notice is only logged");
+            tracing::error!(notice = text, "no notifier in this scope: the notice is only logged");
+        }
+    }
+
+    /// Tells the person `english` as an error, translated.
+    pub fn tell(&self, english: &str) {
+        self.tell_text(&self.translate(english));
+    }
+
+    /// Tells the person `english` as a confirmation, translated.
+    pub fn info(&self, english: &str) {
+        if let Some(notifier) = self.notifier {
+            notifier.info(self.translate(english));
+        } else {
+            tracing::info!(notice = english, "no notifier in this scope: the notice is only logged");
         }
     }
 
@@ -53,5 +90,38 @@ const SETTING_NOT_SAVED: &str = "Could not save this setting — it applies unti
 pub fn remember_setting(settings: &dyn SettingsStore, key: &str, value: &str) {
     if let Err(why) = settings.set(key, value) {
         Reporter::here().setting_not_saved(key, &why);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Reporter;
+
+    /// A reporter outside any shell: English, logged only.
+    fn bare() -> Reporter {
+        Reporter {
+            notifier: None,
+            appearance: None,
+        }
+    }
+
+    #[test]
+    fn outside_the_shell_the_text_is_english_with_its_values_filled_in() {
+        let reporter = bare();
+        assert_eq!(reporter.translate("Saved"), "Saved");
+        assert_eq!(
+            reporter.filled("Could not create the file ({error})", &[("error", "disk full")]),
+            "Could not create the file (disk full)"
+        );
+        assert_eq!(reporter.with_tr(|tr| tr("Saved")), "Saved");
+    }
+
+    #[test]
+    fn a_notice_with_no_notifier_is_logged_not_dropped() {
+        // nothing to show it on: the calls must not panic, and the text is what was passed
+        let reporter = bare();
+        reporter.tell("Could not save this setting");
+        reporter.info("Saved");
+        reporter.setting_not_saved("theme", "disk full");
     }
 }

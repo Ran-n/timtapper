@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 06:33:36.370475
-+ Revised: 	2026/12/08 16:17:50.150811
++ Revised: 	2026/12/15 12:49:58.765043
 */
 
 //! The Python app's settings carried over once: each platform's recorded store (`tests/fixtures/`, Español, Nord and
@@ -167,6 +167,17 @@ fn xml_entities_and_empty_values_are_read() {
     assert_eq!(values.get("flutter.a").map(String::as_str), Some("R&D éA&bogus;"));
     assert_eq!(values.get("flutter.b").map(String::as_str), Some(""));
     assert!(legacy::from_xml("<html/>").is_err());
+}
+
+#[test]
+fn a_truncated_xml_settings_file_is_refused_not_carried_over() {
+    let cut_short = r#"<map><string name="flutter.lang">es</string><string name="flutter.theme">da"#;
+    assert!(
+        legacy::from_xml(cut_short).is_err(),
+        "a file with no </map> is cut short"
+    );
+    let whole = r#"<map><string name="flutter.lang">es</string></map>"#;
+    assert_eq!(legacy::from_xml(whole).expect("whole").len(), 1);
 }
 
 #[test]

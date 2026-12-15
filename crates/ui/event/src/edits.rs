@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.644385
-+ Revised: 	2026/12/15 11:21:00.255016
++ Revised: 	2026/12/15 13:00:49.438334
 */
 
 //! Saving the event screen's changes (`ui/event_view.py`'s `_guard`, `_save_event`, `_change_type`, `_cut_round`
@@ -201,9 +201,10 @@ impl Edits {
         });
     }
 
-    /// Deletes round `round_no`.
-    pub fn delete_round(&self, round_no: u32) {
-        self.save(|store| store.delete_round(self.at(round_no)));
+    /// Deletes round `round_no`; whether it was deleted (a failure is told).
+    #[must_use = "the open rounds and the focus follow a deletion that was made"]
+    pub fn delete_round(&self, round_no: u32) -> bool {
+        self.guard(|store| store.delete_round(self.at(round_no)))
     }
 
     fn at(&self, round_no: u32) -> RoundAt {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:25:28.596077
-+ Revised: 	2026/12/15 11:25:28.596077
++ Revised: 	2026/12/15 13:00:50.192994
 */
 
 //! The sheet's filters as they are remembered: the search, the colour chips and the set. Each is read when the sheet
@@ -53,7 +53,7 @@ pub fn use_picker_filters(settings: Rc<dyn SettingsStore>, codes: &[String]) -> 
         let opened = opened.clone();
         move || Rc::new(RefCell::new(opened))
     });
-    let mut colors = use_signal(|| kept_colors(&settings.get(PICKER_COLORS).unwrap_or_default()));
+    let colors = use_signal(|| kept_colors(&settings.get(PICKER_COLORS).unwrap_or_default()));
     let mut set_code = use_signal(|| kept_set(&*settings, codes));
     remember_on_close(settings.clone(), typed.clone(), opened);
     let on_input = use_callback({
@@ -63,17 +63,7 @@ pub fn use_picker_filters(settings: Rc<dyn SettingsStore>, codes: &[String]) -> 
             query.set(text);
         }
     });
-    let on_toggle = use_callback({
-        let settings = settings.clone();
-        move |color: String| {
-            let joined = {
-                let mut picked = colors.write();
-                toggle(&mut picked, &color);
-                picked.join(",")
-            };
-            remember_setting(&*settings, PICKER_COLORS, &joined);
-        }
-    });
+    let on_toggle = use_color_toggle(settings.clone(), colors);
     let on_set = use_callback(move |code: String| {
         remember_setting(&*settings, PICKER_SET, &code);
         set_code.set(code);
@@ -86,6 +76,18 @@ pub fn use_picker_filters(settings: Rc<dyn SettingsStore>, codes: &[String]) -> 
         on_toggle,
         on_set,
     }
+}
+
+/// The colour toggle: flips the colour in the picked ones and remembers them.
+fn use_color_toggle(settings: Rc<dyn SettingsStore>, mut colors: Signal<Vec<String>>) -> Callback<String> {
+    use_callback(move |color: String| {
+        let joined = {
+            let mut picked = colors.write();
+            toggle(&mut picked, &color);
+            picked.join(",")
+        };
+        remember_setting(&*settings, PICKER_COLORS, &joined);
+    })
 }
 
 /// Writes the search when the sheet closes, if it changed. Its latest text waits in `typed`, off the signal, because a

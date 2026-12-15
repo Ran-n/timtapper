@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 16:08:37.926897
-+ Revised: 	2026/12/15 11:36:58.429063
++ Revised: 	2026/12/15 12:49:58.611884
 */
 
 //! What adding or changing a round does to its opponent, kind, best-of and games.
@@ -272,4 +272,28 @@ fn a_bye_over_noted_games_is_refused_unless_confirmed_and_an_unnoted_drop_is_not
         ..RoundChange::default()
     };
     assert!(plan_round_change(&round(Kind::Swiss, 3, &[]), &lower).is_ok());
+}
+
+#[test]
+fn a_best_of_given_with_a_bye_is_checked_then_ignored_and_the_bye_has_no_games() {
+    let change = RoundChange {
+        kind: Some(Kind::Bye),
+        best_of: Some(3),
+        ..RoundChange::default()
+    };
+    assert_eq!(
+        plan_round_change(&round(Kind::Swiss, 3, &[]), &change),
+        Ok(plan(None, Kind::Bye, 1, Some(0))),
+        "the bye stores no games, whatever best-of came with it"
+    );
+    let bad = RoundChange {
+        kind: Some(Kind::Bye),
+        best_of: Some(2),
+        ..RoundChange::default()
+    };
+    assert_eq!(
+        plan_round_change(&round(Kind::Swiss, 3, &[]), &bad),
+        Err(Refusal::InvalidBestOf),
+        "a best-of is still checked"
+    );
 }

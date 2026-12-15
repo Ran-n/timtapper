@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.781116
-+ Revised: 	2026/12/05 22:59:10.229506
++ Revised: 	2026/12/15 13:00:49.824918
 */
 
 //! One event in the list (`ui/events_view.py`'s `event_tile`): its type and record on the first line, then its leader's
@@ -10,7 +10,7 @@
 
 use dioxus::prelude::*;
 use timtapper_events::Event;
-use timtapper_i18n::{bracket_label, fill, standing_label};
+use timtapper_i18n::{Translate, bracket_label, fill, standing_label};
 use timtapper_ui_shared::{
     Card, EventTypePill, IconView, LeaderPortrait, RecordBadges, color_bands, event_path, icons, leader_of,
     use_appearance, use_leaders,
@@ -26,15 +26,9 @@ pub fn EventTile(event: Event) -> Element {
     let leaders = use_leaders();
     let leader = event.leader.as_ref().map(|r| leader_of(r, &leaders));
     let tr = |s: &str| appearance.tr(s);
-    let rounds = match event.rounds.len() {
-        1 => tr("1 round"),
-        n => fill(&tr("{n} rounds"), &[("n", &n.to_string())]),
-    };
+    let rounds = rounds_text(&tr, event.rounds.len());
     let standing = appearance.with_tr(|t| standing_text(&event, t));
-    let edge = color_bands(
-        &leader.as_ref().map(|l| l.colors.clone()).unwrap_or_default(),
-        "to bottom",
-    );
+    let edge = edge_of(leader.as_ref());
     let id = event.id;
     let leader_name = leader.as_ref().map(|l| l.name.clone());
     rsx! {
@@ -48,11 +42,7 @@ pub fn EventTile(event: Event) -> Element {
                 LeaderPortrait { leader, size: 56.0 }
                 div { class: "tile-texts",
                     span { class: "tile-name", "data-testid": "event-name", "{event.name}" }
-                    if let Some(name) = leader_name {
-                        span { class: "tile-leader", "data-testid": "tile-leader", "{name}" }
-                    } else {
-                        span { class: "tile-leader muted", "data-testid": "tile-leader", {tr("No leader chosen")} }
-                    }
+                    LeaderLine { name: leader_name, muted_text: tr("No leader chosen") }
                     div { class: "tile-facts",
                         span { class: "tile-date", "data-testid": "tile-date",
                             IconView { icon: icons::CALENDAR_TODAY_OUTLINED, size: 13.0, color: "var(--fg-muted)" }
@@ -68,6 +58,28 @@ pub fn EventTile(event: Event) -> Element {
                 }
             }
         }
+    }
+}
+
+/// The leader's name on the tile, or "No leader chosen" in muted text.
+#[component]
+fn LeaderLine(name: Option<String>, muted_text: String) -> Element {
+    match name {
+        Some(name) => rsx! { span { class: "tile-leader", "data-testid": "tile-leader", "{name}" } },
+        None => rsx! { span { class: "tile-leader muted", "data-testid": "tile-leader", "{muted_text}" } },
+    }
+}
+
+/// The tile's left edge: the leader's colours, top to bottom (none for no leader).
+fn edge_of(leader: Option<&timtapper_catalog::Leader>) -> String {
+    color_bands(&leader.map(|l| l.colors.clone()).unwrap_or_default(), "to bottom")
+}
+
+/// "1 round", or the count of rounds.
+fn rounds_text(tr: Translate<'_>, count: usize) -> String {
+    match count {
+        1 => tr("1 round"),
+        n => fill(&tr("{n} rounds"), &[("n", &n.to_string())]),
     }
 }
 

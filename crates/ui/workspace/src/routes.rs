@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.918254
-+ Revised: 	2026/12/15 11:20:59.170405
++ Revised: 	2026/12/15 13:00:50.646829
 */
 
 //! The app's routes (`ui/app.py`): four tabs that replace one another, and above them an event's screen and the
@@ -17,12 +17,15 @@ use timtapper_ui_simulator::SimulatorTab;
 use crate::back::{BackFrom, BackHandler, Trail, back_arrow};
 use crate::driver::DriverState;
 use crate::scroll::ScrollPlace;
+use crate::watch::RouteWatch;
 use crate::{event_route::EventRoute, shell::TabShell, stats_route::StatsRoute};
 
 /// Every screen, by path.
 #[derive(Routable, Clone, PartialEq, Debug)]
 #[rustfmt::skip]
 pub enum Route {
+    // every screen sits in the watch layout, which records each route change (see `watch.rs`)
+    #[layout(RouteWatch)]
     /// Opens the tab shown last.
     #[route("/")]
     Start {},
@@ -49,7 +52,8 @@ pub enum Route {
     /// What the app uses that isn't Breren's, opened from Settings › About.
     #[route("/credits")]
     Credits {},
-    /// Anything else: the events list.
+    #[end_layout]
+    /// Anything else: the events list (it redirects, so it needs no record).
     #[route("/:..rest")]
     Unknown {
         /// The path's parts.

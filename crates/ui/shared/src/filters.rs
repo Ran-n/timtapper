@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:20.848821
-+ Revised: 	2026/12/15 11:25:19.626545
++ Revised: 	2026/12/15 13:00:50.163548
 */
 
 //! The own-leader, event-type and set dropdowns (`ui/filters.py`), shared by the Events and Stats tabs so both
@@ -77,7 +77,8 @@ pub fn remembered_filters(settings: &dyn SettingsStore, scope: FilterScope) -> F
     }
 }
 
-/// Remembers `filters` for `scope`.
+/// Remembers `filters` for `scope`. Only a value that differs from the one kept is written, so a change to one filter
+/// writes one setting.
 ///
 /// # Errors
 /// The first setting that couldn't be saved.
@@ -92,7 +93,10 @@ pub fn remember_filters(settings: &dyn SettingsStore, scope: FilterScope, filter
         (keys.query, filters.query.as_str()),
         (keys.set, filters.set_code.as_deref().unwrap_or_default()),
     ];
-    parts.iter().try_for_each(|(key, value)| settings.set(key, value))
+    parts
+        .into_iter()
+        .filter(|(key, value)| settings.get(key).as_deref().unwrap_or_default() != *value)
+        .try_for_each(|(key, value)| settings.set(key, value))
 }
 
 /// `options` with `picked` at the end when it isn't among them.

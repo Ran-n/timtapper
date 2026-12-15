@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 06:32:59.749337
-+ Revised: 	2026/12/08 06:32:59.749337
++ Revised: 	2026/12/15 12:49:58.703300
 */
 
 //! Reading each platform's Python store (the formats are in the parent module's notes).
@@ -30,8 +30,12 @@ pub fn from_json(text: &str) -> Result<BTreeMap<String, String>, String> {
 /// # Errors
 /// The text has no `<map>`, so it isn't a settings file.
 pub fn from_xml(text: &str) -> Result<BTreeMap<String, String>, String> {
-    if !text.contains("<map") {
+    let Some(map) = text.find("<map") else {
         return Err("not a settings file: no <map>".into());
+    };
+    // a file cut short (a full disk, a copy stopped) has values but no closing tag: it's refused, not carried over
+    if !text[map..].contains("</map>") {
+        return Err("a truncated settings file: no </map>".into());
     }
     let mut values = BTreeMap::new();
     let mut rest = text;

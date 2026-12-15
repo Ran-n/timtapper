@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.117571
-+ Revised: 	2026/12/15 11:25:20.151267
++ Revised: 	2026/12/15 13:00:49.674207
 */
 
 //! One round as an expandable tile (`ui/event_view.py`'s `_round_tile`, `_round_label`): the round number (with "TC"
@@ -12,6 +12,7 @@ use std::collections::BTreeSet;
 
 use dioxus::prelude::*;
 use timtapper_events::{Kind, Round};
+use timtapper_i18n::fill;
 use timtapper_ui_shared::{ByePortrait, LeaderRow, RowLook, leader_of, use_appearance, use_leaders};
 
 use crate::{
@@ -41,7 +42,7 @@ pub fn RoundTile(round: Round, edits: Edits, open: Signal<BTreeSet<u32>>) -> Ele
             div { class: "round-head",
                 div { class: "round-title", "data-testid": "round-title",
                     button { class: "round-toggle", "aria-expanded": "{is_open}", "data-testid": "round-head", onclick: toggle,
-                        RoundLabel { round_no, top_cut: round.kind == Kind::TopCut }
+                        RoundLabel { round_no, kind: round.kind }
                         Opponent { round: round.clone() }
                     }
                     Indicators { round: round.clone(), edits: edits.clone() }
@@ -54,7 +55,7 @@ pub fn RoundTile(round: Round, edits: Edits, open: Signal<BTreeSet<u32>>) -> Ele
                 }
             }
             if is_open {
-                RoundEditors { round, edits }
+                RoundEditors { round, edits, open }
             }
         }
     }
@@ -90,11 +91,12 @@ fn Opponent(round: Round) -> Element {
 
 /// "R3", in the top-cut gold with "TC" under it for a top-cut round.
 #[component]
-fn RoundLabel(round_no: u32, top_cut: bool) -> Element {
+fn RoundLabel(round_no: u32, kind: Kind) -> Element {
     let appearance = use_appearance();
+    let top_cut = kind == Kind::TopCut;
     rsx! {
         span { class: if top_cut { "round-label top-cut" } else { "round-label" },
-            span { class: "heavy", "R{round_no}" }
+            span { class: "heavy", {fill(&appearance.tr("R{round_no}"), &[("round_no", &round_no.to_string())])} }
             if top_cut {
                 span { class: "stage", "data-testid": "top-cut-tag", {appearance.tr("TC")} }
             }

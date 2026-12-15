@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 14:14:26.321724
-+ Revised: 	2026/12/15 11:36:56.239200
++ Revised: 	2026/12/15 12:49:58.246801
 */
 
 //! How the desktop window starts. Dioxus builds it hidden and shows it once the webview has loaded, which brings it
@@ -14,6 +14,8 @@
 use std::sync::Arc;
 #[cfg(windows)]
 use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(windows)]
+use std::time::Duration;
 
 use dioxus::desktop::tao::window::Window;
 use dioxus::prelude::*;
@@ -28,9 +30,17 @@ mod tests;
 static CLOAKED: AtomicBool = AtomicBool::new(false);
 
 /// The longest the window stays cloaked, whether or not the page has painted (a page that never mounts must not keep
-/// it off the screen and out of Alt-Tab).
+/// it off the screen and out of Alt-Tab). Eight seconds: a cold WebView2 on a slow disk takes longer than the 3 s
+/// this was, and a window shown before its first frame is the white flash this avoids; the release starts in
+/// 0.6 s on the test machine, so eight seconds is more than ten times that.
 #[cfg(windows)]
-const FALLBACK: std::time::Duration = std::time::Duration::from_secs(3);
+const FALLBACK: Duration = Duration::from_secs(8);
+/// How often the fallback checks whether quitting has begun, so it never holds the process open.
+#[cfg(windows)]
+const CANCEL_POLL: Duration = Duration::from_millis(50);
+/// The pause before the one retry of an uncloak that DWM refused.
+#[cfg(windows)]
+const RETRY_PAUSE: Duration = Duration::from_millis(100);
 
 /// The page's wait for its first painted frame, at most 400 ms (a frame that never comes must not keep the window
 /// off the screen).
@@ -76,19 +86,46 @@ fn claim_reveal(cloaked: &AtomicBool) -> bool {
 
 /// Starts the fallback: [`FALLBACK`] after the cloak, `hwnd` is uncloaked whether or not the page ever paints (a
 /// page that never mounts must not leave the window off the screen and out of Alt-Tab while the process runs). A
-/// thread, not the page, so nothing the page does can stop it.
+/// thread, not the page, so nothing the page does can stop it. It is registered with the lifecycle, so quitting
+/// ends it at once and it shows nothing on a window that is closing.
 #[cfg(windows)]
 fn arm_fallback(hwnd: isize) {
     let timer = std::thread::Builder::new()
         .name("timtapper-reveal-timer".into())
         .spawn(move || {
-            std::thread::sleep(FALLBACK);
-            reveal(hwnd, "the page did not paint in time");
+            let cancel = Arc::new(AtomicBool::new(false));
+            let _task = timtapper_lifecycle::global().register("window reveal timer", Arc::clone(&cancel));
+            if wait_unless_cancelled(&cancel, FALLBACK) {
+                reveal(hwnd, "the page did not paint in time");
+            }
         });
     if let Err(err) = timer {
         tracing::error!(%err, "no reveal timer: showing the window now");
         reveal(hwnd, "no reveal timer");
     }
+}
+
+/// Sleeps for `total` unless `cancel` is raised first; whether the whole time passed.
+#[cfg(windows)]
+fn wait_unless_cancelled(cancel: &AtomicBool, total: Duration) -> bool {
+    let deadline = std::time::Instant::now() + total;
+    while !cancel.load(Ordering::SeqCst) {
+        let left = deadline.saturating_duration_since(std::time::Instant::now());
+        if left.is_zero() {
+            return true;
+        }
+        std::thread::sleep(left.min(CANCEL_POLL));
+    }
+    false
+}
+
+/// Runs `attempt`; if it fails, once more after [`RETRY_PAUSE`]. The last failure is the result.
+#[cfg(windows)]
+fn retry_once<E>(mut attempt: impl FnMut() -> Result<(), E>) -> Result<(), E> {
+    attempt().or_else(|_| {
+        std::thread::sleep(RETRY_PAUSE);
+        attempt()
+    })
 }
 
 /// Waits for the page's first painted frame, then uncloaks the window (the fallback does so if it never comes).
@@ -112,8 +149,11 @@ fn reveal(hwnd: isize, why: &str) {
         return;
     }
     tracing::info!(why, "showing the window");
-    if let Err(result) = cloak(hwnd, Cloak::Off) {
-        tracing::error!(result, "the window could not be uncloaked");
+    if let Err(result) = retry_once(|| cloak(hwnd, Cloak::Off)) {
+        tracing::error!(
+            result,
+            "the window could not be uncloaked, even after a retry: it stays hidden"
+        );
     }
 }
 

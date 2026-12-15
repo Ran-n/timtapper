@@ -1,21 +1,103 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:47.092932
-+ Revised: 	2026/12/15 11:21:00.008641
++ Revised: 	2026/12/15 13:00:50.708764
 */
 
 //! Routing (`ui/app.py`): each route opens its screen in the shell, `/` reopens the last tab, an unknown path or a
 //! missing event falls back to the list, and showing a tab remembers it.
 
-use std::rc::Rc;
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
-use dioxus::{history::MemoryHistory, prelude::*};
+use dioxus::{
+    history::{History, MemoryHistory},
+    prelude::*,
+};
 use timtapper_events::{EventStore, EventType, NewEvent};
 use timtapper_ui_shared::{
     SettingsStore,
     test_support::{Harness, Setup, render_with},
 };
 use timtapper_ui_workspace::{Route, Trail};
+
+/// A browser's history for the router. A push or a replace tells the router's subscribers, as the app's navigator
+/// does; a Back or Forward (`pop`) does the same without the router's own callbacks running, as a browser's popstate
+/// does.
+struct Browser {
+    memory: MemoryHistory,
+    told: RefCell<Option<Arc<dyn Fn() + Send + Sync>>>,
+}
+
+impl Browser {
+    fn at(path: &str) -> Self {
+        Self {
+            memory: MemoryHistory::with_initial_path(path),
+            told: RefCell::new(None),
+        }
+    }
+
+    fn tell(&self) {
+        let told = self.told.borrow().clone();
+        if let Some(told) = told {
+            told();
+        }
+    }
+
+    /// Back, as the browser's button does it.
+    fn pop(&self) {
+        self.memory.go_back();
+        self.tell();
+    }
+}
+
+impl History for Browser {
+    fn current_route(&self) -> String {
+        self.memory.current_route()
+    }
+
+    fn can_go_back(&self) -> bool {
+        self.memory.can_go_back()
+    }
+
+    fn go_back(&self) {
+        self.memory.go_back();
+    }
+
+    fn can_go_forward(&self) -> bool {
+        self.memory.can_go_forward()
+    }
+
+    fn go_forward(&self) {
+        self.memory.go_forward();
+    }
+
+    fn push(&self, route: String) {
+        self.memory.push(route);
+        self.tell();
+    }
+
+    fn replace(&self, path: String) {
+        self.memory.replace(path);
+        self.tell();
+    }
+
+    fn updater(&self, callback: Arc<dyn Fn() + Send + Sync>) {
+        *self.told.borrow_mut() = Some(callback);
+    }
+}
+
+/// What a test holds on to: the browser the router runs on, and the Back trail as the screen last left it.
+#[derive(Clone)]
+struct Session {
+    browser: Rc<Browser>,
+    trail: Rc<RefCell<Trail>>,
+}
+
+impl PartialEq for Session {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.browser, &other.browser)
+    }
+}
 
 #[derive(Clone, PartialEq)]
 struct At {
@@ -24,10 +106,23 @@ struct At {
 }
 
 #[component]
-fn RoutedAt(path: String) -> Element {
+fn RoutedIn(session: Session) -> Element {
     use_context_provider(|| Signal::new(Trail::default()));
-    use_hook(|| dioxus::history::provide_history_context(Rc::new(MemoryHistory::with_initial_path(path))));
+    let browser: Rc<dyn History> = session.browser.clone();
+    use_hook(|| dioxus::history::provide_history_context(browser));
+    let trail = use_context::<Signal<Trail>>();
+    let kept = session.trail.clone();
+    use_effect(move || *kept.borrow_mut() = trail.read().clone());
     rsx! { Router::<Route> {} }
+}
+
+#[component]
+fn RoutedAt(path: String) -> Element {
+    let session = use_hook(|| Session {
+        browser: Rc::new(Browser::at(&path)),
+        trail: Rc::new(RefCell::new(Trail::default())),
+    });
+    rsx! { RoutedIn { session } }
 }
 
 fn page(setup: Setup, path: &str) -> String {
@@ -170,4 +265,75 @@ fn a_missing_event_shows_the_events_with_its_notice() {
     let html = page(Setup::new(), "/event/999");
     assert!(html.contains("<h1>Events</h1>"), "{html}");
     assert!(html.contains("That event no longer exists"), "{html}");
+}
+
+/// Renders a fresh app on `session`'s browser, then lets what it queued run, as a page's first draw does.
+fn hosted(session: Session) -> VirtualDom {
+    let mut dom = VirtualDom::new_with_props(hosted_app, session);
+    dom.rebuild_in_place();
+    settle(&mut dom);
+    dom
+}
+
+/// The app's shell around the router, on `session`'s browser.
+fn hosted_app(session: Session) -> Element {
+    rsx! { Harness { setup: Setup::new(), RoutedIn { session } } }
+}
+
+/// Lets the effects and the redraws a change queued run, a few passes over.
+fn settle(dom: &mut VirtualDom) {
+    for _ in 0..4 {
+        dom.process_events();
+        let _ = dom.render_immediate_to_vec();
+    }
+}
+
+/// The Back trail after showing `routes` in order.
+fn trail_of(routes: &[Route]) -> Trail {
+    let mut trail = Trail::default();
+    for route in routes {
+        trail.visit(route);
+    }
+    trail
+}
+
+#[test]
+fn a_direct_load_is_the_first_screen_of_the_back_trail() {
+    let session = Session {
+        browser: Rc::new(Browser::at("/events")),
+        trail: Rc::new(RefCell::new(Trail::default())),
+    };
+    let _dom = hosted(session.clone());
+    assert_eq!(*session.trail.borrow(), trail_of(&[Route::Events {}]));
+}
+
+#[test]
+fn a_push_from_the_app_is_recorded_above_the_screen_it_came_from() {
+    let session = Session {
+        browser: Rc::new(Browser::at("/events")),
+        trail: Rc::new(RefCell::new(Trail::default())),
+    };
+    let mut dom = hosted(session.clone());
+    session.browser.push("/event/5".into());
+    settle(&mut dom);
+    assert_eq!(
+        *session.trail.borrow(),
+        trail_of(&[Route::Events {}, Route::Event { id: 5 }])
+    );
+    assert!(session.trail.borrow().can_go_back());
+}
+
+#[test]
+fn a_browser_back_is_recorded_though_the_router_was_not_asked_to_go_back() {
+    let session = Session {
+        browser: Rc::new(Browser::at("/events")),
+        trail: Rc::new(RefCell::new(Trail::default())),
+    };
+    let mut dom = hosted(session.clone());
+    session.browser.push("/event/5".into());
+    settle(&mut dom);
+    session.browser.pop();
+    settle(&mut dom);
+    assert_eq!(*session.trail.borrow(), trail_of(&[Route::Events {}]));
+    assert!(!session.trail.borrow().can_go_back());
 }

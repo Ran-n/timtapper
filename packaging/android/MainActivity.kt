@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:18.632521
-+ Revised: 	2026/12/14 19:37:43.746463
++ Revised: 	2026/12/15 13:11:29.121803
 */
 
 // timtapper's Android activity, copied over the one dx generates (packaging/android/activity.py) before Gradle runs.
@@ -156,17 +156,33 @@ class MainActivity : WryActivity() {
             "null"
         } else {
             try {
-                val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                val bytes = contentResolver.openInputStream(uri)?.use { readAtMost(it, MAX_PICKED_BYTES) }
                     ?: throw java.io.IOException("the file couldn't be opened")
                 val picked = JSONObject()
                 picked.put("name", displayName(uri))
-                picked.put("data", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                if (bytes.size > MAX_PICKED_BYTES) {
+                    picked.put("tooLarge", true) // not handed on: the page says the file is too large
+                } else {
+                    picked.put("data", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                }
                 picked.toString()
             } catch (e: Exception) {
                 JSONObject().put("error", e.message ?: e.javaClass.simpleName).toString()
             }
         }
         page?.evaluateJavascript("window.timtapperPicked && window.timtapperPicked($answer)", null)
+    }
+
+    /** Reads `input` up to one byte past `limit`, so a file over it is known without reading all of it. */
+    private fun readAtMost(input: java.io.InputStream, limit: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(64 * 1024)
+        while (out.size() <= limit) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            out.write(buffer, 0, read)
+        }
+        return out.toByteArray()
     }
 
     private fun displayName(uri: Uri): String =
@@ -218,6 +234,8 @@ class MainActivity : WryActivity() {
     }
 
     private companion object {
+        /** A backup's size limit, `timtapper_backup::MAX_BYTES` (50 MiB); `test_android_build.py` keeps them equal. */
+        const val MAX_PICKED_BYTES = 50 shl 20
         const val SHARED_FOLDER = "shared"
     }
 }

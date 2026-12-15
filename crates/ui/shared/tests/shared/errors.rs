@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.487685
-+ Revised: 	2026/12/14 19:28:46.815226
++ Revised: 	2026/12/15 13:00:50.418685
 */
 
 //! Every refusal and store failure reads as a translated sentence, never the raw English error.
@@ -36,37 +36,47 @@ fn every_refusal() -> Vec<Refusal> {
     ]
 }
 
-#[test]
-fn every_refusal_is_translated_with_its_values_filled_in() {
-    for refusal in every_refusal() {
-        let english = refusal_reason(&refusal, &|s: &str| s.to_owned());
-        for lang in [Lang::Es, Lang::Gl] {
-            let text = refusal_reason(&refusal, &|s: &str| lang.translate(s));
-            assert_ne!(text, english, "{refusal:?} untranslated in {lang:?}");
-            assert!(
-                !text.contains('{'),
-                "{refusal:?} in {lang:?} keeps a placeholder: {text}"
-            );
-        }
-        assert!(!english.contains('{'), "{english}");
+/// The text in Spanish and in Galician each differs from `english` and keeps no `{placeholder}` unfilled; `text`
+/// makes it for a language.
+fn assert_translated_in_each(label: &str, english: &str, text: impl Fn(Lang) -> String) {
+    for lang in [Lang::Es, Lang::Gl] {
+        let translated = text(lang);
+        assert_ne!(translated, english, "{label} untranslated in {lang:?}");
+        assert!(
+            !translated.contains('{'),
+            "{label} in {lang:?} keeps a placeholder: {translated}"
+        );
     }
 }
 
 #[test]
-fn every_store_failure_is_a_sentence_in_every_language() {
-    let failures = [
+fn every_refusal_is_translated_with_its_values_filled_in() {
+    for refusal in every_refusal() {
+        let english = refusal_reason(&refusal, &|s: &str| s.to_owned());
+        assert_translated_in_each(&format!("{refusal:?}"), &english, |lang| {
+            refusal_reason(&refusal, &|s: &str| lang.translate(s))
+        });
+        assert!(!english.contains('{'), "{english}");
+    }
+}
+
+/// The store failures that are not a refusal, one of each kind a screen can meet.
+fn store_failures() -> [StoreError; 3] {
+    [
         StoreError::Refused(Refusal::NameRequired),
         StoreError::Database("disk I/O error".into()),
         StoreError::Incompatible("schema 0099".into()),
-    ];
-    for failure in &failures {
+    ]
+}
+
+#[test]
+fn every_store_failure_is_a_sentence_in_every_language() {
+    for failure in &store_failures() {
         let english = store_error_sentence(failure, &|s: &str| s.to_owned());
         assert_ne!(english, failure.to_string(), "the raw error leaks: {english}");
-        for lang in [Lang::Es, Lang::Gl] {
-            let text = store_error_sentence(failure, &|s: &str| lang.translate(s));
-            assert_ne!(text, english, "{failure:?} untranslated in {lang:?}");
-            assert!(!text.contains('{'), "{text}");
-        }
+        assert_translated_in_each(&format!("{failure:?}"), &english, |lang| {
+            store_error_sentence(failure, &|s: &str| lang.translate(s))
+        });
     }
 }
 
@@ -77,6 +87,7 @@ const UPDATE_REASONS: &[&str] = &[
     "the download was cancelled",
     "no permission",
     "the update failed with administrator rights",
+    "the update with administrator rights took too long",
     "the folder isn't writable",
     "allow timtapper to install apps, then try again",
     "the update changed after it was checked",
@@ -94,11 +105,9 @@ const UPDATE_REASONS: &[&str] = &[
 fn every_update_reason_is_translated_in_every_language() {
     for reason in UPDATE_REASONS {
         let english = reason_text(reason, &|s: &str| s.to_owned());
-        for lang in [Lang::Es, Lang::Gl] {
-            let text = reason_text(reason, &|s: &str| lang.translate(s));
-            assert_ne!(text, english, "{reason} untranslated in {lang:?}");
-            assert!(!text.contains('{'), "{text}");
-        }
+        assert_translated_in_each(reason, &english, |lang| {
+            reason_text(reason, &|s: &str| lang.translate(s))
+        });
     }
 }
 

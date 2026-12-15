@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.215315
-+ Revised: 	2026/12/15 11:36:58.467275
++ Revised: 	2026/12/15 12:49:58.400424
 */
 
 //! A whole backup file and its events.
@@ -10,9 +10,11 @@ use serde_json::{Map, Value};
 use timtapper_events::EventType;
 
 use crate::error::{At, BackupError};
-use crate::fields::Need;
+use crate::fields::{CodeRule, Need};
 use crate::round::{BackupRound, parse_round};
-use crate::{EVENT_NAME_MAX, FORMAT, READABLE_VERSIONS, fields, is_card_code, is_set_code};
+use crate::{
+    CARD_CODE_MAX, EVENT_NAME_MAX, FORMAT, READABLE_VERSIONS, SET_CODE_MAX, fields, is_card_code, is_set_code,
+};
 
 /// Event types since dropped, and what they restore as.
 const LEGACY_EVENT_TYPES: [(&str, &str); 1] = [("online", "other")];
@@ -44,6 +46,10 @@ pub struct BackupEvent {
 
 /// The largest backup file read: a whole career's events run to a few megabytes, so a file this size is no backup.
 pub const MAX_BYTES: usize = 50 << 20;
+
+/// The most rounds an event may have in a file: a Swiss event with a top cut is a few dozen at most; a file claiming
+/// thousands is refused rather than stored.
+pub const MAX_ROUNDS: usize = 64;
 
 /// The size check: a file over [`MAX_BYTES`] is not read at all.
 fn check_size(data: &[u8]) -> Result<(), BackupError> {
@@ -115,7 +121,12 @@ fn parse_event(value: &Value, at: At, version: u64) -> Result<BackupEvent, Backu
             ev.get("leader"),
             at,
             "the leader must be a leader code",
-            (is_card_code, Need::Optional),
+            CodeRule {
+                valid: is_card_code,
+                need: Need::Optional,
+                max: CARD_CODE_MAX,
+                too_long: "the leader code is longer than {max} characters",
+            },
         )?,
         notes: fields::text(ev.get("notes"), at, "the notes", Need::Optional)?,
         placement,
@@ -125,7 +136,12 @@ fn parse_event(value: &Value, at: At, version: u64) -> Result<BackupEvent, Backu
             ev.get("set"),
             at,
             "the set must be a set code",
-            (is_set_code, Need::Optional),
+            CodeRule {
+                valid: is_set_code,
+                need: Need::Optional,
+                max: SET_CODE_MAX,
+                too_long: "the set code is longer than {max} characters",
+            },
         )?,
         rounds,
     })
@@ -163,6 +179,9 @@ fn name(ev: &Map<String, Value>, at: At) -> Result<String, BackupError> {
 fn parse_rounds(ev: &Map<String, Value>, at: At, version: u64) -> Result<Vec<BackupRound>, BackupError> {
     match ev.get("rounds") {
         None | Some(Value::Null) => Ok(Vec::new()),
+        Some(Value::Array(rounds)) if rounds.len() > MAX_ROUNDS => {
+            Err(at.fail("has more than {max} rounds", &[("max", &MAX_ROUNDS.to_string())]))
+        }
         Some(Value::Array(rounds)) => (1..)
             .zip(rounds)
             .map(|(j, r)| parse_round(r, At { round: Some(j), ..at }, version))

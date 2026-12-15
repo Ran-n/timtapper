@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 01:38:08.887380
-+ Revised: 	2026/12/15 11:36:58.775010
++ Revised: 	2026/12/15 12:49:59.142955
 */
 
 //! `timtapper-sign`: makes the release keys and signs every release file, in minisign's format, with the code the
@@ -63,39 +63,47 @@ sign <secret-file> <file>... | verify <file>... | keys   (<secret-file> may be -
 
 fn keygen(file: &Path) -> Result<String, Refusal> {
     let key = SecretKey::generate().map_err(|e| refuse(format!("no random key: {e}")))?;
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true).create_new(true); // never overwrites a key
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600); // the owner's alone, from its first byte
-    let mut out = options
-        .open(file)
-        .map_err(|e| refuse(format!("{}: {e}", file.display())))?;
-    restrict_new_key(file)?;
-    std::io::Write::write_all(&mut out, format!("{}\n", key.to_hex()).as_bytes())
-        .map_err(|e| refuse(format!("{}: {e}", file.display())))?;
+    let out = create_new_key(file)?;
+    store_key(file, out, &format!("{}\n", key.to_hex()))?;
     Ok(public_lines(&key.public()))
 }
 
-/// Windows: the new, still empty key file gets the owner-only access list before the key is written; if that fails
-/// the file is removed, so no key is left readable by others.
+/// The new key file, created empty and readable by its owner alone, never over an existing file. Unix: mode 0600
+/// from the first byte. Windows: the owner-only access list from creation ([`acl::create_owner_only`]).
+#[cfg(unix)]
+fn create_new_key(file: &Path) -> Result<std::fs::File, Refusal> {
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    options
+        .open(file)
+        .map_err(|e| refuse(format!("{}: {e}", file.display())))
+}
+
+/// See the Unix version.
 #[cfg(windows)]
-fn restrict_new_key(file: &Path) -> Result<(), Refusal> {
-    let Err(why) = acl::set_owner_only(file) else {
+fn create_new_key(file: &Path) -> Result<std::fs::File, Refusal> {
+    acl::create_owner_only(file).map_err(|why| refuse(format!("{}: {why}", file.display())))
+}
+
+/// Writes `text` into the new key file through `out` and closes it. A write that fails leaves no key behind: the
+/// file is removed (a removal that fails too is reported with it).
+fn store_key(file: &Path, mut out: impl std::io::Write, text: &str) -> Result<(), Refusal> {
+    let written = out.write_all(text.as_bytes()).and_then(|()| out.flush());
+    drop(out); // Windows can't remove a file that is still open
+    let Err(err) = written else {
         return Ok(());
     };
     match std::fs::remove_file(file) {
-        Ok(()) => Err(refuse(why)),
-        Err(err) => Err(refuse(format!(
-            "{why}; and the unrestricted key file wasn't removed: {err}"
+        Ok(()) => Err(refuse(format!(
+            "{}: {err}; the partial key was removed",
+            file.display()
+        ))),
+        Err(gone) => Err(refuse(format!(
+            "{}: {err}; and the partial key wasn't removed: {gone}",
+            file.display()
         ))),
     }
-}
-
-/// Unix: the mode was set when the file was created.
-#[cfg(not(windows))]
-#[expect(clippy::unnecessary_wraps, reason = "one signature on every platform")]
-fn restrict_new_key(_: &Path) -> Result<(), Refusal> {
-    Ok(())
 }
 
 fn public_lines(key: &PublicKey) -> String {
@@ -223,4 +231,44 @@ fn verify_one(asset: &Path, version: &str, keys: &[PublicKey]) -> Result<String,
 fn keys() -> Result<String, Refusal> {
     let keys = built_in_keys().map_err(|e| refuse(format!("a built-in key: {e}")))?;
     Ok(keys.iter().map(PublicKey::to_minisign).collect::<Vec<_>>().join("\n"))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{self, Write};
+
+    use super::store_key;
+
+    /// A writer whose every write fails, as a full disk does.
+    struct Full;
+
+    impl Write for Full {
+        fn write(&mut self, _: &[u8]) -> io::Result<usize> {
+            Err(io::Error::other("the disk is full"))
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_key_that_cannot_be_written_leaves_no_file_behind() {
+        let dir = tempfile::tempdir().expect("a folder");
+        let file = dir.path().join("key.secret");
+        std::fs::write(&file, b"").expect("the new file");
+        let err = store_key(&file, Full, "key\n").expect_err("the write fails");
+        assert!(err.0.contains("the disk is full"), "{}", err.0);
+        assert!(err.0.contains("the partial key was removed"), "{}", err.0);
+        assert!(!file.exists(), "no key is left behind");
+    }
+
+    #[test]
+    fn a_key_that_is_written_is_kept() {
+        let dir = tempfile::tempdir().expect("a folder");
+        let file = dir.path().join("key.secret");
+        let out = std::fs::File::create(&file).expect("the new file");
+        store_key(&file, out, "key\n").expect("written");
+        assert_eq!(std::fs::read_to_string(&file).expect("read"), "key\n");
+    }
 }

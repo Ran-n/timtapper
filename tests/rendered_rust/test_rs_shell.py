@@ -2,12 +2,14 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.969564
-Revised: 2026/12/13 19:59:54.859104
+Revised: 2026/12/15 12:49:59.343357
 
 The shell and the tabs, tapped as a person does: the navigation, Settings' look (theme swatches, mode, language),
 the events list's search, filters and new event, the leader picker's colour dots, and the Stats tab. The cases of
 the Python app's tests/rendered/test_rendered.py and tests/ui/test_shell.py, test_events_list.py.
 """
+
+import re
 
 import pytest
 from playwright.sync_api import expect
@@ -15,6 +17,10 @@ from playwright.sync_api import expect
 from rs_checks import css_var
 
 pytestmark = pytest.mark.regression
+
+# any web address the app's log names (the quote, bracket and comma ends of a logged URL are not part of it)
+LOGGED_URL = re.compile(r"https?://[^\s\"'<>),\]]+")
+LOCAL_SOURCE = "http://127.0.0.1:1"  # the closed address a driven build's leader and update sources point at
 
 
 def tiles(app, expected):
@@ -201,8 +207,13 @@ def test_back_on_a_tab_asks_once_then_leaves(shown):
 
 
 def test_a_driven_build_never_goes_online(shown):
-    """The driven app's leader update fails as an offline one does: the tests never reach a third-party site."""
+    """The driven app's leader update fails as an offline one does, and its log shows that it asked only this machine's
+    closed port: the rendered tests never reach a third-party site (a failed fetch alone proves nothing)."""
     shown.show("/settings")
     shown.tap("update-leaders")
     notice = shown.wait_state(lambda s: s["notice"], timeout=20)["notice"]
     assert notice.startswith("Could not"), notice
+    log = shown.log_text()
+    assert LOCAL_SOURCE in log, "the app never named its local leader source in its log"
+    outside = [url for url in LOGGED_URL.findall(log) if not url.startswith(LOCAL_SOURCE)]
+    assert not outside, f"the driven app logged other addresses: {outside[:5]}"

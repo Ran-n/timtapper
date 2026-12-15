@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/15 11:58:56.794868
++ Revised: 	2026/12/15 12:54:23.506408
 -->
 
 # Changelog
@@ -20,7 +20,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Fixed
 
-- Windows installer: updating Timtapper installed into a folder of your own (Downloads, say) deleted every other file in that folder; an update now removes only the old Python app's own files, and only where that app is installed
+- Windows installer: installing into a folder of your own (Downloads, say) deleted every other file in it, on any install with the 2.2.0 installer and on updates with the 2.3.0 and 2.3.1 ones; the installer now removes only the old Python app's own files, and only where that app is installed. This can't bring back files already deleted: if you installed Timtapper into a folder of your own, check it against your backups or the Recycle Bin
 - A first start stopped while the database was being created no longer leaves the app refusing to open on every later start
 - On the web, the back arrow on an event or Credits opened from a link goes to the events list or Settings instead of leaving the site, and a deleted or new event is always saved before the page moves on
 - Android's back closes the leader picker and the delete question instead of leaving them open over the next screen; the event menu closes when you tap outside it
@@ -37,10 +37,13 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - A settings file that can't be read is kept beside the new one (`settings.unreadable.json`) instead of being lost on the next save
 - The Windows window always appears, even if the page is slow to draw
 - A backup file larger than 50 MB is refused with a clear message, and a database from a Python version before 1.5 says to open it there first
+- A backup with a leader, set or opponent code that is too long, or with more than 64 rounds in an event, is refused with a message naming where
+- An all-users update whose administrator step never ends no longer leaves the app waiting forever (it gives up after 10 minutes), and the old program it moved aside is removed, at the next restart if it is still in use
+- Settings and remembered choices are written to disk before they replace the old file, so a power cut can't leave them empty
 
 ### Security
 
-- An all-users (administrator) update checks the release signature again in its administrator helper, and only ever replaces its own program
+- An all-users (administrator) update checks the release signature again in its administrator helper, and only ever replaces its own program; until you update to this version, an all-users install could be made to install another program if you said yes to a Windows administrator prompt you didn't expect, so say no to any you didn't ask for
 - The signing tool's secret key is readable only by its owner on Windows too; its `verify` trusts only the built-in keys unless told otherwise
 - Card data and TCG+ downloads have size limits and timeouts on every platform; TCG+ takes only `https://` and `socks5h://` proxies
 - The release build's GitHub actions are pinned to exact versions

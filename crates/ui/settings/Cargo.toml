@@ -24,7 +24,7 @@ timtapper-i18n.workspace = true
 timtapper-share-sheet.workspace = true
 timtapper-storage.workspace = true
 timtapper-ui-shared.workspace = true
-dioxus = { workspace = true, features = ["macro", "html", "signals", "hooks"] }
+dioxus = { workspace = true, features = ["macro", "html", "signals", "hooks", "router"] }
 tracing.workspace = true
 # About reads its licence texts through the page's fetch
 serde_json.workspace = true
