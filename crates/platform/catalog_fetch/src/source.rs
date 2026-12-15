@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:20.681164
-+ Revised: 	2026/12/15 14:09:21.163217
++ Revised: 	2026/12/15 14:43:26.447258
 */
 
 //! Where the catalogue comes from: [`CatalogSource`], and [`HttpSource`], which asks optcgapi.com and Limitless
@@ -69,7 +69,7 @@ pub struct HttpSource {
 
 impl HttpSource {
     /// A source asking `endpoints` directly, over HTTPS only: a plain-HTTP address fails, and so does a redirect to
-    /// one (see [`secure_builder`]).
+    /// one (the client built by the app's secure builder, which also caps the redirects).
     ///
     /// # Errors
     /// [`CatalogError::Network`] when the HTTP client can't be built (no TLS roots).
@@ -87,14 +87,15 @@ impl HttpSource {
     }
 
     /// A source asking `endpoints` through the SOCKS proxy `proxy` (`socks5h://127.0.0.1:9050`: names resolved by
-    /// the proxy, so nothing leaves from this machine's address).
+    /// the proxy, so nothing leaves from this machine's address). Like [`Self::new`], it asks over HTTPS only, and
+    /// follows only HTTPS redirects.
     ///
     /// # Errors
     /// [`CatalogError::Network`] for a proxy URL reqwest refuses.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn through_proxy(endpoints: Endpoints, proxy: &str) -> Result<Self, CatalogError> {
         let proxy = reqwest::Proxy::all(proxy).map_err(|e| CatalogError::Network(e.to_string()))?;
-        Self::build(reqwest::Client::builder().proxy(proxy), endpoints)
+        Self::build(secure_builder().proxy(proxy), endpoints)
     }
 
     fn build(builder: reqwest::ClientBuilder, endpoints: Endpoints) -> Result<Self, CatalogError> {

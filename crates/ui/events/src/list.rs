@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.920703
-+ Revised: 	2026/12/15 14:06:32.378879
++ Revised: 	2026/12/15 15:01:54.581312
 */
 
-//! The events behind a search field whose filter button opens the leader, type and set dropdowns in place
-//! (`ui/events_view.py`'s `EventList`). The search and filters are remembered between runs; a picked filter keeps
-//! the dropdowns open, so what narrows the list is always on screen.
+//! The events behind a search field whose filter button opens the leader, type and set dropdowns in place (the Python
+//! app's (1.5.0) `ui/events_view.py`'s `EventList`). The search and filters are remembered between runs; a picked
+//! filter keeps the dropdowns open, so what narrows the list is always on screen.
 
 use std::rc::Rc;
 

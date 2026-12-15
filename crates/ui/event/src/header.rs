@@ -1,12 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.738257
-+ Revised: 	2026/12/15 14:06:32.145550
++ Revised: 	2026/12/15 15:01:53.357717
 */
 
-//! The event's header, edited in place (`ui/event_view.py`'s `_header`, `_standing_fields`, `_format_row`): name,
-//! type and date, placement and players (not for unranked types), the set and whether you dropped, your leader with
-//! the record and, while the event is played, which top it is on track for, notes, and the share button. Text fields save when they lose focus and when the screen goes away with them changed; only a changed text is saved.
+//! The event's header, edited in place (the Python app's (1.5.0) `ui/event_view.py`'s `_header`, `_standing_fields`,
+//! `_format_row`): name, type and date, placement and players (not for unranked types), the set and whether you
+//! dropped, your leader with the record and, while the event is played, which top it is on track for, notes, and the
+//! share button. Text fields save when they lose focus and when the screen goes away with them changed; only a changed
+//! text is saved.
 
 mod own_leader;
 mod standing;
@@ -146,12 +148,7 @@ fn DateField(event: Event, edits: Edits) -> Element {
                 min: FIRST_DAY,
                 max: "{last_day}",
                 "aria-label": tr("Date"),
-                onchange: move |e| {
-                    let day = e.value();
-                    if !day.is_empty() {
-                        edits.date(&event, &day);
-                    }
-                },
+                onchange: move |e| edits.date(&event, &e.value()),
             }
         }
     }

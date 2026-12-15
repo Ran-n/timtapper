@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.117571
-+ Revised: 	2026/12/15 13:00:49.674207
++ Revised: 	2026/12/15 15:01:53.931158
 */
 
-//! One round as an expandable tile (`ui/event_view.py`'s `_round_tile`, `_round_label`): the round number (with "TC"
-//! for a top cut), the opponent (or the bye's joker) and the badges on the top line, a best of 3's games under it,
-//! the notes below, wrapped rather than cut. Rounds start collapsed and stay open once opened, across edits.
+//! One round as an expandable tile (the Python app's (1.5.0) `ui/event_view.py`'s `_round_tile`, `_round_label`): the
+//! round number (with "TC" for a top cut), the opponent (or the bye's joker) and the badges on the top line, a best of
+//! 3's games under it, the notes below, wrapped rather than cut. Rounds start collapsed and stay open once opened,
+//! across edits.
 
 use std::collections::BTreeSet;
 

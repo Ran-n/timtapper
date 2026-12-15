@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.373087
-+ Revised: 	2026/12/15 14:06:32.810962
++ Revised: 	2026/12/15 15:01:56.543515
 */
 
-//! Soft-tinted labels (`ui/widgets.py`): the plain pill, the event type in its tier's colour with its icon, and a
-//! record's win-loss and win-rate pills.
+//! Soft-tinted labels (the Python app's (1.5.0) `ui/widgets.py`): the plain pill, the event type in its tier's colour
+//! with its icon, and a record's win-loss and win-rate pills.
 
 use dioxus::prelude::*;
 use timtapper_events::Record;

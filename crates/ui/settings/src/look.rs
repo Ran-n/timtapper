@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.554586
-+ Revised: 	2026/12/15 13:00:50.021583
++ Revised: 	2026/12/15 15:01:55.217838
 */
 
-//! Settings' Appearance section (`ui/settings_view.py`): the language, the theme (a preview of each, drawn in its own
-//! colours) and the mode. A choice applies at once and is remembered.
+//! Settings' Appearance section (the Python app's (1.5.0) `ui/settings_view.py`): the language, the theme (a preview of
+//! each, drawn in its own colours) and the mode. A choice applies at once and is remembered.
 
 use dioxus::prelude::*;
 use timtapper_i18n::{Lang, to_translate};

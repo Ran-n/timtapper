@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.366145
-+ Revised: 	2026/12/15 13:51:15.528617
++ Revised: 	2026/12/15 14:43:27.036245
 */
 
 //! The in-app updater, wired into the app: it keeps the screens' [`UpdateState`] current and does what Settings
@@ -27,7 +27,7 @@ use std::str::FromStr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use dioxus::prelude::*;
+use dioxus::{core::spawn_forever, prelude::*};
 use timtapper_ui_shared::{SettingsStore, UpdateActions, UpdateError, UpdateState, UpdateStatus, UpdateTask, Updates};
 use timtapper_updater::check::{Offer, Status};
 use timtapper_updater::target::{self, Target, VERSION};
@@ -126,9 +126,14 @@ impl Handle {
         }
     }
 
+    /// Changes the shared state. The signal belongs to the app's root, so a write fails only if the app is closing: it
+    /// is then logged, not a panic in a task still finishing.
     fn set_state(&self, change: impl FnOnce(&mut UpdateState)) {
         let mut state = self.0.state;
-        change(&mut state.write());
+        match state.try_write() {
+            Ok(mut current) => change(&mut current),
+            Err(err) => tracing::error!(target: "timtapper::update", %err, "the update state couldn't be changed"),
+        }
     }
 
     /// Asks the forges and shows what they said.
@@ -150,7 +155,8 @@ impl Handle {
             }
         });
         let handle = self.clone();
-        spawn(async move {
+        // spawn_forever, not spawn: the check Settings asked for must still land when Settings is left
+        spawn_forever(async move {
             let status = work::check(target, skipped).await;
             handle.checked(status, why);
         });

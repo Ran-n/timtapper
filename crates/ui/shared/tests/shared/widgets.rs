@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.672214
-+ Revised: 	2026/12/15 11:25:19.832405
++ Revised: 	2026/12/15 15:01:56.877635
 */
 
-//! The shared components render as the screens expect (`tests/ui/test_widgets.py`).
+//! The shared components render as the screens expect (the Python app's (1.5.0) `tests/ui/test_widgets.py`).
 
 use dioxus::prelude::*;
 use timtapper_catalog::Leader;

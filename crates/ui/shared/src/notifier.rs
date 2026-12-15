@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.842180
-+ Revised: 	2026/12/15 11:25:19.332328
++ Revised: 	2026/12/15 15:01:56.001860
 */
 
-//! Short notices at the bottom of the screen (`ui/widgets.py`'s `make_notifier`): a floating bar in the main text
-//! colour, or in the error colour for a failure, gone after four seconds. Any component posts one through
-//! [`Notifier`]; the shell shows the latest with [`Notices`].
+//! Short notices at the bottom of the screen (the Python app's (1.5.0) `ui/widgets.py`'s `make_notifier`): a floating
+//! bar in the main text colour, or in the error colour for a failure, gone after four seconds. Any component posts one
+//! through [`Notifier`]; the shell shows the latest with [`Notices`].
 
 use dioxus::prelude::*;
 

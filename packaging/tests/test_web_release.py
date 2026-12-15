@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:39:45.657496
-Revised: 2026/12/15 12:49:59.372561
+Revised: 2026/12/15 14:29:49.823958
 
 The web release as a visitor meets it, in headless Edge against the built site (target/web-site, from
 packaging/web/build.py): a first visit at 18 Mbit/s is ready no slower than the Rust slice's 1.47 s (medians of
@@ -164,7 +164,7 @@ def first_visit_seconds(browser, server: PagesServer) -> float:
 def test_a_first_visit_at_18_mbits_is_no_slower_than_the_slice(browser, server):
     times = [first_visit_seconds(browser, server) for _ in range(5)]
     median = statistics.median(times)
-    print(f"first visit at 18 Mbit/s: median {median:.2f} s of {[round(t, 2) for t in times]}")
+    _log.info("first visit at 18 Mbit/s: median %.2f s of %s", median, [round(t, 2) for t in times])
     assert median <= SLICE_FIRST_VISIT, times
 
 
@@ -194,7 +194,7 @@ def repeat_visit_seconds(browser, server: PagesServer) -> float:
 def test_a_repeat_visit_is_no_slower_than_the_first(browser, server):
     times = [repeat_visit_seconds(browser, server) for _ in range(5)]
     median = statistics.median(times)
-    print(f"repeat visit at 18 Mbit/s: median {median:.2f} s of {[round(t, 2) for t in times]}")
+    _log.info("repeat visit at 18 Mbit/s: median %.2f s of %s", median, [round(t, 2) for t in times])
     assert median <= SLICE_REPEAT_VISIT, times
 
 

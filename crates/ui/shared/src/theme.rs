@@ -1,13 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.076089
-+ Revised: 	2026/12/15 11:25:18.947110
++ Revised: 	2026/12/15 15:01:56.239236
 */
 
-//! Themes and the colour vocabulary every screen shares, as `ui/theme.py`: a theme is a named pair of hand-picked
-//! palettes (light and dark), and the mode (System, Light, Dark) picks which one shows. The palette reaches the
-//! page as CSS variables, so switching theme or mode restyles every screen without rebuilding it; System leaves the
-//! choice to the platform's `prefers-color-scheme`, or to the page root's `data-system` where the platform sets it.
+//! Themes and the colour vocabulary every screen shares, as the Python app's (1.5.0) `ui/theme.py`: a theme is a named
+//! pair of hand-picked palettes (light and dark), and the mode (System, Light, Dark) picks which one shows. The palette
+//! reaches the page as CSS variables, so switching theme or mode restyles every screen without rebuilding it; System
+//! leaves the choice to the platform's `prefers-color-scheme`, or to the page root's `data-system` where the platform
+//! sets it.
 
 use timtapper_i18n::Translate;
 

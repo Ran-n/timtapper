@@ -1,10 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:20:27.422707
-+ Revised: 	2026/12/05 22:28:07.996436
++ Revised: 	2026/12/15 15:01:57.428992
 */
 
-//! The Stats tab rendered to HTML (dioxus-ssr), porting the Stats cases of `tests/ui/test_stats_settings.py`.
+//! The Stats tab rendered to HTML (dioxus-ssr), porting the Stats cases of the Python app's (1.5.0)
+//! `tests/ui/test_stats_settings.py`.
 
 use std::collections::BTreeMap;
 

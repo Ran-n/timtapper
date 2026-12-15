@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:16:46.734101
-+ Revised: 	2026/12/15 11:36:56.408127
++ Revised: 	2026/12/15 14:43:27.420049
 */
 
 //! The remembered update settings: a saved value is read, a cleared or absent one is nothing, and a malformed one is
@@ -103,4 +103,59 @@ fn a_new_program_that_does_not_start_is_reported_after_the_stop() {
     );
     assert_eq!(started, Err(InstallError("it didn't start".into())));
     assert_eq!(*order.borrow(), ["stop"]);
+}
+
+/// A task of a screen that is left must still run: the updater's tasks are spawned with `spawn_forever`, since Settings
+/// is left during a download and a daily check.
+mod detached {
+    use std::cell::{Cell, RefCell};
+
+    use dioxus::{core::NoOpMutations, core::spawn_forever, prelude::*};
+    use futures_channel::oneshot;
+    use futures_util::FutureExt;
+
+    static SHOWN: GlobalSignal<bool> = GlobalSignal::new(|| true);
+
+    thread_local! {
+        static WAKE: RefCell<Option<oneshot::Receiver<()>>> = const { RefCell::new(None) };
+        static RAN: Cell<bool> = const { Cell::new(false) };
+    }
+
+    /// A screen that starts a task forever, from its own scope, as the updater's handlers do.
+    #[component]
+    fn Screen() -> Element {
+        use_hook(|| {
+            if let Some(wake) = WAKE.with_borrow_mut(Option::take) {
+                spawn_forever(async move {
+                    if wake.await.is_ok() {
+                        RAN.set(true);
+                    }
+                });
+            }
+        });
+        rsx! { "screen" }
+    }
+
+    #[component]
+    fn Host() -> Element {
+        if SHOWN() {
+            rsx! { Screen {} }
+        } else {
+            rsx! { "left" }
+        }
+    }
+
+    #[test]
+    fn a_task_spawned_forever_still_runs_after_its_screen_is_left() {
+        let (wake, woken) = oneshot::channel::<()>();
+        WAKE.with_borrow_mut(|slot| *slot = Some(woken));
+        let mut dom = VirtualDom::new(Host);
+        dom.rebuild_in_place();
+        dom.in_runtime(|| *SHOWN.write() = false);
+        dom.render_immediate(&mut NoOpMutations);
+        assert!(wake.send(()).is_ok(), "the task was dropped with its screen");
+        dom.wait_for_work().now_or_never();
+        dom.render_immediate(&mut NoOpMutations);
+        assert!(RAN.get(), "the task ran to its end");
+    }
 }

@@ -1,10 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:58.055025
-+ Revised: 	2026/12/13 16:52:56.597356
++ Revised: 	2026/12/15 15:03:47.971682
 */
 
-//! The header's standing, set and dropped, and the set following the date (`tests/ui/test_event_view.py`).
+//! The header's standing, set and dropped, and the set following the date (the Python app's (1.5.0)
+//! `tests/ui/test_event_view.py`).
 
 use timtapper_catalog::LeaderStore;
 use timtapper_events::{EventChange, EventStore, EventType, Kind};
@@ -24,7 +25,10 @@ fn placement_and_players_are_typed_in_place() {
     let event = stored(&setup, id);
     assert_eq!((event.placement, event.players), (Some(3), Some(32)));
     assert!(html.contains("value=\"3\"") && html.contains("value=\"32\""), "{html}");
-    assert!(html.contains("type=\"number\""), "the fields take digits only");
+    assert!(
+        html.contains("inputmode=\"numeric\""),
+        "the fields open the digit keyboard"
+    );
 }
 
 #[test]

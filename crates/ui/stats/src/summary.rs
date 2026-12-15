@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:20:27.337923
-+ Revised: 	2026/12/05 22:59:10.396202
++ Revised: 	2026/12/15 15:01:57.290563
 */
 
-//! The summary (`ui/stats_view.py`'s `_summary`): the win rate with its bar, record and event count; the splits by
-//! turn, die and who chose; games and byes; the best and worst matchups, each on its own row; and the recent form.
+//! The summary (the Python app's (1.5.0) `ui/stats_view.py`'s `_summary`): the win rate with its bar, record and event
+//! count; the splits by turn, die and who chose; games and byes; the best and worst matchups, each on its own row; and
+//! the recent form.
 
 use dioxus::prelude::*;
 use timtapper_stats::{Matchup, Summary, percent};

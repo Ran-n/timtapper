@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.781116
-+ Revised: 	2026/12/15 13:00:49.824918
++ Revised: 	2026/12/15 15:01:54.799706
 */
 
-//! One event in the list (`ui/events_view.py`'s `event_tile`): its type and record on the first line, then its leader's
-//! framed face beside the name, the leader and the date with the round count and where you finished; the leader's
-//! colours run down the tile's edge. The whole tile opens the event.
+//! One event in the list (the Python app's (1.5.0) `ui/events_view.py`'s `event_tile`): its type and record on the
+//! first line, then its leader's framed face beside the name, the leader and the date with the round count and where
+//! you finished; the leader's colours run down the tile's edge. The whole tile opens the event.
 
 use dioxus::prelude::*;
 use timtapper_events::Event;

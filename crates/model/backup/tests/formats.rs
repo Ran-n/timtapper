@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.504512
-+ Revised: 	2026/12/15 13:51:15.165401
++ Revised: 	2026/12/15 14:43:26.770813
 */
 
 //! Every backup format the Python app wrote reads back, using its own golden files (copied from
@@ -269,14 +269,41 @@ fn a_round_opponent_longer_than_its_column_is_refused_naming_the_round() {
     );
 }
 
-#[test]
-fn an_event_with_more_rounds_than_the_limit_is_refused() {
-    let round = r#"{"best_of": 1, "games": []}"#;
-    let rounds = vec![round; timtapper_events::ROUNDS_MAX + 1].join(",");
-    let json = with_events(&format!(
+/// An event of `count` rounds, as backup JSON text.
+fn event_of_rounds(count: usize) -> String {
+    let round = r#"{"opponent": "OP01-001", "best_of": 1, "games": []}"#;
+    let rounds = vec![round; count].join(",");
+    with_events(&format!(
         r#"[{{"name": "x", "event_type": "locals", "date": "2026-01-02", "rounds": [{rounds}]}}]"#
-    ));
-    assert_eq!(refused(&json), "event 1: has more than 64 rounds");
+    ))
+}
+
+#[test]
+fn an_event_with_more_rounds_than_the_backup_bound_is_refused() {
+    let json = event_of_rounds(timtapper_backup::BACKUP_ROUNDS_MAX + 1);
+    assert_eq!(refused(&json), "event 1: has more than 1000 rounds");
+}
+
+#[test]
+fn an_event_past_the_app_limit_but_within_the_bound_is_read() {
+    // an older database may hold more rounds than the app adds (the Python app had no cap): its backup restores
+    let json = event_of_rounds(timtapper_events::ROUNDS_MAX + 1);
+    let events = parse_backup(json.as_bytes()).expect("read");
+    assert_eq!(events[0].rounds.len(), timtapper_events::ROUNDS_MAX + 1);
+}
+
+#[test]
+fn an_export_of_an_event_with_65_rounds_reads_back_whole() {
+    let mut event = event_with_rounds();
+    event.rounds = (1..=65)
+        .map(|round_no| timtapper_events::Round {
+            round_no,
+            ..swiss_round()
+        })
+        .collect();
+    let file = timtapper_backup::export_backup(std::slice::from_ref(&event), "2026-12-15T00:00:00Z").expect("exports");
+    let back = parse_backup(&file).expect("the backup the app writes reads back");
+    assert_eq!(back[0].rounds.len(), 65);
 }
 
 #[test]

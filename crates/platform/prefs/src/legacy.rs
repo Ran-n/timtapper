@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 06:32:18.480112
-+ Revised: 	2026/12/15 13:51:15.742196
++ Revised: 	2026/12/15 14:48:07.574551
 */
 
 //! The Python app's settings, carried over once on the first start after the upgrade.
@@ -34,9 +34,35 @@ pub use stores::read_file;
 pub use stores::read_web;
 pub use stores::{from_json, from_web_value, from_xml};
 
-/// The key the carry-over marks itself done under, so later starts never look again. An unreadable store doesn't mark
-/// it: the next start reads the store again.
+/// The key the carry-over records its state under: [`DONE`] once every value is saved, [`PENDING`] after a save failed
+/// (the next start saves what is still missing), absent before the first look. An unreadable store leaves it as it was,
+/// so the next start reads the store again.
 pub const PYTHON_CHECKED: &str = "python_settings_checked";
+/// The marker's value once every carried value is saved, so later starts never look again.
+pub const DONE: &str = "1";
+/// The marker's value after a save failed: the next start carries over the values that are still missing.
+pub const PENDING: &str = "pending";
+
+/// Where the carried values are saved: [`Prefs`], or a stand-in in tests.
+pub trait Store {
+    /// The value under `key`.
+    fn get(&self, key: &str) -> Option<String>;
+    /// Saves `value` under `key`.
+    ///
+    /// # Errors
+    /// Why it couldn't be saved.
+    fn set(&mut self, key: &str, value: &str) -> Result<(), String>;
+}
+
+impl Store for Prefs {
+    fn get(&self, key: &str) -> Option<String> {
+        Prefs::get(self, key)
+    }
+
+    fn set(&mut self, key: &str, value: &str) -> Result<(), String> {
+        Prefs::set(self, key, value)
+    }
+}
 
 /// Each Python key (as the plugin stored it) and the Rust key its value goes to.
 pub const CARRIED: [(&str, &str); 3] = [
@@ -64,19 +90,26 @@ pub enum CarryOver {
         /// The Python values this app doesn't know, by Rust key.
         skipped: Vec<(&'static str, String)>,
     },
-    /// The values were found but couldn't be saved: they apply from the next start that can save them.
+    /// A value couldn't be saved (the reason is given): the carry-over is [`PENDING`], so the next start saves the
+    /// values still missing, and the values saved before the failure stay.
     SaveFailed(String),
 }
 
-/// Whether the carry-over still has to run: never marked done, and no choice of this app's own saved yet.
+/// Whether the carry-over still has to run: not [`DONE`], and either a failed save is pending or no choice of this
+/// app's own is saved yet.
 #[must_use]
-pub fn wanted(prefs: &Prefs) -> bool {
-    prefs.get(PYTHON_CHECKED).is_none() && CARRIED.iter().all(|(_, key)| prefs.get(key).is_none())
+pub fn wanted<S: Store>(prefs: &S) -> bool {
+    match prefs.get(PYTHON_CHECKED).as_deref() {
+        Some(DONE) => false,
+        Some(PENDING) => true,
+        _ => CARRIED.iter().all(|(_, key)| prefs.get(key).is_none()),
+    }
 }
 
-/// Saves into `prefs` each value of `found` that `known` accepts (called with the Rust key and the value), then
-/// marks the carry-over done, so it runs once. Does nothing when it isn't [`wanted`].
-pub fn carry_over(prefs: &mut Prefs, found: Found, known: &dyn Fn(&str, &str) -> bool) -> CarryOver {
+/// Saves into `prefs` each value of `found` that `known` accepts (called with the Rust key and the value). A value
+/// already saved (by an earlier attempt, or chosen since) is left as it is. The carry-over is marked [`DONE`] only once
+/// every value is saved; a failed save marks it [`PENDING`]. Does nothing when it isn't [`wanted`].
+pub fn carry_over<S: Store>(prefs: &mut S, found: Found, known: &dyn Fn(&str, &str) -> bool) -> CarryOver {
     if !wanted(prefs) {
         return CarryOver::AlreadyDone;
     }
@@ -86,22 +119,28 @@ pub fn carry_over(prefs: &mut Prefs, found: Found, known: &dyn Fn(&str, &str) ->
         Err(why) => return CarryOver::Unreadable(why),
         Ok(Some(values)) => save(prefs, &values, known),
     };
-    if let Err(why) = prefs.set(PYTHON_CHECKED, "1") {
-        return match outcome {
-            CarryOver::Carried { .. } | CarryOver::SaveFailed(_) => CarryOver::SaveFailed(why),
-            other => other,
-        };
+    match outcome {
+        CarryOver::SaveFailed(why) => match prefs.set(PYTHON_CHECKED, PENDING) {
+            Ok(()) => CarryOver::SaveFailed(why),
+            Err(marker) => CarryOver::SaveFailed(format!("{why}; and the retry isn't recorded: {marker}")),
+        },
+        other => match prefs.set(PYTHON_CHECKED, DONE) {
+            Ok(()) => other,
+            Err(why) => CarryOver::SaveFailed(why),
+        },
     }
-    outcome
 }
 
-fn save(prefs: &mut Prefs, values: &BTreeMap<String, String>, known: &dyn Fn(&str, &str) -> bool) -> CarryOver {
+fn save<S: Store>(prefs: &mut S, values: &BTreeMap<String, String>, known: &dyn Fn(&str, &str) -> bool) -> CarryOver {
     let (mut saved, mut skipped) = (Vec::new(), Vec::new());
     for (python, rust) in CARRIED {
         let Some(value) = values.get(python) else { continue };
         if !known(rust, value) {
             skipped.push((rust, value.clone()));
             continue;
+        }
+        if prefs.get(rust).is_some() {
+            continue; // saved by an earlier attempt, or chosen in this app since: kept
         }
         if let Err(why) = prefs.set(rust, value) {
             return CarryOver::SaveFailed(why);

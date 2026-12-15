@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.196871
-+ Revised: 	2026/12/15 14:06:32.779595
++ Revised: 	2026/12/15 15:01:56.356157
 */
 
-//! The square slots a round row lines its facts up in (`ui/widgets.py`): the result, the turn, the die roll, who
-//! chose the turn, and a best of 3's score. Each reads without colour too: letters, keycaps and pip counts differ.
+//! The square slots a round row lines its facts up in (the Python app's (1.5.0) `ui/widgets.py`): the result, the turn,
+//! the die roll, who chose the turn, and a best of 3's score. Each reads without colour too: letters, keycaps and pip
+//! counts differ.
 
 use dioxus::prelude::*;
 use timtapper_events::GameResult;

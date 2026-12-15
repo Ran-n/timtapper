@@ -1,10 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.486495
-+ Revised: 	2026/12/05 22:28:08.052219
++ Revised: 	2026/12/15 15:01:54.052226
 */
 
-//! Changing a round's kind or best-of, and asking before noted games are dropped (`tests/ui/test_event_view.py`).
+//! Changing a round's kind or best-of, and asking before noted games are dropped (the Python app's (1.5.0)
+//! `tests/ui/test_event_view.py`).
 
 use timtapper_events::{EventStore, GameChange, GameResult, Kind, NewRound, RoundAt, RoundChange};
 use timtapper_ui_shared::test_support::Setup;

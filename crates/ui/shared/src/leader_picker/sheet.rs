@@ -1,11 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:25:28.866229
-+ Revised: 	2026/12/15 14:06:32.597472
++ Revised: 	2026/12/15 15:01:55.871959
 */
 
 //! The sheet on screen: its dialog, and one opening's body, which filters the catalogue as the person sets the
 //! filters and hands a pick back. The controls are in `controls.rs`, the remembered filters in `memory.rs`.
+
+use std::rc::Rc;
 
 use dioxus::prelude::*;
 use timtapper_catalog::{Leader, LeaderStore, filter_leaders, set_codes};
@@ -81,22 +83,28 @@ fn catalogue(
     }
 }
 
-/// One opening's body: the catalogue narrowed by the remembered filters, each change of which is remembered.
+/// The catalogue as one opening reads it, and the notice if it couldn't be read.
+type Snapshot = Rc<(Vec<Leader>, Option<String>)>;
+
+/// One opening's body: the catalogue narrowed by the remembered filters, each change of which is remembered. The
+/// catalogue is read once, when the sheet opens (a search keystroke or a store change redraws the body, not the read).
 #[component]
 fn PickerBody(request: PickRequest) -> Element {
     let appearance = use_appearance();
     let services = use_services();
     let picker = use_picker();
-    let (leaders, notice) = catalogue(services.read(LeaderStore::leaders), |e| {
-        appearance.with_tr(|tr| read_error_sentence(e, tr))
+    let snapshot: Snapshot = use_hook(|| {
+        let read = services.read(LeaderStore::leaders);
+        Rc::new(catalogue(read, |e| appearance.with_tr(|tr| read_error_sentence(e, tr))))
     });
-    let codes = set_codes(&leaders);
+    let (leaders, notice) = (&snapshot.0, snapshot.1.clone());
+    let codes = set_codes(leaders);
     let filters = use_picker_filters(services.settings.clone(), &codes);
     let on_pick = use_callback(move |leader: Leader| {
         picker.close();
-        request.on_pick.call(leader);
+        request.on_pick.run(leader);
     });
-    let found = filter_leaders(&leaders, &filters.leader_filter());
+    let found = filter_leaders(leaders, &filters.leader_filter());
     let total = found.len();
     let shown: Vec<Leader> = found.into_iter().take(MAX_RESULTS).cloned().collect();
     let tr = |s: &str| appearance.tr(s);

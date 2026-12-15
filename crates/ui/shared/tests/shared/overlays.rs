@@ -1,20 +1,22 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:51.211162
-+ Revised: 	2026/12/15 14:06:32.842805
++ Revised: 	2026/12/15 15:01:56.809884
 */
 
 //! The overlays, opened over a screen: the leader picker sheet and the confirm dialog are named dialogs, the keys
 //! that close and move within them are the ones a keyboard user expects, and the picker remembers its filters and
 //! forgets a set the catalogue no longer offers.
 
+use std::cell::{Cell, RefCell};
+
 use dioxus::prelude::*;
 use timtapper_catalog::{LeaderRecord, LeaderStore};
 use timtapper_prefs::{PICKER_QUERY, PICKER_SET};
 use timtapper_ui_shared::{
-    KeyAction, PickRequest, Question, SettingsStore, key_action,
+    Action, Confirmer, KeyAction, PickRequest, Picker, Question, Services, SettingsStore, key_action,
     test_support::{Harness, Setup, render_with},
-    use_confirmer, use_picker,
+    use_confirmer, use_picker, use_services,
 };
 
 /// Opens the picker when it first renders, as a screen does.
@@ -24,7 +26,7 @@ fn OpenedPicker() -> Element {
     use_hook(move || {
         picker.open(PickRequest {
             title: "Your leader".into(),
-            on_pick: Callback::new(|_| {}),
+            on_pick: Action::new(|_| {}),
         });
     });
     rsx! {}
@@ -40,7 +42,7 @@ fn AskedConfirm() -> Element {
             body: "All your current events will be replaced.".into(),
             confirm: "Restore".into(),
             cancel: "Cancel".into(),
-            on_yes: Callback::new(|()| {}),
+            on_yes: Action::new(|()| {}),
         });
     });
     rsx! {}
@@ -146,4 +148,117 @@ fn both_overlays_are_focusable_as_a_whole_so_a_click_on_their_text_keeps_their_k
     let sheet = render_with(picker_page, Setup::new());
     assert!(sheet.contains("data-testid=\"leader-picker\""), "{sheet}");
     assert!(sheet.contains("tabindex=\"-1\""), "{sheet}");
+}
+
+thread_local! {
+    /// The confirmer and the flag that decides whether the asking screen is still shown, for the test to drive.
+    static GATE: RefCell<Option<(Confirmer, Signal<bool>)>> = const { RefCell::new(None) };
+    /// How many times the question was answered yes.
+    static ANSWERS: Cell<u32> = const { Cell::new(0) };
+}
+
+/// Shows the asking screen while its flag holds, and hands the test the flag.
+#[component]
+fn Gate() -> Element {
+    let confirmer = use_confirmer();
+    let shown = use_signal(|| true);
+    GATE.with_borrow_mut(|gate| *gate = Some((confirmer, shown)));
+    rsx! {
+        if shown() {
+            Asking {}
+        }
+    }
+}
+
+/// Asks a question when it first renders, with an answer that counts yes.
+#[component]
+fn Asking() -> Element {
+    let confirmer = use_confirmer();
+    use_hook(move || {
+        confirmer.ask(Question {
+            title: "Delete this event?".into(),
+            body: String::new(),
+            confirm: "Delete".into(),
+            cancel: "Cancel".into(),
+            on_yes: Action::new(|()| ANSWERS.with(|answers| answers.set(answers.get() + 1))),
+        });
+    });
+    rsx! {}
+}
+
+#[test]
+fn a_question_answered_after_its_asker_left_is_answered_without_a_panic() {
+    ANSWERS.with(|answers| answers.set(0));
+    let setup = Setup::new();
+    let mut dom = VirtualDom::new_with_props(gate_page, setup);
+    dom.rebuild_in_place();
+    let (confirmer, shown) = GATE.with_borrow(|gate| gate.expect("the gate rendered"));
+    dom.in_scope(ScopeId::ROOT, || shown.clone().set(false));
+    dom.process_events();
+    let _ = dom.render_immediate_to_vec();
+    dom.in_scope(ScopeId::ROOT, || confirmer.answer_yes());
+    assert_eq!(ANSWERS.with(Cell::get), 1, "the yes ran once");
+}
+
+fn gate_page(setup: Setup) -> Element {
+    rsx! { Harness { setup, Gate {} } }
+}
+
+thread_local! {
+    /// The services and the picker the opened sheet's screen holds, for the test to change the catalogue and reopen it.
+    static SHEET: RefCell<Option<(Services, Picker)>> = const { RefCell::new(None) };
+}
+
+/// Opens the picker as it first renders, and hands the test the services and the picker.
+#[component]
+fn OpenedSheet() -> Element {
+    let (services, picker) = (use_services(), use_picker());
+    use_hook(move || {
+        picker.open(PickRequest {
+            title: "Your leader".into(),
+            on_pick: Action::new(|_| {}),
+        });
+        SHEET.with_borrow_mut(|held| *held = Some((services.clone(), picker)));
+    });
+    rsx! {}
+}
+
+fn opened_sheet(setup: Setup) -> Element {
+    rsx! { Harness { setup, OpenedSheet {} } }
+}
+
+#[test]
+fn the_catalogue_is_read_when_the_sheet_opens_and_not_on_each_redraw() {
+    let setup = catalogue();
+    let mut dom = VirtualDom::new_with_props(opened_sheet, setup.clone());
+    dom.rebuild_in_place();
+    let (services, picker) = SHEET.with_borrow(Clone::clone).expect("the screen held its services");
+    let added = LeaderRecord {
+        code: "OP09-001".into(),
+        name: "Added while open".into(),
+        set_code: "OP09".into(),
+        set_name: None,
+        colors: vec!["Red".into()],
+    };
+    let mut store = setup.store.clone();
+    store.upsert_leaders(&[added]).expect("added");
+    dom.in_scope(ScopeId::ROOT, || services.changed());
+    dom.process_events();
+    let _ = dom.render_immediate_to_vec();
+    let redrawn = dioxus_ssr::render(&dom);
+    assert!(
+        !redrawn.contains("OP09-001"),
+        "a redraw read the catalogue again: {redrawn}"
+    );
+    dom.in_scope(ScopeId::ROOT, || {
+        picker.dismiss();
+        picker.open(PickRequest {
+            title: "Your leader".into(),
+            on_pick: Action::new(|_| {}),
+        });
+    });
+    dom.process_events();
+    let _ = dom.render_immediate_to_vec();
+    let reopened = dioxus_ssr::render(&dom);
+    assert!(reopened.contains("OP09-001"), "a new opening reads it: {reopened}");
 }

@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.197183
-+ Revised: 	2026/12/05 22:26:56.109499
++ Revised: 	2026/12/15 15:01:55.555742
 */
 
-//! The event "New event" just made, as it was made (`ui/context.py`'s `draft`): leaving its screen without changing
-//! or adding anything means it was never wanted, so it is deleted before the list shows. The Events tab sets it;
-//! the shell drops it on leaving the event's route.
+//! The event "New event" just made, as it was made (the Python app's (1.5.0) `ui/context.py`'s `draft`): leaving its
+//! screen without changing or adding anything means it was never wanted, so it is deleted before the list shows. The
+//! Events tab sets it; the shell drops it on leaving the event's route.
 
 use dioxus::prelude::*;
 use timtapper_events::{Event, EventStore};

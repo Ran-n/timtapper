@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:20:27.037789
-+ Revised: 	2026/12/15 14:06:32.877114
++ Revised: 	2026/12/15 15:01:56.942119
 */
 
-//! The Stats tab (`ui/stats_view.py`): the filters of the Events tab (remembered apart), the summary, the matchups,
-//! and the buttons that share the summary and matchups cards with the scope in words. With no games the numbers show
-//! dashes and sharing is off.
+//! The Stats tab (the Python app's (1.5.0) `ui/stats_view.py`): the filters of the Events tab (remembered apart), the
+//! summary, the matchups, and the buttons that share the summary and matchups cards with the scope in words. With no
+//! games the numbers show dashes and sharing is off.
 
 mod matchups;
 mod scope;

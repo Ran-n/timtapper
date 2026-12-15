@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.208348
-+ Revised: 	2026/12/15 14:06:32.320661
++ Revised: 	2026/12/15 15:01:53.992848
 */
 
-//! "Share result" (`ui/event_view.py`'s `_share`): the event's card, drawn by the app's
+//! "Share result" (the Python app's (1.5.0) `ui/event_view.py`'s `_share`): the event's card, drawn by the app's
 //! [`timtapper_ui_shared::CardPainter`] in the reader's language and handed to the share sheet (a save dialog on
 //! Windows, a download on the web).
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 14:06:27.371211
-+ Revised: 	2026/12/15 14:06:32.973190
++ Revised: 	2026/12/15 15:01:53.869317
 */
 
 //! The segmented controls of a round's editors: a radio group (a kind, a best of), or a group of toggles (a best of
@@ -80,39 +80,119 @@ pub(super) fn tap_on(mode: Mode, held: Held, value: &str) -> Tap {
     }
 }
 
-/// The segments of `choice`, reporting each tap through `on_pick`.
+/// Where a segment sits in its control: its index, how many there are, whether it is picked and holds the Tab stop,
+/// and how a tap on it picks.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Place {
+    index: usize,
+    count: usize,
+    picked: bool,
+    stop: bool,
+    mode: Mode,
+}
+
+/// The segments of `choice`, reporting each tap through `on_pick`. A radio group is one Tab stop (its picked segment,
+/// else the first), and its arrow keys, Home and End move the choice and the focus along it, as a radio group does.
 #[component]
 pub(super) fn Segmented(choice: Choice, on_pick: EventHandler<Option<String>>) -> Element {
     let radio = choice.mode == Mode::Choice;
+    let stop = tab_stop(&choice);
+    let values: Vec<String> = choice.segments.iter().map(|s| s.value.clone()).collect();
+    let on_key = EventHandler::new(move |(at, key): (usize, Key)| {
+        if let Some(target) = key_target(&key, at, values.len()) {
+            on_pick.call(Some(values[target].clone()));
+            focus_segment(target);
+        }
+    });
+    let count = choice.segments.len();
     rsx! {
         div { class: "segmented", role: if radio { "radiogroup" } else { "group" }, "data-testid": "{choice.testid}",
-            for segment in choice.segments.clone() {
+            for (index, segment) in choice.segments.iter().cloned().enumerate() {
                 {
-                    let selected = choice.picked.as_ref() == Some(&segment.value);
-                    let value = segment.value.clone();
-                    let mode = choice.mode;
-                    rsx! {
-                        button {
-                            key: "{segment.value}",
-                            class: if selected { "segment selected" } else { "segment" },
-                            role: if radio { "radio" } else { "button" },
-                            "aria-checked": radio.then(|| selected.to_string()),
-                            "aria-pressed": (!radio).then(|| selected.to_string()),
-                            onclick: move |_| {
-                                let held = if selected { Held::Picked } else { Held::Unpicked };
-                                match tap_on(mode, held, &value) {
-                                    Tap::Nothing => {}
-                                    Tap::Pick(picked) => on_pick.call(Some(picked)),
-                                    Tap::Clear => on_pick.call(None),
-                                }
-                            },
-                            "{segment.label}"
-                        }
-                    }
+                    let place = Place {
+                        index,
+                        count,
+                        picked: choice.picked.as_ref() == Some(&segment.value),
+                        stop: index == stop,
+                        mode: choice.mode,
+                    };
+                    rsx! { SegmentButton { key: "{segment.value}", segment, place, on_pick, on_key } }
                 }
             }
         }
     }
+}
+
+/// One segment: a radio (checked, with the Tab stop on the checked one) or a toggle button (pressed).
+#[component]
+fn SegmentButton(
+    segment: Segment,
+    place: Place,
+    on_pick: EventHandler<Option<String>>,
+    on_key: EventHandler<(usize, Key)>,
+) -> Element {
+    let radio = place.mode == Mode::Choice;
+    let value = segment.value.clone();
+    rsx! {
+        button {
+            class: if place.picked { "segment selected" } else { "segment" },
+            role: if radio { "radio" } else { "button" },
+            "aria-checked": radio.then(|| place.picked.to_string()),
+            "aria-pressed": (!radio).then(|| place.picked.to_string()),
+            tabindex: radio.then_some(if place.stop { "0" } else { "-1" }),
+            onkeydown: move |e| {
+                let key = e.key();
+                // a key that moves the choice is handled here (and not scrolled); Tab and the rest pass through
+                if radio && key_target(&key, place.index, place.count).is_some() {
+                    e.prevent_default();
+                    on_key.call((place.index, key));
+                }
+            },
+            onclick: move |_| {
+                let held = if place.picked { Held::Picked } else { Held::Unpicked };
+                match tap_on(place.mode, held, &value) {
+                    Tap::Nothing => {}
+                    Tap::Pick(picked) => on_pick.call(Some(picked)),
+                    Tap::Clear => on_pick.call(None),
+                }
+            },
+            "{segment.label}"
+        }
+    }
+}
+
+/// The index of the segment that holds the Tab stop of a radio group: the picked one, else the first.
+fn tab_stop(choice: &Choice) -> usize {
+    choice
+        .picked
+        .as_ref()
+        .and_then(|picked| choice.segments.iter().position(|s| &s.value == picked))
+        .unwrap_or(0)
+}
+
+/// The segment a key moves a radio group's choice to, from segment `current` of `len`: Right and Down go forward,
+/// Left and Up back (both wrapping), Home and End go to the first and the last. Other keys move nothing.
+#[must_use]
+pub(super) fn key_target(key: &Key, current: usize, len: usize) -> Option<usize> {
+    if len == 0 {
+        return None;
+    }
+    match key {
+        Key::ArrowRight | Key::ArrowDown => Some((current + 1) % len),
+        Key::ArrowLeft | Key::ArrowUp => Some((current + len - 1) % len),
+        Key::Home => Some(0),
+        Key::End => Some(len - 1),
+        _ => None,
+    }
+}
+
+/// Moves the focus to the radio segment `target` of the group the focused segment is in (the siblings of the focused
+/// segment are that group's segments, in order, so ids that repeat across the rounds don't matter).
+fn focus_segment(target: usize) {
+    document::eval(&format!(
+        "(() => {{ const group = document.activeElement?.parentElement; \
+         group?.children[{target}]?.focus(); }})();"
+    ));
 }
 
 /// Segments from `(value, label)` pairs.
@@ -136,7 +216,7 @@ mod tests {
     use dioxus::prelude::*;
     use timtapper_ui_shared::test_support::render;
 
-    use super::{Choice, Held, Mode, Segmented, Tap, segments, tap_on};
+    use super::{Choice, Held, Mode, Segmented, Tap, key_target, segments, tab_stop, tap_on};
 
     #[test]
     fn a_radio_tapped_on_its_picked_segment_does_nothing() {
@@ -182,6 +262,50 @@ mod tests {
             "result",
         );
         rsx! { Segmented { choice, on_pick: |_: Option<String>| {} } }
+    }
+
+    #[test]
+    fn the_tab_stop_is_the_picked_segment_else_the_first() {
+        let three = segments(&[("1", "a".into()), ("3", "b".into()), ("5", "c".into())]);
+        let picked = |value: Option<&str>| Choice::radio(three.clone(), value.map(str::to_owned), "best-of");
+        assert_eq!(tab_stop(&picked(Some("3"))), 1);
+        assert_eq!(tab_stop(&picked(None)), 0);
+        assert_eq!(tab_stop(&picked(Some("gone"))), 0);
+    }
+
+    #[test]
+    fn arrows_move_the_choice_forward_and_back_and_wrap_at_the_ends() {
+        assert_eq!(key_target(&Key::ArrowRight, 0, 3), Some(1));
+        assert_eq!(key_target(&Key::ArrowDown, 2, 3), Some(0));
+        assert_eq!(key_target(&Key::ArrowLeft, 0, 3), Some(2));
+        assert_eq!(key_target(&Key::ArrowUp, 1, 3), Some(0));
+    }
+
+    #[test]
+    fn home_and_end_go_to_the_first_and_the_last_segment() {
+        assert_eq!(key_target(&Key::Home, 2, 3), Some(0));
+        assert_eq!(key_target(&Key::End, 0, 3), Some(2));
+    }
+
+    #[test]
+    fn keys_that_do_not_move_the_choice_are_left_alone() {
+        assert_eq!(key_target(&Key::Tab, 0, 3), None);
+        assert_eq!(key_target(&Key::Enter, 0, 3), None);
+        assert_eq!(key_target(&Key::ArrowRight, 0, 0), None);
+    }
+
+    #[test]
+    fn a_radio_group_has_one_tab_stop_on_its_checked_segment() {
+        let html = render(|| rsx! { Radio {} });
+        assert!(html.contains("aria-checked=\"true\" tabindex=\"0\""), "{html}");
+        assert_eq!(html.matches("tabindex=\"0\"").count(), 1, "{html}");
+        assert_eq!(html.matches("tabindex=\"-1\"").count(), 1, "{html}");
+    }
+
+    #[test]
+    fn toggles_are_not_in_a_roving_tab_order() {
+        let html = render(|| rsx! { Toggles {} });
+        assert!(!html.contains("tabindex"), "{html}");
     }
 
     #[test]

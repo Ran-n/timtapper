@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:29.024017
-+ Revised: 	2026/12/15 13:58:30.650124
++ Revised: 	2026/12/15 14:43:26.015769
 */
 
 //! Updating an all-users install (a folder this user can't write, such as `C:\Program Files\Timtapper`): the app
@@ -20,6 +20,7 @@ use std::path::{Path, PathBuf};
 use super::helper_wait::{HELPER_WAIT_MS, wait_and_close};
 use super::swap::{Replacer, SwapExeElevated};
 use super::{HELPER_TOO_SLOW, InstallError, command_line};
+use crate::download::PREFIX;
 use crate::registration;
 use crate::signature::minisign::{Signature, Statement};
 use crate::signature::{PublicKey, hashes};
@@ -80,7 +81,6 @@ impl HelperOutcome {
 /// The helper itself; returns its exit code. `args` are the five after [`HELPER_ARG`].
 #[must_use]
 pub fn run_helper(args: &[String]) -> i32 {
-    let download = args.get(1);
     // a panic is a failure like any other: the app must still read why, so it is caught and reported here
     let replaced = std::panic::catch_unwind(AssertUnwindSafe(|| replace_from_args(args))).unwrap_or_else(|panic| {
         Err(InstallError(format!(
@@ -90,16 +90,13 @@ pub fn run_helper(args: &[String]) -> i32 {
     });
     match replaced {
         Err(err) => {
-            report_failure(download, &format!("the elevated update failed: {err}"));
+            report_failure(args, &format!("the elevated update failed: {err}"));
             1
         }
         Ok(exe) => match register(&exe) {
             Ok(()) => 0,
             Err(err) => {
-                report_failure(
-                    download,
-                    &format!("updated, but the installed-app record wasn't: {err}"),
-                );
+                report_failure(args, &format!("updated, but the installed-app record wasn't: {err}"));
                 2
             }
         },
@@ -115,13 +112,23 @@ fn panic_text(payload: &(dyn std::any::Any + Send)) -> &str {
         .unwrap_or("no message")
 }
 
-/// Logs why the helper failed and, when its download is named, writes it beside the download for the app.
-fn report_failure(download: Option<&String>, text: &str) {
-    if let Some(download) = download {
-        write_report(&report_path(Path::new(download)), text);
+/// Logs why the helper failed and, when its arguments name a download the app made, writes it beside the download.
+fn report_failure(args: &[String], text: &str) {
+    if let Some(report) = report_path_for(args) {
+        write_report(&report, text);
     } else {
         tracing::error!(target: "timtapper::update", text);
     }
+}
+
+/// Where the helper's report goes: `<download>.helper.txt`, but only for a download the app made (its name starts with
+/// [`PREFIX`]) that exists. The helper runs as an administrator, so it writes nothing wherever its arguments point.
+fn report_path_for(args: &[String]) -> Option<PathBuf> {
+    let download = Path::new(args.get(1)?);
+    let made_by_app = download
+        .file_name()
+        .is_some_and(|name| name.to_string_lossy().starts_with(PREFIX));
+    (made_by_app && download.is_file()).then(|| report_path(download))
 }
 
 /// The helper's work: the request its arguments name, checked against the built-in keys and this program, and
@@ -209,7 +216,8 @@ pub fn replace_checked(request: &Request, trust: &Trust) -> Result<(), InstallEr
     let mut staged = request.exe.as_os_str().to_owned();
     staged.push(".staged");
     let staged = PathBuf::from(staged);
-    let outcome = stage_verified(request, trust, &staged).and_then(|()| SwapExeElevated.replace(&staged, &request.exe));
+    let outcome = stage_verified(request, trust, &staged)
+        .and_then(|()| SwapExeElevated.replace(&staged, &request.exe, &request.blake3));
     match std::fs::remove_file(&staged) {
         Ok(()) => {}
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => {} // the copy never started
@@ -402,7 +410,40 @@ fn run_as_admin(exe: &Path, params: &str) -> Result<HelperOutcome, InstallError>
 
 #[cfg(test)]
 mod tests {
-    use super::panic_text;
+    use std::path::Path;
+
+    use super::{PREFIX, panic_text, report_path_for};
+
+    fn args_naming(download: &Path) -> Vec<String> {
+        vec![
+            "exe".into(),
+            download.display().to_string(),
+            "hash".into(),
+            "1.0.0".into(),
+            "file".into(),
+        ]
+    }
+
+    #[test]
+    fn the_helper_reports_only_for_an_existing_download_the_app_made() {
+        let dir = tempfile::tempdir().expect("folder");
+        let made = dir.path().join(format!("{PREFIX}42-1"));
+        std::fs::write(&made, b"download").expect("written");
+        assert_eq!(
+            report_path_for(&args_naming(&made)),
+            Some(dir.path().join(format!("{PREFIX}42-1.helper.txt")))
+        );
+        let other = dir.path().join("notes.txt");
+        std::fs::write(&other, b"not ours").expect("written");
+        assert_eq!(
+            report_path_for(&args_naming(&other)),
+            None,
+            "a file the app didn't make"
+        );
+        let missing = dir.path().join(format!("{PREFIX}gone"));
+        assert_eq!(report_path_for(&args_naming(&missing)), None, "no download there");
+        assert_eq!(report_path_for(&[]), None, "no download named");
+    }
 
     #[test]
     fn a_panic_is_reported_with_its_message_whatever_its_payload_type() {

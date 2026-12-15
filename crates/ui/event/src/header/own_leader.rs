@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.300790
-+ Revised: 	2026/12/15 11:25:20.194904
++ Revised: 	2026/12/15 15:01:53.416549
 */
 
 //! Your leader with the event's record (`_header`'s "Playing" card); a tap opens the leader picker.
@@ -10,7 +10,8 @@ use dioxus::prelude::*;
 use timtapper_events::{Event, EventChange};
 use timtapper_stats::percent;
 use timtapper_ui_shared::{
-    BigNumber, Caption, Card, LeaderRow, PickRequest, leader_of, rate_color, use_appearance, use_leaders, use_picker,
+    Action, BigNumber, Caption, Card, LeaderRow, PickRequest, leader_of, rate_color, use_appearance, use_leaders,
+    use_picker,
 };
 
 use crate::edits::Edits;
@@ -33,7 +34,7 @@ pub fn OwnLeader(event: Event, edits: Edits) -> Element {
         let edits = edits.clone();
         picker.open(PickRequest {
             title: appearance.tr("Your leader"),
-            on_pick: Callback::new(move |picked: timtapper_catalog::Leader| {
+            on_pick: Action::new(move |picked: timtapper_catalog::Leader| {
                 edits.event(&EventChange {
                     leader: Some(Some(picked.code)),
                     ..EventChange::default()

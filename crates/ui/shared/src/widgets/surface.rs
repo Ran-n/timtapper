@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.430594
-+ Revised: 	2026/12/15 11:25:18.714934
++ Revised: 	2026/12/15 15:01:56.672631
 */
 
-//! The plain building blocks every screen lays out with (`ui/widgets.py`): the card surface, captions, section
-//! titles, big numbers, stat tiles and the empty-screen placeholder. Their look is `shared.css`.
+//! The plain building blocks every screen lays out with (the Python app's (1.5.0) `ui/widgets.py`): the card surface,
+//! captions, section titles, big numbers, stat tiles and the empty-screen placeholder. Their look is `shared.css`.
 
 use dioxus::prelude::*;
 

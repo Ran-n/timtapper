@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:47.092932
-+ Revised: 	2026/12/15 13:00:50.708764
++ Revised: 	2026/12/15 15:01:58.020301
 */
 
-//! Routing (`ui/app.py`): each route opens its screen in the shell, `/` reopens the last tab, an unknown path or a
-//! missing event falls back to the list, and showing a tab remembers it.
+//! Routing (the Python app's (1.5.0) `ui/app.py`): each route opens its screen in the shell, `/` reopens the last tab,
+//! an unknown path or a missing event falls back to the list, and showing a tab remembers it.
 
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
@@ -15,8 +15,9 @@ use dioxus::{
 };
 use timtapper_events::{EventStore, EventType, NewEvent};
 use timtapper_ui_shared::{
-    SettingsStore,
+    Action, Confirmer, PickRequest, Picker, Question, SettingsStore,
     test_support::{Harness, Setup, render_with},
+    use_confirmer, use_picker,
 };
 use timtapper_ui_workspace::{Route, Trail};
 
@@ -91,6 +92,23 @@ impl History for Browser {
 struct Session {
     browser: Rc<Browser>,
     trail: Rc<RefCell<Trail>>,
+    overlays: Rc<RefCell<Option<(Confirmer, Picker)>>>,
+}
+
+impl Session {
+    /// A fresh session whose browser opens at `path`.
+    fn at(path: &str) -> Self {
+        Self {
+            browser: Rc::new(Browser::at(path)),
+            trail: Rc::new(RefCell::new(Trail::default())),
+            overlays: Rc::new(RefCell::new(None)),
+        }
+    }
+
+    /// The confirm dialog and the leader sheet of the running app (set once it has rendered).
+    fn overlays(&self) -> (Confirmer, Picker) {
+        self.overlays.borrow().expect("the app rendered its overlays")
+    }
 }
 
 impl PartialEq for Session {
@@ -113,15 +131,15 @@ fn RoutedIn(session: Session) -> Element {
     let trail = use_context::<Signal<Trail>>();
     let kept = session.trail.clone();
     use_effect(move || *kept.borrow_mut() = trail.read().clone());
+    let (confirmer, picker) = (use_confirmer(), use_picker());
+    let overlays = session.overlays.clone();
+    use_hook(move || *overlays.borrow_mut() = Some((confirmer, picker)));
     rsx! { Router::<Route> {} }
 }
 
 #[component]
 fn RoutedAt(path: String) -> Element {
-    let session = use_hook(|| Session {
-        browser: Rc::new(Browser::at(&path)),
-        trail: Rc::new(RefCell::new(Trail::default())),
-    });
+    let session = use_hook(|| Session::at(&path));
     rsx! { RoutedIn { session } }
 }
 
@@ -299,20 +317,14 @@ fn trail_of(routes: &[Route]) -> Trail {
 
 #[test]
 fn a_direct_load_is_the_first_screen_of_the_back_trail() {
-    let session = Session {
-        browser: Rc::new(Browser::at("/events")),
-        trail: Rc::new(RefCell::new(Trail::default())),
-    };
+    let session = Session::at("/events");
     let _dom = hosted(session.clone());
     assert_eq!(*session.trail.borrow(), trail_of(&[Route::Events {}]));
 }
 
 #[test]
 fn a_push_from_the_app_is_recorded_above_the_screen_it_came_from() {
-    let session = Session {
-        browser: Rc::new(Browser::at("/events")),
-        trail: Rc::new(RefCell::new(Trail::default())),
-    };
+    let session = Session::at("/events");
     let mut dom = hosted(session.clone());
     session.browser.push("/event/5".into());
     settle(&mut dom);
@@ -325,10 +337,7 @@ fn a_push_from_the_app_is_recorded_above_the_screen_it_came_from() {
 
 #[test]
 fn a_browser_back_is_recorded_though_the_router_was_not_asked_to_go_back() {
-    let session = Session {
-        browser: Rc::new(Browser::at("/events")),
-        trail: Rc::new(RefCell::new(Trail::default())),
-    };
+    let session = Session::at("/events");
     let mut dom = hosted(session.clone());
     session.browser.push("/event/5".into());
     settle(&mut dom);
@@ -336,4 +345,43 @@ fn a_browser_back_is_recorded_though_the_router_was_not_asked_to_go_back() {
     settle(&mut dom);
     assert_eq!(*session.trail.borrow(), trail_of(&[Route::Events {}]));
     assert!(!session.trail.borrow().can_go_back());
+}
+
+#[test]
+fn leaving_a_screen_closes_its_open_question_and_its_sheet() {
+    let session = Session::at("/events");
+    let mut dom = hosted(session.clone());
+    session.browser.push("/credits".into());
+    settle(&mut dom);
+    let (confirmer, picker) = session.overlays();
+    dom.in_scope(ScopeId::ROOT, || {
+        confirmer.ask(Question {
+            title: "Delete this event?".into(),
+            body: String::new(),
+            confirm: "Delete".into(),
+            cancel: "Cancel".into(),
+            on_yes: Action::new(|()| {}),
+        });
+        picker.open(PickRequest {
+            title: "Opponent's leader".into(),
+            on_pick: Action::new(|_| {}),
+        });
+    });
+    settle(&mut dom);
+    assert_eq!(
+        dom.in_scope(ScopeId::ROOT, || confirmer.asking()).as_deref(),
+        Some("Delete this event?")
+    );
+    session.browser.pop();
+    settle(&mut dom);
+    assert_eq!(
+        dom.in_scope(ScopeId::ROOT, || confirmer.asking()),
+        None,
+        "the question stayed open"
+    );
+    assert_eq!(
+        dom.in_scope(ScopeId::ROOT, || picker.showing()),
+        None,
+        "the sheet stayed open"
+    );
 }

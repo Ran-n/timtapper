@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.542269
-+ Revised: 	2026/12/15 14:06:32.092470
++ Revised: 	2026/12/15 15:01:53.237448
 */
 
-//! A game's badges on a round row (`ui/event_view.py`'s `_game_badges`, `_cycler`, `_indicators`, `_game_lines`):
-//! who chose the turn order (the die in a Swiss round's first game), the turn order and the result, each stepping
-//! its value on a tap without opening or closing the row. A best of 3 shows its score up top and its games on the
-//! lines below; a bye, its automatic win.
+//! A game's badges on a round row (the Python app's (1.5.0) `ui/event_view.py`'s `_game_badges`, `_cycler`,
+//! `_indicators`, `_game_lines`): who chose the turn order (the die in a Swiss round's first game), the turn order and
+//! the result, each stepping its value on a tap without opening or closing the row. A best of 3 shows its score up top
+//! and its games on the lines below; a bye, its automatic win.
 
 use dioxus::prelude::*;
 use timtapper_events::{GameChange, GameResult, Round};

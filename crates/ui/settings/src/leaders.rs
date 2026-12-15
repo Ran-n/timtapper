@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.426142
-+ Revised: 	2026/12/15 14:06:32.499815
++ Revised: 	2026/12/15 15:01:55.013470
 */
 
-//! Settings' Leaders section (`ui/settings_view.py`): how many leaders the catalogue has, and "Update leaders", which
-//! downloads the catalogue now and says what changed.
+//! Settings' Leaders section (the Python app's (1.5.0) `ui/settings_view.py`): how many leaders the catalogue has, and
+//! "Update leaders", which downloads the catalogue now and says what changed.
 
 use dioxus::{core::spawn_forever, prelude::*};
 use timtapper_catalog::LeaderStore;
@@ -98,7 +98,8 @@ fn report(outcome: &Result<LeadersUpdated, LeaderUpdateError>, appearance: Appea
     }
 }
 
-/// What the update did, as `ui/settings_view.py` words it: a count, with the pictures that failed as an error.
+/// What the update did, as the Python app's (1.5.0) `ui/settings_view.py` words it: a count, with the pictures that
+/// failed as an error.
 fn update_notice(outcome: &Result<LeadersUpdated, LeaderUpdateError>, tr: Translate<'_>) -> (String, NoticeKind) {
     match outcome {
         Ok(done) => {

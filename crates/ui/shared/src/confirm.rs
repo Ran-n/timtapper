@@ -1,15 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.915053
-+ Revised: 	2026/12/15 14:06:32.561148
++ Revised: 	2026/12/15 15:01:55.487391
 */
 
-//! The yes/no question before a destructive action (`ui/widgets.py`'s `confirm`), the one place a modal is
-//! warranted. A component asks through [`Confirmer`]; the shell shows the question with [`ConfirmDialog`].
+//! The yes/no question before a destructive action (the Python app's (1.5.0) `ui/widgets.py`'s `confirm`), the one
+//! place a modal is warranted. A component asks through [`Confirmer`]; the shell shows the question with
+//! [`ConfirmDialog`].
 
 use dioxus::prelude::*;
 
-use crate::overlay::{focus_into, handle_key, restore_focus};
+use crate::overlay::{Action, focus_into, handle_key, restore_focus};
 
 /// The dialog's element id: its focus rules and its labels are named from it.
 const DIALOG: &str = "confirm-dialog";
@@ -26,7 +27,7 @@ pub struct Question {
     /// The way out's label.
     pub cancel: String,
     /// Runs on yes.
-    pub on_yes: Callback<()>,
+    pub on_yes: Action<()>,
 }
 
 /// Asks questions. Provided once by the shell; read with [`use_confirmer`].
@@ -49,6 +50,12 @@ impl Confirmer {
         self.open.set(Some(question));
     }
 
+    /// Whether a question is open.
+    #[must_use]
+    pub fn is_open(self) -> bool {
+        self.open.try_peek().is_ok_and(|open| open.is_some())
+    }
+
     /// Closes the open question without answering it (the screen it was asked on is gone).
     pub fn close(mut self) {
         self.open.set(None);
@@ -67,7 +74,7 @@ impl Confirmer {
         let question = self.open.peek().clone();
         self.close();
         if let Some(question) = question {
-            question.on_yes.call(());
+            question.on_yes.run(());
         }
     }
 
@@ -132,7 +139,7 @@ fn ConfirmBody(question: Question) -> Element {
                         "data-testid": "confirm-yes",
                         onclick: move |_| {
                             confirmer.close();
-                            on_yes.call(());
+                            on_yes.run(());
                         },
                         "{question.confirm}"
                     }

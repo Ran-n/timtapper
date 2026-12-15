@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.859612
-+ Revised: 	2026/12/15 13:00:50.615296
++ Revised: 	2026/12/15 15:01:57.805721
 */
 
-//! The shell every screen sits in (`ui/app.py`): it provides the appearance, notices and the confirm dialog to every
-//! screen, puts the theme on the page as CSS variables (so a change of theme or mode restyles without redrawing),
-//! and routes between the tabs and an event. The app provides [`timtapper_ui_shared::Services`] before it.
+//! The shell every screen sits in (the Python app's (1.5.0) `ui/app.py`): it provides the appearance, notices and the
+//! confirm dialog to every screen, puts the theme on the page as CSS variables (so a change of theme or mode restyles
+//! without redrawing), and routes between the tabs and an event. The app provides [`timtapper_ui_shared::Services`]
+//! before it.
 
 mod back;
 mod driver;

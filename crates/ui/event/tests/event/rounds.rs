@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.959684
-+ Revised: 	2026/12/15 14:06:32.348594
++ Revised: 	2026/12/15 15:01:54.390643
 */
 
-//! The rounds: rows, cycling badges, adding and deleting (`tests/ui/test_event_view.py`).
+//! The rounds: rows, cycling badges, adding and deleting (the Python app's (1.5.0) `tests/ui/test_event_view.py`).
 
 use timtapper_events::{EventStore, GameChange, GameResult, Kind, NewRound, RoundAt, RoundChange};
 use timtapper_ui_event::{RESULT_CYCLE, TRISTATE_CYCLE, next_in, next_kind};
@@ -138,7 +138,7 @@ fn delete_round_after_confirmation_and_cancel_keeps_it() {
                 body: String::new(),
                 confirm: "Delete".into(),
                 cancel: "Cancel".into(),
-                on_yes: dioxus::prelude::Callback::new(move |()| {
+                on_yes: timtapper_ui_shared::Action::new(move |()| {
                     assert!(edits.delete_round(1), "the round is deleted");
                 }),
             });
@@ -228,7 +228,7 @@ fn delete_event_after_confirmation() {
             body: String::new(),
             confirm: String::new(),
             cancel: String::new(),
-            on_yes: dioxus::prelude::Callback::new(move |()| {
+            on_yes: timtapper_ui_shared::Action::new(move |()| {
                 assert!(edits.guard(|s| s.delete_event(id)));
             }),
         });

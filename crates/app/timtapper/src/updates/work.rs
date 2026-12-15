@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.556446
-+ Revised: 	2026/12/15 13:51:15.372205
++ Revised: 	2026/12/15 14:43:27.342145
 */
 
 //! The updater's work off the UI thread: the check (thread `timtapper-update`) and the download and install
@@ -64,18 +64,27 @@ pub(crate) async fn check(target: Target, skipped: Option<semver::Version>) -> S
         .unwrap_or_else(|| Status::Failed(vec![("timtapper".into(), "the check crashed".into())]))
 }
 
+/// Shows the download's progress in `state`. The signal belongs to the app's root, so a write fails only while the app
+/// is closing: that is logged, not a panic in a task still finishing.
+fn show_progress(mut state: Signal<UpdateState>, version: String, done: u64, total: Option<u64>) {
+    match state.try_write() {
+        Ok(mut current) => current.task = UpdateTask::Downloading { version, done, total },
+        Err(err) => tracing::warn!(target: "timtapper::update", %err, "the download's progress isn't shown"),
+    }
+}
+
 /// Downloads, verifies and installs `offer`, showing the progress in `state`.
 pub(crate) async fn download_and_install(
     offer: Offer,
     cancel: Arc<AtomicBool>,
-    mut state: Signal<UpdateState>,
+    state: Signal<UpdateState>,
 ) -> Result<Installed, UpdateError> {
     let (progress, mut updates) = futures_channel::mpsc::unbounded::<(u64, Option<u64>)>();
     let shown = spawn(async move {
         while let Some((done, total)) = updates.next().await {
             let downloading = state.peek().task.clone();
             if let UpdateTask::Downloading { version, .. } = downloading {
-                state.write().task = UpdateTask::Downloading { version, done, total };
+                show_progress(state, version, done, total);
             }
         }
     });

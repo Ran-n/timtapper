@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/15 13:51:16.040733
++ Revised: 	2026/12/15 14:29:49.761437
 -->
 
 # Development guide
@@ -180,8 +180,10 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   `shared_prefs/FlutterSharedPreferences.xml` beside the files folder, on the web in local storage, each value
   JSON-encoded. The first start of the Rust app with none of its own `lang`, `theme` and `theme_mode` reads them and
   saves each value it knows under its own key (`timtapper_prefs::legacy`, called from `settings.rs`); an unknown value
-  is logged and skipped, a missing or unreadable store is logged at info. It then sets `python_settings_checked`, so
-  later starts never look again; a store that couldn't be read leaves it unset, and the next start reads the store again. The formats are recorded in `legacy.rs` and in `crates/platform/prefs/tests/fixtures/`
+  is logged and skipped, a missing or unreadable store is logged at info. It then sets `python_settings_checked` to `1`, so
+  later starts never look again; a value that couldn't be saved sets it to `pending`, and the next start saves what is
+  still missing (a value already saved or chosen since is kept); a store that couldn't be read leaves it as it was, and
+  the next start reads the store again. The formats are recorded in `legacy.rs` and in `crates/platform/prefs/tests/fixtures/`
   (the Windows one copied from a real Python install; the Android and web ones from the plugin's source,
   `LegacySharedPreferencesPlugin.kt` and `shared_preferences_web.dart`). The Windows carry-over is tested in the real
   app by `packaging/tests/test_settings_carry_over.py` (marker `rust_windows`).
@@ -192,7 +194,10 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   Flet's preferences aren't carried over, so the first Rust start checks once. Downloaded portraits go to
   `<data folder>/leaders/<code>.webp` (as the Python app kept them; lossless WebP), on the web to local storage.
 - Backups: every format the Python app wrote (versions 1 to 3) restores, and an export is byte for byte what the
-  Python app writes (`crates/platform/storage/tests/writes/export.rs` against a Python-made export).
+  Python app writes (`crates/platform/storage/tests/writes/export.rs` against a Python-made export). The app adds
+  rounds up to `ROUNDS_MAX` (64), but an older database may hold more, so a backup reader accepts up to
+  `BACKUP_ROUNDS_MAX` (1000) rounds per event: a bound on a hostile file, not the app's rule, and a file over it is
+  refused (`crates/model/backup/tests/formats.rs`).
 - The schema is still the Python app's 0006; a change to it comes as a migration of its own.
 - Languages: `crates/model/i18n` keeps the Python app's scheme: every text is keyed by its English wording, and
   `src/locales/es.rs` and `gl.rs` hold the Spanish and Galician texts sorted by key (generated once from
@@ -338,7 +343,8 @@ python packaging/licences.py
 
 Closing the window (its button, Alt+F4) and the Windows session ending both end tao's event loop; its last event
 (`LoopDestroyed`, seen through `with_custom_event_handler` in `launch.rs`) runs `shutdown::run`, and so does restarting
-into an update. Background work on its own thread registers with `timtapper_lifecycle` with the flag it watches: the
+into an update: the restart stops the background work the same way (`stop_then_start` in `updates/actions.rs`), then
+starts the new program and exits at once. Background work on its own thread registers with `timtapper_lifecycle` with the flag it watches: the
 update's download and install (`updates/work.rs`), the update timer and the newer-data watch (`updates/schedule.rs`,
 which look at their flag every 250 ms and 500 ms) and the start-up tidy (`updates/tidy.rs`). Quitting raises every flag
 and waits up to 1.5 s for the work to end: a cancelled download stops at its next read and may leave a partial file,
@@ -518,9 +524,10 @@ custody") both are still plain files in `~/.release-keys`, and releases are sign
 (`release_files.py` uses the `.gpg` file when it exists, else the plain one). Neither goes to CI or a forge. Sign by hand with either pipe:
 
 ```sh
-gpg --batch -q -d ~/.release-keys/timtapper-release-signing.key.gpg | cargo run -q --release -p timtapper-sign -- sign - dist/timtapper-<v>-*
-keepassxc-cli show -s -a Password <db.kdbx> "timtapper release signing" | cargo run -q --release -p timtapper-sign -- sign - dist/timtapper-<v>-*
-cargo run -q -p timtapper-sign -- verify dist/timtapper-<v>-*         # against the built-in keys
+files=$(ls dist/timtapper-<v>-* dist/timtapper-<v>.aab | grep -Ev '\.(b3|minisig)$')   # the eight files, not their .b3/.minisig
+gpg --batch -q -d ~/.release-keys/timtapper-release-signing.key.gpg | cargo run -q --release -p timtapper-sign -- sign - $files
+keepassxc-cli show -s -a Password <db.kdbx> "timtapper release signing" | cargo run -q --release -p timtapper-sign -- sign - $files
+cargo run -q -p timtapper-sign -- verify $files         # against the built-in keys
 ```
 
 A lost or stolen signing key: sign the next release with the backup, and in it replace the built-in keys with the

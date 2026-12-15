@@ -1,19 +1,20 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.215315
-+ Revised: 	2026/12/15 13:51:15.101932
++ Revised: 	2026/12/15 14:43:26.696287
 */
 
 //! A whole backup file and its events.
 
 use serde_json::{Map, Value};
-use timtapper_events::{EventType, ROUNDS_MAX};
+use timtapper_events::EventType;
 
 use crate::error::{At, BackupError};
 use crate::fields::{CodeRule, Need};
 use crate::round::{BackupRound, parse_round};
 use crate::{
-    CARD_CODE_MAX, EVENT_NAME_MAX, FORMAT, READABLE_VERSIONS, SET_CODE_MAX, fields, is_card_code, is_set_code,
+    BACKUP_ROUNDS_MAX, CARD_CODE_MAX, EVENT_NAME_MAX, FORMAT, READABLE_VERSIONS, SET_CODE_MAX, fields, is_card_code,
+    is_set_code,
 };
 
 /// Event types since dropped, and what they restore as.
@@ -175,8 +176,8 @@ fn name(ev: &Map<String, Value>, at: At) -> Result<String, BackupError> {
 fn parse_rounds(ev: &Map<String, Value>, at: At, version: u64) -> Result<Vec<BackupRound>, BackupError> {
     match ev.get("rounds") {
         None | Some(Value::Null) => Ok(Vec::new()),
-        Some(Value::Array(rounds)) if rounds.len() > ROUNDS_MAX => {
-            Err(at.fail("has more than {max} rounds", &[("max", &ROUNDS_MAX.to_string())]))
+        Some(Value::Array(rounds)) if rounds.len() > BACKUP_ROUNDS_MAX => {
+            Err(at.fail("has more than {max} rounds", &[("max", &BACKUP_ROUNDS_MAX.to_string())]))
         }
         Some(Value::Array(rounds)) => (1..)
             .zip(rounds)

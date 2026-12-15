@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:22.043957
-+ Revised: 	2026/12/15 11:21:00.907670
++ Revised: 	2026/12/15 15:01:54.730578
 */
 
-//! The Events tab (`ui/events_view.py`'s `build`): the list, or a welcome when there are no events yet, and the
-//! "New event" button, which makes one and opens it.
+//! The Events tab (the Python app's (1.5.0) `ui/events_view.py`'s `build`): the list, or a welcome when there are no
+//! events yet, and the "New event" button, which makes one and opens it.
 
 use dioxus::prelude::*;
 use timtapper_events::EventStore;

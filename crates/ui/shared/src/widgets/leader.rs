@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.310993
-+ Revised: 	2026/12/05 22:59:10.341053
++ Revised: 	2026/12/15 15:01:56.484497
 */
 
-//! How a leader shows on screen (`ui/widgets.py`): its colour stripes, its face framed in its colours, the joker
-//! that stands in for a bye, and the row that puts them beside its name. Where a face's picture comes from is the
-//! app's business ([`crate::Portraits`]).
+//! How a leader shows on screen (the Python app's (1.5.0) `ui/widgets.py`): its colour stripes, its face framed in its
+//! colours, the joker that stands in for a bye, and the row that puts them beside its name. Where a face's picture
+//! comes from is the app's business ([`crate::Portraits`]).
 
 use dioxus::prelude::*;
 use timtapper_catalog::{Leader, leader_hues};

@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.674483
-+ Revised: 	2026/12/05 22:28:08.080042
++ Revised: 	2026/12/15 15:01:54.200850
 */
 
-//! The header's name, type, date and leader (`tests/ui/test_event_view.py`).
+//! The header's name, type, date and leader (the Python app's (1.5.0) `tests/ui/test_event_view.py`).
 
 use timtapper_events::{EventChange, EventStore, EventType};
 use timtapper_i18n::Lang;
@@ -141,4 +141,20 @@ fn change_own_leader_through_picker() {
         });
     });
     assert_eq!(stored(&setup, id).leader.map(|l| l.code).as_deref(), Some("OP01-024"));
+}
+
+#[test]
+fn a_cleared_date_is_not_saved_and_the_stored_date_is_shown_with_a_notice() {
+    let (setup, id) = with_event("Sunday locals");
+    let html = after(&setup, id, |h| h.edits.date(&h.event, ""));
+    assert_eq!(stored(&setup, id).date, "2026-10-05");
+    assert!(html.contains("The date is required"), "{html}");
+    assert!(html.contains("value=\"2026-10-05\""), "{html}");
+}
+
+#[test]
+fn a_cleared_date_says_so_in_the_users_language() {
+    let (setup, id) = with_event("Sunday locals");
+    let html = after(&setup.clone().speaking(Lang::Es), id, |h| h.edits.date(&h.event, " "));
+    assert!(html.contains(&Lang::Es.translate("The date is required")), "{html}");
 }

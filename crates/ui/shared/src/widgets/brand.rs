@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.253760
-+ Revised: 	2026/12/05 21:44:46.253760
++ Revised: 	2026/12/15 15:01:56.418926
 */
 
-//! The app's own pictures: its mark and each language's flag (`ui/widgets.py`'s `logo` and `flag`). The image files
-//! are bundled with this crate, so every screen that shows them gets them on every target.
+//! The app's own pictures: its mark and each language's flag (the Python app's (1.5.0) `ui/widgets.py`'s `logo` and
+//! `flag`). The image files are bundled with this crate, so every screen that shows them gets them on every target.
 
 use dioxus::prelude::*;
 use timtapper_i18n::Lang;
