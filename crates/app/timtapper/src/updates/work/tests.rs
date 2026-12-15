@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 21:51:23.999563
-+ Revised: 	2026/12/10 21:51:23.999563
++ Revised: 	2026/12/15 13:51:15.402168
 */
 
 //! Deleting a download once it is placed, and keeping one handed to Android's installer.
@@ -35,6 +35,32 @@ fn a_placed_or_refused_download_is_deleted() {
             version: "1.6.0".into(),
         }),
     );
+    assert!(!file.exists());
+}
+
+#[test]
+fn a_download_an_elevated_helper_may_still_read_stays() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = download(dir.path());
+    let too_slow = UpdateError::Replace {
+        path: "timtapper.exe".into(),
+        reason: install::HELPER_TOO_SLOW.into(),
+        page: "https://example.invalid".into(),
+    };
+    discard(&file, &Err(too_slow));
+    assert!(file.is_file());
+}
+
+#[test]
+fn a_failed_elevated_update_still_deletes_its_download() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = download(dir.path());
+    let failed = UpdateError::Replace {
+        path: "timtapper.exe".into(),
+        reason: "the update failed with administrator rights".into(),
+        page: "https://example.invalid".into(),
+    };
+    discard(&file, &Err(failed));
     assert!(!file.exists());
 }
 

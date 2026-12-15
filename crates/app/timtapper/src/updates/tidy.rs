@@ -1,15 +1,34 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 21:51:23.970248
-+ Revised: 	2026/12/10 21:51:23.970248
++ Revised: 	2026/12/15 13:51:15.463740
 */
 
 //! At start, what earlier runs of the updater left: downloads, the program an update moved aside, and (Windows) the
 //! installed-app record brought to this version.
 
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+
 use timtapper_updater::install;
 #[cfg(windows)]
 use timtapper_updater::target::VERSION;
+
+/// Runs [`tidy_up`] on its own thread, registered with the lifecycle, so the window never waits for its file and
+/// registry work. Quitting waits for it like any other work (it is short), and names it if it is cut off.
+pub(crate) fn tidy_in_background() {
+    let stop = Arc::new(AtomicBool::new(false));
+    let task = timtapper_lifecycle::global().register("update tidy", stop);
+    let started = std::thread::Builder::new()
+        .name("timtapper-update-tidy".into())
+        .spawn(move || {
+            let _task = task;
+            tidy_up();
+        });
+    if let Err(err) = started {
+        tracing::error!(target: "timtapper::update", %err, "no thread to tidy up the updater's leftovers");
+    }
+}
 
 /// At start: downloads left by an earlier run, the program an earlier update moved aside, and (Windows) the
 /// installed-app record brought to this version.

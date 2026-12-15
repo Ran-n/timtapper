@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.556446
-+ Revised: 	2026/12/15 11:36:56.307006
++ Revised: 	2026/12/15 13:51:15.372205
 */
 
 //! The updater's work off the UI thread: the check (thread `timtapper-update`) and the download and install
@@ -165,15 +165,29 @@ fn progress_reporter(
     }
 }
 
-/// Deletes the download once it is placed, unless it was handed to Android's installer: that reads the APK after
-/// the hand-over returns, and deleting it then made every update fail with "There was a problem parsing the
-/// package". A handed-over APK stays; a later start's [`super::tidy::tidy_up`] removes it once it is old.
+/// Deletes the download once it is placed, unless something may still read it. A handed-over APK stays: Android's
+/// installer reads it after the hand-over returns, and deleting it then made every update fail with "There was a
+/// problem parsing the package". An elevated helper that outlasted its wait (`HELPER_TOO_SLOW`) may still be copying
+/// it, so that download stays too. Either way a later start's [`super::tidy::tidy_up`] removes it once it is old.
 fn discard(download: &std::path::Path, placed: &Result<Installed, UpdateError>) {
-    if !matches!(placed, Ok(Installed::HandedOver))
-        && let Err(err) = std::fs::remove_file(download)
+    if keeps_download(placed) {
+        tracing::info!(target: "timtapper::update", "the downloaded update is kept: it may still be in use");
+        return;
+    }
+    if let Err(err) = std::fs::remove_file(download)
         && err.kind() != std::io::ErrorKind::NotFound
     {
         tracing::warn!(target: "timtapper::update", %err, "the downloaded update wasn't deleted");
+    }
+}
+
+/// Whether the download must outlive the placing: handed to Android's installer, or left to an elevated helper that
+/// may still be reading it.
+fn keeps_download(placed: &Result<Installed, UpdateError>) -> bool {
+    match placed {
+        Ok(Installed::HandedOver) => true,
+        Err(UpdateError::Replace { reason, .. }) => reason == install::HELPER_TOO_SLOW,
+        _ => false,
     }
 }
 
@@ -191,7 +205,7 @@ fn place(verified: &Verified, _version: &str, page: &str) -> Result<Installed, U
 
 #[cfg(not(target_os = "android"))]
 fn place(verified: &Verified, version: &str, page: &str) -> Result<Installed, UpdateError> {
-    use timtapper_updater::install::{Replacer, SwapExe};
+    use timtapper_updater::install::{SwapExe, replace_verified};
     let exe = std::env::current_exe().map_err(|e| UpdateError::Replace {
         path: String::new(),
         reason: e.to_string(),
@@ -206,7 +220,7 @@ fn place(verified: &Verified, version: &str, page: &str) -> Result<Installed, Up
     if install::needs_elevation(&folder).map_err(|e| refused(e.0))? {
         return elevated(&exe, verified, version, &refused);
     }
-    SwapExe.replace(&verified.path, &exe).map_err(|e| refused(e.0))?;
+    replace_verified(&SwapExe, &verified.path, &verified.blake3, &exe).map_err(|e| refused(e.0))?;
     Ok(Installed::Replaced(exe))
 }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.915053
-+ Revised: 	2026/12/15 13:00:50.133651
++ Revised: 	2026/12/15 14:06:32.561148
 */
 
 //! The yes/no question before a destructive action (`ui/widgets.py`'s `confirm`), the one place a modal is
@@ -119,6 +119,8 @@ fn ConfirmBody(question: Question) -> Element {
                 "aria-labelledby": "{DIALOG}-title",
                 "aria-describedby": "{DIALOG}-body",
                 "data-testid": "confirm",
+                // focusable as a whole: a click on the text focuses the dialog, so its keys (Escape, Tab) still reach it
+                tabindex: "-1",
                 onmounted: move |_| focus_into(DIALOG),
                 onkeydown: move |e| handle_key(&e, DIALOG, || confirmer.close()),
                 h3 { class: "dialog-title", id: "{DIALOG}-title", "{question.title}" }

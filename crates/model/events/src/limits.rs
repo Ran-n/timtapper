@@ -1,13 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:04.516085
-+ Revised: 	2026/12/05 21:44:37.486124
++ Revised: 	2026/12/15 13:51:14.979114
 */
 
-//! What the database takes: the longest event name, the largest count, the date format.
+//! What the database takes: the longest event name, the most rounds, the largest count, the date format.
 
 /// The longest event name, in characters.
 pub const EVENT_NAME_MAX: usize = 120;
+
+/// The most rounds an event can hold. A backup holds the same limit, so every event that can be written can be restored.
+pub const ROUNDS_MAX: usize = 64;
 
 /// The most a placement or player count can be.
 pub const COUNT_MAX: u32 = 100_000;

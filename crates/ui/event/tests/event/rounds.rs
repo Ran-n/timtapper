@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.959684
-+ Revised: 	2026/12/15 13:00:49.733847
++ Revised: 	2026/12/15 14:06:32.348594
 */
 
 //! The rounds: rows, cycling badges, adding and deleting (`tests/ui/test_event_view.py`).
@@ -53,6 +53,8 @@ fn a_round_row_shows_the_short_name_die_turn_and_result() {
         html.contains("title=\"Die roll — tap to change\""),
         "every badge says what a tap does"
     );
+    // the title is only a tooltip: the name a screen reader reads is the same text
+    assert!(html.contains("aria-label=\"Die roll — tap to change\""), "{html}");
 }
 
 #[test]

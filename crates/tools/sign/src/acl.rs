@@ -1,12 +1,8 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:16:46.238020
-+ Revised: 	2026/12/15 12:49:59.107096
++ Revised: 	2026/12/15 13:51:15.874391
 */
-
-//! The owner-only access list of the secret key file on Windows. Unix gives the file its mode when it is created;
-//! Windows has no such mode, so the file gets a protected discretionary access list (inheritance off) that grants
-//! full access to its owner and nobody else. It is set before the key is written, while the file is still empty.
 
 //! The owner-only access list of the secret key file on Windows. Unix gives the file its mode when it is created;
 //! Windows has no such mode, so the file is created with a protected discretionary access list (inheritance off)

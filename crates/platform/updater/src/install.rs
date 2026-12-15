@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:28.736922
-+ Revised: 	2026/12/15 12:49:58.944556
++ Revised: 	2026/12/15 13:58:25.257274
 */
 
 //! Putting a verified download in place: on the desktop the running program is replaced (a [`Replacer`], so tests
@@ -12,17 +12,41 @@
 mod android;
 #[cfg(windows)]
 mod elevated;
+#[cfg(windows)]
+mod helper_wait;
 mod swap;
 
 use std::path::{Path, PathBuf};
 
 #[cfg(target_os = "android")]
 pub use android::hand_to_installer;
+/// The reason given when the elevated helper outlasts its wait: it may still finish on its own, so the download is kept.
+pub const HELPER_TOO_SLOW: &str =
+    "the update with administrator rights took too long, and may still finish on its own: restart timtapper later";
 #[cfg(windows)]
 pub use elevated::{HELPER_ARG, HelperOutcome, Request, Trust, elevate, replace_checked, run_helper};
 pub use swap::{Replacer, SwapExe, SwapExeElevated, clean_old_copies, needs_elevation};
 
+/// Puts the download at `download` in place of `exe` with `replacer`, but only if the file still has the BLAKE3 it was
+/// verified to have: a download changed since the check is never swapped in. The elevated helper checks the same.
+///
+/// # Errors
+/// [`InstallError`] when the file can't be read or has changed (`exe` is then as it was), or when `replacer` fails.
+pub fn replace_verified<R: Replacer>(
+    replacer: &R,
+    download: &Path,
+    blake3: &str,
+    exe: &Path,
+) -> Result<(), InstallError> {
+    let bytes = std::fs::read(download).map_err(|e| InstallError(format!("couldn't read the update again: {e}")))?;
+    if hashes::of(&bytes).blake3 != blake3.to_ascii_lowercase() {
+        return Err(InstallError("the update changed after it was checked".into()));
+    }
+    replacer.replace(download, exe)
+}
+
 use crate::download::{PARTIAL, PREFIX, WHOLE};
+use crate::signature::hashes;
 
 /// Why the program couldn't be replaced.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -60,7 +84,7 @@ fn cache_folder() -> Result<PathBuf, InstallError> {
 /// signature, may still await its installer or the elevated helper, so it is removed only once older than any
 /// download can be. Other files stay.
 pub fn clean_leftovers(folder: &Path) {
-    let Ok(entries) = std::fs::read_dir(folder) else {
+    let Some(entries) = listing(folder) else {
         return;
     };
     for entry in entries.flatten() {
@@ -76,6 +100,19 @@ pub fn clean_leftovers(folder: &Path) {
         };
         if stale {
             remove_leftover(&path);
+        }
+    }
+}
+
+/// The entries of `folder`, or none when it can't be read. A missing folder has nothing to clean; any other failure is
+/// logged, and what it would have cleaned stays.
+pub(crate) fn listing(folder: &Path) -> Option<std::fs::ReadDir> {
+    match std::fs::read_dir(folder) {
+        Ok(entries) => Some(entries),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => None,
+        Err(err) => {
+            tracing::warn!(target: "timtapper::update", %err, folder = %folder.display(), "the folder can't be read, so its leftovers stay");
+            None
         }
     }
 }

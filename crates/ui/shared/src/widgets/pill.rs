@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.373087
-+ Revised: 	2026/12/15 11:25:18.765687
++ Revised: 	2026/12/15 14:06:32.810962
 */
 
 //! Soft-tinted labels (`ui/widgets.py`): the plain pill, the event type in its tier's colour with its icon, and a
@@ -14,18 +14,51 @@ use timtapper_stats::percent;
 
 use crate::{IconView, icons, icons::Icon, use_appearance};
 
-/// A rounded label in `color` on a soft tint of it, optionally led by an icon.
+/// The stroke a pill's text is set in.
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+pub enum Weight {
+    /// The body weight.
+    #[default]
+    Regular,
+    /// The heavy weight of an event type's label.
+    Heavy,
+}
+
+/// How a pill is drawn: the icon that leads it, its text size and its weight.
+#[derive(Clone, PartialEq)]
+pub struct PillLook {
+    /// The icon before the text, if any.
+    pub icon: Option<Icon>,
+    /// The text size in pixels (the icon is 2 pixels larger).
+    pub size: f64,
+    /// The text's weight.
+    pub weight: Weight,
+}
+
+impl Default for PillLook {
+    fn default() -> Self {
+        Self {
+            icon: None,
+            size: 13.0,
+            weight: Weight::Regular,
+        }
+    }
+}
+
+/// A rounded label in `color` on a soft tint of it, drawn as `look` says.
 #[component]
 pub fn Pill(
     text: String,
     color: String,
-    icon: Option<Icon>,
-    #[props(default = 13.0)] size: f64,
-    #[props(default)] heavy: bool,
+    #[props(default)] look: PillLook,
     #[props(default)] testid: String,
 ) -> Element {
-    let weight = if heavy { " heavy" } else { "" };
+    let weight = match look.weight {
+        Weight::Regular => "",
+        Weight::Heavy => " heavy",
+    };
     let fill = soft_fill(&color);
+    let size = look.size;
     rsx! {
         span {
             class: "pill{weight}",
@@ -33,7 +66,7 @@ pub fn Pill(
             color: "{color}",
             background: "{fill}",
             font_size: "{size}px",
-            if let Some(icon) = icon {
+            if let Some(icon) = look.icon {
                 IconView { icon, size: size + 2.0, color: "{color}" }
             }
             "{text}"
@@ -96,7 +129,12 @@ pub fn EventTypePill(type_key: String) -> Element {
     let appearance = use_appearance();
     let label = appearance.with_tr(|tr| event_type_label(tr, &type_key));
     rsx! {
-        Pill { text: label, color: tier_color(&type_key), icon: event_type_icon(&type_key), size: 12.0, heavy: true, testid: "event-type" }
+        Pill {
+            text: label,
+            color: tier_color(&type_key),
+            look: PillLook { icon: Some(event_type_icon(&type_key)), size: 12.0, weight: Weight::Heavy },
+            testid: "event-type",
+        }
     }
 }
 
@@ -114,12 +152,16 @@ pub fn rate_color(record: Record) -> &'static str {
 #[component]
 pub fn RecordBadges(record: Record, #[props(default = 13.0)] size: f64) -> Element {
     if record.games() == 0 {
-        return rsx! { Pill { text: "—", color: "var(--fg-muted)", size, testid: "record-badge" } };
+        return rsx! { Pill { text: "—", color: "var(--fg-muted)", look: PillLook { size, ..PillLook::default() }, testid: "record-badge" } };
     }
+    let look = PillLook {
+        size,
+        ..PillLook::default()
+    };
     rsx! {
         span { class: "badges",
-            Pill { text: record.label(), color: "var(--fg-muted)", size, testid: "record-badge" }
-            Pill { text: percent(record.win_rate()), color: rate_color(record), size, testid: "rate-badge" }
+            Pill { text: record.label(), color: "var(--fg-muted)", look: look.clone(), testid: "record-badge" }
+            Pill { text: percent(record.win_rate()), color: rate_color(record), look, testid: "rate-badge" }
         }
     }
 }

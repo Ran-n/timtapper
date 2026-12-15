@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.196871
-+ Revised: 	2026/12/15 11:25:18.820394
++ Revised: 	2026/12/15 14:06:32.779595
 */
 
 //! The square slots a round row lines its facts up in (`ui/widgets.py`): the result, the turn, the die roll, who
@@ -34,9 +34,26 @@ pub fn result_color(result: GameResult) -> &'static str {
     }
 }
 
+/// A slot's size in pixels.
+#[derive(Clone, Copy, PartialEq)]
+pub struct SlotSize {
+    width: f64,
+    height: f64,
+}
+
+impl SlotSize {
+    /// A slot `width` by `height` pixels.
+    #[must_use]
+    pub fn new(width: f64, height: f64) -> Self {
+        Self { width, height }
+    }
+}
+
+/// A square-cornered slot of `fill`, sized by `size`, holding its children.
 #[component]
-fn Slot(children: Element, fill: String, width: f64, height: f64, #[props(default)] testid: String) -> Element {
-    let radius = (height / 3.0).floor();
+fn Slot(children: Element, fill: String, size: SlotSize, #[props(default)] testid: String) -> Element {
+    let radius = (size.height / 3.0).floor();
+    let (width, height) = (size.width, size.height);
     rsx! {
         span {
             class: "slot",
@@ -59,7 +76,7 @@ pub fn ResultBadge(result: Option<GameResult>, #[props(default = 36.0)] size: f6
         None => ("…".to_owned(), MUTED_FILL, "var(--fg-muted)"),
     };
     rsx! {
-        Slot { fill, width: size, height: size, testid: "result-badge",
+        Slot { fill, size: SlotSize::new(size, size), testid: "result-badge",
             span { class: "heavy", style: "font-size: {size * 0.4}px; color: {ink};", "{text}" }
         }
     }
@@ -76,7 +93,7 @@ pub fn TurnBadge(
 ) -> Element {
     let Some(went_first) = went_first else {
         return rsx! {
-            Slot { fill: MUTED_FILL, width: size + 4.0, height: size, testid: "turn-badge",
+            Slot { fill: MUTED_FILL, size: SlotSize::new(size + 4.0, size), testid: "turn-badge",
                 span { style: "font-size: {size * 0.36}px; color: var(--fg-muted);", "—" }
             }
         };
@@ -87,7 +104,7 @@ pub fn TurnBadge(
         (icons::LOOKS_TWO, second)
     };
     rsx! {
-        Slot { fill: "var(--surface-high)", width: size + 4.0, height: size, testid: "turn-badge",
+        Slot { fill: "var(--surface-high)", size: SlotSize::new(size + 4.0, size), testid: "turn-badge",
             span { role: "img", "aria-label": "{label}", IconView { icon, size: size * 0.72, color: "var(--fg)" } }
         }
     }
@@ -125,7 +142,7 @@ pub fn DieFace(pips_shown: u8, color: String, pip_color: String, size: f64) -> E
 pub fn DieBadge(won: Option<bool>, #[props(default = 36.0)] size: f64) -> Element {
     let Some(won) = won else {
         return rsx! {
-            Slot { fill: MUTED_FILL, width: size + 8.0, height: size, testid: "die-badge",
+            Slot { fill: MUTED_FILL, size: SlotSize::new(size + 8.0, size), testid: "die-badge",
                 IconView { icon: icons::CASINO, size: size * 0.5, color: "var(--fg-muted)" }
             }
         };
@@ -133,7 +150,7 @@ pub fn DieBadge(won: Option<bool>, #[props(default = 36.0)] size: f64) -> Elemen
     let color = if won { "var(--success)" } else { "var(--error)" };
     let fill = soft_fill(color);
     rsx! {
-        Slot { fill, width: size + 8.0, height: size, testid: "die-badge",
+        Slot { fill, size: SlotSize::new(size + 8.0, size), testid: "die-badge",
             DieFace { pips_shown: if won { WON_PIPS } else { LOST_PIPS }, color, pip_color: "var(--on-accent)", size: size * 0.6 }
         }
     }
@@ -145,7 +162,7 @@ pub fn DieBadge(won: Option<bool>, #[props(default = 36.0)] size: f64) -> Elemen
 pub fn ChooserBadge(chose: Option<bool>, you: String, them: String, #[props(default = 36.0)] size: f64) -> Element {
     let Some(chose) = chose else {
         return rsx! {
-            Slot { fill: MUTED_FILL, width: size + 8.0, height: size, testid: "chooser-badge",
+            Slot { fill: MUTED_FILL, size: SlotSize::new(size + 8.0, size), testid: "chooser-badge",
                 IconView { icon: icons::FRONT_HAND_OUTLINED, size: size * 0.45, color: "var(--fg-muted)" }
             }
         };
@@ -156,7 +173,7 @@ pub fn ChooserBadge(chose: Option<bool>, you: String, them: String, #[props(defa
         (them, "var(--fg)", "var(--surface-high)")
     };
     rsx! {
-        Slot { fill, width: size + 8.0, height: size, testid: "chooser-badge",
+        Slot { fill, size: SlotSize::new(size + 8.0, size), testid: "chooser-badge",
             span { class: "heavy", style: "font-size: {size * 0.32}px; color: {ink};", "{text}" }
         }
     }
@@ -170,7 +187,7 @@ pub fn ScoreBadge(wins: u8, losses: u8, result: Option<GameResult>, #[props(defa
         None => (MUTED_FILL, "var(--fg-muted)"),
     };
     rsx! {
-        Slot { fill, width: size + 6.0, height: size, testid: "score-badge",
+        Slot { fill, size: SlotSize::new(size + 6.0, size), testid: "score-badge",
             span { class: "heavy", style: "font-size: {size * 0.36}px; color: {ink};", "{wins}-{losses}" }
         }
     }

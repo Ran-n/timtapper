@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.972051
-+ Revised: 	2026/12/15 11:20:57.482492
++ Revised: 	2026/12/15 14:04:37.619034
 */
 
 //! The sentence a person reads when the store refuses or fails: one per [`Refusal`] and [`StoreError`] variant, in
@@ -66,6 +66,10 @@ pub fn refusal_reason(refusal: &Refusal, tr: Translate<'_>) -> String {
         ),
         Refusal::UnknownLeader(code) => fill(&tr("unknown leader id {leader_id}"), &[("leader_id", code)]),
         Refusal::UnknownSet(code) => fill(&tr("unknown set {code!r}"), &[("code!r", &quoted(code))]),
+        Refusal::TooManyRounds => fill(
+            &tr("an event has at most {max} rounds"),
+            &[("max", &timtapper_events::ROUNDS_MAX.to_string())],
+        ),
         Refusal::InvalidBestOf => tr("best_of must be 1 or 3"),
         Refusal::ByeHasNoOpponent => tr("a bye has no opponent"),
         Refusal::NotedGamesWouldBeDropped => tr("the change drops games that hold a result or a turn order"),

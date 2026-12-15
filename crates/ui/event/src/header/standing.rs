@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.395089
-+ Revised: 	2026/12/15 13:00:49.496715
++ Revised: 	2026/12/15 14:06:32.172897
 */
 
 //! Placement and players, and the set and whether you dropped (`_standing_fields`, `_format_row`).
@@ -10,12 +10,12 @@ use dioxus::prelude::*;
 use timtapper_catalog::set_codes;
 use timtapper_events::{Event, EventChange, Refusal};
 use timtapper_i18n::UNRANKED_EVENT_TYPES;
-use timtapper_ui_shared::use_appearance;
+use timtapper_ui_shared::{use_appearance, use_saved_text};
 
 use crate::edits::Edits;
 
 /// One of the two counts typed in place.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Count {
     Placement,
     Players,
@@ -36,14 +36,6 @@ impl Count {
         }
     }
 
-    /// This count out of the stored placement and players.
-    fn stored(self, (placement, players): (Option<u32>, Option<u32>)) -> Option<u32> {
-        match self {
-            Self::Placement => placement,
-            Self::Players => players,
-        }
-    }
-
     /// Why a value too big for any count is refused.
     fn refusal(self) -> Refusal {
         match self {
@@ -53,43 +45,61 @@ impl Count {
     }
 }
 
-/// Placement and players, typed in place; empty means unknown, a number too big for any field is refused, and an
-/// unchanged one saves nothing.
+/// Saves a typed count: empty means unknown, and a number too big for any field is refused (the store never sees it).
+fn save_count(edits: &Edits, text: &str, count: Count) {
+    let text = text.trim();
+    let number = if text.is_empty() {
+        None
+    } else if let Ok(n) = text.parse::<u32>() {
+        Some(n)
+    } else {
+        edits.refuse(count.refusal());
+        return;
+    };
+    edits.event(&count.change(number));
+}
+
+/// Placement and players, typed in place.
 #[component]
 pub fn Standing(event: Event, edits: Edits) -> Element {
-    let appearance = use_appearance();
-    let tr = |s: &str| appearance.tr(s);
-    // copied out, so the handler stays `Copy` for both fields
-    let stored = (event.placement, event.players);
-    let save = move |edits: Edits, text: String, field: Count| {
-        let text = text.trim();
-        let number = if text.is_empty() {
-            None
-        } else if let Ok(n) = text.parse::<u32>() {
-            Some(n)
-        } else {
-            edits.refuse(field.refusal());
-            return;
-        };
-        if number != field.stored(stored) {
-            edits.event(&field.change(number));
-        }
-    };
-    let (e1, e2) = (edits.clone(), edits);
-    let placement = event.placement.map(|n| n.to_string()).unwrap_or_default();
-    let players = event.players.map(|n| n.to_string()).unwrap_or_default();
     rsx! {
         div { class: "row", "data-testid": "standing",
-            label { class: "field dense grow", "data-testid": "placement",
-                span { class: "field-label", {tr("Placement")} }
+            CountField { count: Count::Placement, stored: event.placement, edits: edits.clone() }
+            CountField { count: Count::Players, stored: event.players, edits }
+        }
+    }
+}
+
+/// One count typed in place, saved when it is left and when the screen goes away with it typed (the shared saver
+/// keeps only a text that differs from the last one kept).
+#[component]
+fn CountField(count: Count, stored: Option<u32>, edits: Edits) -> Element {
+    let appearance = use_appearance();
+    let tr = |s: &str| appearance.tr(s);
+    let (label, testid) = match count {
+        Count::Placement => (tr("Placement"), "placement"),
+        Count::Players => (tr("Players"), "players"),
+    };
+    let text = stored.map(|n| n.to_string()).unwrap_or_default();
+    let saved = use_saved_text(
+        text.clone(),
+        str::trim,
+        EventHandler::new(move |typed: String| save_count(&edits, &typed, count)),
+    );
+    rsx! {
+        label { class: "field dense grow", "data-testid": testid,
+            span { class: "field-label", "{label}" }
+            if count == Count::Placement {
                 span { class: "muted", "#" }
-                input { r#type: "number", inputmode: "numeric", min: "1", value: "{placement}", "aria-label": tr("Placement"),
-                    onchange: move |e| save(e1.clone(), e.value(), Count::Placement) }
             }
-            label { class: "field dense grow", "data-testid": "players",
-                span { class: "field-label", {tr("Players")} }
-                input { r#type: "number", inputmode: "numeric", min: "1", value: "{players}", "aria-label": tr("Players"),
-                    onchange: move |e| save(e2.clone(), e.value(), Count::Players) }
+            input {
+                r#type: "number",
+                inputmode: "numeric",
+                min: "1",
+                value: "{text}",
+                "aria-label": "{label}",
+                oninput: move |e| saved.typing(e.value()),
+                onchange: move |e| saved.keep(&e.value()),
             }
         }
     }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:50.173343
-+ Revised: 	2026/12/15 13:00:50.280962
++ Revised: 	2026/12/15 14:06:32.676854
 */
 
 //! The keyboard rules of the app's overlays (the confirm dialog, the leader picker sheet): focus moves into an overlay
@@ -33,17 +33,19 @@ pub fn key_action(key: &Key, modifiers: Modifiers) -> Option<KeyAction> {
     }
 }
 
-/// Moves focus into the overlay `root` (its element id). The element that had focus is remembered, on a stack with
-/// the other open overlays' (each returns its own), unless focus is already inside the overlay (a control took it on
-/// mount): then that is not the element to return to.
+/// Moves focus into the overlay `root` (its element id) when nothing inside it has focus: to its first control, or to
+/// the overlay itself (`tabindex="-1"`) when it has none, so its keys still reach it. The element that had focus is
+/// remembered, on a stack with the other open overlays' (each returns its own). A control that took focus on mount
+/// keeps it.
 pub fn focus_into(root: &str) {
     // a missing root (the overlay closed meanwhile) has nothing to focus; the script then does nothing
     document::eval(&format!(
         "(() => {{ const root = document.getElementById('{root}'); if (!root) return; \
+         if (root.contains(document.activeElement)) return; \
          const stack = window.__timtapperReturnFocus || (window.__timtapperReturnFocus = []); \
-         if (!root.contains(document.activeElement)) stack.push({{ root: '{root}', el: document.activeElement }}); \
+         stack.push({{ root: '{root}', el: document.activeElement }}); \
          const first = Array.from(root.querySelectorAll(\"{CONTROLS}\")).find(e => !e.disabled); \
-         if (first) first.focus(); }})();"
+         (first || root).focus(); }})();"
     ));
 }
 

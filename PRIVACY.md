@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 11:08:24.982110
-+ Revised: 	2026/12/15 11:58:56.892725
++ Revised: 	2026/12/15 13:44:42.014586
 -->
 
 # Privacy policy
@@ -15,8 +15,9 @@ no data from the app.
 
 ## What stays on your device
 
-The events, rounds, leaders and settings you enter are stored only in the app's own storage on your device. Uninstalling
-the app deletes them. On Android, if you have Android's own backup turned on (Settings › Google › Backup), Android
+The events, rounds, leaders and settings you enter are stored only in the app's own storage on your device. On Android
+uninstalling the app deletes them; on Windows they stay in your user folder (`%APPDATA%\Breren\timtapper`) after an
+uninstall, so a later install finds them, and deleting that folder deletes them. On Android, if you have Android's own backup turned on (Settings › Google › Backup), Android
 also copies them to your Google account, as it does for most apps, and puts them back when you install timtapper
 again; timtapper itself never sends them anywhere. In the web version they are stored in that browser's own storage on your device instead, and
 clearing the site's data deletes them. To open faster and work offline, the web version also keeps its own files
@@ -34,7 +35,8 @@ The app downloads public card data. It sends nothing about you or your matches:
 
 The web version is itself downloaded from **GitHub Pages** (timtapper.breren.com), **Codeberg Pages**
 (ran-n.codeberg.page) or **GitLab Pages** (ran-n.gitlab.io); after that it runs entirely in your browser and sends
-nothing back. Everything it runs comes from that same site: it loads nothing from any other.
+nothing back. Everything it runs comes from that same site; the only other sites it asks are the card-data ones
+listed above.
 
 These sites see the request itself, as any web server does (for example your IP address). Their own privacy policies
 cover how they handle that.

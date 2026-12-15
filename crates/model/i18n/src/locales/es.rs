@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/15 13:00:49.353476
++ Revised: 	2026/12/15 14:04:37.707390
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary
@@ -312,6 +312,10 @@ pub static ES: &[(&str, &str)] = &[
         "Esta copia se compiló desde el código fuente. Actualízala con git pull y una nueva compilación.",
     ),
     (
+        "This event has {max} rounds, the most it can hold.",
+        "Este evento tiene {max} rondas, el máximo que admite.",
+    ),
+    (
         "This round and its notes will be removed.",
         "Se eliminarán esta ronda y sus notas.",
     ),
@@ -376,6 +380,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Update and restart", "Actualizar y reiniciar"),
     ("Update leaders", "Actualizar líderes"),
     ("Updates", "Actualizaciones"),
+    ("Updating leaders", "Actualizando líderes"),
     ("Updating…", "Actualizando…"),
     ("Version {version}", "Versión {version}"),
     ("W", "V"),
@@ -423,6 +428,10 @@ pub static ES: &[(&str, &str)] = &[
     (
         "allow Timtapper to install apps, then try again",
         "permite que Timtapper instale aplicaciones y vuelve a intentarlo",
+    ),
+    (
+        "an event has at most {max} rounds",
+        "un evento tiene como máximo {max} rondas",
     ),
     ("best_of must be 1 or 3", "al mejor de tiene que ser 1 o 3"),
     (
@@ -637,8 +646,8 @@ pub static ES: &[(&str, &str)] = &[
         "la actualización falló con permisos de administrador",
     ),
     (
-        "the update with administrator rights took too long",
-        "la actualización con permisos de administrador tardó demasiado",
+        "the update with administrator rights took too long, and may still finish on its own: restart timtapper later",
+        "la actualización con permisos de administrador tardó demasiado y puede terminar sola: reinicia timtapper más tarde",
     ),
     (
         "this device reported an error (the details are in the log)",

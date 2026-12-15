@@ -1,28 +1,20 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 13:00:41.183288
-+ Revised: 	2026/12/15 13:00:41.183288
++ Revised: 	2026/12/15 14:06:32.200534
 */
 
-//! A notes field (the event's and a round's). A note is saved when the person leaves the field, and also when the
-//! screen goes away with the text still typed: Android's back button removes the page without a change event, so
-//! without this the note typed last would be lost. A save is made only when the text differs from the last one kept.
+//! A notes field (the event's and a round's). The note is saved when the person leaves the field, and when the screen
+//! goes away with the text still typed, by the shared [`use_saved_text`]: only a text that differs from the last one
+//! kept is saved.
 
 use dioxus::prelude::*;
+use timtapper_ui_shared::{use_saved_text, verbatim};
 
 /// A notes field whose text is `stored` (the note as the store has it); `on_save` gets each new text to keep.
 #[component]
 pub fn NotesField(stored: String, label: String, testid: String, on_save: EventHandler<String>) -> Element {
-    // the text as typed, and the last text kept: a note is kept when it differs from that
-    let mut typed = use_signal(|| stored.clone());
-    let mut kept = use_signal(|| stored.clone());
-    let mut keep = move |text: String| {
-        if *kept.peek() != text {
-            kept.set(text.clone());
-            on_save.call(text);
-        }
-    };
-    use_drop(move || keep(typed.peek().clone()));
+    let saved = use_saved_text(stored.clone(), verbatim, on_save);
     rsx! {
         label { class: "field notes", "data-testid": "{testid}",
             span { class: "field-label", "{label}" }
@@ -30,8 +22,8 @@ pub fn NotesField(stored: String, label: String, testid: String, on_save: EventH
                 rows: 1,
                 value: "{stored}",
                 "aria-label": "{label}",
-                oninput: move |e| typed.set(e.value()),
-                onchange: move |e| keep(e.value()),
+                oninput: move |e| saved.typing(e.value()),
+                onchange: move |e| saved.keep(&e.value()),
             }
         }
     }

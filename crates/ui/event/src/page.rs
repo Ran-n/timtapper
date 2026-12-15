@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.924350
-+ Revised: 	2026/12/15 13:00:49.586355
++ Revised: 	2026/12/15 14:06:32.230945
 */
 
 //! The event's screen (`ui/app.py`'s `/event/<id>` view and `ui/event_view.py`'s `_controls`, `delete_event`): the
@@ -10,22 +10,21 @@
 
 use std::collections::BTreeSet;
 
+mod rounds;
+
 use dioxus::prelude::*;
-use timtapper_catalog::Leader;
-use timtapper_events::{Event, EventStore, Kind, Refusal, StoreError};
+use timtapper_events::{Event, EventStore, Refusal, StoreError};
 use timtapper_prefs::OPEN_ROUNDS;
 use timtapper_ui_shared::{
-    IconView, PickRequest, Question, Section, Services, UpdateBanner, focus_into, handle_key, icons,
-    read_error_sentence, remember_setting, restore_focus, use_appearance, use_confirmer, use_notifier, use_picker,
-    use_services,
+    IconView, Question, Services, UpdateBanner, focus_into, handle_key, icons, read_error_sentence, remember_setting,
+    restore_focus, use_appearance, use_confirmer, use_notifier, use_services,
 };
 
+use self::rounds::Rounds;
 use crate::{
-    cycles::next_kind,
     edits::Edits,
     header::Header,
     open_rounds::{kept_open_rounds, open_rounds_key},
-    round_tile::RoundTile,
 };
 
 /// The event page's stylesheet; the shell loads it up front, so the page never shows unstyled.
@@ -209,58 +208,6 @@ fn OptionsMenu(menu: Signal<bool>, on_delete: Callback<()>) -> Element {
             button { class: "menu-item danger", role: "menuitem", "data-testid": "delete-event", onclick: move |_| on_delete.call(()),
                 IconView { icon: icons::DELETE_OUTLINE, size: 20.0, color: "var(--error)" }
                 {appearance.tr("Delete event")}
-            }
-        }
-    }
-}
-
-/// The rounds, or a hint when there are none, and the buttons that add one.
-#[component]
-fn Rounds(event: Event, edits: Edits, open: Signal<BTreeSet<u32>>) -> Element {
-    let appearance = use_appearance();
-    let tr = |s: &str| appearance.tr(s);
-    rsx! {
-        Section { title: tr("Rounds") }
-        if event.rounds.is_empty() {
-            p { class: "text", {tr("No rounds yet — add one when you sit down to play.")} }
-        }
-        for round in event.rounds.clone() {
-            RoundTile { key: "{round.round_no}", round, edits: edits.clone(), open }
-        }
-        AddRound { kind: next_kind(&event), edits: edits.clone() }
-    }
-}
-
-/// The buttons that add a round (after picking the opponent) or a bye.
-#[component]
-fn AddRound(kind: Kind, edits: Edits) -> Element {
-    let appearance = use_appearance();
-    let picker = use_picker();
-    let tr = |s: &str| appearance.tr(s);
-    let add_round = {
-        let edits = edits.clone();
-        move |_| {
-            let edits = edits.clone();
-            picker.open(PickRequest {
-                title: appearance.tr("Opponent's leader"),
-                on_pick: Callback::new(move |leader: Leader| {
-                    edits.add_round(kind, Some(leader.code));
-                }),
-            });
-        }
-    };
-    let add_bye = move |_| {
-        edits.add_round(Kind::Bye, None);
-    };
-    rsx! {
-        button { class: "outlined-button tall", "data-testid": "add-round", onclick: add_round,
-            IconView { icon: icons::ADD, size: 18.0 }
-            {tr("Add round")}
-        }
-        div { class: "centered",
-            button { class: "text-button", "data-testid": "add-bye", onclick: add_bye,
-                IconView { icon: icons::FAST_FORWARD_OUTLINED, size: 18.0 }
-                {tr("Add a bye")}
             }
         }
     }

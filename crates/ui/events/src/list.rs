@@ -1,20 +1,22 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.920703
-+ Revised: 	2026/12/15 13:00:49.795438
++ Revised: 	2026/12/15 14:06:32.378879
 */
 
 //! The events behind a search field whose filter button opens the leader, type and set dropdowns in place
 //! (`ui/events_view.py`'s `EventList`). The search and filters are remembered between runs; a picked filter keeps
 //! the dropdowns open, so what narrows the list is always on screen.
 
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 use timtapper_events::Event;
 use timtapper_i18n::fill;
 use timtapper_stats::{Filters, filter_events};
 use timtapper_ui_shared::{
-    EmptyState, FilterDropdowns, FilterScope, IconView, Reporter, icons, remember_filters, remember_setting,
-    remembered_filters, use_appearance, use_services,
+    EmptyState, FilterDropdowns, FilterScope, IconView, Reporter, SavedText, SettingsStore, icons, remember_filters,
+    remember_setting, remembered_filters, use_appearance, use_saved_text, use_services, verbatim,
 };
 
 use crate::tile::EventTile;
@@ -81,8 +83,11 @@ fn use_toggle(mut open: Signal<bool>) -> Callback<()> {
 #[component]
 fn SearchRow(filters: Signal<Filters>, open: Signal<bool>, apply: Callback<Filters>) -> Element {
     let appearance = use_appearance();
+    let services = use_services();
     let tr = |s: &str| appearance.tr(s);
     let toggle = use_toggle(open);
+    let stored = remembered_filters(services.settings.as_ref(), FilterScope::Events).query;
+    let saved = use_query_saver(stored, services.settings.clone());
     let current = filters();
     let picked = picked(&current);
     let expanded = open() || picked;
@@ -96,10 +101,13 @@ fn SearchRow(filters: Signal<Filters>, open: Signal<bool>, apply: Callback<Filte
                     placeholder: tr("Search events"),
                     "aria-label": tr("Search events"),
                     "data-testid": "event-search",
-                    // the search applies as it is typed, but is remembered when the person leaves the field: a write per
-                    // key would be a write per keystroke
-                    oninput: move |e| filters.set(Filters { query: e.value(), ..filters() }),
-                    onchange: move |e| apply.call(Filters { query: e.value(), ..filters() }),
+                    // the search applies as it is typed, but is remembered when the person leaves the field (or the
+                    // screen goes away with it typed): a write per key would be a write per keystroke
+                    oninput: move |e| {
+                        saved.typing(e.value());
+                        filters.set(Filters { query: e.value(), ..filters() });
+                    },
+                    onchange: move |e| saved.keep(&e.value()),
                 }
             }
             button {
@@ -114,6 +122,26 @@ fn SearchRow(filters: Signal<Filters>, open: Signal<bool>, apply: Callback<Filte
             }
         }
     }
+}
+
+/// The search text's saver: the query is remembered for the Events tab, with the other filters as they are.
+fn use_query_saver(stored: String, settings: Rc<dyn SettingsStore>) -> SavedText {
+    // taken in the search's scope: the save can run as the screen goes away, when a notice is all that can be shown
+    let reporter = Reporter::here();
+    use_saved_text(
+        stored,
+        verbatim,
+        EventHandler::new(move |query: String| {
+            let scope = FilterScope::Events;
+            let next = Filters {
+                query,
+                ..remembered_filters(settings.as_ref(), scope)
+            };
+            if let Err(why) = remember_filters(settings.as_ref(), scope, &next) {
+                reporter.setting_not_saved("events filters", &why);
+            }
+        }),
+    )
 }
 
 /// The count of the events shown, and the events (or what to do when none match).
@@ -141,5 +169,43 @@ fn Results(shown: Vec<Event>, total: usize, filters: Filters, on_clear: EventHan
                 EventTile { key: "{event.id}", event }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use dioxus::prelude::*;
+    use timtapper_ui_shared::{
+        FilterScope, remembered_filters,
+        test_support::{Harness, Setup},
+        use_services,
+    };
+
+    use super::use_query_saver;
+
+    /// A search typed and never left: the screen goes away with the text in the field.
+    #[component]
+    fn Typing() -> Element {
+        let services = use_services();
+        let saved = use_query_saver(String::new(), services.settings.clone());
+        use_hook(move || saved.typing("treasure".into()));
+        rsx! { "search" }
+    }
+
+    fn typing_page(setup: Setup) -> Element {
+        rsx! { Harness { setup, Typing {} } }
+    }
+
+    #[test]
+    fn a_search_typed_and_left_with_the_screen_is_remembered() {
+        let setup = Setup::new();
+        let settings = setup.settings.clone();
+        let mut dom = VirtualDom::new_with_props(typing_page, setup);
+        dom.rebuild_in_place();
+        drop(dom);
+        assert_eq!(
+            remembered_filters(settings.as_ref(), FilterScope::Events).query,
+            "treasure"
+        );
     }
 }

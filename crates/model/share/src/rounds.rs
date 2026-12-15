@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:26:21.524072
-+ Revised: 	2026/12/05 22:26:54.763203
++ Revised: 	2026/12/15 13:51:15.832764
 */
 
 //! An event card's rounds, each in a panel laid out as the app's round row: the round number, the opponent, and
@@ -62,9 +62,16 @@ pub(crate) fn draw_round(canvas: &mut Canvas, r: &Round, (y, row_h): (f32, f32),
     leader_line(canvas, (PAD + 100.0, cy), &line, ctx);
     if r.best_of == 1 {
         game_badges(canvas, (r, 1), (cy, row_h, pill_size), ctx);
-        return height;
+    } else {
+        best_of_three(canvas, r, (y, row_h), ctx);
     }
-    // a best of 3: the score on the top line, then each game on its own line under it
+    height
+}
+
+/// A best of 3: the score on the top line, then each game on its own line under it.
+fn best_of_three(canvas: &mut Canvas, r: &Round, (y, row_h): (f32, f32), ctx: &Context<'_>) {
+    let cy = y + (row_h / 2.0).floor();
+    let pill_size = (row_h - 30.0).min(30.0);
     result_pill(
         canvas,
         (RESULT_X, cy),
@@ -82,7 +89,6 @@ pub(crate) fn draw_round(canvas: &mut Canvas, r: &Round, (y, row_h): (f32, f32),
         );
         game_badges(canvas, (r, n), (line_cy, game_h, 24.0), ctx);
     }
-    height
 }
 
 /// The round number always; a top-cut round carries "TC" under it, as in the app.

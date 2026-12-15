@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.609677
-+ Revised: 	2026/12/02 21:15:25.900487
++ Revised: 	2026/12/15 14:04:37.519288
 */
 
 //! Adding, changing and deleting rounds and changing games, as `EventRepository.add_round`, `update_round`,
@@ -9,7 +9,7 @@
 
 use rusqlite::{Connection, ToSql, params};
 use timtapper_events::{
-    GameChange, GameResult, NewRound, Round, RoundAt, RoundChange, StoreError, check_game, plan_new_round,
+    GameChange, GameResult, NewRound, Refusal, Round, RoundAt, RoundChange, StoreError, check_game, plan_new_round,
     plan_round_change,
 };
 
@@ -28,6 +28,7 @@ pub(crate) fn add(conn: &Connection, event_id: i64, new: &NewRound) -> Result<u3
             |r| r.get(0),
         )
         .map_err(|e| db_error(&e))?;
+    check_room(last)?;
     conn.execute(
         "INSERT INTO \"match\" (event_id, round_no, kind, opponent_leader_id, best_of) VALUES (?1, ?2, ?3, ?4, ?5)",
         params![event_id, last + 1, plan.kind.key(), opponent, plan.best_of],
@@ -42,6 +43,16 @@ pub(crate) fn add(conn: &Connection, event_id: i64, new: &NewRound) -> Result<u3
         "round added"
     );
     Ok(last + 1)
+}
+
+/// Refuses a round past [`timtapper_events::ROUNDS_MAX`] (`last` is the highest round number, rounds being numbered
+/// from 1 without gaps): a backup with more couldn't be restored.
+fn check_room(last: u32) -> Result<(), StoreError> {
+    if usize::try_from(last).is_ok_and(|n| n < timtapper_events::ROUNDS_MAX) {
+        Ok(())
+    } else {
+        Err(StoreError::Refused(Refusal::TooManyRounds))
+    }
 }
 
 /// Changes the round at `at`, which reads `now` before the change.

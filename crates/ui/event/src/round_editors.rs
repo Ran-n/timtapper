@@ -1,76 +1,31 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.018819
-+ Revised: 	2026/12/15 13:00:49.645303
++ Revised: 	2026/12/15 14:06:32.292800
 */
 
-//! An opened round's editors (`ui/event_view.py`'s `_round_tile` controls and `_single_game_editors`): its kind,
-//! best of 1 or 3, a best of 1's game as three segmented choices, its notes, and changing the opponent or deleting
-//! the round. A segment tapped again clears that choice.
+//! An opened round's editors (`ui/event_view.py`'s `_round_tile` controls and `_single_game_editors`): its kind and
+//! best of, a best of 1's game as three segmented choices, its notes, and changing the opponent or deleting the round.
+//! The kind and the best of are radio choices (a tap on the picked one does nothing); a best of 1's game's choices
+//! are toggles (a tap on the picked one clears it).
+
+mod kind;
+mod segmented;
+mod single_game;
 
 use std::collections::BTreeSet;
 
 use dioxus::prelude::*;
 use timtapper_catalog::Leader;
-use timtapper_events::{GameChange, GameResult, Kind, Round, RoundChange};
+use timtapper_events::{Kind, Round, RoundChange};
 use timtapper_i18n::fill;
 use timtapper_ui_shared::{
     Appearance, IconView, PickRequest, Picker, Question, focus_test_id, icons, use_appearance, use_confirmer,
     use_picker,
 };
 
+use self::{kind::KindControls, single_game::SingleGame};
 use crate::{edits::Edits, notes::NotesField, open_rounds::open_after_delete};
-
-/// One choice of a segmented control.
-#[derive(Clone, PartialEq)]
-struct Segment {
-    value: String,
-    label: String,
-}
-
-/// Segments of which at most one is picked; picking the picked one again reports `None`.
-#[component]
-fn Segmented(
-    segments: Vec<Segment>,
-    picked: Option<String>,
-    testid: String,
-    on_pick: EventHandler<Option<String>>,
-) -> Element {
-    rsx! {
-        div { class: "segmented", role: "radiogroup", "data-testid": "{testid}",
-            for segment in segments {
-                {
-                    let selected = picked.as_ref() == Some(&segment.value);
-                    let value = segment.value.clone();
-                    rsx! {
-                        button {
-                            key: "{segment.value}",
-                            class: if selected { "segment selected" } else { "segment" },
-                            role: "radio",
-                            "aria-checked": "{selected}",
-                            onclick: move |_| on_pick.call((!selected).then(|| value.clone())),
-                            "{segment.label}"
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-fn segments(pairs: &[(&str, String)]) -> Vec<Segment> {
-    pairs
-        .iter()
-        .map(|(value, label)| Segment {
-            value: (*value).to_owned(),
-            label: label.clone(),
-        })
-        .collect()
-}
-
-fn tristate(value: Option<bool>, yes: &str, no: &str) -> Option<String> {
-    value.map(|v| if v { yes } else { no }.to_owned())
-}
 
 /// The test id of the control that adds a round: where the focus goes when a round is deleted.
 const ADD_ROUND: &str = "add-round";
@@ -98,94 +53,6 @@ pub fn RoundEditors(round: Round, edits: Edits, open: Signal<BTreeSet<u32>>) -> 
             }
             RoundActions { round, edits, open }
         }
-    }
-}
-
-/// The kind and the best of: a round's kind, and for a played round how many games it is.
-#[component]
-fn KindControls(round: Round, edits: Edits) -> Element {
-    let appearance = use_appearance();
-    let tr = |s: &str| appearance.tr(s);
-    let is_bye = round.kind == Kind::Bye;
-    let kinds = segments(&[("swiss", tr("Swiss")), ("top_cut", tr("Top cut")), ("bye", tr("Bye"))]);
-    let best_ofs = segments(&[("1", tr("Best of 1")), ("3", tr("Best of 3"))]);
-    let kind = KindChange {
-        round: round.clone(),
-        edits: edits.clone(),
-        picker: use_picker(),
-        title: tr("Opponent's leader"),
-    };
-    let best_round = round.clone();
-    let set_best_of = move |value: Option<String>| {
-        let Some(best_of) = value
-            .and_then(|v| v.parse::<u8>().ok())
-            .filter(|b| *b != best_round.best_of)
-        else {
-            return;
-        };
-        edits.cut_round(
-            &best_round,
-            best_of,
-            RoundChange {
-                best_of: Some(best_of),
-                ..RoundChange::default()
-            },
-        );
-    };
-    rsx! {
-        Segmented { segments: kinds, picked: Some(round.kind.key().to_owned()), testid: "kind", on_pick: move |v: Option<String>| kind.apply(v.as_deref()) }
-        if !is_bye {
-            Segmented { segments: best_ofs, picked: Some(round.best_of.to_string()), testid: "best-of", on_pick: set_best_of }
-        }
-    }
-}
-
-/// A round's kind changed by its segments: a bye becomes a played round only with an opponent (picked first, and a
-/// dismissed picker leaves it a bye), and a played round that drops noted games asks before it does.
-#[derive(Clone)]
-struct KindChange {
-    round: Round,
-    edits: Edits,
-    picker: Picker,
-    /// The picker's title, translated.
-    title: String,
-}
-
-impl KindChange {
-    fn apply(&self, value: Option<&str>) {
-        let Some(kind) = value.and_then(Kind::from_key).filter(|k| *k != self.round.kind) else {
-            return;
-        };
-        if self.round.kind == Kind::Bye {
-            self.pick_opponent(kind);
-            return;
-        }
-        let keep = if kind == Kind::Bye { 0 } else { self.round.best_of };
-        self.edits.cut_round(
-            &self.round,
-            keep,
-            RoundChange {
-                kind: Some(kind),
-                ..RoundChange::default()
-            },
-        );
-    }
-
-    fn pick_opponent(&self, kind: Kind) {
-        let (edits, round_no) = (self.edits.clone(), self.round.round_no);
-        self.picker.open(PickRequest {
-            title: self.title.clone(),
-            on_pick: Callback::new(move |leader: Leader| {
-                edits.round(
-                    round_no,
-                    &RoundChange {
-                        kind: Some(kind),
-                        opponent: Some(Some(leader.code)),
-                        ..RoundChange::default()
-                    },
-                );
-            }),
-        });
     }
 }
 
@@ -257,32 +124,5 @@ fn delete_round(edits: &Edits, mut open: Signal<BTreeSet<u32>>, round_no: u32) {
         let shifted = open_after_delete(&open.peek(), round_no);
         open.set(shifted);
         focus_test_id(ADD_ROUND);
-    }
-}
-
-/// A best of 1's game: the die (Swiss) or who chose (top cut), the turn order and the result.
-#[component]
-fn SingleGame(round: Round, edits: Edits) -> Element {
-    let appearance = use_appearance();
-    let tr = |s: &str| appearance.tr(s);
-    let game = round.game(1);
-    let round_no = round.round_no;
-    let die = round.die_decided(1);
-    let chooser = if die {
-        segments(&[("won", tr("Won die roll")), ("lost", tr("Lost die roll"))])
-    } else {
-        segments(&[("won", tr("You chose turn")), ("lost", tr("They chose turn"))])
-    };
-    let save = move |edits: &Edits, change: GameChange| {
-        edits.game(round_no, 1, &change);
-    };
-    let (e1, e2, e3) = (edits.clone(), edits.clone(), edits);
-    rsx! {
-        Segmented { segments: chooser, picked: tristate(game.chose_turn, "won", "lost"), testid: if die { "die" } else { "chooser" },
-            on_pick: move |v: Option<String>| save(&e1, GameChange { chose_turn: Some(v.map(|v| v == "won")), ..GameChange::default() }) }
-        Segmented { segments: segments(&[("1", tr("Went 1st")), ("2", tr("Went 2nd"))]), picked: tristate(game.went_first, "1", "2"), testid: "turn",
-            on_pick: move |v: Option<String>| save(&e2, GameChange { went_first: Some(v.map(|v| v == "1")), ..GameChange::default() }) }
-        Segmented { segments: segments(&[("W", tr("Win")), ("L", tr("Loss"))]), picked: game.result.map(|r| r.letter().to_owned()), testid: "result",
-            on_pick: move |v: Option<String>| save(&e3, GameChange { result: Some(v.as_deref().and_then(GameResult::from_letter)), ..GameChange::default() }) }
     }
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/15 13:00:49.381155
++ Revised: 	2026/12/15 14:04:37.744001
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary
@@ -312,6 +312,10 @@ pub static GL: &[(&str, &str)] = &[
         "Esta copia compilouse desde o código fonte. Actualízaa con git pull e unha nova compilación.",
     ),
     (
+        "This event has {max} rounds, the most it can hold.",
+        "Este evento ten {max} roldas, o máximo que admite.",
+    ),
+    (
         "This round and its notes will be removed.",
         "Eliminaranse esta rolda e as súas notas.",
     ),
@@ -376,6 +380,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Update and restart", "Actualizar e reiniciar"),
     ("Update leaders", "Actualizar líderes"),
     ("Updates", "Actualizacións"),
+    ("Updating leaders", "Actualizando líderes"),
     ("Updating…", "Actualizando…"),
     ("Version {version}", "Versión {version}"),
     ("W", "V"),
@@ -423,6 +428,10 @@ pub static GL: &[(&str, &str)] = &[
     (
         "allow Timtapper to install apps, then try again",
         "permite que Timtapper instale aplicacións e volve tentalo",
+    ),
+    (
+        "an event has at most {max} rounds",
+        "un evento ten como máximo {max} roldas",
     ),
     ("best_of must be 1 or 3", "ao mellor de ten que ser 1 ou 3"),
     (
@@ -637,8 +646,8 @@ pub static GL: &[(&str, &str)] = &[
         "a actualización fallou con permisos de administrador",
     ),
     (
-        "the update with administrator rights took too long",
-        "a actualización con permisos de administrador tardou de máis",
+        "the update with administrator rights took too long, and may still finish on its own: restart timtapper later",
+        "a actualización con permisos de administrador tardou de máis e pode terminar soa: reinicia timtapper máis tarde",
     ),
     (
         "this device reported an error (the details are in the log)",

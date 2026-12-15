@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:21.359932
-+ Revised: 	2026/12/15 11:36:57.379376
++ Revised: 	2026/12/15 13:51:15.595628
 */
 
 //! `HttpSource` against the test server: both card lists merged, errors named, set ids and release days read.
@@ -24,7 +24,7 @@ fn routes(pairs: Vec<(&str, Reply)>) -> HashMap<String, Reply> {
 
 async fn source(pairs: Vec<(&str, Reply)>) -> HttpSource {
     let base = serve(routes(pairs)).await;
-    HttpSource::new(Endpoints {
+    HttpSource::for_local_server(Endpoints {
         api: format!("{base}/api"),
         sets_page: format!("{base}/cards"),
         image: format!("{base}/img/{{code}}.jpg"),
@@ -74,8 +74,20 @@ async fn http_errors_bad_json_wrong_shapes_and_empty_lists_are_named() {
 }
 
 #[tokio::test]
-async fn an_unreachable_server_is_a_network_error() {
+async fn the_app_source_refuses_plain_http_addresses() {
     let src = HttpSource::new(Endpoints {
+        api: "http://127.0.0.1:9/api".into(),
+        sets_page: "http://127.0.0.1:9/cards".into(),
+        image: "http://127.0.0.1:9/{code}".into(),
+    })
+    .expect("client");
+    assert!(matches!(src.sources().await, Err(CatalogError::Network(_))));
+    assert!(matches!(src.release_dates().await, Err(CatalogError::Network(_))));
+}
+
+#[tokio::test]
+async fn an_unreachable_server_is_a_network_error() {
+    let src = HttpSource::for_local_server(Endpoints {
         api: "http://127.0.0.1:9/api".into(),
         sets_page: "http://127.0.0.1:9/cards".into(),
         image: "http://127.0.0.1:9/{code}".into(),

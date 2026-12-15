@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/14 19:24:16.612740
-+ Revised: 	2026/12/15 13:00:49.615357
++ Revised: 	2026/12/15 14:06:32.260418
 */
 
 //! The opened rounds kept per event, the latest shown first; the event screen's failures and its menu.
@@ -9,15 +9,46 @@
 use std::collections::BTreeSet;
 
 use dioxus::prelude::*;
-use timtapper_events::{Refusal, StoreError};
+use timtapper_events::{Kind, ROUNDS_MAX, Refusal, StoreError};
 use timtapper_ui_shared::{
     Services,
     test_support::{Harness, Setup, render},
     use_services,
 };
 
+use super::rounds::{AddRound, Room};
 use super::{ReadFailure, TopBar, is_missing, page_edits};
 use crate::open_rounds::{KEPT_EVENTS, kept_open_rounds, open_after_delete, open_rounds_key};
+
+/// The add buttons of an event with `room` left.
+#[component]
+fn Adding(room: Room) -> Element {
+    let services: Services = use_services();
+    let edits = page_edits(1, services, use_signal(|| 0_u32));
+    rsx! { AddRound { kind: Kind::Swiss, edits, room } }
+}
+
+#[test]
+fn an_event_with_room_offers_the_add_buttons_enabled() {
+    let html = render(|| rsx! { Harness { setup: Setup::new(), Adding { room: Room::Free } } });
+    assert!(html.contains("data-testid=\"add-round\""), "{html}");
+    assert!(!html.contains("disabled"), "{html}");
+    assert!(!html.contains("rounds-full"), "{html}");
+}
+
+#[test]
+fn a_full_event_disables_the_add_buttons_and_says_why() {
+    let html = render(|| rsx! { Harness { setup: Setup::new(), Adding { room: Room::Full } } });
+    assert!(html.contains("disabled"), "{html}");
+    assert!(html.contains("aria-describedby=\"rounds-full\""), "{html}");
+    assert!(html.contains(&format!("This event has {ROUNDS_MAX} rounds")), "{html}");
+}
+
+#[test]
+fn an_event_is_full_exactly_at_the_rounds_the_store_holds() {
+    assert!(matches!(Room::of(ROUNDS_MAX - 1), Room::Free));
+    assert!(matches!(Room::of(ROUNDS_MAX), Room::Full));
+}
 
 #[test]
 fn each_events_opened_rounds_come_back_for_it_alone() {

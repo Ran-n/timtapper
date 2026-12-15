@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.805668
-Revised: 2026/12/15 12:49:59.279335
+Revised: 2026/12/15 13:44:42.191363
 
 The driven Windows build in its cloaked WebView2 window, driven through WebView2's debugging port.
 """
@@ -77,7 +77,10 @@ class WindowsTarget(Target):
             "TIMTAPPER_DATA_DIR": str(self.data / "data"),
             "WEBVIEW2_USER_DATA_FOLDER": str(self.data / "webview"),
             "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": f"--remote-debugging-port={self.port}",
-            "TIMTAPPER_SHOW_TEST_WINDOW": "1" if self.shown else "0",
+            # shown when the test needs it, or when the person running the tests asks (docs/development.md)
+            "TIMTAPPER_SHOW_TEST_WINDOW": "1"
+            if self.shown or os.environ.get("TIMTAPPER_SHOW_TEST_WINDOW") == "1"
+            else "0",
         }
         self.proc = subprocess.Popen([str(EXE)], env=env, stdout=self.log, stderr=subprocess.STDOUT)
         self._wait_port()

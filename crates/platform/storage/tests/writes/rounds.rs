@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:27.163617
-+ Revised: 	2026/12/15 11:36:58.201715
++ Revised: 	2026/12/15 14:04:37.560471
 */
 
 //! Adding, changing and deleting rounds: numbering, byes, and best-of switching.
@@ -188,4 +188,19 @@ fn a_missing_round_or_event_is_refused() {
         refusal(store.update_round(at(&ev, 1), &unknown)),
         Refusal::UnknownLeader("OP99-999".into())
     );
+}
+
+#[test]
+fn an_event_takes_rounds_up_to_the_limit_and_one_more_after_a_delete() {
+    let (_dir, mut store) = fresh();
+    let ev = sample_event(&mut store);
+    for _ in ev.rounds.len()..timtapper_events::ROUNDS_MAX {
+        store.add_round(ev.id, &played(LEADERS[1])).expect("under the limit");
+    }
+    let past = refusal(store.add_round(ev.id, &played(LEADERS[1])));
+    assert_eq!(past, Refusal::TooManyRounds);
+    let full = store.event(ev.id).expect("reads");
+    assert_eq!(full.rounds.len(), timtapper_events::ROUNDS_MAX);
+    store.delete_round(at(&full, 1)).expect("deleted");
+    store.add_round(ev.id, &played(LEADERS[1])).expect("room again");
 }

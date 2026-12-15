@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:28.895307
-+ Revised: 	2026/12/15 12:49:59.009335
++ Revised: 	2026/12/15 13:58:30.781127
 */
 
 //! Replacing the program file. The new file is copied whole beside the program first, then the program is moved
@@ -170,7 +170,7 @@ pub fn clean_old_copies(exe: &Path) {
         return;
     };
     let name = name.to_string_lossy();
-    let Ok(entries) = std::fs::read_dir(folder) else {
+    let Some(entries) = super::listing(folder) else {
         return;
     };
     for entry in entries.flatten() {

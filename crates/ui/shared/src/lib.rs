@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.784322
-+ Revised: 	2026/12/15 13:00:50.252238
++ Revised: 	2026/12/15 14:06:32.640345
 */
 
 //! What every screen shares, as `ui/theme.py` and `ui/widgets.py`: the eight themes in light and dark, the colour
@@ -29,6 +29,7 @@ mod notifier;
 mod overlay;
 mod palettes;
 mod reporter;
+mod saved_text;
 mod services;
 #[cfg(feature = "test-support")]
 pub mod test_support;
@@ -57,6 +58,7 @@ pub use legible::{INK_AIM, Inks, MIN_TEXT_CONTRAST};
 pub use notifier::{Notice, NoticeKind, Notices, Notifier, use_notifier};
 pub use overlay::{KeyAction, focus_into, focus_test_id, handle_key, key_action, restore_focus};
 pub use reporter::{Reporter, remember_setting};
+pub use saved_text::{SavedText, use_saved_text, verbatim};
 pub use services::{
     CardPainter, LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, Portraits, Services, SettingsStore,
     StatsCardKind, StatsCardRequest, use_portraits, use_services,

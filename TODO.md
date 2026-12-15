@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/15 12:23:02.390064
++ Revised: 	2026/12/15 13:44:42.230841
 -->
 
 # TODO
@@ -141,7 +141,7 @@ and CI builds, tests and drafts every release.
 1. `crates/platform/updater`: the module split of the rule's section 1 (forge clients for GitHub and GitLab,
    download, verify, install per target), plus `target.rs` and the `timtapper-asset-name` bin.
 2. `crates/tools/sign`: `timtapper-sign`; make the key pair, put the public key in
-   `crates/platform/updater/src/keys.rs` and the README.
+   `RELEASE_KEYS` in `crates/platform/updater/src/signature.rs` and the README.
 3. `crates/ui/settings`: Settings › Updates and the banner, strings in every locale file.
 4. `crates/platform/android`: the install hand-off and the manifest permission (`packaging/android/activity.py`).
 5. `packaging/windows/build-installer.py` and `packaging/windows/test-installer.py` per the build matrix rule's
@@ -156,7 +156,7 @@ and CI builds, tests and drafts every release.
   downgrade and a pre-release; falls back to GitLab when GitHub fails; installs into a temp install and restarts;
   a source build offers nothing.
 - `timtapper-asset-name` prints what `target.rs` builds for every target; the README's public key equals
-  `keys.rs`; `--version` prints `Timtapper <workspace version>`.
+  `RELEASE_KEYS` (`signature.rs`); `--version` prints `Timtapper <workspace version>`.
 - The installer test script (refuses with a real install present, installs into a scratch folder, reinstall,
   uninstall leaves nothing) runs in CI.
 - Rendered tests of Settings › Updates and the banner, light and dark.
@@ -171,9 +171,8 @@ and CI builds, tests and drafts every release.
 Built, tested and released in 2.0.0: the updater, Settings › Updates, `timtapper-sign`, the portable exe and the
 installer (also over the Python 1.5.0 one), the end-to-end self-update on Windows and Android. The 2.0.0 files were
 signed from the plain `~/.release-keys/timtapper-release-signing.key` (the user's choice on 2026-12-10). Open:
-- **Key custody:** both key files are still plain in `~/.release-keys` and copied to the user's Desktop
-  `claudeshareme` folder, waiting for the user to save them in KeePass; then the signing key is GPG-encrypted to the
-  CONTRIBUTORS fingerprint, the BLAKE3 round trip checked, and both plain files and the Desktop copies shredded
+- **Key custody:** both key files are still plain in `~/.release-keys`, with a copy in a hand-over folder outside the repo, waiting for the user to save them in KeePass; then the signing key is GPG-encrypted to the
+  CONTRIBUTORS fingerprint, the BLAKE3 round trip checked, and both plain files and the hand-over copies shredded
   (`shred -u -z -n 3`). Nothing is deleted before the user says both are saved.
 - **GitLab CI:** slimmed on 2026-12-14 to the Linux `check` job (the free minutes ran out, `ci_quota_exceeded`);
   GitLab releases are made by hand (`docs/development.md`, "Releasing").
@@ -348,7 +347,7 @@ identity.
 ## 48. Database constraints the code relies on
 
 **Why:** the 2.4.0 sweep (2026-12-15) found rules only the code enforces in `crates/platform/storage/src/schema.sql`
-(revision 0006, the Python app's, pinned to `tests/fixtures/python-0006.db` by `python_database.rs`): `event.date`
+(revision 0006, the Python app's, pinned to `crates/platform/storage/tests/fixtures/python-0006.db` by `python_database.rs`): `event.date`
 has no shape check, though screens sort it as text; `card_set.code` and `leader.code` are `VARCHAR(16|24)`, which
 SQLite doesn't enforce, and `crates/model/backup/src/codes.rs` accepts any length; `game.went_first`, `chose_turn`
 and `dropped` have no `IN (0, 1)`; nothing ties a match's `game` rows to its `best_of`. They weren't added in 2.4.0

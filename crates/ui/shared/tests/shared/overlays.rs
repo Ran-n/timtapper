@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:51.211162
-+ Revised: 	2026/12/15 11:25:19.919899
++ Revised: 	2026/12/15 14:06:32.842805
 */
 
 //! The overlays, opened over a screen: the leader picker sheet and the confirm dialog are named dialogs, the keys
@@ -136,4 +136,14 @@ fn with_no_catalogue_to_check_against_a_remembered_set_is_kept() {
     // rendered for its effect on the remembered set
     let _page = render_with(picker_page, setup.clone());
     assert_eq!(setup.settings.get(PICKER_SET).as_deref(), Some("OP05"));
+}
+
+#[test]
+fn both_overlays_are_focusable_as_a_whole_so_a_click_on_their_text_keeps_their_keys() {
+    let confirm = render_with(confirm_page, Setup::new());
+    assert!(confirm.contains("data-testid=\"confirm\""), "{confirm}");
+    assert!(confirm.contains("tabindex=\"-1\""), "{confirm}");
+    let sheet = render_with(picker_page, Setup::new());
+    assert!(sheet.contains("data-testid=\"leader-picker\""), "{sheet}");
+    assert!(sheet.contains("tabindex=\"-1\""), "{sheet}");
 }

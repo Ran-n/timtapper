@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.390177
-+ Revised: 	2026/12/15 13:00:50.365722
++ Revised: 	2026/12/15 14:06:32.713904
 */
 
 //! The update banner, in every screen's top area (the tabs' shell and the event page, where it stays on top as the
@@ -85,7 +85,7 @@ fn hideable(state: &UpdateState) -> bool {
 }
 
 /// The buttons for the banner's task: cancel a download, restart, try the installer again, or install and skip the
-/// offer. Each is the way out a state needs; the hide button is always there, in the caller.
+/// offer. Each is the way out a state needs. The hide button is drawn by the caller only when [`hideable`] says so.
 fn task_buttons(state: &UpdateState, actions: &Rc<dyn UpdateActions>, tr: impl Fn(&str) -> String + Copy) -> Element {
     match &state.task {
         UpdateTask::Downloading { .. } => rsx! {
