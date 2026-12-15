@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 23:53:18.605889
-Revised: 2026/12/14 18:34:16.613146
+Revised: 2026/12/15 08:22:21.645114
 
 Put timtapper's own Android parts into the Gradle project dx generated, before Gradle builds it (dx 0.7.10 writes
 its own project on every build):
@@ -15,8 +15,8 @@ its own project on every build):
 - the API level it targets, and a Gradle plugin that builds for it (sdk_level.py).
 
 Used by packaging/android/build.py (the release artifacts) and tests/rendered_rust/build_driven.py (the driven one).
-A release also gets `release_network`: dx's template lets the app speak plain HTTP to 127.0.0.1 (its developer
-server's), which a release never needs; the driven build keeps it for the update tests' local server.
+dx's network config is left as it is: it allows plain HTTP only to 127.0.0.1, and Dioxus 0.7.10 sends every page
+update over `ws://127.0.0.1` (dioxus-desktop's edits.rs), so without it a release opens on a blank window (2.3.0).
 """
 
 import re
@@ -31,7 +31,6 @@ HERE = Path(__file__).resolve().parent
 SOURCES = (HERE / "MainActivity.kt", HERE / "UpdateInstaller.kt")
 MAIN = Path("app") / "src" / "main"
 GENERATED = MAIN / "kotlin" / "dev" / "dioxus" / "main" / "MainActivity.kt"
-NETWORK = MAIN / "res" / "xml" / "network_security_config.xml"
 MANIFEST = MAIN / "AndroidManifest.xml"
 PATHS = MAIN / "res" / "xml" / "timtapper_shared_files.xml"
 
@@ -44,13 +43,6 @@ PROVIDER = """
                 android:resource="@xml/timtapper_shared_files" />
         </provider>
     """
-
-# a release talks to nothing in plain HTTP (dx's template allows it to 127.0.0.1, for its developer server)
-RELEASE_NETWORK = """<?xml version="1.0" encoding="utf-8"?>
-<network-security-config>
-    <base-config cleartextTrafficPermitted="false" />
-</network-security-config>
-"""
 
 PERMISSION = '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n'
 
@@ -117,12 +109,3 @@ def add_provider(manifest: Path) -> None:
     if text.count("</application>") != 1:
         raise SystemExit(f"{manifest}: expected one </application>, dx changed its manifest")
     manifest.write_text(text.replace("</application>", PROVIDER.lstrip("\n") + "</application>"), encoding="utf-8")
-
-
-def release_network(gradle_project: Path) -> None:
-    """A release's network config in `gradle_project`: no plain HTTP anywhere, in place of dx's, which allows it to
-    127.0.0.1."""
-    network = gradle_project / NETWORK
-    if not network.exists():
-        raise SystemExit(f"{network} is missing: dx changed its Gradle project")
-    network.write_text(RELEASE_NETWORK, encoding="utf-8")

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/14 19:42:35.161402
++ Revised: 	2026/12/15 08:22:21.760687
 -->
 
 # Development guide
@@ -469,9 +469,10 @@ key before a byte of the file is fetched, and the bytes must match both hashes a
 (an all-users install through an elevated copy of itself, `--replace-installed`) and restarts; Android hands the APK
 to the package installer through a `PackageInstaller` session (`packaging/android/UpdateInstaller.kt`), Android's
 API for an app updating itself (renar-admin's way too); until 2.2.0 it opened the APK with `ACTION_VIEW`, as a browser
-opens a download, and 2.2.0 then met Play Protect's "Harmful app blocked". A release's network config allows no plain
-HTTP (`release_network` in `activity.py`; dx's allows it to 127.0.0.1 for its developer server, which the driven build
-keeps for the update tests' local server). Debug builds read `TIMTAPPER_RELEASE_TARGET`,
+opens a download, and 2.2.0 then met Play Protect's "Harmful app blocked". The network config is dx's, untouched:
+it allows plain HTTP only to 127.0.0.1, where Dioxus 0.7.10 sends every page update (`ws://127.0.0.1`); 2.3.0 replaced
+it in releases with one allowing none and opened on a blank window, which only the release APK showed (the driven
+build kept dx's), so `test_android_upgrade.py` runs on the very APK being released. Debug builds read `TIMTAPPER_RELEASE_TARGET`,
 `TIMTAPPER_UPDATE_SOURCES=<github-url>|<gitlab-url>`, `TIMTAPPER_UPDATE_KEY` and `TIMTAPPER_UPDATE_DIR`, so tests run
 it against a local server (`crates/platform/updater/tests/support/server.rs`); release builds ignore them. An
 Android app gets no environment, so its debug build also takes `TIMTAPPER_UPDATE_SOURCES` and `TIMTAPPER_UPDATE_KEY`

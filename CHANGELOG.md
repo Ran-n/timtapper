@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/14 21:41:51.400146
++ Revised: 	2026/12/15 08:26:16.611699
 -->
 
 # Changelog
@@ -11,6 +11,12 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [2.3.1] — 2026-12-15
+
+### Fixed
+
+- Android: 2.3.0 opened on a blank dark screen every time; if you're on 2.3.0, install this version's APK from the download page over it (your events are kept), since 2.3.0 can't show its own update
 
 ## [2.3.0] — 2026-12-14
 
