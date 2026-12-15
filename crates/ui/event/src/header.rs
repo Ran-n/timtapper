@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.738257
-+ Revised: 	2026/12/15 19:15:18.603455
++ Revised: 	2026/12/15 20:14:29.381781
 */
 
 //! The event's header, edited in place (the Python app's (1.5.0) `ui/event_view.py`'s `_header`, `_standing_fields`,
@@ -29,7 +29,7 @@ const FIRST_DAY: &str = "2022-01-01";
 #[component]
 pub fn Header(event: Event, edits: Edits) -> Element {
     let appearance = use_appearance();
-    let ranked = !UNRANKED_EVENT_TYPES.contains(&event.event_type.key());
+    let ranked = is_ranked(&event);
     rsx! {
         NameTypeDate { event: event.clone(), edits: edits.clone() }
         if ranked {
@@ -53,6 +53,12 @@ pub fn Header(event: Event, edits: Edits) -> Element {
         }
         ShareButton { event: event.clone() }
     }
+}
+
+/// Whether `event`'s type has standings (the unranked types, a testing session, have none, and no placement).
+#[must_use]
+fn is_ranked(event: &Event) -> bool {
+    !UNRANKED_EVENT_TYPES.contains(&event.event_type.key())
 }
 
 /// The name, the type and the date: changed in place, each on its own change.

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.741561
-+ Revised: 	2026/12/15 18:37:01.895088
++ Revised: 	2026/12/15 20:14:29.996669
 */
 
 /*
@@ -57,7 +57,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
        background: var(--primary-container); color: var(--fg); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25); }
 
 /* ---- surfaces ---------------------------------------------------------------------------------------------- */
-.card { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 18px; padding: 14px; }
+.card { --field-bg: var(--surface); background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 18px; padding: 14px; }
 .card.pressable { cursor: pointer; }
 .card.pressable:hover { background: var(--surface-high); }
 .caption { display: block; font-size: 12px; color: var(--fg-muted); }
@@ -113,11 +113,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .outlined-button { background: none; border: 1px solid var(--outline); color: var(--primary); }
 .text-button { background: none; color: var(--primary); padding: 0 12px; }
 button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: none; }
+/* a control at its limit stays focusable (aria-disabled), and looks disabled */
+.at-limit { opacity: 0.38; cursor: default; }
 .buttons { display: flex; flex-wrap: wrap; align-items: center; }
 .field { display: flex; align-items: center; width: 100%; min-height: 56px; padding: 0 12px;
          border: 1px solid var(--outline); border-radius: 6px; background: transparent; position: relative; }
 .field:focus-within { border: 2px solid var(--primary); padding: 0 11px; }
-.field-label { position: absolute; top: -9px; left: 10px; padding: 0 4px; background: var(--bg); font-size: 12px;
+/* the notch takes its surface's colour: each surface that holds fields sets --field-bg (default: the page's) */
+.field-label { position: absolute; top: -9px; left: 10px; padding: 0 4px; background: var(--field-bg, var(--bg)); font-size: 12px;
                color: var(--fg-muted); }
 .field select, .field input { flex: 1; min-width: 0; height: 52px; border: 0; outline: 0; background: transparent; }
 .field select option { background: var(--surface); color: var(--fg); }
@@ -163,7 +166,7 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 /* the four edges, not inset (Chrome 87): Android 11's WebView 83 left the scrim, and every sheet in it, unsized */
 .scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 30; display: flex; align-items: center;
          justify-content: center; padding: 24px; background: rgba(0, 0, 0, 0.45); }
-.dialog { width: 100%; max-width: 420px; padding: 24px; border-radius: 28px; background: var(--surface-high); }
+.dialog { --field-bg: var(--surface-high); width: 100%; max-width: 420px; padding: 24px; border-radius: 28px; background: var(--surface-high); }
 .dialog-title { margin: 0 0 16px; font-size: 22px; font-weight: 400; }
 .dialog-body { margin: 0 0 24px; color: var(--fg-muted); }
 .dialog-actions { display: flex; justify-content: flex-end; }
@@ -177,7 +180,7 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 
 /* ---- the leader picker (a bottom sheet) -------------------------------------------------------------------- */
 .sheet-scrim { align-items: flex-end; padding: 0; }
-.sheet { width: 100%; max-width: 640px; height: min(640px, 92vh); display: flex; flex-direction: column;
+.sheet { --field-bg: var(--surface-low); width: 100%; max-width: 640px; height: min(640px, 92vh); display: flex; flex-direction: column;
          padding: 8px 16px 16px; border-radius: 28px 28px 0 0; background: var(--surface-low); overflow: hidden; }
 .sheet-handle { align-self: center; width: 32px; height: 4px; border-radius: 2px; background: var(--fg-muted);
                 opacity: 0.4; margin: 8px 0 4px; }

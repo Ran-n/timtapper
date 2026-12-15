@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:39:45.657496
-Revised: 2026/12/15 14:29:49.823958
+Revised: 2026/12/15 19:58:48.123006
 
 The web release as a visitor meets it, in headless Edge against the built site (target/web-site, from
 packaging/web/build.py): a first visit at 18 Mbit/s is ready no slower than the Rust slice's 1.47 s (medians of
@@ -235,6 +235,7 @@ def version(page) -> str:
     return page.locator("meta[name=timtapper-version]").get_attribute("content")
 
 
+SECOND_TAB = "[data-testid=start-line]"
 WAITING = "async () => { const r = await navigator.serviceWorker.getRegistration(); return !!(r && r.waiting); }"
 
 
@@ -270,6 +271,14 @@ def open_ready(context, url: str):
     return page
 
 
+def open_second(context, url: str):
+    """A second tab of the app: it says the first has the data instead of opening it (one tab writes at a time)."""
+    page = context.new_page()
+    page.goto(url)
+    page.wait_for_selector(SECOND_TAB)
+    return page
+
+
 def add_event(page, name: str) -> None:
     page.locator("[data-testid=new-event]").click()
     page.locator("[data-testid=name] input").fill(name)
@@ -285,7 +294,7 @@ def test_a_new_release_takes_over_on_the_next_visit_and_keeps_the_data(browser, 
         before = version(page)
         add_event(page, "Kept across the update")
         controlled(page)
-        other = open_ready(context, server.url)  # a second tab, on the old build while the new one takes over
+        other = open_second(context, server.url)  # a second tab, on the old build while the new one takes over
         server.site = newer  # the release is published
         page.reload()  # the old build answers, from its cache
         assert version(page) == before, "a visit is served by the build that was there"
@@ -298,6 +307,6 @@ def test_a_new_release_takes_over_on_the_next_visit_and_keeps_the_data(browser, 
         page.wait_for_selector(READY)
         page.locator(".event-tile", has_text="Kept across the update").wait_for()
         becomes(other, "9.9.9")  # it reloads too: the old build's cache it read from is gone
-        other.wait_for_selector(READY)
+        other.wait_for_selector(SECOND_TAB)  # and still leaves the data to the first tab
     finally:
         context.close()

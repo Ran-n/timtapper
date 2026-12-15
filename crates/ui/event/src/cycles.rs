@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:20:56.387842
-+ Revised: 	2026/12/15 11:21:00.385480
++ Revised: 	2026/12/15 20:14:29.556041
 */
 
-//! The rules that move a choice to the next one: a round's kind after the last round, and a field's value through its
-//! cycle (the taps of the segmented controls). Pure, so the screens and their tests share them.
+//! The rules that move a choice to the next one: a round's kind after the last round, and a badge's value through its
+//! cycle (the taps of the cycler badges). Pure, so the screens and their tests share them.
 
 use timtapper_events::{Event, Kind};
 

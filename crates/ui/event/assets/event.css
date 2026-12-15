@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.444535
-+ Revised: 	2026/12/15 18:37:02.306061
++ Revised: 	2026/12/15 20:14:30.027960
 */
 
 /* The event screen (ui/event_view.py): the header's fields, the round tiles and their editors. */
@@ -19,7 +19,7 @@
 .own-leader-record { display: flex; flex-direction: column; align-items: flex-end; }
 /* after the rows above, which the screen's spacing (`.screen > * + *`) puts 10 px from it: 2 + 10 */
 .projection { margin: 12px 4px 8px; }
-.round-tile { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 18px; }
+.round-tile { --field-bg: var(--surface); background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 18px; }
 .round-head { position: relative; padding: 6px 8px 6px 6px; display: flex; flex-direction: column; }
 .round-title { display: flex; align-items: center; }
 /* the toggle is a button of its own; its overlay (positioned against the head, not inset: Chrome 87) opens the round

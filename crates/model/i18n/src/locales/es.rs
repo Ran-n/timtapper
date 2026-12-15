@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/15 19:31:02.236613
++ Revised: 	2026/12/15 20:14:30.084091
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -214,6 +214,10 @@ pub static ES: &[(&str, &str)] = &[
     ("Not enough games", "No hay partidas suficientes"),
     ("Not noted", "Sin anotar"),
     (
+        "Not saved: type a whole number from 1 up, or leave the field empty",
+        "No se guardó: escribe un número entero desde 1, o deja el campo vacío",
+    ),
+    (
         "Not saved: type a whole number, or leave the field empty",
         "No se guardó: escribe un número entero, o deja el campo vacío",
     ),
@@ -315,6 +319,11 @@ pub static ES: &[(&str, &str)] = &[
         "Se eliminarán el evento y todas sus rondas. No se puede deshacer.",
     ),
     ("The final", "La final"),
+    ("The name stays as it is.", "El nombre se queda como está."),
+    (
+        "The year must be from {first} to {last}",
+        "El año tiene que estar entre {first} y {last}",
+    ),
     ("Theme", "Tema"),
     ("They chose turn", "Eligió el rival"),
     (
@@ -422,7 +431,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Worst matchup", "Peor enfrentamiento"),
     ("Yellow", "Amarillo"),
     ("You", "Tú"),
-    ("You chose turn", "Elegiste turno"),
+    ("You chose turn", "Elegiste el turno"),
     (
         "Your data is from an old version of timtapper (revision {revision}). Open it once in timtapper 1.5 first, then here.",
         "Tus datos son de una versión antigua de timtapper (revisión {revision}). Ábrelos una vez en timtapper 1.5 y luego aquí.",

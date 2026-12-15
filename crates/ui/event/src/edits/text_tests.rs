@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 19:10:00.000000
-+ Revised: 	2026/12/15 19:15:18.538678
++ Revised: 	2026/12/15 20:21:22.216223
 */
 
 //! The typed text fields' saves (the name, the event's notes, a round's notes), rendered by the harness: a refused save
@@ -47,7 +47,7 @@ impl Attempt {
                 let _ = edits.event_text(&change, "notes", |ev| ev.notes.clone());
             }
             Self::RoundNotes => {
-                let _ = edits.round_notes(1, "A round note", "round-notes");
+                let _ = edits.round_notes(1, "A round note");
             }
         }
     }
@@ -160,4 +160,54 @@ fn a_refused_round_notes_save_is_told_and_the_screen_is_not_redrawn() {
         html.contains("data-testid=\"redraws\">0<"),
         "no redraw, so the focus stays: {html}"
     );
+}
+
+#[test]
+fn a_refused_save_whose_stored_text_cannot_be_read_tells_both_reasons() {
+    // the event is missing, so the store can't read the text back either
+    let setup = Setup::new();
+    setup
+        .store
+        .fail_next(Write::UpdateEvent, StoreError::Database("disk gone".into()));
+    let missing = 9_999;
+    let html = after(&setup, missing, Attempt::Notes);
+    assert!(html.contains("Could not save the change (disk gone)"), "{html}");
+    assert!(html.contains("event 9999 not found"), "{html}");
+    assert!(
+        html.contains("data-testid=\"redraws\">1<"),
+        "the screen is redrawn from what's stored: {html}"
+    );
+}
+
+/// Asks for the name a type change keeps when the other names can't be read, once on the first render.
+#[component]
+fn KeepsName(id: i64) -> Element {
+    let refusals = use_signal(|| 0_u32);
+    let edits = Edits {
+        id,
+        services: use_services(),
+        appearance: use_appearance(),
+        notifier: use_notifier(),
+        confirmer: use_confirmer(),
+        refusals,
+    };
+    let kept = use_hook(|| edits.name_or_keep(Err(StoreError::Database("names gone".into()))));
+    rsx! { span { "data-testid": "kept", "{kept:?}" } }
+}
+
+#[test]
+fn an_unreadable_name_keeps_the_name_and_tells_why() {
+    let setup = Setup::new();
+    let id = event_with_a_round(&setup);
+    let html = render_with(
+        |scene: Scene| rsx! { Harness { setup: scene.setup, KeepsName { id: scene.id } } },
+        Scene {
+            setup,
+            id,
+            attempt: Attempt::Notes,
+        },
+    );
+    assert!(html.contains("data-testid=\"kept\">None<"), "{html}");
+    assert!(html.contains("Could not read the data (names gone)"), "{html}");
+    assert!(html.contains("The name stays as it is."), "{html}");
 }

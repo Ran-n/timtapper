@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.117571
-+ Revised: 	2026/12/15 15:01:53.931158
++ Revised: 	2026/12/15 20:14:29.528197
 */
 
 //! One round as an expandable tile (the Python app's (1.5.0) `ui/event_view.py`'s `_round_tile`, `_round_label`): the
@@ -38,6 +38,7 @@ pub fn RoundTile(round: Round, edits: Edits, open: Signal<BTreeSet<u32>>) -> Ele
     // The toggle is a button of its own; the badges beside and below it are siblings, not children, since a button
     // may hold no other control. The toggle's overlay covers the head, so a tap on a badge's bare area still opens the
     // round, while each badge button (`.cycler`) sits above the overlay and takes its own tap.
+    // the `open` class has no style of its own: the rendered tests wait for it (`[data-testid=round-N].open`)
     rsx! {
         div { class: if is_open { "round-tile open" } else { "round-tile" }, "data-testid": "round-{round_no}",
             div { class: "round-head",

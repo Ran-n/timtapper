@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:16:46.238020
-+ Revised: 	2026/12/15 13:51:15.874391
++ Revised: 	2026/12/15 20:07:21.449595
 */
 
 //! The owner-only access list of the secret key file on Windows. Unix gives the file its mode when it is created;
@@ -176,14 +176,26 @@ pub fn owner_text(path: &Path) -> Result<String, String> {
 /// # Errors
 /// A message naming the Windows error, when it can't be read.
 pub fn dacl_text(path: &Path) -> Result<String, String> {
+    let descriptor = read_descriptor(path, DACL_SECURITY_INFORMATION)?;
+    let result = sddl_text(descriptor, DACL_SECURITY_INFORMATION);
+    // SAFETY: the descriptor was allocated by the API in read_descriptor and is freed once
+    unsafe { LocalFree(descriptor.cast()) };
+    result
+}
+
+/// The security descriptor of `path`'s `info` part, as the API allocates it; the caller frees it.
+///
+/// # Errors
+/// A message naming the Windows error, when it can't be read.
+fn read_descriptor(path: &Path, info: u32) -> Result<PSECURITY_DESCRIPTOR, String> {
     let name = wide(&path.display().to_string());
     let mut descriptor: PSECURITY_DESCRIPTOR = std::ptr::null_mut();
-    // SAFETY: name is NUL-terminated; the descriptor it returns is freed below
+    // SAFETY: name is NUL-terminated; the descriptor it returns is freed by the caller
     let read = unsafe {
         GetNamedSecurityInfoW(
             name.as_ptr(),
             SE_FILE_OBJECT,
-            DACL_SECURITY_INFORMATION,
+            info,
             std::ptr::null_mut(),
             std::ptr::null_mut(),
             std::ptr::null_mut(),
@@ -194,28 +206,28 @@ pub fn dacl_text(path: &Path) -> Result<String, String> {
     if read != ERROR_SUCCESS {
         return Err(format!("{} couldn't be read (error {read})", path.display()));
     }
+    Ok(descriptor)
+}
+
+/// The `info` part of `descriptor` as SDDL text. The text the API allocates is freed here; `descriptor` is not.
+fn sddl_text(descriptor: PSECURITY_DESCRIPTOR, info: u32) -> Result<String, String> {
     let mut text = std::ptr::null_mut();
-    // SAFETY: descriptor is valid until freed below; the text is allocated by the API and freed below
+    // SAFETY: descriptor is valid for the call; the text is allocated by the API and freed below
     let converted = unsafe {
         ConvertSecurityDescriptorToStringSecurityDescriptorW(
             descriptor,
             SDDL_REVISION_1,
-            DACL_SECURITY_INFORMATION,
+            info,
             &raw mut text,
             std::ptr::null_mut(),
         )
     };
-    let result = if converted == 0 {
-        Err(last_error("the access list couldn't be converted"))
-    } else {
-        // SAFETY: text is a NUL-terminated UTF-16 string the API allocated
-        Ok(unsafe { wide_to_string(text) })
-    };
-    // SAFETY: both were allocated by the API above and are freed once
-    unsafe {
-        LocalFree(descriptor.cast());
-        LocalFree(text.cast());
+    if converted == 0 {
+        return Err(last_error("the access list couldn't be converted"));
     }
+    // SAFETY: text is a NUL-terminated UTF-16 string the API allocated, freed once here
+    let result = Ok(unsafe { wide_to_string(text) });
+    unsafe { LocalFree(text.cast()) };
     result
 }
 

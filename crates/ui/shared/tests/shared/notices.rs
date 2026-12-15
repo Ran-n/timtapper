@@ -1,14 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:33:20.699193
-+ Revised: 	2026/12/15 11:33:20.699193
++ Revised: 	2026/12/15 20:21:20.910347
 */
 
 //! The notices a screen posts: a failure is an alert, so a screen reader announces it at once; a plain note waits
 //! its turn as a status.
 
 use dioxus::prelude::*;
+use timtapper_events::StoreError;
 use timtapper_ui_shared::{
+    Reporter, tell_not_kept,
     test_support::{Harness, Setup, render_with},
     use_notifier,
 };
@@ -49,4 +51,22 @@ fn a_plain_note_is_a_status() {
     let html = render_with(note_page, Setup::new());
     assert!(html.contains("role=\"status\""), "{html}");
     assert!(!html.contains("role=\"alert\""), "{html}");
+}
+
+/// A database the browser didn't keep, told from the scope the screen is in (where its notifier is).
+#[component]
+fn KeepFails() -> Element {
+    use_hook(|| tell_not_kept(Reporter::here(), &StoreError::Database("quota exceeded".into())));
+    rsx! {}
+}
+
+fn keep_failure_page(setup: Setup) -> Element {
+    rsx! { Harness { setup, KeepFails {} } }
+}
+
+#[test]
+fn a_database_that_is_not_kept_reaches_the_notifier_as_an_alert() {
+    let html = render_with(keep_failure_page, Setup::new());
+    assert!(html.contains("role=\"alert\""), "{html}");
+    assert!(html.contains("export a backup before closing the page"), "{html}");
 }

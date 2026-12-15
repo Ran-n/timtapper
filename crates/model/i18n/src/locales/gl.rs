@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/15 19:31:29.500467
++ Revised: 	2026/12/15 20:14:30.112497
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -214,6 +214,10 @@ pub static GL: &[(&str, &str)] = &[
     ("Not enough games", "Non hai partidas dabondo"),
     ("Not noted", "Sen anotar"),
     (
+        "Not saved: type a whole number from 1 up, or leave the field empty",
+        "Non se gardou: escribe un número enteiro desde 1, ou deixa o campo baleiro",
+    ),
+    (
         "Not saved: type a whole number, or leave the field empty",
         "Non se gardou: escribe un número enteiro, ou deixa o campo baleiro",
     ),
@@ -315,6 +319,11 @@ pub static GL: &[(&str, &str)] = &[
         "Eliminaranse o evento e todas as súas roldas. Non se pode desfacer.",
     ),
     ("The final", "A final"),
+    ("The name stays as it is.", "O nome queda como está."),
+    (
+        "The year must be from {first} to {last}",
+        "O ano ten que estar entre {first} e {last}",
+    ),
     ("Theme", "Tema"),
     ("They chose turn", "Escolleu o rival"),
     (
@@ -422,7 +431,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Worst matchup", "Peor enfrontamento"),
     ("Yellow", "Amarelo"),
     ("You", "Ti"),
-    ("You chose turn", "Escolliches quenda"),
+    ("You chose turn", "Escolliches a quenda"),
     (
         "Your data is from an old version of timtapper (revision {revision}). Open it once in timtapper 1.5 first, then here.",
         "Os teus datos son dunha versión antiga de timtapper (revisión {revision}). Ábreos unha vez en timtapper 1.5 e logo aquí.",

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:26.653703
-+ Revised: 	2026/12/15 19:31:02.456033
++ Revised: 	2026/12/15 20:08:51.761379
 */
 
 //! One database for the whole app, shared by every screen and the background leader check. Each call borrows the
@@ -18,6 +18,7 @@ use timtapper_events::{
     StoreError,
 };
 
+use crate::keep::KeepQueue;
 #[cfg(feature = "test-probes")]
 use crate::probes::{Failures, Reads};
 use crate::{SqliteStore, Write};
@@ -36,6 +37,8 @@ pub struct SharedStore {
     /// next save. Shared by the clones, as the database is.
     #[cfg(target_arch = "wasm32")]
     revision: Rc<Cell<u64>>,
+    /// Orders the saves of this page, so one never starts on a revision another is replacing.
+    keeps: Rc<KeepQueue>,
 }
 
 impl SharedStore {
@@ -50,6 +53,7 @@ impl SharedStore {
             leader_reads: Reads::default(),
             #[cfg(target_arch = "wasm32")]
             revision: Rc::new(Cell::new(0)),
+            keeps: Rc::new(KeepQueue::default()),
         }
     }
 
@@ -102,27 +106,31 @@ impl SharedStore {
     }
 
     /// Keeps the database for the next run. A file needs nothing (SQLite writes it as it goes); on the web the
-    /// database lives in memory and its bytes go to the browser's storage. Call it after every write.
+    /// database lives in memory and its bytes go to the browser's storage. Call it after every write. Saves run one
+    /// at a time: a call made during a save is kept by one follow-up save of the bytes as they are then.
     ///
     /// # Errors
     /// [`StoreError::Database`] when the browser refuses the bytes; the change stays in memory for this visit.
+    pub async fn keep(&self) -> Result<(), StoreError> {
+        self.keeps.keep(|| self.save_to_browser()).await
+    }
+
+    /// Saves the bytes now, on the web, against the revision the last save left.
     #[cfg(not(target_arch = "wasm32"))]
     #[expect(
         clippy::unused_async,
         reason = "one signature on every target; the web one awaits IndexedDB"
     )]
-    pub async fn keep(&self) -> Result<(), StoreError> {
+    async fn save_to_browser(&self) -> Result<(), StoreError> {
         Ok(())
     }
 
-    /// Keeps the database for the next visit: its bytes go to the browser's storage, if no other tab saved since this
-    /// one loaded (or last saved) it.
+    /// Saves the bytes now: to the browser's storage, if no other tab saved since this one loaded (or last saved) it.
     ///
     /// # Errors
-    /// [`StoreError::Database`] when the browser refuses the bytes or another tab saved first; the change stays in
-    /// memory for this visit.
+    /// [`StoreError::Database`] when the browser refuses the bytes or another tab saved first.
     #[cfg(target_arch = "wasm32")]
-    pub async fn keep(&self) -> Result<(), StoreError> {
+    async fn save_to_browser(&self) -> Result<(), StoreError> {
         let bytes = self.store.borrow_mut().to_bytes()?;
         let saved = crate::browser::save(&bytes, self.revision.get()).await.map_err(|e| {
             tracing::error!(%e, "the database was not saved to browser storage");

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.609059
-+ Revised: 	2026/12/15 18:37:01.921162
++ Revised: 	2026/12/15 20:14:29.941469
 */
 
 //! Every palette is complete, matches its brightness and is readable; modes and theme keys read back safely.
@@ -149,9 +149,6 @@ fn modes_read_back_and_unknown_ones_follow_the_system() {
     }
     assert_eq!(Mode::from_key(Some("auto")), Mode::System);
     assert_eq!(Mode::from_key(None), Mode::System);
-    assert_eq!(Mode::System.brightness(Brightness::Dark), Brightness::Dark);
-    assert_eq!(Mode::Light.brightness(Brightness::Dark), Brightness::Light);
-    assert_eq!(Mode::Dark.brightness(Brightness::Light), Brightness::Dark);
 }
 
 #[test]

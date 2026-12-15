@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.856135
-+ Revised: 	2026/12/15 15:01:55.413259
++ Revised: 	2026/12/15 20:14:29.846032
 */
 
 //! Colour arithmetic on `#rrggbb` strings: blending, as the Python app's (1.5.0) `ui/theme.py`'s `mix`, and WCAG
@@ -12,15 +12,14 @@
 #[must_use]
 pub fn mix(color: &str, base: &str, amount: f64) -> String {
     let (c, b) = (channels(color), channels(base));
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "a blend of two bytes"
+    )]
     let blend = |i: usize| {
         let v = (f64::from(b[i]) + (f64::from(c[i]) - f64::from(b[i])) * amount).round_ties_even();
-        #[expect(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "a blend of two bytes"
-        )]
-        let byte = v.clamp(0.0, 255.0) as u8;
-        byte
+        v.clamp(0.0, 255.0) as u8
     };
     format!("#{:02x}{:02x}{:02x}", blend(0), blend(1), blend(2))
 }

@@ -1,12 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:33.071367
-+ Revised: 	2026/12/15 19:31:01.490977
++ Revised: 	2026/12/15 20:07:21.213948
 */
 
 //! The leader catalogue in the app: the bundled list is installed into the database when it is newer than the one
 //! last installed (or the database has no leaders), so an app update brings its new leaders without a download and
-//! an online correction survives later starts; once a day a background check looks for a new set and updates the
+//! an online correction survives later starts. A build that finds no stamp saved (the first start after an upgrade
+//! from 2.3.1 or 1.5.0) installs the bundled list once; 2.3.1 installed it at every start, so no online list is lost
+//! by that. Once a day a background check looks for a new set and updates the
 //! catalogue when there is one; and Settings' "Update leaders" runs the full update on demand. All of them work on
 //! the app's one shared database.
 
@@ -32,8 +34,9 @@ pub fn bundled() -> Result<Bundled, String> {
     Bundled::parse(BUNDLED).map_err(|e| format!("the bundled leader list is broken: {e}"))
 }
 
-/// Whether the bundled list must be installed: it has never been (no stamp saved), it is newer than the one saved, or
-/// the store holds no leaders at all (the browser can lose the database and the settings separately).
+/// Whether the bundled list must be installed: no stamp is saved yet (a first start, or the first start after an
+/// upgrade from 2.3.1 or 1.5.0), it is newer than the one saved, or the store holds no leaders at all (the browser can
+/// lose the database and the settings separately).
 #[must_use]
 pub fn install_due(stamp: &str, saved: Option<&str>, leaders: usize) -> bool {
     leaders == 0
@@ -114,10 +117,34 @@ async fn check(store: &mut SharedStore, settings: &dyn SettingsStore) -> Result<
         bundled: &bundled,
     };
     let outcome = updater.run_if_due(store, &mut state, timtapper_clock::now_unix()).await;
-    if matches!(outcome, CheckOutcome::Current { .. } | CheckOutcome::Updated(_)) {
-        state::remember(settings, &state)?;
+    let kept = if matches!(outcome, CheckOutcome::Updated(_)) {
+        keep_store(store).await
+    } else {
+        Ok(())
+    };
+    let remembered = match outcome {
+        CheckOutcome::Current { .. } | CheckOutcome::Updated(_) => remember_if_kept(&kept, settings, &state),
+        CheckOutcome::NotDue | CheckOutcome::Failed(_) => Ok(()),
+    };
+    if let Err(why) = remembered {
+        tracing::warn!(why, "leader check state not remembered");
     }
     Ok(outcome)
+}
+
+/// Keeps the store after a catalogue update, so the next start has it. A failure is logged and returned.
+async fn keep_store(store: &SharedStore) -> Result<(), String> {
+    store.keep().await.map_err(|e| {
+        tracing::error!(error = %e, "leaders not kept");
+        format!("could not keep the leaders: {e}")
+    })
+}
+
+/// Remembers the check's state, but only once the catalogue it describes was kept: otherwise the next start checks
+/// again, rather than trusting a set list the browser never saved.
+fn remember_if_kept(kept: &Result<(), String>, settings: &dyn SettingsStore, state: &CheckState) -> Result<(), String> {
+    kept.clone()?;
+    state::remember(settings, state)
 }
 
 /// Settings' "Update leaders": the whole catalogue downloaded now.
@@ -146,16 +173,18 @@ async fn update_now(mut store: SharedStore, settings: &dyn SettingsStore) -> Res
         SyncError::Catalog(CatalogError::Network(why)) => LeaderUpdateError::Network(why),
         other => LeaderUpdateError::Other(other.to_string()),
     })?;
+    let kept = keep_store(&store).await;
     if let Some(sources) = &result.sources {
         let state = CheckState {
             checked: Some(timtapper_clock::now_unix()),
             sources: sources.clone(),
             portrait_retries: 0,
         };
-        if let Err(e) = state::remember(settings, &state) {
-            tracing::warn!(error = %e, "leader check state not remembered");
+        if let Err(why) = remember_if_kept(&kept, settings, &state) {
+            tracing::warn!(why, "leader check state not remembered");
         }
     }
+    kept.map_err(LeaderUpdateError::Other)?;
     Ok(LeadersUpdated {
         added: result.added,
         updated: result.updated,
@@ -173,7 +202,9 @@ mod tests {
     use timtapper_storage::{SharedStore, SqliteStore};
     use timtapper_ui_shared::SettingsStore;
 
-    use super::{bundled, install_due, install_if_due};
+    use timtapper_catalog_fetch::CheckState;
+
+    use super::{bundled, install_due, install_if_due, remember_if_kept};
 
     /// Settings kept in memory.
     #[derive(Default)]
@@ -207,6 +238,31 @@ mod tests {
         assert!(
             install_due("2026-12-01", Some("2026-12-09"), 0),
             "an empty store gets the list anyway"
+        );
+    }
+
+    #[test]
+    fn check_state_is_remembered_only_once_the_catalogue_is_kept() {
+        let settings = Memory::default();
+        let state = CheckState {
+            checked: Some(1_800_000_000),
+            sources: ["OP-01".to_owned()].into(),
+            portrait_retries: 0,
+        };
+        let refused = Err("the browser refused".to_owned());
+        assert!(
+            remember_if_kept(&refused, &settings, &state).is_err(),
+            "a refused keep is reported"
+        );
+        assert_eq!(
+            settings.get(timtapper_prefs::LEADERS_CHECKED),
+            None,
+            "nothing remembered"
+        );
+        remember_if_kept(&Ok(()), &settings, &state).expect("remembered once kept");
+        assert_eq!(
+            settings.get(timtapper_prefs::LEADERS_CHECKED).as_deref(),
+            Some("1800000000")
         );
     }
 

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/15 19:13:47.722917
++ Revised: 	2026/12/15 19:59:01.735869
 -->
 
 # TODO
@@ -352,7 +352,7 @@ identity.
 has no shape check, though screens sort it as text; `card_set.code` and `leader.code` are `VARCHAR(16|24)`, which
 SQLite doesn't enforce (a backup's codes are capped since 2.4.0, `crates/model/backup/src/fields.rs`, and the
 catalogue's from optcgapi too); `event.name`'s 120 characters and an event's 64 rounds (`crates/model/events/src/
-limits.rs`, `write_round.rs`) are checked only in code; `game.went_first`, `chose_turn`
+limits.rs`, `crates/platform/storage/src/write_round.rs`) are checked only in code; `game.went_first`, `chose_turn`
 and `dropped` have no `IN (0, 1)`; nothing ties a match's `game` rows to its `best_of`. They weren't added in 2.4.0
 because the schema is shared at 0006 with the Python app's database and changing it needs a migration.
 **Goal:** the database refuses what the code assumes can't happen.
@@ -364,7 +364,7 @@ because the schema is shared at 0006 with the Python app's database and changing
 2. A trigger refusing a 65th `match` row of an event (`ROUNDS_MAX`), beside the code's check; a backup's own bound
    (`BACKUP_ROUNDS_MAX`, 1000) stays above it so older databases with more rounds still restore: decide whether the
    trigger applies to restores (it mustn't refuse a backup the app wrote).
-3. A trigger (or the write paths in `write_round.rs` only, documented) for games beyond `best_of`.
+3. A trigger (or the write paths in `crates/platform/storage/src/write_round.rs` only, documented) for games beyond `best_of`.
 4. A database at 0007 opened by 2.3.x reads as `Newer`, which already offers the update: check the message.
 
 ### Done when

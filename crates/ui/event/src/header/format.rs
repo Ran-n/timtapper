@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 15:45:32.251305
-+ Revised: 	2026/12/15 15:45:59.337800
++ Revised: 	2026/12/15 20:14:29.408384
 */
 
 //! The event's set and whether you dropped (the Python app's (1.5.0) `ui/event_view.py`'s `_format_row`): the set list
@@ -10,7 +10,6 @@
 use dioxus::prelude::*;
 use timtapper_catalog::set_codes;
 use timtapper_events::{Event, EventChange};
-use timtapper_i18n::UNRANKED_EVENT_TYPES;
 use timtapper_ui_shared::use_appearance;
 
 use crate::edits::Edits;
@@ -36,7 +35,7 @@ fn set_choices(edits: &Edits, event: &Event) -> Vec<String> {
 #[component]
 pub fn Format(event: Event, edits: Edits) -> Element {
     let appearance = use_appearance();
-    let ranked = !UNRANKED_EVENT_TYPES.contains(&event.event_type.key());
+    let ranked = super::is_ranked(&event);
     let tr = |s: &str| appearance.tr(s);
     let codes = set_choices(&edits, &event);
     let (e1, e2) = (edits.clone(), edits);

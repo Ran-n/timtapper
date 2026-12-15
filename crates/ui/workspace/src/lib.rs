@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.859612
-+ Revised: 	2026/12/15 15:01:57.805721
++ Revised: 	2026/12/15 20:21:20.181486
 */
 
 //! The shell every screen sits in (the Python app's (1.5.0) `ui/app.py`): it provides the appearance, notices and the
@@ -10,6 +10,7 @@
 //! before it.
 
 mod back;
+mod changes;
 mod driver;
 mod event_route;
 mod routes;
@@ -18,6 +19,7 @@ mod shell;
 mod stats_route;
 mod watch;
 
+use changes::ChangeWatch;
 use dioxus::prelude::*;
 use timtapper_i18n::Lang;
 use timtapper_ui_shared::{
@@ -67,6 +69,7 @@ pub fn Workspace(opening: Opening) -> Element {
         for generation in [generation] {
             Router::<Route> { key: "{generation}" }
         }
+        ChangeWatch {}
         Notices {}
         ConfirmDialog {}
         LeaderPickerSheet {}

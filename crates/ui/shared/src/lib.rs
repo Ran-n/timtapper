@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.784322
-+ Revised: 	2026/12/15 18:37:01.745645
++ Revised: 	2026/12/15 20:21:19.512212
 */
 
 //! What every screen shares, as the Python app's (1.5.0) `ui/theme.py` and the Python app's (1.5.0) `ui/widgets.py`:
@@ -23,6 +23,7 @@ mod fonts;
 mod icon;
 pub mod icons;
 mod in_flight;
+mod js_literal;
 mod leader_picker;
 mod leaders;
 mod legible;
@@ -54,6 +55,7 @@ pub use fonts::font_faces;
 pub use icon::IconView;
 pub use icons::Icon;
 pub use in_flight::{Claim, InFlight};
+pub use js_literal::{js_string, set_field_script, show_text_in_field};
 pub use leader_picker::{LeaderPickerSheet, MAX_RESULTS, PickRequest, Picker, use_picker};
 pub use leaders::{leader_of, provide_leaders, use_leaders};
 pub use legible::{INK_AIM, Inks, MIN_TEXT_CONTRAST};
@@ -63,8 +65,8 @@ pub use radio::{focus_segment_script, key_target, next_group, segment_id};
 pub use reporter::{Reporter, remember_setting};
 pub use saved_text::{SavedText, use_saved_text, verbatim};
 pub use services::{
-    CardPainter, LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, Portraits, Services, SettingsStore,
-    StatsCardKind, StatsCardRequest, use_portraits, use_services,
+    BackgroundChange, CardPainter, LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, Portraits, Services,
+    SettingsStore, StatsCardKind, StatsCardRequest, tell_not_kept, use_portraits, use_services,
 };
 pub use theme::{AppTheme, Brightness, DEFAULT_THEME, Mode, Scheme, ThemeName, get_theme, themes};
 pub use updates::{

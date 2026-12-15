@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 19:48:10.788572
-+ Revised: 	2026/12/15 13:00:50.531015
++ Revised: 	2026/12/15 20:21:22.558851
 */
 
 //! The Simulator tab: type how many players there are and step a Swiss record (4-1, 3-3 …); it shows the top that
@@ -17,7 +17,9 @@ use dioxus::prelude::*;
 use timtapper_events::{Projection, standing};
 use timtapper_i18n::{ranks_label, simulated_top};
 use timtapper_prefs::{SIMULATOR_PLAYERS, SIMULATOR_RECORD};
-use timtapper_ui_shared::{SettingsStore, remember_setting, use_appearance, use_services};
+use timtapper_ui_shared::{
+    SettingsStore, remember_setting, show_text_in_field, use_appearance, use_notifier, use_services,
+};
 
 pub use record::{Side, SimRecord};
 
@@ -40,11 +42,50 @@ fn kept_record(settings: &dyn SettingsStore) -> SimRecord {
         .unwrap_or_default()
 }
 
-/// The field size as typed: kept (none when it isn't a count of players) and shown at once.
+/// The field this tab's player count is typed in.
+const PLAYERS_FIELD: &str = "[data-testid=\"sim-players\"]";
+
+/// What the player-count field holds as typed.
+#[derive(Debug, PartialEq, Eq)]
+enum Typed {
+    /// Left empty: no field size.
+    Empty,
+    /// A count from 1 up.
+    Count(u32),
+    /// Anything else (0, a negative, a fraction, text): refused.
+    Refused,
+}
+
+/// The field as typed.
+fn typed_players(text: &str) -> Typed {
+    let text = text.trim();
+    if text.is_empty() {
+        return Typed::Empty;
+    }
+    text.parse::<u32>()
+        .ok()
+        .filter(|n| *n > 0)
+        .map_or(Typed::Refused, Typed::Count)
+}
+
+/// The field size as typed: a count is kept and shown at once; anything else is refused with a notice, and the field
+/// shows the kept size again, in place.
 fn use_players_typed(mut players: Signal<Option<u32>>) -> Callback<String> {
     let services = use_services();
+    let appearance = use_appearance();
+    let notifier = use_notifier();
     use_callback(move |text: String| {
-        let count = text.trim().parse::<u32>().ok().filter(|n| *n > 0);
+        let count = match typed_players(&text) {
+            Typed::Empty => None,
+            Typed::Count(n) => Some(n),
+            Typed::Refused => {
+                tracing::warn!("a player count that is not a count was not kept");
+                notifier.error(appearance.tr("Not saved: type a whole number from 1 up, or leave the field empty"));
+                let kept = *players.peek();
+                show_text_in_field(PLAYERS_FIELD, &kept.map(|n| n.to_string()).unwrap_or_default());
+                return;
+            }
+        };
         remember_setting(
             services.settings.as_ref(),
             SIMULATOR_PLAYERS,
@@ -103,5 +144,76 @@ fn Projected(projection: Projection, record: SimRecord, on_pick: Callback<SimRec
         }
         RecordTable { players: projection.players, record, on_pick }
         p { class: "text sim-note", {tr("By wins only: tiebreakers aren't known, so the ranks are an estimate.")} }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use dioxus::prelude::*;
+    use timtapper_ui_shared::test_support::{Harness, Setup, render_with};
+
+    use super::{Typed, typed_players, use_players_typed};
+
+    #[test]
+    fn a_count_from_one_up_or_an_empty_field_is_kept() {
+        assert_eq!(typed_players("4"), Typed::Count(4));
+        assert_eq!(typed_players(" 12 "), Typed::Count(12));
+        assert_eq!(typed_players(""), Typed::Empty);
+    }
+
+    #[test]
+    fn zero_a_negative_or_a_fraction_is_refused() {
+        for text in ["0", "-3", "2.5", "x"] {
+            assert_eq!(typed_players(text), Typed::Refused, "{text}");
+        }
+    }
+
+    #[derive(Clone, PartialEq)]
+    struct Scene {
+        setup: Setup,
+        text: &'static str,
+    }
+
+    /// Types `text` into the field of a tab whose size is 4, once on the first render; shows the size kept.
+    #[component]
+    fn Types(text: &'static str) -> Element {
+        let players = use_signal(|| Some(4_u32));
+        let typed = use_players_typed(players);
+        use_hook(move || typed.call(text.to_owned()));
+        let kept = players();
+        rsx! { span { "data-testid": "kept", "{kept:?}" } }
+    }
+
+    fn typing(scene: Scene) -> Element {
+        rsx! { Harness { setup: scene.setup, Types { text: scene.text } } }
+    }
+
+    #[test]
+    fn a_zero_is_refused_with_a_notice_and_the_size_kept() {
+        let html = render_with(
+            typing,
+            Scene {
+                setup: Setup::new(),
+                text: "0",
+            },
+        );
+        assert!(
+            html.contains("Not saved: type a whole number from 1 up, or leave the field empty"),
+            "{html}"
+        );
+        assert!(html.contains("data-testid=\"kept\">Some(4)<"), "{html}");
+    }
+
+    #[test]
+    fn a_count_is_kept_without_a_notice() {
+        let html = render_with(
+            typing,
+            Scene {
+                setup: Setup::new(),
+                text: "12",
+            },
+        );
+        assert!(html.contains("data-testid=\"kept\">Some(12)<"), "{html}");
+        assert!(!html.contains("Not saved"), "{html}");
     }
 }
