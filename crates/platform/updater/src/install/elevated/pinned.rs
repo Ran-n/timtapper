@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 16:35:00.536984
-+ Revised: 	2026/12/15 19:31:02.517874
++ Revised: 	2026/12/15 20:05:52.908273
 */
 
 //! Holding a folder the helper writes in, so it can't be swapped for a junction between the check and the write (the
@@ -49,10 +49,17 @@ pub(super) fn pin_folder(folder: &Path) -> io::Result<File> {
 /// Refuses `folder` when any folder on its path is a link or a junction, not only the last one: the helper writes as
 /// an administrator, and a junction above the download folder would send its write somewhere else. Called while the
 /// folder is held: a folder can't be renamed while a file beneath it is open without delete sharing, so the path
-/// checked here is the one the write goes by.
+/// checked here is the one the write goes by. A `..` is refused rather than normalised: the check then reads each
+/// folder of the path as it is written, and none is skipped.
 fn refuse_links_on_the_way(folder: &Path) -> io::Result<()> {
     let mut so_far = PathBuf::new();
     for part in folder.components() {
+        if matches!(part, Component::ParentDir) {
+            return Err(io::Error::other(format!(
+                "{} has a `..` in it: give the folder's own path",
+                folder.display()
+            )));
+        }
         so_far.push(part);
         if !matches!(part, Component::Normal(_)) {
             continue;

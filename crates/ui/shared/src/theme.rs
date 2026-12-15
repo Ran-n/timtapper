@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.076089
-+ Revised: 	2026/12/15 18:37:01.802067
++ Revised: 	2026/12/15 20:14:29.878576
 */
 
 //! Themes and the colour vocabulary every screen shares, as the Python app's (1.5.0) `ui/theme.py`: a theme is a named
@@ -83,7 +83,6 @@ impl Scheme {
     /// from them.
     fn variables(&self) -> Vec<(&'static str, String)> {
         let inks = self.inks();
-        let tint = |color: &str, amount: f64| mix(color, self.surface, amount);
         vec![
             ("bg", self.bg.to_owned()),
             ("surface", self.surface.to_owned()),
@@ -99,20 +98,20 @@ impl Scheme {
                 "primary-container",
                 self.container(&inks.primary, 0.28, MIN_TEXT_CONTRAST),
             ),
-            ("primary-soft", tint(&inks.primary, 0.22)),
+            ("primary-soft", self.tint(&inks.primary, 0.22)),
             // it holds the selected tab's icon, a graphic: 3:1
             ("nav-indicator", self.container(&inks.primary, 0.35, 3.0)),
             ("secondary", inks.secondary.clone()),
             ("tertiary", inks.tertiary.clone()),
             ("error", inks.error.clone()),
-            ("error-soft", tint(&inks.error, 0.22)),
+            ("error-soft", self.tint(&inks.error, 0.22)),
             ("success", inks.success.clone()),
-            ("success-soft", tint(&inks.success, 0.22)),
+            ("success-soft", self.tint(&inks.success, 0.22)),
             // the pills' and badges' tints for the other colours they are drawn in (`widgets::soft_fill`): an old
             // WebView has no colour-mix to make them in the page
-            ("secondary-soft", tint(&inks.secondary, 0.22)),
-            ("tertiary-soft", tint(&inks.tertiary, 0.22)),
-            ("fg-muted-soft", tint(&inks.fg_muted, 0.22)),
+            ("secondary-soft", self.tint(&inks.secondary, 0.22)),
+            ("tertiary-soft", self.tint(&inks.tertiary, 0.22)),
+            ("fg-muted-soft", self.tint(&inks.fg_muted, 0.22)),
             ("on-accent", inks.on_accent),
         ]
     }

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/15 19:31:01.346036
++ Revised: 	2026/12/15 20:33:13.955360
 -->
 
 # Changelog
@@ -20,59 +20,48 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Fixed
 
-- On the web, two open tabs no longer overwrite each other's data: only one tab opens the database, the other says "Timtapper is open in another tab", and a save from a tab that is behind is refused and reported
-- The bundled leader list is installed only when it is newer than the one installed before (or the data has no leaders), so corrections fetched online are no longer undone at every start
-- An elevated update refuses a download folder reached through a junction or link higher up its path, instead of writing through it as administrator
-- The newer-data check keeps running when a second start can't start its thread, and the elevated helper reports a log it can't set up
-- A leader from the catalogue whose code, name or set text is longer than the database holds is skipped and logged, instead of being stored cut or failing the update
-- A panic while the log file is being written no longer deadlocks the app: the panic's log line goes to standard error
-- An update's restart that didn't happen no longer leaves two newer-data watches running; the older one ends at once
-- An all-users update's elevated helper now says why it failed, and each step it survived (a copy it couldn't delete, a deletion Windows refused for the next restart), in the app's log: the helper's log lines reached nowhere before
-- The elevated helper refuses to write its report through a folder that is a link or a junction, and holds the folder while it writes, so the folder can't be swapped in between the check and the write
 - Windows installer: installing into a folder of your own (Downloads, say) deleted every other file in it, on any install with the 2.2.0 installer and on updates with the 2.3.0 and 2.3.1 ones; the installer now removes only the old Python app's own files, and only where that app is installed. This can't bring back files already deleted: if you installed Timtapper into a folder of your own, check it against your backups or the Recycle Bin
+- On the web, two open tabs no longer overwrite each other's data: only one tab opens it, and the other says "Timtapper is open in another tab"
+- On the web, two changes made in quick succession in one tab are both saved: the second no longer fails with "Could not save to this browser's storage" and leaves the later change unsaved
+- On the web, a leader update the browser refused to save is checked again at the next start, instead of being remembered as done
+- Leader names and sets fetched online are no longer undone at every start by the list the app ships with
 - A first start stopped while the database was being created no longer leaves the app refusing to open on every later start
-- On the web, the back arrow on an event or Credits opened from a link goes to the events list or Settings instead of leaving the site, and a deleted or new event is always saved before the page moves on
-- Android's back closes an open leader picker, delete question or event menu first, instead of leaving the screen with it open; the event menu also closes when you tap outside it
-- A placement or player count that isn't a whole number is not saved and says so, instead of clearing the stored one; clearing an event's date says the date is required and keeps the old one
-- Round type, best-of and the Look's mode move with the arrow keys, as one stop for Tab, and screen readers name each group; a refused entry keeps the keyboard where it was; a licence text that failed to load has a Try again button
-- Changing the date of an event whose set was "Not noted" no longer fills in a set
-- Leaving Settings while leaders are updating no longer stops the update
-- A new event whose set couldn't be saved is not left behind half made; a refused round note no longer looks saved
-- A failed read now says it couldn't read the data, not that it couldn't save a change, and a setting that couldn't be remembered says so
-- Lowering a round's best-of never drops games that hold a result unless you confirmed it
-- The leader picker shows the set it is filtering by, and forgets a set that is no longer in the catalogue
-- Picking the same backup file again after cancelling imports it; on Android a picker that won't open says so
-- Every screen works with the keyboard: event tiles, round heads and your leader are buttons, dialogs keep focus inside and close with Escape, and the focused control is outlined
-- Pills and dice keep their colour on older Android phones (Android 11's WebView)
-- A check for updates no longer starts another daily check beside the first, and a prerelease on one site no longer hides a newer stable version on the other
-- An update cut off by closing the app leaves at most a partial file, which the next start removes; a restart into an update first stops the app's background work (asking it to end and waiting up to 1.5 seconds, as closing does), then starts the new version and the old one exits at once
-- An all-users update still running after its 10-minute wait keeps its download, since it may still finish on its own; restart Timtapper later to see
-- A per-user update checks its downloaded file again just before replacing the program, and refuses one changed since the check
-- A restart that didn't happen after an update leaves the app running, with its daily check and newer-data watch running again
-- Settings carried over from the Python app are tried again at the next start when its settings file couldn't be read
-- Startup clean-up of old downloads and program copies runs in the background, so the window doesn't wait for it
-- A settings file that can't be read is kept beside the new one (`settings.unreadable.json`) instead of being lost on the next save
-- The Windows window always appears, even if the page is slow to draw
-- A backup file larger than 50 MB is refused with a clear message, and a database from a Python version before 1.5 says to open it there first
-- A backup with a leader, set or opponent code that is too long, or with more than 1000 rounds in an event, is refused with a message naming where
-- An event stops at 64 rounds (the Add round button is greyed out there), so every backup the app writes can be restored; an event an older database holds with more rounds restores whole
-- Leaving Settings during an update's download, or while a daily check is running, no longer stops it: the download finishes and restarts into the update, and a check still lands
-- Turning the daily update check off stops its waiting timer at once instead of leaving it asleep until its day
-- A per-user update's download is checked on the copy that gets installed, so a download changed after its check is refused
-- Settings carried over from the Python app are tried again at the next start when one of their values couldn't be saved
-- An all-users update whose administrator step never ends no longer leaves the app waiting forever (it gives up after 10 minutes), and the old program it moved aside is removed, at the next restart if it is still in use
-- Settings and remembered choices are written to disk before they replace the old file, so a power cut can't leave them empty
-- An update that crashed in its background thread says so in the log (with the panic's message), and any other panic is logged too; before, the crash left no line behind
-- An update's new program is written to disk before the old one is moved aside, so a power cut during an update can't leave a program that was never fully written
-- Settings carried over from the Python app are tried again at the next start also when a failed save couldn't record that it failed, and a value saved before a failure is kept
-- Quitting wakes the update timer and the newer-data watch at once, and they no longer wake several times a second while waiting
+- Events:
+  - a new event whose set couldn't be saved is not left half made, and a deleted or new event is always saved before the screen moves on
+  - a placement or player count that isn't a whole number, or breaks a rule, is refused with a message and the saved number comes back; clearing the date, or typing a year outside 2000 to 2100, says so and keeps the old one; a refused entry keeps the keyboard where it was
+  - changing the date of an event whose set was "Not noted" no longer fills in a set
+  - an event stops at 64 rounds (Add round is greyed out there), so every backup the app writes can be restored
+  - lowering a round's best-of never drops games that hold a result unless you confirmed it; a refused round note no longer looks saved
+- Screens and keyboard:
+  - every screen works with the keyboard: event tiles, round heads and your leader are buttons, dialogs keep focus inside and close with Escape, the focused control is outlined, and round type, best-of and the Look's mode move with the arrow keys
+  - screen readers name each group of choices
+  - Android's back closes an open menu, question or leader picker before it leaves the screen; the event menu also closes when you tap outside it
+  - on the web, the back arrow on an event or Credits opened from a link goes to the events list or Settings instead of leaving the site
+  - the leader picker shows the set it is filtering by, and forgets a set that is no longer in the catalogue
+  - pills, dice and the Settings switch keep their colours on older Android phones (Android 11's WebView)
+  - a licence text that failed to load has a Try again button
+  - the Windows window always appears, even if the page is slow to draw
+- Messages: a failed read says it couldn't read the data, not that it couldn't save a change; a setting that couldn't be remembered says so, and so does a leader list that couldn't be saved on the web; the simulator refuses a field size that isn't a whole number from 1 up
+- Backups: picking the same file again after cancelling imports it, and on Android a picker that won't open says so; a file over 50 MB, a code that is too long or an event with more than 1000 rounds is refused with a message naming where; a database from a Python version before 1.5 says to open it there first
+- Settings: a settings file that can't be read is kept beside the new one (`settings.unreadable.json`) instead of being lost; settings and remembered choices are written to disk before they replace the old file, so a power cut can't empty them; settings carried over from the Python app are tried again at the next start if any of them couldn't be read or saved
+- Updates:
+  - leaving Settings no longer stops a leader update, an update's download or the daily check
+  - turning the daily check off stops it at once, and a check no longer starts a second daily check beside the first
+  - a prerelease on one site no longer hides a newer stable version on the other
+  - a per-user update checks the very copy it installs, so a file changed after its check is refused
+  - an update's new program is fully written to disk before the old one is moved aside
+  - an update cut off by closing the app leaves at most a partial file, which the next start removes
+  - a restart into an update stops the app's work first (up to 1.5 seconds, as closing does); if the restart doesn't happen, the app keeps running with its checks
+  - an all-users update gives up waiting after 10 minutes and keeps its download (it may still finish; restart later to see), and removes the old program it moved aside, at the next restart if it is in use
+  - an all-users update that fails now says why in the app's log
+- Behind the scenes: start-up clean-up runs in the background, so the window doesn't wait for it; the update checks sleep until they are due instead of waking several times a second; a crash in any part of the app is written to the log
 
 ### Security
 
 - An all-users (administrator) update checks the release signature again in its administrator helper, and only ever replaces its own program; until you update to this version, an all-users install could be made to install another program if you said yes to a Windows administrator prompt you didn't expect, so say no to any you didn't ask for
 - The signing tool's secret key is readable only by its owner on Windows too; its `verify` trusts only the built-in keys unless told otherwise
 - Card data downloads have size limits and timeouts on every platform, and the app fetches them over HTTPS only (a redirect to plain HTTP is refused); the leader tool's downloads through its proxy are HTTPS only too
-- The elevated update helper writes its failure report only beside a download the app made, and only as a new file, so an administrator prompt can't be used to write a file wherever its arguments point or to overwrite one that is there (a link included); it also reads its signature and copies its download only up to the update size limit, whatever the download folder holds
+- The all-users update's administrator helper writes its report only as a new file beside a download the app made, never through a link anywhere on that folder's path, and reads and copies no more than the update size limit, so an administrator prompt can't be used to write or overwrite files elsewhere
 - The release build's GitHub actions are pinned to exact versions
 
 ## [2.3.1] — 2026-12-15

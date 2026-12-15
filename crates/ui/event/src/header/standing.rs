@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.395089
-+ Revised: 	2026/12/15 19:15:18.680285
++ Revised: 	2026/12/15 20:14:29.326367
 */
 
 //! Placement and players, typed in place (the Python app's (1.5.0) `ui/event_view.py`'s `_standing_fields`).
@@ -10,7 +10,7 @@ use dioxus::prelude::*;
 use timtapper_events::{Event, EventChange, Refusal, StoreError};
 use timtapper_ui_shared::{store_error_sentence, use_appearance, use_saved_text};
 
-use crate::edits::Edits;
+use crate::edits::{Edits, Field};
 
 /// One of the two counts typed in place.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -107,7 +107,7 @@ fn save_count(edits: &Edits, text: &str, count: Count) -> bool {
 
 /// Tells why a typed count was not saved, and shows the stored count in its field again (in place).
 fn refuse_count(edits: &Edits, count: Count, sentence: String) -> bool {
-    edits.restore_field(count.testid(), sentence, &|event| Some(count.text(event)));
+    edits.restore_field(Field::Page(count.testid()), sentence, &|event| Some(count.text(event)));
     false
 }
 

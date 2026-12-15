@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:32.945049
-+ Revised: 	2026/12/15 19:31:01.440632
++ Revised: 	2026/12/15 20:21:20.511259
 */
 
 //! The root component: on the web, first checks that this tab is the one allowed to open the database (another tab
@@ -14,7 +14,9 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 use timtapper_i18n::fill;
 use timtapper_storage::SharedStore;
-use timtapper_ui_shared::{AppFacts, Appearance, Build, SHARED_CSS, Services, SettingsStore, UpdateBanner, font_faces};
+use timtapper_ui_shared::{
+    AppFacts, Appearance, BackgroundChange, Build, SHARED_CSS, Services, SettingsStore, UpdateBanner, font_faces,
+};
 use timtapper_ui_workspace::{Opening, Workspace};
 
 use crate::{cards::AppCards, catalog::AppLeaderUpdates, portraits::AppPortraits};
@@ -174,14 +176,17 @@ fn Ready(store: Shared, settings: Settings, opening: Opening) -> Element {
     });
     use_context_provider(|| services.clone());
     use_context_provider(app_facts);
+    let background = use_context_provider(|| BackgroundChange(Signal::new(0_u64)));
     use_hook(|| {
         #[cfg(feature = "test-driver")]
         crate::driver::after_load(&services.store, opening.lang);
         let services = services.clone();
+        let mut changes = background.0;
         spawn(async move {
             tracing::info!("ready");
             if crate::catalog::check_in_background(services.store.clone(), Rc::clone(&services.settings)).await {
-                services.changed();
+                // the shell tells the readers from its own scope (a root task can't reach its notifier)
+                changes += 1;
             }
         });
     });

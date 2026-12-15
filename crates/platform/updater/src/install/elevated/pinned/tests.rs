@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 19:20:00.000000
-+ Revised: 	2026/12/15 19:31:02.548642
++ Revised: 	2026/12/15 20:05:53.057578
 */
 
 //! Pinning the folder the helper writes in: a link or a junction anywhere on its path is refused, and a plain path
@@ -52,4 +52,16 @@ fn a_junction_higher_up_is_refused_however_deep_the_folder() {
     let link = dir.path().join("link");
     junction(&link, &real);
     assert!(pin_folder(&link.join("a").join("b")).is_err());
+}
+
+#[test]
+fn a_path_with_a_parent_step_is_refused_even_to_a_plain_folder() {
+    let dir = tempfile::tempdir().expect("folder");
+    let folder = dir.path().join("downloads");
+    std::fs::create_dir(&folder).expect("folder");
+    let written_as = dir.path().join("downloads").join("..").join("downloads");
+    assert!(
+        pin_folder(&written_as).is_err(),
+        "a `..` is refused: each folder of the path is checked as written, none skipped"
+    );
 }

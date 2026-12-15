@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.667642
-+ Revised: 	2026/12/15 19:31:02.487342
++ Revised: 	2026/12/15 20:10:36.540429
 */
 
 //! On the web the database lives in memory and its bytes in IndexedDB: a write saved with `keep` is there
@@ -9,9 +9,10 @@
 
 #![cfg(target_arch = "wasm32")]
 
+use futures_util::FutureExt;
 use timtapper_events::{EventStore, EventType, NewEvent};
-use timtapper_storage::SqliteStore;
 use timtapper_storage::browser::{self, BrowserStoreError, Claim};
+use timtapper_storage::{SharedStore, SqliteStore};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
 
@@ -95,5 +96,51 @@ async fn the_first_page_holds_the_lock_and_another_request_finds_it_taken() {
         browser::claim_writer().await.expect("claims again"),
         Claim::Held,
         "one claim per page"
+    );
+}
+
+/// A new event called `name`, for a write made through [`SharedStore`].
+fn new_event(name: &str) -> NewEvent {
+    NewEvent {
+        name: name.into(),
+        event_type: EventType::from_key("locals").expect("known"),
+        date: "2026-12-02".into(),
+        leader: None,
+    }
+}
+
+#[wasm_bindgen_test]
+async fn two_quick_saves_in_one_tab_both_land() {
+    let mut store = SharedStore::new(SqliteStore::create_in_memory().expect("a fresh database"));
+    store.loaded_at(revision_now().await);
+    store.create_event(&new_event("First write")).expect("created");
+    // the first save starts and waits on IndexedDB; the next write and its save come while it is in flight
+    let page = store.clone();
+    let mut first = Box::pin(async move { page.keep().await });
+    assert!(
+        first.as_mut().now_or_never().is_none(),
+        "the first save is still in flight"
+    );
+    store.create_event(&new_event("Second write")).expect("created");
+    // both saves are waited on together: the second queues behind the first, which must run to its end
+    let (first, second) = futures_util::future::join(first, store.keep()).await;
+    assert!(first.is_ok(), "the first save landed: {first:?}");
+    assert!(
+        second.is_ok(),
+        "the second save landed too, not refused as stale: {second:?}"
+    );
+    let saved = browser::load().await.expect("loads").expect("saved bytes");
+    let mut names: Vec<String> = SqliteStore::from_bytes(&saved.bytes)
+        .expect("opens")
+        .events()
+        .expect("reads")
+        .into_iter()
+        .map(|e| e.name)
+        .collect();
+    names.sort();
+    assert_eq!(
+        names,
+        ["First write", "Second write"],
+        "both writes are in the browser's copy"
     );
 }

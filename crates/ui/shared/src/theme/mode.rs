@@ -1,13 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:50.568904
-+ Revised: 	2026/12/15 11:25:18.998696
++ Revised: 	2026/12/15 20:14:29.911150
 */
 
-//! The mode a person picks in Settings (System, Light, Dark) and the brightness it resolves to: the palette shown is
-//! always one of a theme's two.
-
-use super::Brightness;
+//! The mode a person picks in Settings (System, Light, Dark): the palette shown is always one of a theme's two.
 
 /// Which palette shows: the platform's choice, or always light or dark.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -39,15 +36,5 @@ impl Mode {
     #[must_use]
     pub fn from_key(key: Option<&str>) -> Self {
         Self::ALL.into_iter().find(|m| Some(m.key()) == key).unwrap_or_default()
-    }
-
-    /// The palette on screen in this mode when the system is in `system`.
-    #[must_use]
-    pub fn brightness(self, system: Brightness) -> Brightness {
-        match self {
-            Self::System => system,
-            Self::Light => Brightness::Light,
-            Self::Dark => Brightness::Dark,
-        }
     }
 }

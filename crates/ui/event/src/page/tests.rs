@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/14 19:24:16.612740
-+ Revised: 	2026/12/15 15:45:55.230551
++ Revised: 	2026/12/15 20:14:29.499782
 */
 
 //! The opened rounds kept per event, the latest shown first; the event screen's failures and its menu.
@@ -33,14 +33,18 @@ fn Adding(room: Room) -> Element {
 fn an_event_with_room_offers_the_add_buttons_enabled() {
     let html = render(|| rsx! { Harness { setup: Setup::new(), Adding { room: Room::Free } } });
     assert!(html.contains("data-testid=\"add-round\""), "{html}");
-    assert!(!html.contains("disabled"), "{html}");
+    assert!(!html.contains(" disabled"), "{html}");
+    assert!(html.contains("aria-disabled=\"false\""), "{html}");
     assert!(!html.contains("rounds-full"), "{html}");
 }
 
 #[test]
 fn a_full_event_disables_the_add_buttons_and_says_why() {
     let html = render(|| rsx! { Harness { setup: Setup::new(), Adding { room: Room::Full } } });
-    assert!(html.contains("disabled"), "{html}");
+    // aria-disabled keeps the button focusable: a native disabled one would drop the focus
+    assert!(!html.contains(" disabled"), "{html}");
+    assert_eq!(html.matches("aria-disabled=\"true\"").count(), 2, "{html}");
+    assert!(html.contains("class=\"outlined-button tall at-limit\""), "{html}");
     assert!(html.contains("aria-describedby=\"rounds-full\""), "{html}");
     assert!(html.contains(&format!("This event has {ROUNDS_MAX} rounds")), "{html}");
 }

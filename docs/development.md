@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/15 19:31:01.387979
++ Revised: 	2026/12/15 20:07:21.150294
 -->
 
 # Development guide
@@ -193,7 +193,10 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   starts (new leaders arrive with an app update); once a day, after the events load, a background check asks optcgapi.com for the set ids and updates the
   catalogue when one is new (`crates/app/timtapper/src/catalog.rs`). Its state is `leaders_checked` and
   `leader_sources` in `settings.json` in the data folder (local storage on the web); the Python app's values in
-  Flet's preferences aren't carried over, so the first Rust start checks once. Downloaded portraits go to
+  Flet's preferences aren't carried over, so the first Rust start checks once. The state is remembered only after the
+  catalogue was kept, so a refused save is checked again at the next start. A build that finds no `bundled_leaders` stamp
+  (the first start after an upgrade from 2.3.1 or 1.5.0) installs the bundled list once; 2.3.1 installed it at every
+  start, so no online list is lost by that, and later corrections survive as above. Downloaded portraits go to
   `<data folder>/leaders/<code>.webp` (as the Python app kept them; lossless WebP), on the web to local storage.
 - Backups: every format the Python app wrote (versions 1 to 3) restores, and an export is byte for byte what the
   Python app writes (`crates/platform/storage/tests/writes/export.rs` against a Python-made export). The app adds
@@ -229,7 +232,9 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   tests take seconds.
 - Web: the database lives in memory; after every write `Services::write` (or `Services::changed`) calls
   `SharedStore::keep`, which saves the bytes to IndexedDB, and shows the person an error when that fails (the change
-  is then only in memory). Only the tab holding the Web Locks lock `timtapper-database` opens the database (`store::claim_tab`);
+  is then only in memory). Saves run one at a time (`crates/platform/storage/src/keep.rs`): a call made during a save is
+  kept by one follow-up save of the bytes as they are then, so a save never names a revision another save of the page
+  is replacing (two quick writes in one tab both land; `two_quick_saves_in_one_tab_both_land`). Only the tab holding the Web Locks lock `timtapper-database` opens the database (`browser::claim_writer`);
   another tab shows "Timtapper is open in another tab. Close it, then reload this one." and opens nothing. The save names
   the revision it loaded at (`revision` on the IndexedDB record, absent = 0) and is refused when another tab has saved
   since (`BrowserStoreError::Stale`, shown as the error above), so two tabs never overwrite each other. Without Web

@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 11:02:27.315301
-#+ Revised: 	2026/12/08 16:10:03.757331
+#+ Revised: 	2026/12/15 20:07:21.371307
 # ------------------------------------------------------------------------------
 
 # SQLite storage: opens the Python app's database (Alembic 0006) in place; on the web, its bytes in IndexedDB.
@@ -27,6 +27,7 @@ timtapper-catalog.workspace = true
 rusqlite.workspace = true
 tracing.workspace = true
 thiserror.workspace = true
+futures-util.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen.workspace = true

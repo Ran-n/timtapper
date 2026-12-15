@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 20:42:42.394771
-+ Revised: 	2026/12/15 15:47:29.262890
++ Revised: 	2026/12/15 20:21:21.989669
 */
 
 //! A licence's text, read in place: About's own licence and every one the Credits page names. Each text is an asset
@@ -48,11 +48,23 @@ pub fn LicenceText(title: String, url: String, #[props(default)] body: LicenceBo
             summary { "data-testid": "{testid}-summary", "{title}" }
             match text() {
                 None => rsx! { p { class: "text muted", {appearance.tr("Opening…")} } },
-                Some(Ok(shown)) if body == LicenceBody::Html => rsx! { div { class: "licence-body", dangerous_inner_html: shown } },
-                Some(Ok(shown)) => rsx! { pre { class: "licence-body", "{shown}" } },
+                Some(Ok(shown)) => rsx! { LicenceShown { title: title.clone(), shown, body } },
                 Some(Err(_)) => rsx! { LicenceError { retry } },
             }
         }
+    }
+}
+
+/// The text read: a scrollable region, which a keyboard reaches by its tab stop and reads by its name.
+#[component]
+fn LicenceShown(title: String, shown: String, body: LicenceBody) -> Element {
+    match body {
+        LicenceBody::Html => rsx! {
+            div { class: "licence-body", tabindex: "0", role: "region", "aria-label": "{title}", dangerous_inner_html: shown }
+        },
+        LicenceBody::Text => rsx! {
+            pre { class: "licence-body", tabindex: "0", role: "region", "aria-label": "{title}", "{shown}" }
+        },
     }
 }
 
@@ -143,7 +155,7 @@ mod tests {
 
     use dioxus::prelude::*;
 
-    use super::{LicenceText, Section, needs_fetch, store_outcome};
+    use super::{LicenceBody, LicenceShown, LicenceText, Section, needs_fetch, store_outcome};
 
     type Slot = Signal<Option<Result<String, String>>>;
 
@@ -208,5 +220,26 @@ mod tests {
         });
         assert!(html.contains("data-testid=\"licence-mit-summary\""), "{html}");
         assert!(!html.contains("licence-retry"), "nothing failed yet: {html}");
+    }
+
+    use timtapper_ui_shared::test_support::render;
+
+    #[test]
+    fn a_licence_text_is_a_named_region_a_keyboard_can_reach() {
+        let html = render(
+            || rsx! { LicenceShown { title: "MIT licence".to_owned(), shown: "text".to_owned(), body: LicenceBody::Text } },
+        );
+        assert!(html.contains("tabindex=\"0\""), "{html}");
+        assert!(html.contains("role=\"region\""), "{html}");
+        assert!(html.contains("aria-label=\"MIT licence\""), "{html}");
+    }
+
+    #[test]
+    fn an_html_licence_text_is_a_named_region_a_keyboard_can_reach() {
+        let html = render(
+            || rsx! { LicenceShown { title: "Crates".to_owned(), shown: "<p>x</p>".to_owned(), body: LicenceBody::Html } },
+        );
+        assert!(html.contains("tabindex=\"0\""), "{html}");
+        assert!(html.contains("aria-label=\"Crates\""), "{html}");
     }
 }

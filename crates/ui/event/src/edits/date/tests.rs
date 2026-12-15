@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 16:35:58.746646
-+ Revised: 	2026/12/15 19:16:34.520952
++ Revised: 	2026/12/15 20:14:29.273815
 */
 
 //! The event date's saving, rendered into HTML by the harness: a blank date, and which set a date move keeps.
@@ -16,7 +16,7 @@ use timtapper_ui_shared::{
     use_appearance, use_confirmer, use_notifier, use_services,
 };
 
-use super::follows_old_date;
+use super::{follows_old_date, year_in_range};
 use crate::edits::Edits;
 
 /// The scene a date is typed into: the event and the day.
@@ -146,6 +146,36 @@ fn a_blank_date_is_refused_without_redrawing_the_screen() {
     );
     assert!(html.contains("The date is required"), "{html}");
     assert_eq!(setup.store.event(id).expect("the event").date, "2026-10-05");
+}
+
+#[test]
+fn a_year_outside_the_years_offered_is_refused_and_the_stored_date_shown_again() {
+    // Chromium reports a year typed in part ("0002") as the date while the field is still being typed
+    let (setup, id) = event_setup("2026-10-05", None);
+    let html = render_with(
+        entering,
+        Scene {
+            setup: setup.clone(),
+            id,
+            day: "0002-10-05",
+        },
+    );
+    assert!(html.contains("The year must be from 2000 to 2100"), "{html}");
+    assert!(
+        html.contains("data-testid=\"redraws\">0<"),
+        "the screen is not redrawn: {html}"
+    );
+    assert_eq!(setup.store.event(id).expect("the event").date, "2026-10-05");
+}
+
+#[test]
+fn the_years_offered_are_checked_at_both_ends_and_a_year_that_is_not_a_number_is_refused() {
+    assert!(year_in_range("2000-01-01"));
+    assert!(year_in_range("2100-12-31"));
+    assert!(!year_in_range("1999-12-31"));
+    assert!(!year_in_range("2101-01-01"));
+    assert!(!year_in_range("20x6-01-01"));
+    assert!(!year_in_range(""));
 }
 
 #[test]

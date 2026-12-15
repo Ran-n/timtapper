@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.954965
-+ Revised: 	2026/12/15 15:01:56.182680
++ Revised: 	2026/12/15 20:21:19.263436
 */
 
 //! What the app hands every screen (the Python app's (1.5.0) `ui/context.py`'s repositories, preferences and leader
@@ -155,12 +155,23 @@ impl Services {
         // navigates away right after its write, so the save would never run
         spawn_forever(async move {
             if let Err(e) = store.keep().await {
-                tracing::error!(error = %e, "database not kept");
-                reporter.tell("Could not save to this browser's storage — export a backup before closing the page");
+                tell_not_kept(reporter, &e);
             }
         });
     }
 }
+
+/// Tells the person that the database could not be kept (logged with why, and told as a notice in the scope that
+/// `reporter` was taken from).
+pub fn tell_not_kept(reporter: Reporter, error: &StoreError) {
+    tracing::error!(error = %error, "database not kept");
+    reporter.tell("Could not save to this browser's storage — export a backup before closing the page");
+}
+
+/// A count the app's background tasks bump when they change the database (the leader catalogue's daily check). The
+/// shell watches it, and tells every reader from its own scope, where a failed keep can reach the notifier.
+#[derive(Clone, Copy, PartialEq)]
+pub struct BackgroundChange(pub Signal<u64>);
 
 /// The app's [`Services`].
 ///

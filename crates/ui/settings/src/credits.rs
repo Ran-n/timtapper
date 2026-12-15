@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 20:42:42.368595
-+ Revised: 	2026/12/15 14:06:32.469668
++ Revised: 	2026/12/15 20:14:29.633305
 */
 
 //! The Credits page (the global About standard's credits, kept off the Settings tab as apps do: Android's "Open
@@ -11,7 +11,7 @@
 //! optcgapi.com. The fan-made notice stays in About, where it is seen.
 
 use dioxus::prelude::*;
-use timtapper_ui_shared::{IconView, UpdateBanner, icons, use_appearance};
+use timtapper_ui_shared::{BackBar, UpdateBanner, use_appearance};
 
 use crate::{
     SETTINGS_CSS,
@@ -36,13 +36,7 @@ pub fn CreditsPage(on_back: Callback<()>) -> Element {
         // the update banner and the title stay on top as the page scrolls, as on every screen
         div { class: "top-area",
             UpdateBanner {}
-            header { class: "top-bar",
-                button { class: "icon-button", "aria-label": appearance.tr("Back"), "data-testid": "back",
-                    onclick: move |_| on_back.call(()),
-                    IconView { icon: icons::ARROW_BACK }
-                }
-                h1 { {appearance.tr("Credits")} }
-            }
+            BackBar { title: appearance.tr("Credits"), on_back, children: rsx! {} }
         }
         main { class: "screen", Credits {} }
     }

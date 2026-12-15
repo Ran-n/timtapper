@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.924350
-+ Revised: 	2026/12/15 19:15:19.012962
++ Revised: 	2026/12/15 20:14:29.435610
 */
 
 //! The event's screen (the Python app's (1.5.0) `ui/app.py`'s `/event/<id>` view and the Python app's (1.5.0)
@@ -17,8 +17,8 @@ use dioxus::{prelude::*, router::Navigator};
 use timtapper_events::{Event, EventStore, Refusal, StoreError};
 use timtapper_prefs::OPEN_ROUNDS;
 use timtapper_ui_shared::{
-    Action, IconView, Question, Services, UpdateBanner, focus_into, handle_key, icons, read_error_sentence,
-    remember_setting, restore_focus, use_appearance, use_confirmer, use_notifier, use_services,
+    Action, BackBar, IconView, Question, ReadError, Services, UpdateBanner, focus_into, handle_key, icons,
+    read_error_sentence, remember_setting, restore_focus, use_appearance, use_confirmer, use_notifier, use_services,
 };
 
 use self::rounds::Rounds;
@@ -105,14 +105,9 @@ fn ReadFailure(sentence: String, on_back: Callback<()>, attempt: Signal<u32>) ->
     let appearance = use_appearance();
     let tr = |s: &str| appearance.tr(s);
     rsx! {
-        header { class: "top-bar",
-            button { class: "icon-button", "aria-label": tr("Back"), "data-testid": "back", onclick: move |_| on_back.call(()),
-                IconView { icon: icons::ARROW_BACK }
-            }
-            h1 { {tr("Event")} }
-        }
+        BackBar { title: tr("Event"), on_back, children: rsx! {} }
         main { class: "screen",
-            p { class: "text error", role: "alert", "data-testid": "read-error", "{sentence}" }
+            ReadError { sentence }
             button { class: "outlined-button", "data-testid": "retry",
                 onclick: move |_| {
                     let mut attempt = attempt;
@@ -182,18 +177,16 @@ fn TopBar(on_back: Callback<()>, menu: Signal<bool>, edits: Edits) -> Element {
         ask_delete(&edits, id, navigator());
     });
     rsx! {
-        header { class: "top-bar",
-            button { class: "icon-button", "aria-label": appearance.tr("Back"), "data-testid": "back", onclick: move |_| on_back.call(()),
-                IconView { icon: icons::ARROW_BACK }
-            }
-            h1 { {appearance.tr("Event")} }
-            button { class: "icon-button", id: MENU_BUTTON, "aria-label": appearance.tr("More options"), "data-testid": "event-menu",
-                "aria-haspopup": "menu", "aria-expanded": "{menu()}", onclick: move |_| menu.toggle(),
-                IconView { icon: icons::MORE_VERT }
-            }
-            if menu() {
-                OptionsMenu { menu, on_delete }
-            }
+        BackBar { title: appearance.tr("Event"), on_back,
+            children: rsx! {
+                button { class: "icon-button", id: MENU_BUTTON, "aria-label": appearance.tr("More options"), "data-testid": "event-menu",
+                    "aria-haspopup": "menu", "aria-expanded": "{menu()}", onclick: move |_| menu.toggle(),
+                    IconView { icon: icons::MORE_VERT }
+                }
+                if menu() {
+                    OptionsMenu { menu, on_delete }
+                }
+            },
         }
     }
 }

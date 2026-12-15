@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:20:27.037789
-+ Revised: 	2026/12/15 15:01:56.942119
++ Revised: 	2026/12/15 20:14:29.607954
 */
 
 //! The Stats tab (the Python app's (1.5.0) `ui/stats_view.py`): the filters of the Events tab (remembered apart), the
@@ -16,8 +16,9 @@ use dioxus::{core::spawn_forever, prelude::*};
 use timtapper_events::EventStore;
 use timtapper_stats::{Filters, Matchup, matchups, summarize};
 use timtapper_ui_shared::{
-    FilterDropdowns, FilterScope, IconView, InFlight, Reporter, Section, StatsCardKind, StatsCardRequest, hand_over,
-    icons, read_error_sentence, remember_filters, remembered_filters, use_appearance, use_leaders, use_services,
+    FilterDropdowns, FilterScope, IconView, InFlight, ReadError, Reporter, Section, StatsCardKind, StatsCardRequest,
+    hand_over, icons, read_error_sentence, remember_filters, remembered_filters, use_appearance, use_leaders,
+    use_services,
 };
 
 pub use scope::scope_label;
@@ -40,7 +41,8 @@ pub fn StatsTab() -> Element {
         Ok(events) => events,
         Err(e) => {
             tracing::error!(error = %e, "events unreadable");
-            return rsx! { p { class: "text", {appearance.with_tr(|t| read_error_sentence(&e, t))} } };
+            let sentence = appearance.with_tr(|t| read_error_sentence(&e, t));
+            return rsx! { ReadError { sentence } };
         }
     };
     let current = filters();

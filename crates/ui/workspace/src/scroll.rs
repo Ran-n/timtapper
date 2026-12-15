@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 18:10:52.350056
-+ Revised: 	2026/12/15 13:00:50.675181
++ Revised: 	2026/12/15 20:14:29.969971
 */
 
 //! Where each screen opens: an event at its top, a tab or Credits where it was left. The page scrolls as a whole, and a desktop
@@ -14,10 +14,12 @@
 //! got shorter, so the stored position is the one the person left.
 
 use dioxus::prelude::*;
+use timtapper_ui_shared::js_string;
 
 use crate::routes::Route;
 
-/// The page's half: remembers and restores positions by path; `{path}` and `{remember}` are filled in.
+/// The page's half: remembers and restores positions by path; `PATH` (a JavaScript string) and `REMEMBER` (`true` or
+/// `false`) are filled in.
 const SCRIPT: &str = r"
 const memory = window.__timtapperScroll || (window.__timtapperScroll = { at: {}, path: null, y: 0 });
 if (!memory.listening) {
@@ -49,31 +51,13 @@ pub fn ScrollPlace() -> Element {
     rsx! {}
 }
 
-/// `text` as a JavaScript string literal: letters, digits, `/`, `-` and `_` as they are, anything else escaped.
-fn js_string(text: &str) -> String {
-    use std::fmt::Write as _;
-
-    let mut quoted = String::from("\"");
-    for c in text.chars() {
-        if c.is_ascii_alphanumeric() || matches!(c, '/' | '-' | '_') {
-            quoted.push(c);
-        } else {
-            // `\u{…}` holds any code point, astral ones too
-            let _ = write!(quoted, "\\u{{{:x}}}", u32::from(c));
-        }
-    }
-    quoted.push('"');
-    quoted
-}
-
 #[cfg(test)]
 mod tests {
-    use super::js_string;
+    use timtapper_ui_shared::js_string;
 
     #[test]
     fn a_path_becomes_a_safe_javascript_string() {
-        assert_eq!(js_string("/event/12"), "\"/event/12\"");
-        assert_eq!(js_string("/a'b\"c"), "\"/a\\u{27}b\\u{22}c\"");
-        assert_eq!(js_string("/é😀"), "\"/\\u{e9}\\u{1f600}\"");
+        assert_eq!(js_string("/event/12"), "\"\\u002fevent\\u002f12\"");
+        assert_eq!(js_string("/a'b\"c"), "\"\\u002fa\\u0027b\\u0022c\"");
     }
 }

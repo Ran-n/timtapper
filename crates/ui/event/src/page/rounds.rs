@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 14:06:27.249096
-+ Revised: 	2026/12/15 15:45:56.041456
++ Revised: 	2026/12/15 20:14:29.467091
 */
 
 //! The rounds of the event screen: each round's tile, and the buttons that add one (after picking the opponent) or a
@@ -51,7 +51,9 @@ impl Room {
 /// The element id of the hint that says why no round can be added.
 const ROUNDS_FULL: &str = "rounds-full";
 
-/// The buttons that add a round (after picking the opponent) or a bye. A full event offers neither, and says why.
+/// The buttons that add a round (after picking the opponent) or a bye. A full event offers neither, and says why. Their
+/// limit is `aria-disabled` and dimmed, not `disabled`: a disabled button drops the focus a keyboard person is on, and a
+/// tap at the limit does nothing.
 #[component]
 pub(super) fn AddRound(kind: Kind, edits: Edits, room: Room) -> Element {
     let appearance = use_appearance();
@@ -66,7 +68,9 @@ pub(super) fn AddRound(kind: Kind, edits: Edits, room: Room) -> Element {
         if full {
             p { class: "text muted", id: ROUNDS_FULL, "{hint}" }
         }
-        button { class: "outlined-button tall", "data-testid": "add-round", onclick: add_round, disabled: full,
+        button { class: if full { "outlined-button tall at-limit" } else { "outlined-button tall" },
+            "data-testid": "add-round", "aria-disabled": "{full}",
+            onclick: move |tap| if !full { add_round(tap) },
             "aria-describedby": full.then_some(ROUNDS_FULL),
             IconView { icon: icons::ADD, size: 18.0 }
             {appearance.tr("Add round")}
@@ -94,8 +98,9 @@ fn AddBye(edits: Edits, room: Room) -> Element {
     let full = room == Room::Full;
     rsx! {
         div { class: "centered",
-            button { class: "text-button", "data-testid": "add-bye", disabled: full,
-                onclick: move |_| edits.add_round(Kind::Bye, None),
+            button { class: if full { "text-button at-limit" } else { "text-button" },
+                "data-testid": "add-bye", "aria-disabled": "{full}",
+                onclick: move |_| if !full { edits.add_round(Kind::Bye, None) },
                 "aria-describedby": full.then_some(ROUNDS_FULL),
                 IconView { icon: icons::FAST_FORWARD_OUTLINED, size: 18.0 }
                 {appearance.tr("Add a bye")}

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.644385
-+ Revised: 	2026/12/15 19:16:34.604098
++ Revised: 	2026/12/15 20:14:29.220085
 */
 
 //! Saving the event screen's changes (the Python app's (1.5.0) `ui/event_view.py`'s `_guard`, `_save_event`,
@@ -14,13 +14,39 @@ mod date;
 #[cfg(test)]
 mod text_tests;
 
-use dioxus::prelude::{Signal, WritableExt, document};
+use dioxus::prelude::{Signal, WritableExt};
 use timtapper_events::{
     Event, EventChange, EventStore, EventType, GameChange, Kind, NewRound, Round, RoundAt, RoundChange, StoreError,
     numbered, suggest_name,
 };
 use timtapper_i18n::{event_name_template, fill};
-use timtapper_ui_shared::{Action, Appearance, Confirmer, Notifier, Question, Services, store_error_sentence};
+use timtapper_ui_shared::{
+    Action, Appearance, Confirmer, Notifier, Question, Services, read_error_sentence, show_text_in_field,
+    store_error_sentence,
+};
+
+/// A typed field on the event page, and what picks it out of the page: a field the page has once is found by its test
+/// id; a round's notes are found inside that round's own tile (every open round has its notes, so the test id alone
+/// would reach the first of them).
+#[derive(Clone, Copy)]
+pub enum Field<'a> {
+    /// The one element with this test id.
+    Page(&'a str),
+    /// Round `round_no`'s notes, inside the tile whose test id is `round-{round_no}`.
+    RoundNotes(u32),
+}
+
+impl Field<'_> {
+    /// The CSS selector of the field's input or text area.
+    fn selector(self) -> String {
+        match self {
+            Self::Page(testid) => format!("[data-testid=\"{testid}\"]"),
+            Self::RoundNotes(round_no) => {
+                format!("[data-testid=\"round-{round_no}\"] [data-testid=\"round-notes\"]")
+            }
+        }
+    }
+}
 
 /// What the event screen changes with, for event `id`.
 #[derive(Clone)]
@@ -101,22 +127,22 @@ impl Edits {
     pub fn event_text(&self, change: &EventChange, testid: &str, pick: impl Fn(&Event) -> String) -> bool {
         self.save_field(
             |store| store.update_event(self.id, change),
-            testid,
+            Field::Page(testid),
             |event| Some(pick(event)),
         )
     }
 
-    /// Saves round `round_no`'s notes as the typed field `testid`'s text. A refusal is told and the field shows the
-    /// stored notes again, in place. Whether it was saved.
+    /// Saves round `round_no`'s notes as the typed field's text. A refusal is told and the field shows the stored notes
+    /// again, in place. Whether it was saved.
     #[must_use = "a failure is already told; the result says whether the typed text was kept"]
-    pub fn round_notes(&self, round_no: u32, notes: &str, testid: &str) -> bool {
+    pub fn round_notes(&self, round_no: u32, notes: &str) -> bool {
         let change = RoundChange {
             notes: Some(notes.to_owned()),
             ..RoundChange::default()
         };
         self.save_field(
             |store| store.update_round(self.at(round_no), &change),
-            testid,
+            Field::RoundNotes(round_no),
             |event| {
                 event
                     .rounds
@@ -135,12 +161,12 @@ impl Edits {
         self.services.read(|store| store.event(self.id))
     }
 
-    /// Runs `write` for the typed field `testid`. A refusal is told and the field shows what `stored` reads from the
-    /// event, in place; a stored text that can't be read or found redraws the fields instead. Whether it was saved.
+    /// Runs `write` for the typed `field`. A refusal is told and the field shows what `stored` reads from the event,
+    /// in place; a stored text that can't be read or found redraws the fields instead. Whether it was saved.
     fn save_field<T>(
         &self,
         write: impl FnOnce(&mut timtapper_storage::SharedStore) -> Result<T, StoreError>,
-        testid: &str,
+        field: Field<'_>,
         stored: impl Fn(&Event) -> Option<String>,
     ) -> bool {
         match self.services.write(write) {
@@ -151,62 +177,80 @@ impl Edits {
             Err(e) => {
                 tracing::warn!(event = self.id, error = %e, "edit not saved");
                 let sentence = self.appearance.with_tr(|tr| store_error_sentence(&e, tr));
-                self.restore_field(testid, sentence, &stored);
+                self.restore_field(field, sentence, &stored);
                 false
             }
         }
     }
 
-    /// Tells `sentence` and shows the stored text of field `testid` again, in place. A store that can't be read
-    /// tells its own failure instead and redraws the screen.
-    pub fn restore_field(&self, testid: &str, sentence: String, stored: &dyn Fn(&Event) -> Option<String>) {
+    /// Tells `sentence` and shows the stored text of `field` again, in place. A store that can't be read tells its own
+    /// failure as well, after `sentence` in the same notice, and redraws the screen.
+    pub fn restore_field(&self, field: Field<'_>, sentence: String, stored: &dyn Fn(&Event) -> Option<String>) {
         match self.event_now().map(|event| stored(&event)) {
             Ok(Some(text)) => {
                 self.notifier.error(sentence);
-                self.show_field(testid, &text);
+                self.show_field(field, &text);
             }
             Ok(None) => {
-                tracing::error!(
-                    event = self.id,
-                    field = testid,
-                    "the stored text is not found: redrawing"
-                );
+                tracing::error!(event = self.id, field = %field.selector(), "the stored text is not found: redrawing");
                 self.notifier.error(sentence);
                 self.redraw();
             }
-            Err(error) => self.refused(&error),
+            Err(error) => {
+                tracing::warn!(event = self.id, error = %error, "stored text unreadable: redrawing");
+                let read = self.appearance.with_tr(|tr| read_error_sentence(&error, tr));
+                self.notifier.error(format!("{sentence} {read}"));
+                self.redraw();
+            }
         }
     }
 
-    /// Shows `text` in the input (or the notes' text area) of the field `testid` again, in place.
-    pub fn show_field(&self, testid: &str, text: &str) {
-        document::eval(&field_text_script(testid, text));
+    /// Shows `text` in the input (or the notes' text area) of `field` again, in place.
+    pub fn show_field(&self, field: Field<'_>, text: &str) {
+        show_text_in_field(&field.selector(), text);
     }
 
     /// Changes the type; a name still as suggested ("Local #3") follows to the new type's next one ("Regional #2").
     pub fn event_type(&self, event: &Event, to: EventType) {
-        let renamed = self.appearance.with_tr(|tr| {
-            let old = event_name_template(tr, event.event_type.key());
-            numbered(&old, &event.name).map(|_| event_name_template(tr, to.key()))
-        });
-        let name = match renamed {
-            None => None,
-            Some(template) => match self.services.store.names_of_type(to, Some(event.id)) {
-                Ok(names) => Some(suggest_name(
-                    &template,
-                    &names.iter().map(String::as_str).collect::<Vec<_>>(),
-                )),
-                Err(e) => {
-                    tracing::warn!(error = %e, "names unreadable, the name stays");
-                    None
-                }
-            },
-        };
+        let name = self.name_for_type(event, to);
+        let name = self.name_or_keep(name);
         self.event(&EventChange {
             event_type: Some(to),
             name,
             ..EventChange::default()
         });
+    }
+
+    /// The name the event takes with type `to`: `None` when it keeps its name (not a suggested one), or when the
+    /// other names of the type can't be read.
+    fn name_for_type(&self, event: &Event, to: EventType) -> Result<Option<String>, StoreError> {
+        let Some(template) = self.appearance.with_tr(|tr| {
+            let old = event_name_template(tr, event.event_type.key());
+            numbered(&old, &event.name).map(|_| event_name_template(tr, to.key()))
+        }) else {
+            return Ok(None);
+        };
+        let names = self.services.store.names_of_type(to, Some(event.id))?;
+        Ok(Some(suggest_name(
+            &template,
+            &names.iter().map(String::as_str).collect::<Vec<_>>(),
+        )))
+    }
+
+    /// The name a type change gives the event, if any. A name whose suggestion can't be read keeps its name, and the
+    /// person is told so with the reason.
+    fn name_or_keep(&self, name: Result<Option<String>, StoreError>) -> Option<String> {
+        match name {
+            Ok(name) => name,
+            Err(e) => {
+                tracing::warn!(event = self.id, error = %e, "names unreadable, the name stays");
+                let sentence = self
+                    .appearance
+                    .with_tr(|tr| format!("{} {}", read_error_sentence(&e, tr), tr("The name stays as it is.")));
+                self.notifier.error(sentence);
+                None
+            }
+        }
     }
 
     /// Saves `change` to round `round_no`.
@@ -278,60 +322,57 @@ impl Edits {
     }
 }
 
-/// The page script that sets the value of the field `testid` (its input, or a notes' text area) to `text`. The text is
-/// written as a JavaScript string of `\uXXXX` escapes for everything but ASCII letters, digits and spaces, so any text
-/// (a name with quotes, a note with line breaks) reaches the field exactly as typed, and none of it can end the string.
-#[must_use]
-pub(crate) fn field_text_script(testid: &str, text: &str) -> String {
-    let value = js_string(text);
-    format!(
-        "const field = document.querySelector('[data-testid=\"{testid}\"] input, [data-testid=\"{testid}\"] textarea'); \
-         if (field) field.value = {value};"
-    )
-}
-
-/// `text` as a single-quoted JavaScript string literal, escaped so that it holds no quote, backslash or control character
-/// as written: each UTF-16 unit that is not an ASCII letter, digit or space becomes a `\uXXXX` escape.
-fn js_string(text: &str) -> String {
-    let body: String = text
-        .encode_utf16()
-        .map(|unit| match u8::try_from(unit) {
-            Ok(b) if b.is_ascii_alphanumeric() || b == b' ' => char::from(b).to_string(),
-            _ => format!("\\u{unit:04x}"),
-        })
-        .collect();
-    format!("'{body}'")
-}
-
 #[cfg(test)]
 mod tests {
-    use super::field_text_script;
+    use timtapper_ui_shared::set_field_script;
+
+    use super::Field;
 
     #[test]
-    fn a_date_is_written_with_its_hyphens_escaped_and_the_field_selected_by_test_id() {
-        let script = field_text_script("date", "2026-10-05");
-        assert!(script.contains("field.value = '2026\\u002d10\\u002d05';"), "{script}");
-        assert!(
-            script.contains("[data-testid=\"date\"] input, [data-testid=\"date\"] textarea"),
-            "{script}"
+    fn a_page_field_is_selected_by_its_test_id() {
+        assert_eq!(Field::Page("date").selector(), r#"[data-testid="date"]"#);
+    }
+
+    #[test]
+    fn a_round_notes_field_is_selected_inside_its_own_round_tile() {
+        assert_eq!(
+            Field::RoundNotes(3).selector(),
+            r#"[data-testid="round-3"] [data-testid="round-notes"]"#
         );
     }
 
     #[test]
+    fn the_script_finds_the_input_or_text_area_of_the_selected_field_only() {
+        let script = set_field_script(&Field::RoundNotes(3).selector(), "later");
+        let scope = Field::RoundNotes(3).selector();
+        let query = timtapper_ui_shared::js_string(&format!("{scope} input, {scope} textarea"));
+        assert!(script.contains(&format!("querySelector({query})")), "{script}");
+        assert!(script.contains("field.value = \"later\";"), "{script}");
+    }
+
+    #[test]
+    fn two_open_rounds_get_scripts_for_different_tiles() {
+        let one = set_field_script(&Field::RoundNotes(1).selector(), "a");
+        let three = set_field_script(&Field::RoundNotes(3).selector(), "a");
+        assert!(!one.contains(&timtapper_ui_shared::js_string("[data-testid=\"round-3\"]")));
+        assert!(!three.contains(&timtapper_ui_shared::js_string("[data-testid=\"round-1\"]")));
+    }
+
+    #[test]
     fn an_empty_text_clears_the_field() {
-        assert!(field_text_script("placement", "").contains("field.value = '';"));
+        assert!(set_field_script(&Field::Page("placement").selector(), "").contains("field.value = \"\";"));
     }
 
     #[test]
     fn quotes_and_breaks_in_a_text_cannot_end_the_script_string() {
-        let script = field_text_script("name", "x'); alert(1); //\n\"");
+        let script = set_field_script(&Field::Page("name").selector(), "x'); alert(1); //\n\"");
         assert!(!script.contains("alert(1)"), "{script}");
-        assert!(script.contains("field.value = 'x\\u0027\\u0029\\u003b"), "{script}");
-        assert!(script.contains("\\u000a\\u0022';"), "{script}");
+        assert!(script.contains("field.value = \"x\\u0027\\u0029\\u003b"), "{script}");
+        assert!(script.contains("\\u000a\\u0022\";"), "{script}");
     }
 
     #[test]
     fn a_non_ascii_text_is_escaped_by_utf16_unit() {
-        assert!(field_text_script("name", "ñ").contains("field.value = '\\u00f1';"));
+        assert!(set_field_script(&Field::Page("name").selector(), "ñ").contains("field.value = \"\\u00f1\";"));
     }
 }

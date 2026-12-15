@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.127310
-+ Revised: 	2026/12/10 21:53:38.490015
++ Revised: 	2026/12/15 20:07:21.318880
 */
 
 //! timtapper's SQLite storage. [`SqliteStore`] opens the Python app's database file in place (schema at Alembic
@@ -12,6 +12,7 @@
 pub mod browser;
 mod event_store;
 mod import;
+mod keep;
 mod leaders;
 mod lookup;
 mod probes;
