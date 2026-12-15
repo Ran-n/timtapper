@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/15 21:09:47.526042
++ Revised: 	2026/12/16 00:34:30.829023
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -187,8 +187,8 @@ pub static GL: &[(&str, &str)] = &[
     ),
     ("Matchups", "Enfrontamentos"),
     (
-        "Material Icons: Creative Commons Attribution 4.0",
-        "Iconas Material: Creative Commons Attribution 4.0",
+        "Material Icons: Apache License 2.0",
+        "Iconas Material: licenza Apache 2.0",
     ),
     ("MiB", "MiB"),
     ("Mode", "Modo"),

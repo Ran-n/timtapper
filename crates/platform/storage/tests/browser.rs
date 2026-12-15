@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.667642
-+ Revised: 	2026/12/15 21:09:47.434563
++ Revised: 	2026/12/16 00:34:30.884121
 */
 
 //! On the web the database lives in memory and its bytes in IndexedDB: a write saved with `keep` is there
@@ -187,8 +187,8 @@ async fn a_tab_another_tab_saved_past_stops_saving_and_is_told_once() {
     );
     mine.create_event(&new_event("Later change")).expect("created");
     assert!(
-        mine.keep().await.is_ok(),
-        "a later change is not written, and is not reported again"
+        matches!(mine.keep().await, Err(StoreError::Stale)),
+        "a later change is not written, and its keep says so again (the notice is shown once by the caller)"
     );
     let saved = browser::load().await.expect("loads").expect("saved bytes");
     let names: Vec<String> = SqliteStore::from_bytes(&saved.bytes)

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.784322
-+ Revised: 	2026/12/15 21:09:46.576385
++ Revised: 	2026/12/16 00:34:31.121581
 */
 
 //! What every screen shares, as the Python app's (1.5.0) `ui/theme.py` and the Python app's (1.5.0) `ui/widgets.py`:
@@ -67,8 +67,8 @@ pub use radio::{RadioSegment, move_choice, next_group, segment_id};
 pub use reporter::{Reporter, remember_setting};
 pub use saved_text::{SavedText, use_saved_text, verbatim};
 pub use services::{
-    BackgroundChange, CardPainter, LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, Portraits, Services,
-    SettingsStore, StatsCardKind, StatsCardRequest, tell_not_kept, use_portraits, use_services,
+    BackgroundChange, CardPainter, LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, NoticeOnce,
+    Portraits, Services, SettingsStore, StatsCardKind, StatsCardRequest, tell_not_kept, use_portraits, use_services,
 };
 pub use theme::{AppTheme, Brightness, DEFAULT_THEME, Mode, Scheme, ThemeName, get_theme, themes};
 pub use updates::{

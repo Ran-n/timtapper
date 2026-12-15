@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/15 21:09:47.496833
++ Revised: 	2026/12/16 00:34:30.800591
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -187,8 +187,8 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("Matchups", "Enfrentamientos"),
     (
-        "Material Icons: Creative Commons Attribution 4.0",
-        "Iconos Material: Creative Commons Attribution 4.0",
+        "Material Icons: Apache License 2.0",
+        "Iconos Material: licencia Apache 2.0",
     ),
     ("MiB", "MiB"),
     ("Mode", "Modo"),

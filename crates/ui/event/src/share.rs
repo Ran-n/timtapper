@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.208348
-+ Revised: 	2026/12/15 21:09:47.312577
++ Revised: 	2026/12/16 00:34:31.017949
 */
 
 //! "Share result" (the Python app's (1.5.0) `ui/event_view.py`'s `_share`): the event's card, drawn by the app's
@@ -47,16 +47,21 @@ pub fn ShareButton(event: Event) -> Element {
 }
 
 /// A file-name-safe form of an event name: lowercase ASCII letters and digits joined by dashes. A letter with a mark
-/// keeps its base letter ("Sábado" is "sabado"); any other character separates words.
+/// keeps its base letter ("Sábado" is "sabado", "Şanlıurfa" is "sanliurfa", "İzmir" is "izmir"); a combining mark
+/// adds nothing. Only non-letters separate words: a letter with no ASCII form (東) is dropped, so a name that is all
+/// such letters is "event".
 #[must_use]
 pub fn slug(name: &str) -> String {
     let mut text = String::new();
     for c in name.chars().flat_map(char::to_lowercase) {
+        if is_combining_mark(c) {
+            continue;
+        }
         if c.is_ascii_alphanumeric() {
             text.push(c);
         } else if let Some(letters) = ascii_letters(c) {
             text.push_str(letters);
-        } else {
+        } else if !c.is_alphabetic() {
             text.push(' ');
         }
     }
@@ -68,20 +73,29 @@ pub fn slug(name: &str) -> String {
     }
 }
 
-/// The ASCII letters a lowercase Latin letter with a mark (or a ligature) stands for, `None` for any other character.
+/// Whether `c` is a combining mark (the accent of a decomposed letter), which adds nothing to a name.
+#[must_use]
+const fn is_combining_mark(c: char) -> bool {
+    matches!(c, '\u{300}'..='\u{36f}')
+}
+
+/// The ASCII letters a lowercase Latin letter with a mark (or a ligature, or a letter that has no accent of its own)
+/// stands for, `None` for any other character.
 #[must_use]
 fn ascii_letters(c: char) -> Option<&'static str> {
     let letters = match c {
         'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' | 'ā' | 'ă' | 'ą' => "a",
         'ç' | 'ć' | 'č' => "c",
-        'ď' | 'đ' => "d",
+        'ď' | 'đ' | 'ð' => "d",
         'è' | 'é' | 'ê' | 'ë' | 'ē' | 'ę' | 'ě' => "e",
-        'ì' | 'í' | 'î' | 'ï' | 'ī' | 'į' => "i",
+        'ğ' => "g",
+        'ì' | 'í' | 'î' | 'ï' | 'ī' | 'į' | 'ı' => "i",
         'ł' => "l",
         'ñ' | 'ń' | 'ň' => "n",
         'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ø' | 'ō' | 'ő' => "o",
-        'ś' | 'š' => "s",
-        'ť' => "t",
+        'ś' | 'š' | 'ş' | 'ș' => "s",
+        'ť' | 'ţ' | 'ț' => "t",
+        'þ' => "th",
         'ù' | 'ú' | 'û' | 'ü' | 'ū' | 'ů' | 'ű' => "u",
         'ý' | 'ÿ' => "y",
         'ź' | 'ż' | 'ž' => "z",
@@ -118,5 +132,31 @@ mod tests {
     fn a_character_with_no_latin_letter_is_a_separator() {
         assert_eq!(slug("Grand€Prix 東京"), "grand-prix");
         assert_eq!(slug("日本"), "event");
+    }
+
+    #[test]
+    fn turkish_letters_fold_to_their_latin_letters() {
+        assert_eq!(slug("Şanlıurfa"), "sanliurfa");
+        assert_eq!(slug("İzmir Gündoğdu"), "izmir-gundogdu");
+        assert_eq!(slug("Țara Șeful"), "tara-seful");
+    }
+
+    #[test]
+    fn other_latin_letters_without_an_accent_fold_too() {
+        assert_eq!(slug("Łódź"), "lodz");
+        assert_eq!(slug("Øresund Đakovo Ðóra"), "oresund-dakovo-dora");
+        assert_eq!(slug("Þór"), "thor");
+    }
+
+    #[test]
+    fn a_decomposed_accent_adds_nothing() {
+        assert_eq!(slug("Sa\u{301}bado"), "sabado");
+        assert_eq!(slug("I\u{307}zmir"), "izmir");
+    }
+
+    #[test]
+    fn a_letter_with_no_latin_form_is_dropped_not_a_separator() {
+        assert_eq!(slug("Sun東day"), "sunday");
+        assert_eq!(slug("Москва"), "event");
     }
 }

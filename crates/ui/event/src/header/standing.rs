@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.395089
-+ Revised: 	2026/12/15 21:09:47.256148
++ Revised: 	2026/12/16 00:34:30.993043
 */
 
 //! Placement and players, typed in place (the Python app's (1.5.0) `ui/event_view.py`'s `_standing_fields`).
@@ -58,8 +58,13 @@ impl Count {
             Self::Placement => event.placement,
             Self::Players => event.players,
         };
-        stored.map(|n| n.to_string()).unwrap_or_default()
+        count_text(stored)
     }
+}
+
+/// The text a count field shows for a stored count: the number, or nothing when it is unknown.
+fn count_text(stored: Option<u32>) -> String {
+    stored.map(|n| n.to_string()).unwrap_or_default()
 }
 
 /// Saves a typed count. Cleared means unknown; a number too big for any field is refused (the store never sees it);
@@ -110,7 +115,7 @@ fn CountField(count: Count, stored: Option<u32>, edits: Edits) -> Element {
         Count::Placement => tr("Placement"),
         Count::Players => tr("Players"),
     };
-    let text = stored.map(|n| n.to_string()).unwrap_or_default();
+    let text = count_text(stored);
     let saved = use_saved_text(
         text.clone(),
         str::trim,

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:23.814474
-+ Revised: 	2026/12/15 19:31:01.708659
++ Revised: 	2026/12/16 00:34:30.769461
 */
 
 //! Opening this platform's store: the database file in the shared data folder, or on the web the bytes the
@@ -75,8 +75,8 @@ pub async fn claim_tab() -> Result<bool, String> {
 /// The app's one database, shared by every screen, with the bundled leaders installed when due.
 ///
 /// # Errors
-/// Why it couldn't be opened, for the start screen.
-pub async fn open_shared(settings: Rc<dyn SettingsStore>) -> Result<SharedStore, String> {
+/// Why it couldn't be opened, typed so the start screen words it in the person's language (`start_sentence`).
+pub async fn open_shared(settings: Rc<dyn SettingsStore>) -> Result<SharedStore, StoreError> {
     let opened = open().await;
     #[cfg(not(target_arch = "wasm32"))]
     if let Err(StoreError::Newer(revision)) = &opened {
@@ -90,9 +90,34 @@ pub async fn open_shared(settings: Rc<dyn SettingsStore>) -> Result<SharedStore,
             "the database is from an older version: the Python app upgrades it first"
         );
     }
-    let (store, revision) = opened.map_err(|e| e.to_string())?;
+    let (store, revision) = opened?;
     let mut shared = SharedStore::new(store);
     shared.loaded_at(revision);
     crate::catalog::install_if_due(&mut shared, settings.as_ref()).await?;
     Ok(shared)
+}
+
+/// The sentence the start screen shows for a database that couldn't be opened, in `lang`.
+#[must_use]
+pub fn start_sentence(error: &StoreError, lang: timtapper_i18n::Lang) -> String {
+    timtapper_ui_shared::store_error_sentence(error, &|english: &str| lang.translate(english))
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests {
+    use timtapper_events::StoreError;
+    use timtapper_i18n::Lang;
+
+    use super::start_sentence;
+
+    #[test]
+    fn a_start_failure_is_told_in_the_language_chosen() {
+        let stale = StoreError::Stale;
+        assert!(
+            start_sentence(&stale, Lang::Es).starts_with("Tus datos cambiaron en otra pestaña"),
+            "{}",
+            start_sentence(&stale, Lang::Es)
+        );
+        assert!(start_sentence(&stale, Lang::En).starts_with("Your data changed in another tab"));
+    }
 }

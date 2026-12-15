@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.014930
-+ Revised: 	2026/12/15 13:00:50.338800
++ Revised: 	2026/12/16 00:34:31.200031
 */
 
 //! Stand-ins for the services the app wires (feature `test-support`, for the UI crates' tests only): a real SQLite
@@ -22,8 +22,8 @@ use timtapper_storage::{SharedStore, SqliteStore};
 
 use crate::{
     AppFacts, AppTheme, Appearance, Build, CardPainter, ConfirmDialog, Confirmer, Draft, LeaderPickerSheet,
-    LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, Mode, Notices, Notifier, Picker, Portraits,
-    Services, SettingsStore, get_theme,
+    LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, Mode, NoticeOnce, Notices, Notifier, Picker,
+    Portraits, Services, SettingsStore, get_theme,
 };
 
 /// Settings kept in a map; `refuse` makes every save fail, as a full disk would.
@@ -157,6 +157,7 @@ pub fn Harness(setup: Setup, children: Element) -> Element {
         leader_updates: Rc::new(FixedUpdate(setup.update.clone())),
         cards: Rc::new(FixedCards),
         revision: Signal::new(0),
+        stale_notice: NoticeOnce::default(),
     });
     use_context_provider(|| Appearance {
         lang: Signal::new(setup.lang),

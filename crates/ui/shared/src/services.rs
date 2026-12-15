@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.954965
-+ Revised: 	2026/12/15 21:09:46.759457
++ Revised: 	2026/12/16 00:34:31.155921
 */
 
 //! What the app hands every screen (the Python app's (1.5.0) `ui/context.py`'s repositories, preferences and leader
@@ -118,6 +118,24 @@ pub struct Services {
     pub cards: Rc<dyn CardPainter>,
     /// Bumped after every write; every reader watches it.
     pub revision: Signal<u64>,
+    /// Whether the notice that this tab stopped saving has been told; shared by the clones, so the tab says it once.
+    pub stale_notice: NoticeOnce,
+}
+
+/// A notice told once for the whole app, however many places meet the same failure (the clones share it).
+#[derive(Clone, Default)]
+pub struct NoticeOnce(Rc<std::cell::Cell<bool>>);
+
+impl NoticeOnce {
+    /// Whether `error` should be told now: a [`StoreError::Stale`] is told only the first time it is met, anything
+    /// else every time.
+    #[must_use]
+    pub fn should_tell(&self, error: &StoreError) -> bool {
+        match error {
+            StoreError::Stale => !self.0.replace(true),
+            _ => true,
+        }
+    }
 }
 
 impl Services {
@@ -151,11 +169,17 @@ impl Services {
         let mut revision = self.revision;
         revision += 1;
         let store = self.store.clone();
+        let notice = self.stale_notice.clone();
         // spawn_forever, not spawn: a task spawned by a component is dropped when it unmounts, and Delete event
         // navigates away right after its write, so the save would never run
         spawn_forever(async move {
-            if let Err(e) = store.keep().await {
+            let Err(e) = store.keep().await else {
+                return;
+            };
+            if notice.should_tell(&e) {
                 tell_not_kept(reporter, &e);
+            } else {
+                tracing::warn!(error = %e, "database not kept: the notice was told already");
             }
         });
     }
@@ -189,4 +213,49 @@ pub fn use_services() -> Services {
 #[must_use]
 pub fn use_portraits() -> Rc<dyn Portraits> {
     use_services().portraits
+}
+
+#[cfg(test)]
+mod tests {
+    use timtapper_events::{Refusal, StoreError};
+
+    use super::NoticeOnce;
+
+    #[test]
+    fn a_stale_tab_is_told_once_whichever_path_meets_it_first() {
+        // the screen's write path and the background path share the one notice of the tab (its clones)
+        let screen = NoticeOnce::default();
+        let background = screen.clone();
+        assert!(
+            screen.should_tell(&StoreError::Stale),
+            "the first meeting, from the screen, tells"
+        );
+        assert!(
+            !background.should_tell(&StoreError::Stale),
+            "the background's later meeting does not"
+        );
+        assert!(!screen.should_tell(&StoreError::Stale), "nor any later one");
+    }
+
+    #[test]
+    fn a_stale_tab_told_first_by_the_background_is_not_told_again() {
+        let background = NoticeOnce::default();
+        let screen = background.clone();
+        assert!(background.should_tell(&StoreError::Stale));
+        assert!(!screen.should_tell(&StoreError::Stale));
+    }
+
+    #[test]
+    fn other_failures_are_told_every_time() {
+        let notice = NoticeOnce::default();
+        let database = StoreError::Database("disk".into());
+        assert!(notice.should_tell(&database));
+        assert!(notice.should_tell(&database));
+        assert!(notice.should_tell(&StoreError::Refused(Refusal::InvalidPlayers)));
+        assert!(
+            notice.should_tell(&StoreError::Stale),
+            "the stale notice is still told once"
+        );
+        assert!(!notice.should_tell(&StoreError::Stale));
+    }
 }

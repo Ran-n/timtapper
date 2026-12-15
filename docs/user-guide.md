@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/15 20:38:34.152996
++ Revised: 	2026/12/16 00:14:12.874461
 -->
 
 # User guide
@@ -142,7 +142,8 @@ once, so the banner offers the version that can open it.
 
 The same app runs in any modern browser at [timtapper.breren.com](https://timtapper.breren.com/) (mirrors:
 [ran-n.codeberg.page/timtapper](https://ran-n.codeberg.page/timtapper/),
-[ran-n.gitlab.io/timtapper](https://ran-n.gitlab.io/timtapper/), updated on the first of each month), iPhones included. Nothing is sent anywhere:
+[ran-n.gitlab.io/timtapper](https://ran-n.gitlab.io/timtapper/); the Codeberg one updates with each release, the
+GitLab one may stay a release behind until the first of the month), iPhones included. Nothing is sent anywhere:
 the app runs in the page itself.
 
 - **Your data stays in that browser.** Events are saved to the browser's storage after every change and come back on
