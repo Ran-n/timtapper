@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.859612
-+ Revised: 	2026/12/15 20:21:20.181486
++ Revised: 	2026/12/15 21:09:46.819904
 */
 
 //! The shell every screen sits in (the Python app's (1.5.0) `ui/app.py`): it provides the appearance, notices and the
@@ -24,7 +24,7 @@ use dioxus::prelude::*;
 use timtapper_i18n::Lang;
 use timtapper_ui_shared::{
     AppTheme, Appearance, ConfirmDialog, Confirmer, Draft, LeaderPickerSheet, Mode, Notices, Notifier, Picker,
-    SHARED_CSS, font_faces, provide_leaders, use_appearance,
+    SHARED_CSS, font_faces, js_string, provide_leaders, use_appearance,
 };
 
 pub use back::Trail;
@@ -111,7 +111,7 @@ fn say_system_brightness() {
     match timtapper_android::system_dark() {
         Ok(dark) => {
             let brightness = if dark { "dark" } else { "light" };
-            document::eval(&format!("document.documentElement.dataset.system = '{brightness}'"));
+            document::eval(&system_brightness_script(brightness));
         }
         Err(error) => tracing::warn!(%error, "the phone's dark mode is unknown: System mode shows light"),
     }
@@ -120,9 +120,41 @@ fn say_system_brightness() {
 /// Puts the mode's class and the language on the page's root element, where every style and screen reader sees
 /// them.
 fn set_root_attributes(class: &str, lang: Lang) {
-    let script = format!(
-        "document.documentElement.className = '{class}'; document.documentElement.lang = '{}';",
-        lang.code()
-    );
-    document::eval(&script);
+    document::eval(&root_attributes_script(class, lang.code()));
+}
+
+/// The script that sets the page root's `data-system` to `brightness` (`light` or `dark`).
+#[cfg(any(target_os = "android", test))]
+fn system_brightness_script(brightness: &str) -> String {
+    format!("document.documentElement.dataset.system = {};", js_string(brightness))
+}
+
+/// The script that sets the page root's class and language. Both are written as JavaScript literals.
+fn root_attributes_script(class: &str, lang: &str) -> String {
+    format!(
+        "document.documentElement.className = {}; document.documentElement.lang = {};",
+        js_string(class),
+        js_string(lang)
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{root_attributes_script, system_brightness_script};
+
+    #[test]
+    fn a_hostile_class_or_brightness_cannot_end_the_script() {
+        let script = root_attributes_script("x'); alert(1); //", "en");
+        assert!(!script.contains("alert(1);"), "{script}");
+        let script = system_brightness_script("dark'); alert(1); //");
+        assert!(!script.contains("alert(1);"), "{script}");
+    }
+
+    #[test]
+    fn the_class_and_language_are_quoted_literals() {
+        assert_eq!(
+            root_attributes_script("mode-dark", "gl"),
+            "document.documentElement.className = \"mode\\u002ddark\"; document.documentElement.lang = \"gl\";"
+        );
+    }
 }

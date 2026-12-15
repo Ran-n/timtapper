@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:33.071367
-+ Revised: 	2026/12/15 20:07:21.213948
++ Revised: 	2026/12/15 21:09:47.557115
 */
 
 //! The leader catalogue in the app: the bundled list is installed into the database when it is newer than the one
@@ -80,33 +80,55 @@ pub async fn install_if_due(store: &mut SharedStore, settings: &dyn SettingsStor
     Ok(())
 }
 
-/// The daily check, run in the background after start; whether it changed the catalogue. Never fails: what
+/// What a background check ended with: its outcome, or an update made in memory that the browser refused to keep (the
+/// screens show it, and the next start checks again).
+#[derive(Debug)]
+enum Finished {
+    Checked(CheckOutcome),
+    NotKept { why: String },
+}
+
+/// Joins a check's outcome with whether the store it changed was kept: an update that was not kept is [`Finished::NotKept`],
+/// not an update.
+fn finish(outcome: CheckOutcome, kept: Result<(), String>) -> Finished {
+    match (outcome, kept) {
+        (CheckOutcome::Updated(_), Err(why)) => Finished::NotKept { why },
+        (outcome, _) => Finished::Checked(outcome),
+    }
+}
+
+/// The daily check, run in the background after start; whether it changed the catalogue in memory. Never fails: what
 /// happened is logged, and a failure leaves the remembered state so the next start tries again.
 pub async fn check_in_background(mut store: SharedStore, settings: Rc<dyn SettingsStore>) -> bool {
-    let outcome = match check(&mut store, settings.as_ref()).await {
-        Ok(outcome) => outcome,
+    let finished = match check(&mut store, settings.as_ref()).await {
+        Ok(finished) => finished,
         Err(e) => {
             tracing::warn!(error = %e, "background leader check skipped");
             return false;
         }
     };
-    match &outcome {
-        CheckOutcome::Failed(why) => tracing::warn!("{why}"),
-        CheckOutcome::Updated(result) => tracing::info!(
+    match &finished {
+        Finished::NotKept { why } => tracing::error!(
+            why,
+            "leader catalogue updated but not kept: the next start checks again"
+        ),
+        Finished::Checked(CheckOutcome::Failed(why)) => tracing::warn!("{why}"),
+        Finished::Checked(CheckOutcome::Updated(result)) => tracing::info!(
             added = result.added,
             updated = result.updated,
             failed_portraits = result.failed_portraits,
             "leader catalogue updated"
         ),
-        other => tracing::debug!(outcome = ?other, "leader check"),
+        Finished::Checked(other) => tracing::debug!(outcome = ?other, "leader check"),
     }
     matches!(
-        outcome,
-        CheckOutcome::Updated(_) | CheckOutcome::Current { new_release_days: true }
+        finished,
+        Finished::NotKept { .. }
+            | Finished::Checked(CheckOutcome::Updated(_) | CheckOutcome::Current { new_release_days: true })
     )
 }
 
-async fn check(store: &mut SharedStore, settings: &dyn SettingsStore) -> Result<CheckOutcome, String> {
+async fn check(store: &mut SharedStore, settings: &dyn SettingsStore) -> Result<Finished, String> {
     let bundled = bundled()?;
     let mut state = state::recall(settings);
     let source = endpoints::source()?;
@@ -129,7 +151,7 @@ async fn check(store: &mut SharedStore, settings: &dyn SettingsStore) -> Result<
     if let Err(why) = remembered {
         tracing::warn!(why, "leader check state not remembered");
     }
-    Ok(outcome)
+    Ok(finish(outcome, kept))
 }
 
 /// Keeps the store after a catalogue update, so the next start has it. A failure is logged and returned.
@@ -202,9 +224,39 @@ mod tests {
     use timtapper_storage::{SharedStore, SqliteStore};
     use timtapper_ui_shared::SettingsStore;
 
-    use timtapper_catalog_fetch::CheckState;
+    use timtapper_catalog_fetch::{CheckOutcome, CheckState, SyncResult};
 
-    use super::{bundled, install_due, install_if_due, remember_if_kept};
+    use super::{Finished, bundled, finish, install_due, install_if_due, remember_if_kept};
+
+    fn updated() -> CheckOutcome {
+        CheckOutcome::Updated(SyncResult {
+            added: 2,
+            updated: 1,
+            failed_portraits: 0,
+            sources: None,
+        })
+    }
+
+    #[test]
+    fn an_update_the_browser_refused_to_keep_is_not_reported_as_an_update() {
+        let refused = Err("the browser refused".to_owned());
+        assert!(
+            matches!(finish(updated(), refused), Finished::NotKept { why } if why == "the browser refused"),
+            "a refused keep is not an update"
+        );
+    }
+
+    #[test]
+    fn a_kept_update_or_a_check_without_one_is_reported_as_it_was() {
+        assert!(matches!(
+            finish(updated(), Ok(())),
+            Finished::Checked(CheckOutcome::Updated(_))
+        ));
+        assert!(matches!(
+            finish(CheckOutcome::NotDue, Err("unused".into())),
+            Finished::Checked(CheckOutcome::NotDue)
+        ));
+    }
 
     /// Settings kept in memory.
     #[derive(Default)]

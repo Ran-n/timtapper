@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.870429
-+ Revised: 	2026/12/15 11:36:58.394272
++ Revised: 	2026/12/15 21:09:47.466364
 */
 
 //! What the app asks of the storage that keeps its events. The platform layer implements it with `SQLite`.
@@ -28,6 +28,10 @@ pub enum StoreError {
     /// The database refused a read or a write.
     #[error("database error: {0}")]
     Database(String),
+    /// Another tab of the browser saved the database after this one loaded it, so this tab stopped saving: its later
+    /// changes are kept in memory only, until the page is reloaded.
+    #[error("another tab saved the database after this one loaded it: reload this tab to see its changes")]
+    Stale,
     /// The change breaks a rule, or names something that doesn't exist; nothing was changed.
     #[error(transparent)]
     Refused(#[from] Refusal),

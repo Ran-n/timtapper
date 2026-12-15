@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 20:42:42.394771
-+ Revised: 	2026/12/15 20:21:21.989669
++ Revised: 	2026/12/15 21:09:46.937518
 */
 
 //! A licence's text, read in place: About's own licence and every one the Credits page names. Each text is an asset
@@ -136,17 +136,26 @@ fn store_outcome(mut text: Signal<Option<Result<String, String>>>, outcome: Resu
 
 /// The text at `url`, one of the app's own assets.
 async fn fetch_text(url: &str) -> Result<String, String> {
-    let quoted = serde_json::to_string(url).map_err(|e| e.to_string())?;
-    let script = format!(
-        "try {{ const r = await fetch({quoted}); if (!r.ok) throw new Error('HTTP ' + r.status); \
-         dioxus.send({{ text: await r.text() }}); }} catch (e) {{ dioxus.send({{ error: String(e) }}); }}"
-    );
-    let answer: serde_json::Value = document::eval(&script).recv().await.map_err(|e| e.to_string())?;
+    let answer: serde_json::Value = document::eval(&fetch_script(url))
+        .recv()
+        .await
+        .map_err(|e| e.to_string())?;
     match (answer.get("text"), answer.get("error")) {
         (Some(serde_json::Value::String(text)), _) => Ok(text.clone()),
         (_, Some(error)) => Err(error.to_string()),
         _ => Err("no answer".into()),
     }
+}
+
+/// The page script that fetches `url` and answers its text, or the error, through `dioxus.send`. The URL is a
+/// JavaScript literal.
+#[must_use]
+fn fetch_script(url: &str) -> String {
+    let quoted = timtapper_ui_shared::js_string(url);
+    format!(
+        "try {{ const r = await fetch({quoted}); if (!r.ok) throw new Error('HTTP ' + r.status); \
+         dioxus.send({{ text: await r.text() }}); }} catch (e) {{ dioxus.send({{ error: String(e) }}); }}"
+    )
 }
 
 #[cfg(test)]
@@ -155,7 +164,18 @@ mod tests {
 
     use dioxus::prelude::*;
 
-    use super::{LicenceBody, LicenceShown, LicenceText, Section, needs_fetch, store_outcome};
+    use super::{LicenceBody, LicenceShown, LicenceText, Section, fetch_script, needs_fetch, store_outcome};
+
+    #[test]
+    fn the_asset_url_is_a_quoted_literal_in_the_fetch_script() {
+        let script = fetch_script("/assets/licences/OFL.txt");
+        assert!(
+            script.contains("fetch(\"\\u002fassets\\u002flicences\\u002fOFL\\u002etxt\")"),
+            "{script}"
+        );
+        let hostile = fetch_script("x'); alert(1); //");
+        assert!(!hostile.contains("alert(1);"), "{hostile}");
+    }
 
     type Slot = Signal<Option<Result<String, String>>>;
 

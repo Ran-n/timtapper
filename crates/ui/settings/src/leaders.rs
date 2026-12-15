@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.426142
-+ Revised: 	2026/12/15 15:01:55.013470
++ Revised: 	2026/12/15 21:09:46.997613
 */
 
 //! Settings' Leaders section (the Python app's (1.5.0) `ui/settings_view.py`): how many leaders the catalogue has, and
@@ -75,7 +75,10 @@ fn UpdateButton() -> Element {
     };
     rsx! {
         div { class: "buttons",
-            button { class: "tonal-button", disabled: busy, "aria-busy": "{busy}", "data-testid": "update-leaders", onclick: update,
+            // busy is `aria-disabled` and dimmed, not `disabled`: a disabled button drops the focus the person pressed it
+            // with; a press while busy does nothing (`flag.claim` refuses a second update)
+            button { class: if busy { "tonal-button at-limit" } else { "tonal-button" }, "aria-disabled": "{busy}",
+                "aria-busy": "{busy}", "data-testid": "update-leaders", onclick: update,
                 IconView { icon: icons::CLOUD_DOWNLOAD, size: 18.0 }
                 if busy { {tr("Updating…")} } else { {tr("Update leaders")} }
             }
@@ -133,9 +136,35 @@ fn update_notice(outcome: &Result<LeadersUpdated, LeaderUpdateError>, tr: Transl
 
 #[cfg(test)]
 mod tests {
-    use timtapper_ui_shared::{LeaderUpdateError, LeadersUpdated, NoticeKind};
+    use dioxus::prelude::*;
+    use timtapper_ui_shared::{
+        LeaderUpdateError, LeadersUpdated, NoticeKind,
+        test_support::{Harness, Setup, render},
+    };
 
-    use super::update_notice;
+    use super::{UPDATING, UpdateButton, update_notice};
+
+    /// The update button while an update is running.
+    #[component]
+    fn Busy() -> Element {
+        use_hook(|| *UPDATING.write() = true);
+        rsx! { UpdateButton {} }
+    }
+
+    #[test]
+    fn a_running_update_leaves_its_button_focusable_and_dimmed() {
+        let html = render(|| rsx! { Harness { setup: Setup::new(), Busy {} } });
+        let at = html
+            .find("data-testid=\"update-leaders\"")
+            .expect("the button is rendered");
+        let tag = &html[html[..at].rfind("<button").expect("the button opens a tag")..at];
+        assert!(tag.contains("aria-disabled=\"true\""), "{tag}");
+        assert!(tag.contains("at-limit"), "{tag}");
+        assert!(
+            !tag.contains(" disabled"),
+            "a disabled button would drop the focus: {tag}"
+        );
+    }
 
     fn english(s: &str) -> String {
         s.to_owned()

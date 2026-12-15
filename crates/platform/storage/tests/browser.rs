@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.667642
-+ Revised: 	2026/12/15 20:10:36.540429
++ Revised: 	2026/12/15 21:09:47.434563
 */
 
 //! On the web the database lives in memory and its bytes in IndexedDB: a write saved with `keep` is there
@@ -10,7 +10,7 @@
 #![cfg(target_arch = "wasm32")]
 
 use futures_util::FutureExt;
-use timtapper_events::{EventStore, EventType, NewEvent};
+use timtapper_events::{EventStore, EventType, NewEvent, StoreError};
 use timtapper_storage::browser::{self, BrowserStoreError, Claim};
 use timtapper_storage::{SharedStore, SqliteStore};
 use wasm_bindgen::prelude::*;
@@ -143,4 +143,60 @@ async fn two_quick_saves_in_one_tab_both_land() {
         ["First write", "Second write"],
         "both writes are in the browser's copy"
     );
+}
+
+#[wasm_bindgen_test]
+async fn a_save_whose_caller_stops_waiting_still_records_its_revision() {
+    let mut store = SharedStore::new(SqliteStore::create_in_memory().expect("a fresh database"));
+    store.loaded_at(revision_now().await);
+    store.create_event(&new_event("Dropped caller")).expect("created");
+    // the caller stops waiting while the save is in flight: the save must still run to its end
+    assert!(
+        store.clone().keep().now_or_never().is_none(),
+        "the save is still in flight when its caller is dropped"
+    );
+    store.create_event(&new_event("Later write")).expect("created");
+    store
+        .keep()
+        .await
+        .expect("the next save is not refused: the dropped save recorded its revision");
+    let saved = browser::load().await.expect("loads").expect("saved bytes");
+    let mut names: Vec<String> = SqliteStore::from_bytes(&saved.bytes)
+        .expect("opens")
+        .events()
+        .expect("reads")
+        .into_iter()
+        .map(|e| e.name)
+        .collect();
+    names.sort();
+    assert_eq!(names, ["Dropped caller", "Later write"]);
+}
+
+#[wasm_bindgen_test]
+async fn a_tab_another_tab_saved_past_stops_saving_and_is_told_once() {
+    let mut mine = SharedStore::new(SqliteStore::create_in_memory().expect("a fresh database"));
+    let base = revision_now().await;
+    mine.loaded_at(base);
+    mine.create_event(&new_event("My change")).expect("created");
+    browser::save(&one_event_bytes("Other tab"), base)
+        .await
+        .expect("the other tab saves first");
+    assert!(
+        matches!(mine.keep().await, Err(StoreError::Stale)),
+        "the first save after another tab's is refused as stale"
+    );
+    mine.create_event(&new_event("Later change")).expect("created");
+    assert!(
+        mine.keep().await.is_ok(),
+        "a later change is not written, and is not reported again"
+    );
+    let saved = browser::load().await.expect("loads").expect("saved bytes");
+    let names: Vec<String> = SqliteStore::from_bytes(&saved.bytes)
+        .expect("opens")
+        .events()
+        .expect("reads")
+        .into_iter()
+        .map(|e| e.name)
+        .collect();
+    assert_eq!(names, ["Other tab"], "this tab overwrote nothing");
 }

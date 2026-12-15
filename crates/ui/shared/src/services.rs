@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.954965
-+ Revised: 	2026/12/15 20:21:19.263436
++ Revised: 	2026/12/15 21:09:46.759457
 */
 
 //! What the app hands every screen (the Python app's (1.5.0) `ui/context.py`'s repositories, preferences and leader
@@ -20,7 +20,7 @@ use timtapper_i18n::Lang;
 use timtapper_stats::Filters;
 use timtapper_storage::SharedStore;
 
-use crate::Reporter;
+use crate::{Reporter, store_error_sentence};
 
 /// Remembered settings: text values by key (`timtapper-prefs` in the app).
 pub trait SettingsStore {
@@ -165,7 +165,10 @@ impl Services {
 /// `reporter` was taken from).
 pub fn tell_not_kept(reporter: Reporter, error: &StoreError) {
     tracing::error!(error = %error, "database not kept");
-    reporter.tell("Could not save to this browser's storage — export a backup before closing the page");
+    match error {
+        StoreError::Stale => reporter.tell_text(&reporter.with_tr(|tr| store_error_sentence(error, tr))),
+        _ => reporter.tell("Could not save to this browser's storage — export a backup before closing the page"),
+    }
 }
 
 /// A count the app's background tasks bump when they change the database (the leader catalogue's daily check). The

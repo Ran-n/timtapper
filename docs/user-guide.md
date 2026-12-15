@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/15 19:07:57.283543
++ Revised: 	2026/12/15 20:38:34.152996
 -->
 
 # User guide
@@ -37,7 +37,7 @@ smallest one (4, 8 … 512) that holds the middle of the range; once you enter y
   before them). The name follows a type change until you rename it, and a new event you leave without changing
   anything is discarded.
 - **Changing the date** moves the set with it, unless you picked the set yourself or left it "Not noted". The date
-  can't be blank: clearing it brings the saved one back.
+  can't be blank and its year runs from 2000 to 2100: anything else brings the saved one back, with a message.
 - **Placement and players** take whole numbers (placement no higher than the players); anything else is refused with
   a message and the saved number comes back, without moving you out of the field.
 
@@ -83,7 +83,8 @@ Where a Swiss record finishes, before or after an event: type how many players t
 losses (4-1, 3-3 …; up to 20 rounds). It shows the top the record finishes in ("Top 8", "The final") and the ranks it
 stands for ("about #3–#10 of 32"), then every record of as many rounds, best first; tap one to ask about it. It counts
 wins only (tiebreakers aren't known): after `r` rounds about `players × C(r, k) / 2^r` players have `k` wins, the same
-estimate as the event screen's "On track for" line. The field size and the record are remembered.
+estimate as the event screen's "On track for" line. The field size and the record are remembered; a field size that
+isn't a whole number from 1 up is refused with a message (an empty field clears it).
 
 ## Share images
 
@@ -191,6 +192,7 @@ your home folder, so your account name isn't in it. Set `LOG_LEVEL=debug` before
 | An update failed and "this device reported an error (the details are in the log)" | The details are in the app's log (see [Logs](#logs)); include it when you report it. |
 | "Your data was saved by a newer version of timtapper." | You went back to an older version. Install the newest one (the update banner offers it) to open the data. |
 | In the browser, your events are gone | The browser's site data was cleared, or it was a private window. Import your last backup (**Settings › Import backup**). |
+| In the browser, "Timtapper is open in another tab" | Only one tab opens your data, so two can't overwrite each other: close the other tab (or window) with Timtapper, then reload this one. |
 | In the browser, "Could not save to this browser's storage" | The browser's storage is full or refused the write. Export a backup at once, then free some space. |
 | Windows says it "protected your PC" | Timtapper is not code-signed for Windows: choose **More info › Run anyway**. |
 

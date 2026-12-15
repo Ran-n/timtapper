@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.294859
-+ Revised: 	2026/12/15 20:21:21.583068
++ Revised: 	2026/12/15 21:09:47.027517
 */
 
 //! Settings › Updates: the running version, the last check's line, the daily check (remembered), "Check now",
@@ -67,8 +67,11 @@ fn UpdateControls(state: UpdateState) -> Element {
             {tr("Check for updates automatically")}
         }
         div { class: "buttons",
-            button { class: "tonal-button", "data-testid": "update-check", disabled: busy,
-                onclick: { let a = actions.clone(); move |_| a.check_now() }, {tr("Check now")} }
+            // busy is `aria-disabled` and dimmed, not `disabled` (a disabled button drops the focus); a press while busy
+            // does nothing
+            button { class: if busy { "tonal-button at-limit" } else { "tonal-button" }, "data-testid": "update-check",
+                "aria-disabled": "{busy}",
+                onclick: { let a = actions.clone(); move |_| if !busy { a.check_now() } }, {tr("Check now")} }
             if let UpdateStatus::Skipped { version, .. } = &state.status {
                 button { class: "text-button", "data-testid": "update-unskip",
                     onclick: { let a = actions.clone(); move |_| a.stop_skipping() },
@@ -134,11 +137,11 @@ mod tests {
 
     /// The Updates section under an updater whose daily check is on.
     #[component]
-    fn Section() -> Element {
+    fn Section(status: UpdateStatus) -> Element {
         use_context_provider(|| Updates {
             state: Signal::new(UpdateState {
                 version: "2.0.0".into(),
-                status: UpdateStatus::NotChecked,
+                status,
                 task: UpdateTask::Idle,
                 automatic: true,
                 hidden: None,
@@ -151,7 +154,12 @@ mod tests {
 
     /// The section on a screen of the app.
     fn page() -> Element {
-        rsx! { Harness { setup: Setup::new(), Section {} } }
+        rsx! { Harness { setup: Setup::new(), Section { status: UpdateStatus::NotChecked } } }
+    }
+
+    /// The section while a check runs.
+    fn checking_page() -> Element {
+        rsx! { Harness { setup: Setup::new(), Section { status: UpdateStatus::Checking } } }
     }
 
     #[test]
@@ -160,5 +168,27 @@ mod tests {
         assert!(html.contains("data-testid=\"update-automatic\""), "{html}");
         assert!(html.contains("role=\"switch\""), "{html}");
         assert!(html.contains("checked"), "{html}");
+    }
+
+    #[test]
+    fn a_check_that_is_running_leaves_its_button_focusable_and_dimmed() {
+        let html = render(checking_page);
+        let tag = button_tag(&html, "update-check");
+        assert!(tag.contains("aria-disabled=\"true\""), "{tag}");
+        assert!(tag.contains("at-limit"), "{tag}");
+        assert!(
+            !tag.contains(" disabled"),
+            "a disabled button would drop the focus: {tag}"
+        );
+    }
+
+    /// The opening tag of the button with test id `testid`.
+    fn button_tag<'a>(html: &'a str, testid: &str) -> &'a str {
+        let at = html
+            .find(&format!("data-testid=\"{testid}\""))
+            .expect("the button is rendered");
+        let start = html[..at].rfind("<button").expect("the button opens a tag");
+        let end = html[start..].find('>').map_or(html.len(), |i| start + i);
+        &html[start..end]
     }
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 16:35:58.746646
-+ Revised: 	2026/12/15 20:14:29.273815
++ Revised: 	2026/12/15 21:09:47.200340
 */
 
 //! The event date's saving, rendered into HTML by the harness: a blank date, and which set a date move keeps.
@@ -241,4 +241,47 @@ fn the_set_follows_only_when_the_old_date_gave_one_the_event_is_in() {
         !follows_old_date(Some("OP05"), Some("OP01")),
         "a set picked by hand stays"
     );
+}
+
+/// Leaves the date field typed as `day`, as the person does when they leave it; shows whether the day was kept.
+#[component]
+fn Leaves(id: i64, day: &'static str) -> Element {
+    let refusals = use_signal(|| 0_u32);
+    let edits = edits_for(id, refusals);
+    let kept = use_hook(move || edits.date_typed(day));
+    rsx! { span { "data-testid": "kept", "{kept}" } }
+}
+
+fn leaving(scene: Scene) -> Element {
+    rsx! { Harness { setup: scene.setup, Leaves { id: scene.id, day: scene.day } } }
+}
+
+#[test]
+fn a_valid_date_typed_and_left_is_kept_and_saved() {
+    let (setup, id) = event_setup("2026-10-05", None);
+    let html = render_with(
+        leaving,
+        Scene {
+            setup: setup.clone(),
+            id,
+            day: "2027-01-05",
+        },
+    );
+    assert!(html.contains("data-testid=\"kept\">true<"), "{html}");
+    assert_eq!(setup.store.event(id).expect("the event").date, "2027-01-05");
+}
+
+#[test]
+fn a_year_typed_part_way_is_refused_when_it_is_left_and_the_stored_date_stays() {
+    let (setup, id) = event_setup("2026-10-05", None);
+    let html = render_with(
+        leaving,
+        Scene {
+            setup: setup.clone(),
+            id,
+            day: "0002-10-05",
+        },
+    );
+    assert!(html.contains("data-testid=\"kept\">false<"), "{html}");
+    assert_eq!(setup.store.event(id).expect("the event").date, "2026-10-05");
 }

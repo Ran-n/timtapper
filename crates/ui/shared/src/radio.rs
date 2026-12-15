@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 18:28:52.519242
-+ Revised: 	2026/12/15 18:37:01.715728
++ Revised: 	2026/12/15 21:09:46.640182
 */
 
 //! The keyboard of a radio group (WAI-ARIA): one Tab stop on the checked segment, and the arrow keys, Home and End move
@@ -11,6 +11,8 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use dioxus::prelude::*;
+
+use crate::js_string;
 
 /// Groups given so far on the screen: each radio group takes the next, so the ids of its segments never repeat.
 static GROUPS: AtomicU32 = AtomicU32::new(0);
@@ -47,14 +49,49 @@ pub fn segment_id(group: u32, index: usize) -> String {
 /// has the focus, which a pick may already have moved into a sheet.
 #[must_use]
 pub fn focus_segment_script(group: u32, target: usize) -> String {
-    format!("document.getElementById('{}')?.focus();", segment_id(group, target))
+    format!(
+        "document.getElementById({})?.focus();",
+        js_string(&segment_id(group, target))
+    )
+}
+
+/// A segment of a radio group: the group's number, the segment's index and how many segments the group has.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RadioSegment {
+    /// The group's number (see [`next_group`]).
+    pub group: u32,
+    /// The segment's index in the group.
+    pub index: usize,
+    /// How many segments the group has.
+    pub len: usize,
+}
+
+/// What a key does to a radio group's choice at `at`: the page script that moves the focus to the segment the key
+/// reaches, and that segment's index. `None` when the key moves nothing.
+#[must_use]
+pub fn choice_move(key: &Key, at: RadioSegment) -> Option<(String, usize)> {
+    let target = key_target(key, at.index, at.len)?;
+    Some((focus_segment_script(at.group, target), target))
+}
+
+/// Applies a key pressed on the segment `at` of its radio group: when the key moves the choice, the default is
+/// prevented, the focus moves to the new segment and `choose` gets its index. The focus moves before the choice, since
+/// a pick can open a sheet that takes the focus. Whether the key moved the choice.
+pub fn move_choice(event: &Event<KeyboardData>, at: RadioSegment, choose: impl FnOnce(usize)) -> bool {
+    let Some((script, target)) = choice_move(&event.key(), at) else {
+        return false;
+    };
+    event.prevent_default();
+    document::eval(&script);
+    choose(target);
+    true
 }
 
 #[cfg(test)]
 mod tests {
     use dioxus::prelude::*;
 
-    use super::{focus_segment_script, key_target, next_group, segment_id};
+    use super::{RadioSegment, choice_move, focus_segment_script, key_target, next_group, segment_id};
 
     #[test]
     fn arrows_move_the_choice_forward_and_back_and_wrap_at_the_ends() {
@@ -80,9 +117,22 @@ mod tests {
     #[test]
     fn a_focus_move_names_its_segment_by_id_not_by_what_has_the_focus() {
         let script = focus_segment_script(4, 2);
-        assert_eq!(script, "document.getElementById('segment-4-2')?.focus();");
+        assert_eq!(script, "document.getElementById(\"segment\\u002d4\\u002d2\")?.focus();");
         assert!(!script.contains("activeElement"), "{script}");
         assert_eq!(segment_id(4, 2), "segment-4-2");
+    }
+
+    #[test]
+    fn a_key_that_moves_the_choice_gives_the_focus_script_and_the_new_index() {
+        let at = RadioSegment {
+            group: 4,
+            index: 0,
+            len: 3,
+        };
+        let (script, target) = choice_move(&Key::ArrowLeft, at).expect("the arrow moves the choice");
+        assert_eq!(target, 2);
+        assert_eq!(script, focus_segment_script(4, 2));
+        assert_eq!(choice_move(&Key::Tab, at), None);
     }
 
     #[test]

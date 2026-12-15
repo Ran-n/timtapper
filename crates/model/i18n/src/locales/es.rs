@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/15 20:14:30.084091
++ Revised: 	2026/12/15 21:09:47.496833
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -217,10 +217,6 @@ pub static ES: &[(&str, &str)] = &[
         "Not saved: type a whole number from 1 up, or leave the field empty",
         "No se guardó: escribe un número entero desde 1, o deja el campo vacío",
     ),
-    (
-        "Not saved: type a whole number, or leave the field empty",
-        "No se guardó: escribe un número entero, o deja el campo vacío",
-    ),
     ("Notes", "Notas"),
     ("On track for Top {n}", "En camino al Top {n}"),
     ("On track for the final", "En camino a la final"),
@@ -320,6 +316,10 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("The final", "La final"),
     ("The name stays as it is.", "El nombre se queda como está."),
+    (
+        "The new event you left untouched could not be deleted, so it stays in your events.",
+        "El evento nuevo que dejaste sin tocar no se pudo borrar, así que sigue en tus eventos.",
+    ),
     (
         "The year must be from {first} to {last}",
         "El año tiene que estar entre {first} y {last}",
@@ -432,6 +432,10 @@ pub static ES: &[(&str, &str)] = &[
     ("Yellow", "Amarillo"),
     ("You", "Tú"),
     ("You chose turn", "Elegiste el turno"),
+    (
+        "Your data changed in another tab, so this tab stopped saving. Reload this tab to see it; changes made here since are not kept.",
+        "Tus datos cambiaron en otra pestaña, así que esta pestaña dejó de guardar. Recarga esta pestaña para verlos; los cambios hechos aquí desde entonces no se guardan.",
+    ),
     (
         "Your data is from an old version of timtapper (revision {revision}). Open it once in timtapper 1.5 first, then here.",
         "Tus datos son de una versión antigua de timtapper (revisión {revision}). Ábrelos una vez en timtapper 1.5 y luego aquí.",

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.784322
-+ Revised: 	2026/12/15 20:21:19.512212
++ Revised: 	2026/12/15 21:09:46.576385
 */
 
 //! What every screen shares, as the Python app's (1.5.0) `ui/theme.py` and the Python app's (1.5.0) `ui/widgets.py`:
@@ -14,6 +14,7 @@ use dioxus::prelude::*;
 mod appearance;
 mod color;
 mod confirm;
+mod count;
 mod delivery;
 mod draft;
 mod errors;
@@ -46,9 +47,10 @@ pub const SHARED_CSS: Asset = asset!("/assets/shared.css");
 pub use appearance::{Appearance, AppearanceActions, use_appearance, use_appearance_actions};
 pub use color::{contrast, mix};
 pub use confirm::{ConfirmDialog, Confirmer, Question, use_confirmer};
+pub use count::{CountText, not_whole_count, read_count};
 pub use delivery::hand_over;
 pub use draft::{Draft, event_path, use_draft};
-pub use errors::{read_error_sentence, refusal_reason, store_error_sentence};
+pub use errors::{join_sentences, read_error_sentence, refusal_reason, store_error_sentence};
 pub use facts::{AppFacts, Build, use_app_facts};
 pub use filters::{FilterDropdowns, FilterScope, remember_filters, remembered_filters};
 pub use fonts::font_faces;
@@ -61,7 +63,7 @@ pub use leaders::{leader_of, provide_leaders, use_leaders};
 pub use legible::{INK_AIM, Inks, MIN_TEXT_CONTRAST};
 pub use notifier::{Notice, NoticeKind, Notices, Notifier, use_notifier};
 pub use overlay::{Action, KeyAction, focus_into, focus_test_id, handle_key, key_action, restore_focus};
-pub use radio::{focus_segment_script, key_target, next_group, segment_id};
+pub use radio::{RadioSegment, move_choice, next_group, segment_id};
 pub use reporter::{Reporter, remember_setting};
 pub use saved_text::{SavedText, use_saved_text, verbatim};
 pub use services::{

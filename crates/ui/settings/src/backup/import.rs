@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:50.866195
-+ Revised: 	2026/12/15 18:37:02.541455
++ Revised: 	2026/12/15 21:09:46.902292
 */
 
 //! The Import backup button: Android's own document picker there (Dioxus' mobile build answers a file input with
@@ -10,7 +10,9 @@
 use dioxus::{core::spawn_forever, prelude::*};
 use timtapper_backup::MAX_BYTES;
 use timtapper_i18n::fill;
-use timtapper_ui_shared::{Action, Appearance, IconView, InFlight, Notifier, icons, use_appearance, use_notifier};
+use timtapper_ui_shared::{
+    Action, Appearance, IconView, InFlight, Notifier, icons, js_string, use_appearance, use_notifier,
+};
 
 use super::pick::{self, Picked};
 
@@ -111,7 +113,13 @@ fn FileImport(on_bytes: Action<Vec<u8>>) -> Element {
 /// Empties the file input once its file is read, so the same file can be picked again.
 fn clear_file_input() {
     // the script runs on its own: a missing input is the only way it can fail, and then there is nothing to clear
-    document::eval(&format!("document.getElementById('{FILE_INPUT}').value = '';"));
+    document::eval(&clear_file_input_script());
+}
+
+/// The script [`clear_file_input`] runs; the input's id is a JavaScript literal.
+#[must_use]
+fn clear_file_input_script() -> String {
+    format!("document.getElementById({}).value = '';", js_string(FILE_INPUT))
 }
 
 /// Says a picked file couldn't be read (`why` is the reason, logged).
@@ -154,9 +162,17 @@ mod tests {
         test_support::{Harness, Setup, render},
     };
 
-    use super::{ImportButton, picker_message, too_large_text};
+    use super::{ImportButton, clear_file_input_script, picker_message, too_large_text};
     use timtapper_backup::MAX_BYTES;
     use timtapper_i18n::Lang;
+
+    #[test]
+    fn the_file_input_is_cleared_by_its_quoted_id() {
+        assert_eq!(
+            clear_file_input_script(),
+            "document.getElementById(\"backup\\u002dfile\").value = '';"
+        );
+    }
 
     #[test]
     fn a_file_over_the_backup_limit_names_the_limit_in_each_language() {

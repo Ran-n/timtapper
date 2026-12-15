@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:50.658228
-+ Revised: 	2026/12/15 18:37:02.635092
++ Revised: 	2026/12/15 21:09:46.790907
 */
 
 //! Android's back button (the Python app's (1.5.0) `ui/app.py`'s `view_pop`): the activity
@@ -13,7 +13,7 @@
 //! press first: it closes and back goes no further, as on Android.
 
 use dioxus::prelude::*;
-use timtapper_ui_shared::{Confirmer, Picker, use_appearance, use_confirmer, use_notifier, use_picker};
+use timtapper_ui_shared::{Confirmer, Picker, js_string, use_appearance, use_confirmer, use_notifier, use_picker};
 
 use crate::routes::Route;
 
@@ -68,15 +68,16 @@ const EXIT_WINDOW_MS: u32 = 2000;
 
 /// The page's half: answers the activity synchronously, tells Rust what to show or where to go.
 fn bridge(from: &BackFrom) -> String {
-    let screen = match from {
+    let screen = js_string(match from {
         BackFrom::Tab => "tab",
         BackFrom::Page { .. } => "page",
-    };
+    });
+    let overlays = js_string(OVERLAYS);
     format!(
         r"
 window.timtapperBack = () => {{
-    if (document.querySelector('{OVERLAYS}')) {{ dioxus.send('overlay'); return 'handled'; }}
-    if ('{screen}' === 'page') {{ dioxus.send('back'); return 'handled'; }}
+    if (document.querySelector({overlays})) {{ dioxus.send('overlay'); return 'handled'; }}
+    if ({screen} === 'page') {{ dioxus.send('back'); return 'handled'; }}
     const now = Date.now();
     if (now - (window.timtapperLastBack || 0) < {EXIT_WINDOW_MS}) {{ window.timtapperLastBack = 0; return 'exit'; }}
     window.timtapperLastBack = now;
@@ -161,7 +162,8 @@ mod tests {
         use_confirmer, use_picker,
     };
 
-    use super::{BackFrom, Route, Trail, bridge, close_overlays};
+    use super::{BackFrom, OVERLAYS, Route, Trail, bridge, close_overlays};
+    use timtapper_ui_shared::js_string;
 
     fn events() -> Route {
         Route::Events {}
@@ -223,11 +225,10 @@ mod tests {
     fn the_page_asks_the_app_before_it_navigates_or_hints() {
         for from in [BackFrom::Tab, BackFrom::Page { parent: events() }] {
             let script = bridge(&from);
-            assert!(script.contains("#confirm-dialog") && script.contains("#leader-picker-sheet"));
-            assert!(script.contains("#event-menu"), "{script}");
+            assert!(script.contains(&js_string(OVERLAYS)), "{script}");
             assert!(script.contains("dioxus.send('overlay')"), "{script}");
-            let overlay_check = script.find("#confirm-dialog").unwrap_or(usize::MAX);
-            let first_branch = script.find("if ('").unwrap_or(0);
+            let overlay_check = script.find(&js_string(OVERLAYS)).unwrap_or(usize::MAX);
+            let first_branch = script.find("=== 'page'").unwrap_or(0);
             assert!(overlay_check < first_branch, "the overlay check comes first: {script}");
         }
     }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.644385
-+ Revised: 	2026/12/15 20:14:29.220085
++ Revised: 	2026/12/15 21:09:47.119927
 */
 
 //! Saving the event screen's changes (the Python app's (1.5.0) `ui/event_view.py`'s `_guard`, `_save_event`,
@@ -21,8 +21,8 @@ use timtapper_events::{
 };
 use timtapper_i18n::{event_name_template, fill};
 use timtapper_ui_shared::{
-    Action, Appearance, Confirmer, Notifier, Question, Services, read_error_sentence, show_text_in_field,
-    store_error_sentence,
+    Action, Appearance, Confirmer, Notifier, Question, Services, join_sentences, read_error_sentence,
+    show_text_in_field, store_error_sentence,
 };
 
 /// A typed field on the event page, and what picks it out of the page: a field the page has once is found by its test
@@ -199,7 +199,7 @@ impl Edits {
             Err(error) => {
                 tracing::warn!(event = self.id, error = %error, "stored text unreadable: redrawing");
                 let read = self.appearance.with_tr(|tr| read_error_sentence(&error, tr));
-                self.notifier.error(format!("{sentence} {read}"));
+                self.notifier.error(join_sentences(&sentence, &read));
                 self.redraw();
             }
         }
@@ -246,7 +246,7 @@ impl Edits {
                 tracing::warn!(event = self.id, error = %e, "names unreadable, the name stays");
                 let sentence = self
                     .appearance
-                    .with_tr(|tr| format!("{} {}", read_error_sentence(&e, tr), tr("The name stays as it is.")));
+                    .with_tr(|tr| join_sentences(&read_error_sentence(&e, tr), &tr("The name stays as it is.")));
                 self.notifier.error(sentence);
                 None
             }

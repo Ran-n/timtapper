@@ -1,14 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.395089
-+ Revised: 	2026/12/15 20:14:29.326367
++ Revised: 	2026/12/15 21:09:47.256148
 */
 
 //! Placement and players, typed in place (the Python app's (1.5.0) `ui/event_view.py`'s `_standing_fields`).
 
 use dioxus::prelude::*;
 use timtapper_events::{Event, EventChange, Refusal, StoreError};
-use timtapper_ui_shared::{store_error_sentence, use_appearance, use_saved_text};
+use timtapper_ui_shared::{
+    CountText, not_whole_count, read_count, store_error_sentence, use_appearance, use_saved_text,
+};
 
 use crate::edits::{Edits, Field};
 
@@ -60,46 +62,22 @@ impl Count {
     }
 }
 
-/// What a count's text says: cleared (unknown), a whole number, a whole number too big for any field, or something
-/// that is not a whole number at all (a half-typed "3e" or a lone "-", which the field reads as no value).
-#[derive(Debug, PartialEq, Eq)]
-enum Typed {
-    Cleared,
-    Number(u32),
-    TooBig,
-    NotWhole,
-}
-
-/// Reads a count's typed text. Only digits make a number, so an invalid entry can't be taken for a cleared field.
-fn read_count(text: &str) -> Typed {
-    let text = text.trim();
-    if text.is_empty() {
-        return Typed::Cleared;
-    }
-    if !text.bytes().all(|b| b.is_ascii_digit()) {
-        return Typed::NotWhole;
-    }
-    text.parse::<u32>().map_or(Typed::TooBig, Typed::Number)
-}
-
 /// Saves a typed count. Cleared means unknown; a number too big for any field is refused (the store never sees it);
 /// an entry that is not a whole number is not saved; the store refuses a count it doesn't accept (a placement past the
 /// players, say). Whether it was saved. A count that was not is put back in its field in place: the field is never
 /// redrawn, so the focus stays where the person moved it.
 fn save_count(edits: &Edits, text: &str, count: Count) -> bool {
     match read_count(text) {
-        Typed::Cleared => edits.event_text(&count.change(None), count.testid(), |ev| count.text(ev)),
-        Typed::Number(n) => edits.event_text(&count.change(Some(n)), count.testid(), |ev| count.text(ev)),
-        Typed::TooBig => {
+        CountText::Cleared => edits.event_text(&count.change(None), count.testid(), |ev| count.text(ev)),
+        CountText::Number(n) => edits.event_text(&count.change(Some(n)), count.testid(), |ev| count.text(ev)),
+        CountText::TooBig => {
             let refusal = StoreError::Refused(count.refusal());
             let sentence = edits.appearance.with_tr(|tr| store_error_sentence(&refusal, tr));
             refuse_count(edits, count, sentence)
         }
-        Typed::NotWhole => {
+        CountText::NotWhole => {
             tracing::warn!(event = edits.id, "a count that is not a whole number was not saved");
-            let sentence = edits
-                .appearance
-                .tr("Not saved: type a whole number, or leave the field empty");
+            let sentence = edits.appearance.with_tr(not_whole_count);
             refuse_count(edits, count, sentence)
         }
     }
@@ -167,7 +145,7 @@ mod tests {
         use_appearance, use_confirmer, use_notifier, use_services,
     };
 
-    use super::{Count, Typed, read_count, save_count};
+    use super::{Count, save_count};
     use crate::edits::Edits;
 
     /// What a test types into the placement field of event `id`, in a setup holding it.
@@ -257,7 +235,7 @@ mod tests {
         });
         assert_eq!(setup.store.event(id).expect("the event").placement, Some(3));
         assert!(
-            html.contains("Not saved: type a whole number, or leave the field empty"),
+            html.contains("Not saved: type a whole number from 1 up, or leave the field empty"),
             "{html}"
         );
         assert!(
@@ -319,29 +297,5 @@ mod tests {
             "no redraw, so the focus stays: {html}"
         );
         assert_eq!(setup.store.event(id).expect("the event").placement, Some(3));
-    }
-
-    #[test]
-    fn an_empty_field_is_a_cleared_count() {
-        assert_eq!(read_count(""), Typed::Cleared);
-        assert_eq!(read_count("   "), Typed::Cleared);
-    }
-
-    #[test]
-    fn digits_are_a_number_and_surrounding_spaces_are_ignored() {
-        assert_eq!(read_count("3"), Typed::Number(3));
-        assert_eq!(read_count(" 32 "), Typed::Number(32));
-    }
-
-    #[test]
-    fn an_entry_that_is_not_a_whole_number_is_not_read_as_cleared() {
-        for text in ["3e", "-", "1.5", "+4", "١"] {
-            assert_eq!(read_count(text), Typed::NotWhole, "{text}");
-        }
-    }
-
-    #[test]
-    fn a_number_too_big_for_a_count_is_told_apart_from_one_not_typed() {
-        assert_eq!(read_count("99999999999999"), Typed::TooBig);
     }
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/15 20:14:30.112497
++ Revised: 	2026/12/15 21:09:47.526042
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -217,10 +217,6 @@ pub static GL: &[(&str, &str)] = &[
         "Not saved: type a whole number from 1 up, or leave the field empty",
         "Non se gardou: escribe un número enteiro desde 1, ou deixa o campo baleiro",
     ),
-    (
-        "Not saved: type a whole number, or leave the field empty",
-        "Non se gardou: escribe un número enteiro, ou deixa o campo baleiro",
-    ),
     ("Notes", "Notas"),
     ("On track for Top {n}", "Camiño do Top {n}"),
     ("On track for the final", "Camiño da final"),
@@ -320,6 +316,10 @@ pub static GL: &[(&str, &str)] = &[
     ),
     ("The final", "A final"),
     ("The name stays as it is.", "O nome queda como está."),
+    (
+        "The new event you left untouched could not be deleted, so it stays in your events.",
+        "O evento novo que deixaches sen tocar non se puido borrar, así que segue nos teus eventos.",
+    ),
     (
         "The year must be from {first} to {last}",
         "O ano ten que estar entre {first} e {last}",
@@ -432,6 +432,10 @@ pub static GL: &[(&str, &str)] = &[
     ("Yellow", "Amarelo"),
     ("You", "Ti"),
     ("You chose turn", "Escolliches a quenda"),
+    (
+        "Your data changed in another tab, so this tab stopped saving. Reload this tab to see it; changes made here since are not kept.",
+        "Os teus datos cambiaron noutra pestana, así que esta pestana deixou de gardar. Recarga esta pestana para velos; os cambios feitos aquí desde entón non se gardan.",
+    ),
     (
         "Your data is from an old version of timtapper (revision {revision}). Open it once in timtapper 1.5 first, then here.",
         "Os teus datos son dunha versión antiga de timtapper (revisión {revision}). Ábreos unha vez en timtapper 1.5 e logo aquí.",

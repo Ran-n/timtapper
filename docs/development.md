@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/15 20:07:21.150294
++ Revised: 	2026/12/15 21:09:47.587896
 -->
 
 # Development guide
@@ -237,8 +237,13 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   is replacing (two quick writes in one tab both land; `two_quick_saves_in_one_tab_both_land`). Only the tab holding the Web Locks lock `timtapper-database` opens the database (`browser::claim_writer`);
   another tab shows "Timtapper is open in another tab. Close it, then reload this one." and opens nothing. The save names
   the revision it loaded at (`revision` on the IndexedDB record, absent = 0) and is refused when another tab has saved
-  since (`BrowserStoreError::Stale`, shown as the error above), so two tabs never overwrite each other. Without Web
-  Locks the revision check alone guards the saves. Both are tested in `crates/platform/storage/tests/browser.rs`.
+  since, so two tabs never overwrite each other. Without Web Locks the revision check alone guards the saves. A save
+  runs to its end even when the call that made it stops waiting (a screen that closed, a cancelled resource): it is
+  `detached` in `shared.rs`, so the revision it wrote is always recorded, and the next save is not refused for it.
+  A refused save (`StoreError::Stale`) is told once, with "reload this tab"; the tab then stops writing (`stale` in
+  `shared.rs`): a later change is kept in memory only and not told again, so nothing overwrites the other tab's data.
+  The notice is the one a person reads in the UI (`tell_not_kept`, `store_error_sentence`). Both are tested in
+  `crates/platform/storage/tests/browser.rs`.
 
 The UI (`crates/ui/*`) follows Dioxus's one-way flow. The app (`crates/app/timtapper/src/app.rs`) opens the database
 once and provides `timtapper_ui_shared::Services`: the `SharedStore`, the settings, leader pictures, the leader update

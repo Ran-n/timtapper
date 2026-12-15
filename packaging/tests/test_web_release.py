@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:39:45.657496
-Revised: 2026/12/15 19:58:48.123006
+Revised: 2026/12/15 20:38:34.179197
 
 The web release as a visitor meets it, in headless Edge against the built site (target/web-site, from
 packaging/web/build.py): a first visit at 18 Mbit/s is ready no slower than the Rust slice's 1.47 s (medians of
@@ -235,7 +235,8 @@ def version(page) -> str:
     return page.locator("meta[name=timtapper-version]").get_attribute("content")
 
 
-SECOND_TAB = "[data-testid=start-line]"
+# the start line saying another tab has the data, not "Opening…" nor a failed opening (they share the test id)
+SECOND_TAB = "[data-testid=start-line]:has-text('open in another tab')"
 WAITING = "async () => { const r = await navigator.serviceWorker.getRegistration(); return !!(r && r.waiting); }"
 
 

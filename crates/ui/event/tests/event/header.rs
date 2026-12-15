@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.674483
-+ Revised: 	2026/12/15 15:01:54.200850
++ Revised: 	2026/12/15 21:09:47.342804
 */
 
 //! The header's name, type, date and leader (the Python app's (1.5.0) `tests/ui/test_event_view.py`).
@@ -117,7 +117,9 @@ fn renamed_type_counts_the_other_events_of_the_new_type() {
 #[test]
 fn date_picker_saves_the_picked_day() {
     let (setup, id) = with_event("Sunday locals");
-    after(&setup, id, |h| h.edits.date(&h.event, "2026-11-01"));
+    after(&setup, id, |h| {
+        h.edits.date(&h.event, "2026-11-01");
+    });
     assert_eq!(stored(&setup, id).date, "2026-11-01");
 }
 
@@ -146,7 +148,9 @@ fn change_own_leader_through_picker() {
 #[test]
 fn a_cleared_date_is_not_saved_and_the_stored_date_is_shown_with_a_notice() {
     let (setup, id) = with_event("Sunday locals");
-    let html = after(&setup, id, |h| h.edits.date(&h.event, ""));
+    let html = after(&setup, id, |h| {
+        h.edits.date(&h.event, "");
+    });
     assert_eq!(stored(&setup, id).date, "2026-10-05");
     assert!(html.contains("The date is required"), "{html}");
     assert!(html.contains("value=\"2026-10-05\""), "{html}");
@@ -155,6 +159,8 @@ fn a_cleared_date_is_not_saved_and_the_stored_date_is_shown_with_a_notice() {
 #[test]
 fn a_cleared_date_says_so_in_the_users_language() {
     let (setup, id) = with_event("Sunday locals");
-    let html = after(&setup.clone().speaking(Lang::Es), id, |h| h.edits.date(&h.event, " "));
+    let html = after(&setup.clone().speaking(Lang::Es), id, |h| {
+        h.edits.date(&h.event, " ");
+    });
     assert!(html.contains(&Lang::Es.translate("The date is required")), "{html}");
 }
