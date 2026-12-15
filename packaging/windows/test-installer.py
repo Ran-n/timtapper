@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 02:41:31.076937
-Revised: 2026/12/15 13:44:42.049040
+Revised: 2026/12/15 14:29:49.499078
 
 Test the Windows installer end to end: install fresh into a folder already holding other files, then upgrade it, and
 check they are kept, then install silently into a scratch folder (desktop shortcut on), check the program, the
@@ -14,8 +14,8 @@ own scratch folder under target/.
 
 With `--over <older setup>` (repeatable: the Python app's `timtapper-1.5.0-windows-x64-setup.exe`, a 2.x one) it
 first installs each older release in turn, then checks the upgrade over it leaves exactly the new program in its
-folder. The data folder is never touched: no installer writes it and the test never starts the app beyond
-`--version`.
+folder, and, into a folder holding the person's own files, that the upgrade keeps them. The data folder is never
+touched: no installer writes it and the test never starts the app beyond `--version`.
 
 With `--all-users` every install is for all users (`/ALLUSERS`, the record in HKLM): run it from an administrator
 prompt, since a silent all-users install can't ask for rights itself.
@@ -158,23 +158,26 @@ def check_fresh_install_keeps_others(setup: Path) -> None:
     and deletes nothing, nor does an upgrade over it (which Windows' record then names); the uninstaller then takes
     only the program."""
     chosen = SCRATCH / "Chosen"
-    theirs = [chosen / "mine.txt", chosen / "sub" / "also mine.txt"]
-    for path in theirs:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("kept", encoding="utf-8")
+    theirs = place_their_files(chosen)
     install(setup, chosen)
     assert all(p.is_file() for p in theirs), f"a fresh install deleted files it didn't put there: {theirs}"
     assert (chosen / "timtapper.exe").is_file(), "no program"
     install(setup, chosen)  # an upgrade, now that Windows' record names the folder
     assert all(p.is_file() for p in theirs), f"an upgrade deleted files it didn't put there: {theirs}"
     assert (chosen / "timtapper.exe").is_file(), "no program after the upgrade"
+    uninstall_program(chosen)
+    assert all(p.is_file() for p in theirs), f"the uninstaller deleted files it didn't put there: {theirs}"
+
+
+def uninstall_program(chosen: Path) -> None:
+    """Uninstalls from a folder that also holds other files (so the folder itself stays): the program and the
+    record go."""
     subprocess.run([str(chosen / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], check=True)
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline and ((chosen / "timtapper.exe").exists() or record() is not None):
         time.sleep(0.5)
     assert record() is None, "the uninstaller left the installed-app record"
     assert not (chosen / "timtapper.exe").exists(), "the uninstaller left the program"
-    assert all(p.is_file() for p in theirs), f"the uninstaller deleted files it didn't put there: {theirs}"
 
 
 def clean_up() -> None:
@@ -216,9 +219,31 @@ def arguments() -> argparse.Namespace:
     return args
 
 
+def place_their_files(chosen: Path) -> list[Path]:
+    """Files of the person's own in `chosen`, as in a Downloads folder they installed into."""
+    theirs = [chosen / "mine.txt", chosen / "sub" / "also mine.txt"]
+    for path in theirs:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("kept", encoding="utf-8")
+    return theirs
+
+
+def check_upgrade_keeps_others(setup: Path, older: Path, chosen: Path) -> None:
+    """An older release installed into a folder of the person's own, then this one over it (2.3.0 and 2.3.1 deleted
+    such folders on update): their files stay, through the uninstall too."""
+    theirs = place_their_files(chosen)
+    install(older, chosen)
+    install(setup, chosen)
+    assert all(p.is_file() for p in theirs), f"upgrading {older.name} deleted files it didn't put there"
+    assert (chosen / "timtapper.exe").is_file(), f"no program after upgrading {older.name}"
+    uninstall_program(chosen)
+    assert all(p.is_file() for p in theirs), "the uninstaller deleted files it didn't put there"
+
+
 def check_upgrades(setup: Path, olders: list[Path], target: Path) -> None:
     """Each older release installed, then this one over it: exactly the new program is left, then uninstalled."""
-    for older in olders:
+    for n, older in enumerate(olders):
+        check_upgrade_keeps_others(setup, older, SCRATCH / f"Chosen-{n}")
         install(older, target)  # the older release's own files, which the upgrade must clear away
         assert record() is not None, f"{older} left no installed-app record"
         install(setup, target)

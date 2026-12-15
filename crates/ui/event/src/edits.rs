@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.644385
-+ Revised: 	2026/12/15 14:06:32.119619
++ Revised: 	2026/12/15 15:01:53.300013
 */
 
-//! Saving the event screen's changes (`ui/event_view.py`'s `_guard`, `_save_event`, `_change_type`, `_cut_round`
-//! and `ui/context.py`'s `redate`): every change is saved at once; a refusal or a failed write is told as a
-//! translated sentence and nothing of it is kept: the screen redraws its fields from what's stored (a typed value
-//! that was refused would otherwise stay in its field, looking saved).
+//! Saving the event screen's changes (the Python app's (1.5.0) `ui/event_view.py`'s `_guard`, `_save_event`,
+//! `_change_type`, `_cut_round` and the Python app's (1.5.0) `ui/context.py`'s `redate`): every change is saved at
+//! once; a refusal or a failed write is told as a translated sentence and nothing of it is kept: the screen redraws its
+//! fields from what's stored (a typed value that was refused would otherwise stay in its field, looking saved).
 
 use dioxus::prelude::{Signal, WritableExt};
 use timtapper_catalog::{LeaderStore, set_codes, set_on};
@@ -17,7 +17,7 @@ use timtapper_events::{
 };
 use timtapper_i18n::{event_name_template, fill};
 use timtapper_ui_shared::{
-    Appearance, Confirmer, Notifier, Question, Services, read_error_sentence, store_error_sentence,
+    Action, Appearance, Confirmer, Notifier, Question, Services, read_error_sentence, store_error_sentence,
 };
 
 /// What the event screen changes with, for event `id`.
@@ -69,8 +69,13 @@ impl Edits {
         tracing::warn!(event = self.id, error = %e, "edit not saved");
         self.notifier
             .error(self.appearance.with_tr(|tr| store_error_sentence(e, tr)));
-        // a refusal made as the screen goes away (a typed field saved on leaving) finds its counter gone: the notice
-        // above is all there is to show then, so the redraw it would ask for is skipped
+        self.redraw();
+    }
+
+    /// Redraws the header's and the rounds' fields from what's stored, so a field whose typed value was not kept shows
+    /// the stored one again. A redraw asked as the screen goes away (a typed field saved on leaving) finds its counter
+    /// gone, and is skipped: the notice is all there is to show then.
+    pub fn redraw(&self) {
         let mut counter = self.refusals;
         if let Ok(mut refusals) = counter.try_write() {
             *refusals += 1;
@@ -118,6 +123,13 @@ impl Edits {
     /// Moves the event to `day`: its set follows the date while it is still the one its old date gave it; a set you
     /// picked yourself (or "Not noted") stays.
     pub fn date(&self, event: &Event, day: &str) {
+        // the date is required: a cleared date field is not saved, and the field shows the stored date again
+        if day.trim().is_empty() {
+            tracing::warn!(event = self.id, "a blank date was not saved");
+            self.notifier.error(self.appearance.tr("The date is required"));
+            self.redraw();
+            return;
+        }
         let mut change = EventChange {
             date: Some(day.to_owned()),
             ..EventChange::default()
@@ -178,7 +190,7 @@ impl Edits {
             ),
             confirm: tr("Remove"),
             cancel: tr("Cancel"),
-            on_yes: dioxus::prelude::Callback::new(move |()| {
+            on_yes: Action::new(move |()| {
                 // the person confirmed that the noted games go: the store refuses the change without that
                 edits.round(
                     round_no,

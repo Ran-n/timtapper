@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.586037
-+ Revised: 	2026/12/15 11:21:00.727127
++ Revised: 	2026/12/15 15:01:54.114672
 */
 
 //! Driving the event screen in a test: a database with a few leaders and an event, the screen rendered inside the
@@ -122,7 +122,8 @@ fn Acting(id: i64, step: Option<Step>) -> Element {
             });
         }
     });
-    rsx! { EventPage { id, on_back: Callback::new(|()| {}) } }
+    let menu = use_signal(|| false);
+    rsx! { EventPage { id, on_back: Callback::new(|()| {}), menu } }
 }
 
 /// The screen of event `id` once `step` has run, as HTML.

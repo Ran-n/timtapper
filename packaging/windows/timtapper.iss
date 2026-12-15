@@ -1,14 +1,14 @@
 ; ------------------------------------------------------------------------------
 ;+ Authors: 	Ran# <ran.hash@proton.me>
 ;+ Created: 	2026/12/06 02:36:27.509659
-;+ Revised: 	2026/12/15 12:23:02.698703
+;+ Revised: 	2026/12/15 14:29:49.658313
 ; ------------------------------------------------------------------------------
 
 ; The Windows installer of the Rust app (Inno Setup 6), built by packaging/windows/build-installer.py, which passes
 ; every define below. Per user, no elevation, into %LOCALAPPDATA%\Programs\Timtapper; the program is the portable
 ; exe renamed timtapper.exe, so the in-app updater replaces it in place.
 ;
-; Never change AppId: it is the Python app's (scripts/timtapper.iss), so this installer upgrades a Python install in
+; Never change AppId: it is the Python app's (its scripts/timtapper.iss, in the 1.5.0 sources), so this installer upgrades a Python install in
 ; place, and Windows matches every later upgrade on it. A Python install made "for all users" (Python's installer
 ; allowed the choice) is upgraded where it is: PrivilegesRequiredOverridesAllowed allows the dialog, which
 ; UsePreviousPrivileges (on by default) needs to take effect.

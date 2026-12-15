@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/06 03:13:08.448130
-#+ Revised: 	2026/12/15 13:44:42.083477
+#+ Revised: 	2026/12/15 14:29:49.728828
 # ------------------------------------------------------------------------------
 
 # A tag vX.Y.Z builds, tests and drafts the release "Timtapper X.Y.Z" with the Windows files and the web zip, their
@@ -48,7 +48,7 @@ jobs:
       - run: choco install innosetup --version 6.7.1 --no-progress -y  # pinned: the runner image has it already
       - name: build the portable exe and the installer (path-checked, checksummed; signed later, by hand)
         run: uv run python packaging/windows/build-installer.py --unsigned
-      - name: the installer keeps a chosen folder's other files and upgrades 1.5.0 and 2.3.1 in place, per user and for all users
+      - name: the installer keeps a chosen folder's other files and upgrades 1.5.0 and 2.3.1 in place per user, and 2.3.1 for all users
         env:
           GH_TOKEN: ${{ github.token }}
           # the Python app's last installer (v1.5.0, no checksum published with it): pinned by its BLAKE3

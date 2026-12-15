@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/15 13:44:42.230841
++ Revised: 	2026/12/15 14:29:49.622134
 -->
 
 # TODO
@@ -90,7 +90,7 @@ Next item number: 50
 ## 24. Rust build: Windows, updater and CI
 
 **Why:** the Python app ships `timtapper-<version>-windows-x64.zip` and a per-user
-`timtapper-<version>-windows-x64-setup.exe` (Inno Setup, `scripts/timtapper.iss`) but has **no in-app updater**
+`timtapper-<version>-windows-x64-setup.exe` (Inno Setup, the Python app's `scripts/timtapper.iss`) but has **no in-app updater**
 (checked 2026-12-02: nothing in `src/` or `scripts/` asks a forge or checks a signature; `ui/leader_updates.py`
 only refreshes the leader catalogue). So no copy in the field looks for any file name, and no bridge or old-name
 files are needed. The Rust app needs the build matrix and updater of the global rules `feedback_build_matrix.md`
@@ -103,7 +103,7 @@ and CI builds, tests and drafts every release.
   `timtapper-<version>-windows-x86_64-setup.exe`, each with `.b3` and `.minisig`. The installer is per user into
   `%LOCALAPPDATA%\Programs\Timtapper`, no elevation, the same binary renamed `timtapper.exe`, publisher Breren,
   Start menu entry, optional desktop shortcut (off by default), listed as plain `Timtapper`; it keeps
-  `AppId={{C05E84E0-BC94-4C61-91D8-AFDD3726A92E}` from `scripts/timtapper.iss`, so it upgrades a Python install in
+  `AppId={{C05E84E0-BC94-4C61-91D8-AFDD3726A92E}` from the Python app's `scripts/timtapper.iss`, so it upgrades a Python install in
   place; uninstalling leaves the data.
 - `timtapper --version` prints `Timtapper X.Y.Z`.
 - Release builds get `TIMTAPPER_RELEASE_TARGET=<target>` (`windows-x86_64`, `android-arm64-v8a`, ...); a build
@@ -145,7 +145,7 @@ and CI builds, tests and drafts every release.
 3. `crates/ui/settings`: Settings › Updates and the banner, strings in every locale file.
 4. `crates/platform/android`: the install hand-off and the manifest permission (`packaging/android/activity.py`).
 5. `packaging/windows/build-installer.py` and `packaging/windows/test-installer.py` per the build matrix rule's
-   "Installer rules"; the `.iss` adapted from `scripts/timtapper.iss` (same AppId).
+   "Installer rules"; the `.iss` adapted from the Python app's `scripts/timtapper.iss` (same AppId).
 6. `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.gitlab-ci.yml` for the Rust tree; delete
    `.forgejo/workflows/ci.yml`.
 7. Release paths: the Windows build runs with `packaging/release_env.py`'s environment and `scrub`, and scans the
@@ -175,7 +175,7 @@ signed from the plain `~/.release-keys/timtapper-release-signing.key` (the user'
   CONTRIBUTORS fingerprint, the BLAKE3 round trip checked, and both plain files and the hand-over copies shredded
   (`shred -u -z -n 3`). Nothing is deleted before the user says both are saved.
 - **GitLab CI:** slimmed on 2026-12-14 to the Linux `check` job (the free minutes ran out, `ci_quota_exceeded`);
-  GitLab releases are made by hand (`docs/development.md`, "Releasing").
+  GitLab releases are made by hand (`docs/development.md`, "Releases").
 - **GitLab Pages:** `packaging/web/publish.py` pushes each release's site to the `pages` branch; a monthly pipeline
   schedule (the 1st, 06:00 UTC) deploys it, so GitLab's copy of the site can lag the other hosts by up to a month.
 GitHub's `ci` and `release` workflows passed on the trial branch and drafted the 2.0.0 release from its tag (the
@@ -310,7 +310,8 @@ other route.
    Still to see with the user signed in (a past event is enough): each answer's exact fields. Only the live
    behaviour (how a new pairing shows up) needs a real event.
 2. Route every TCG+ call through Tor (decided above); if Bandai refuses it, stop and ask the user.
-3. A `crates/platform/tcg-plus` crate (native and web where possible) behind a model trait, as the leader fetch is.
+3. The existing `crates/platform/tcg_plus` crate (native and web where possible), put behind a model trait as the
+   leader fetch is.
 4. Settings section, event screen button, notifications (Android notification, Windows toast).
 
 ### Tests

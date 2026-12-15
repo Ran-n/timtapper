@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.792025
-+ Revised: 	2026/12/15 13:58:25.289439
++ Revised: 	2026/12/15 14:43:26.166971
 */
 
 //! Putting an update in place, on scratch files (never the test binary): the swap and its rollback, the start-up
@@ -28,7 +28,9 @@ fn the_swap_puts_the_download_in_place_and_leaves_no_copy() {
     let (exe, download) = (dir.path().join("timtapper.exe"), dir.path().join("download"));
     write(&exe, b"old");
     write(&download, b"new");
-    SwapExe.replace(&download, &exe).expect("replaced");
+    SwapExe
+        .replace(&download, &exe, &hashes::of(b"new").blake3)
+        .expect("replaced");
     assert_eq!(std::fs::read(&exe).expect("read"), b"new");
     let names: Vec<String> = std::fs::read_dir(dir.path())
         .expect("list")
@@ -45,7 +47,11 @@ fn a_failed_swap_leaves_the_program_as_it_was() {
     let dir = tempfile::tempdir().expect("dir");
     let exe = dir.path().join("timtapper.exe");
     write(&exe, b"old");
-    assert!(SwapExe.replace(&dir.path().join("missing"), &exe).is_err());
+    assert!(
+        SwapExe
+            .replace(&dir.path().join("missing"), &exe, &hashes::of(b"new").blake3)
+            .is_err()
+    );
     assert_eq!(std::fs::read(&exe).expect("read"), b"old");
     assert!(!dir.path().join("timtapper.exe.new").exists());
 }

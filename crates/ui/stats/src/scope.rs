@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:20:27.218501
-+ Revised: 	2026/12/05 22:26:56.593676
++ Revised: 	2026/12/15 15:01:57.148603
 */
 
-//! The filters in words (`ui/stats_view.py`'s `scope_label`), for the share cards: "Playing Nami · Locals · OP05", or
-//! "All leaders" when not narrowed to one.
+//! The filters in words (the Python app's (1.5.0) `ui/stats_view.py`'s `scope_label`), for the share cards: "Playing
+//! Nami · Locals · OP05", or "All leaders" when not narrowed to one.
 
 use std::collections::BTreeMap;
 

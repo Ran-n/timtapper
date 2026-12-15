@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.018819
-+ Revised: 	2026/12/15 14:06:32.292800
++ Revised: 	2026/12/15 15:01:53.754348
 */
 
-//! An opened round's editors (`ui/event_view.py`'s `_round_tile` controls and `_single_game_editors`): its kind and
-//! best of, a best of 1's game as three segmented choices, its notes, and changing the opponent or deleting the round.
-//! The kind and the best of are radio choices (a tap on the picked one does nothing); a best of 1's game's choices
-//! are toggles (a tap on the picked one clears it).
+//! An opened round's editors (the Python app's (1.5.0) `ui/event_view.py`'s `_round_tile` controls and
+//! `_single_game_editors`): its kind and best of, a best of 1's game as three segmented choices, its notes, and
+//! changing the opponent or deleting the round. The kind and the best of are radio choices (a tap on the picked one
+//! does nothing); a best of 1's game's choices are toggles (a tap on the picked one clears it).
 
 mod kind;
 mod segmented;
@@ -20,7 +20,7 @@ use timtapper_catalog::Leader;
 use timtapper_events::{Kind, Round, RoundChange};
 use timtapper_i18n::fill;
 use timtapper_ui_shared::{
-    Appearance, IconView, PickRequest, Picker, Question, focus_test_id, icons, use_appearance, use_confirmer,
+    Action, Appearance, IconView, PickRequest, Picker, Question, focus_test_id, icons, use_appearance, use_confirmer,
     use_picker,
 };
 
@@ -92,7 +92,7 @@ fn open_opponent_picker(edits: &Edits, picker: Picker, title: String, round_no: 
     let edits = edits.clone();
     picker.open(PickRequest {
         title,
-        on_pick: Callback::new(move |leader: Leader| {
+        on_pick: Action::new(move |leader: Leader| {
             edits.round(
                 round_no,
                 &RoundChange {
@@ -112,17 +112,22 @@ fn delete_question(edits: &Edits, open: Signal<BTreeSet<u32>>, round_no: u32, ap
         body: appearance.tr("This round and its notes will be removed."),
         confirm: appearance.tr("Delete"),
         cancel: appearance.tr("Cancel"),
-        on_yes: Callback::new(move |()| delete_round(&edits, open, round_no)),
+        on_yes: Action::new(move |()| delete_round(&edits, open, round_no)),
     }
 }
 
 /// Deletes round `round_no`. The store renumbers the later rounds, so the open set follows them down, and the focus,
 /// which was on the deleted round's button, goes to the control that adds a round (a deleted control takes its focus
 /// with it).
+///
+/// The answer can arrive after the page was redrawn or left (a dialog outlives a remount): its signals are then gone,
+/// and the open set has nothing left to follow, so only the store's change and the focus are made.
 fn delete_round(edits: &Edits, mut open: Signal<BTreeSet<u32>>, round_no: u32) {
     if edits.delete_round(round_no) {
-        let shifted = open_after_delete(&open.peek(), round_no);
-        open.set(shifted);
+        let shifted = open.try_peek().map(|current| open_after_delete(&current, round_no));
+        if let (Ok(shifted), Ok(mut slot)) = (shifted, open.try_write()) {
+            *slot = shifted;
+        }
         focus_test_id(ADD_ROUND);
     }
 }

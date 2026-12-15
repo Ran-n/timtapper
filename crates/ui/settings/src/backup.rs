@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.359408
-+ Revised: 	2026/12/15 14:06:32.409034
++ Revised: 	2026/12/15 15:01:54.945859
 */
 
-//! Settings' Backup section (`ui/settings_view.py`): export every event as a JSON backup through the share sheet
-//! (or a save dialog), and restore one picked with the platform's file picker after a yes/no question.
+//! Settings' Backup section (the Python app's (1.5.0) `ui/settings_view.py`): export every event as a JSON backup
+//! through the share sheet (or a save dialog), and restore one picked with the platform's file picker after a yes/no
+//! question.
 
 mod import;
 mod pick;
@@ -15,7 +16,7 @@ use timtapper_events::EventStore;
 use timtapper_i18n::fill;
 use timtapper_storage::ImportError;
 use timtapper_ui_shared::{
-    Appearance, IconView, InFlight, Notifier, Question, Reporter, Section, Services, hand_over, icons,
+    Action, Appearance, IconView, InFlight, Notifier, Question, Reporter, Section, Services, hand_over, icons,
     read_error_sentence, store_error_sentence, use_appearance, use_confirmer, use_notifier, use_services,
 };
 
@@ -70,7 +71,7 @@ fn restore_question(services: &Services, bytes: Vec<u8>, appearance: Appearance,
         body: tr("All your current events will be replaced by the ones in the backup."),
         confirm: tr("Restore"),
         cancel: tr("Cancel"),
-        on_yes: Callback::new(move |()| restore(&services, &bytes, appearance, notifier)),
+        on_yes: Action::new(move |()| restore(&services, &bytes, appearance, notifier)),
     }
 }
 

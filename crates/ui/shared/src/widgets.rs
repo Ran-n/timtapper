@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.134979
-+ Revised: 	2026/12/15 14:06:32.748360
++ Revised: 	2026/12/15 15:01:56.297763
 */
 
-//! The small building blocks screens are made of (`ui/widgets.py`), one file per group. They take their data as
-//! props and report presses upwards; none reads the database.
+//! The small building blocks screens are made of (the Python app's (1.5.0) `ui/widgets.py`), one file per group. They
+//! take their data as props and report presses upwards; none reads the database.
 
 mod badges;
 mod brand;

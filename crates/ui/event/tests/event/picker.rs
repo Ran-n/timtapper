@@ -1,24 +1,24 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.862392
-+ Revised: 	2026/12/15 11:21:00.780125
++ Revised: 	2026/12/15 15:01:54.326876
 */
 
-//! The leader picker (`tests/ui/test_leader_picker.py`): opened from a screen, it lists the catalogue most played
-//! first, opens with the search, colours and set it was left with and hands the pick back. Typing and dot taps narrow through
-//! `timtapper_catalog::filter_leaders`, whose cases the catalog crate's tests cover; here the sheet itself.
+//! The leader picker (the Python app's (1.5.0) `tests/ui/test_leader_picker.py`): opened from a screen, it lists the
+//! catalogue most played first, opens with the search, colours and set it was left with and hands the pick back. Typing
+//! and dot taps narrow through `timtapper_catalog::filter_leaders`, whose cases the catalog crate's tests cover; here
+//! the sheet itself.
 
-use dioxus::prelude::*;
 use timtapper_catalog::Leader;
 use timtapper_i18n::Lang;
-use timtapper_ui_shared::PickRequest;
+use timtapper_ui_shared::{Action, PickRequest};
 
 use crate::harness::{after, leader, with_event};
 
 fn open(h: &crate::harness::Hands, on_pick: impl Fn(Leader) + 'static) {
     h.picker.open(PickRequest {
         title: "Opponent's leader".into(),
-        on_pick: Callback::new(on_pick),
+        on_pick: Action::new(on_pick),
     });
 }
 

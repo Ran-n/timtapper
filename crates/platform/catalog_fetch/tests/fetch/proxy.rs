@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 12:40:20.434964
-+ Revised: 	2026/12/08 12:40:20.434964
++ Revised: 	2026/12/15 14:43:26.516997
 */
 
 //! The leader tool's source asks only through its SOCKS proxy (`HttpSource::through_proxy`): a request reaches the
@@ -82,12 +82,16 @@ async fn tunnel(mut client: TcpStream, upstream: SocketAddr, asked: Arc<Mutex<Ve
     Ok(())
 }
 
-/// Endpoints on `host`, a name only a proxy can resolve (`.test` is reserved: it never resolves for real).
+/// HTTPS endpoints on `host`, a name only a proxy can resolve (`.test` is reserved: it never resolves for real).
 fn endpoints_on(host: &str) -> Endpoints {
+    endpoints_with_scheme("https", host)
+}
+
+fn endpoints_with_scheme(scheme: &str, host: &str) -> Endpoints {
     Endpoints {
-        api: format!("http://{host}/api"),
-        sets_page: format!("http://{host}/cards"),
-        image: format!("http://{host}/img/{{code}}.jpg"),
+        api: format!("{scheme}://{host}/api"),
+        sets_page: format!("{scheme}://{host}/cards"),
+        image: format!("{scheme}://{host}/img/{{code}}.jpg"),
     }
 }
 
@@ -105,17 +109,29 @@ fn set_lists() -> HashMap<String, crate::server::Reply> {
 
 #[tokio::test]
 async fn every_request_reaches_the_proxy_by_name() {
+    // the stub tunnels to a plain-HTTP server, so the TLS handshake fails after the CONNECT: what is checked is the
+    // name the proxy was asked for, and that the fetch fails as a network error
     let site = serve(set_lists()).await;
     let upstream: SocketAddr = site.trim_start_matches("http://").parse().expect("the site's address");
     let (proxy, asked) = stub_proxy(upstream).await;
     let source = HttpSource::through_proxy(endpoints_on("optcgapi.test"), &proxy).expect("client");
-    let ids: Vec<String> = source.sources().await.expect("set ids").into_iter().collect();
-    assert_eq!(ids, ["OP-01", "ST-01"], "the answers came through the tunnel");
+    assert!(matches!(source.sources().await, Err(CatalogError::Network(_))));
     let asked = asked.lock().expect("record").clone();
     assert!(!asked.is_empty(), "nothing went through the proxy");
     assert!(
         asked.iter().all(|a| *a == Asked::Name("optcgapi.test".into())),
         "{asked:?}"
+    );
+}
+
+#[tokio::test]
+async fn plain_http_is_refused_before_the_proxy_is_asked_anything() {
+    let (proxy, asked) = stub_proxy("127.0.0.1:9".parse().expect("an address")).await;
+    let source = HttpSource::through_proxy(endpoints_with_scheme("http", "optcgapi.test"), &proxy).expect("client");
+    assert!(matches!(source.sources().await, Err(CatalogError::Network(_))));
+    assert!(
+        asked.lock().expect("record").is_empty(),
+        "a plain-HTTP request reached the proxy"
     );
 }
 

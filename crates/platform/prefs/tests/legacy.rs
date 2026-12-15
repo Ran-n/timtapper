@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 06:33:36.370475
-+ Revised: 	2026/12/15 13:51:15.782610
++ Revised: 	2026/12/15 14:48:07.606217
 */
 
 //! The Python app's settings carried over once: each platform's recorded store (`tests/fixtures/`, Español, Nord and
@@ -10,9 +10,10 @@
 
 #![cfg(not(target_arch = "wasm32"))]
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use timtapper_prefs::legacy::{self, CarryOver, PYTHON_CHECKED};
+use timtapper_prefs::legacy::{self, CarryOver, PYTHON_CHECKED, Store};
 use timtapper_prefs::{LANGUAGE, Prefs, THEME, THEME_MODE};
 
 fn fixture(name: &str) -> PathBuf {
@@ -170,6 +171,83 @@ fn values_that_cannot_be_saved_are_reported() {
     let mut prefs = Prefs::empty(&blocked);
     let found = legacy::read_file(&fixture("python-windows.json"));
     let outcome = legacy::carry_over(&mut prefs, found, &known);
+    assert!(matches!(outcome, CarryOver::SaveFailed(_)), "{outcome:?}");
+}
+
+/// A store that refuses one key, and keeps the others in memory.
+struct Refusing {
+    values: BTreeMap<String, String>,
+    refuse: &'static str,
+}
+
+impl legacy::Store for Refusing {
+    fn get(&self, key: &str) -> Option<String> {
+        self.values.get(key).cloned()
+    }
+
+    fn set(&mut self, key: &str, value: &str) -> Result<(), String> {
+        if key == self.refuse {
+            return Err(format!("{key} refused"));
+        }
+        self.values.insert(key.into(), value.into());
+        Ok(())
+    }
+}
+
+#[test]
+fn a_value_that_cannot_be_saved_is_not_marked_done_so_the_next_start_tries_again() {
+    let mut store = Refusing {
+        values: BTreeMap::new(),
+        refuse: THEME,
+    };
+    let found = legacy::read_file(&fixture("python-windows.json"));
+    let outcome = legacy::carry_over(&mut store, found, &known);
+    assert_eq!(outcome, CarryOver::SaveFailed("theme refused".into()));
+    assert_eq!(store.get(PYTHON_CHECKED).as_deref(), Some(legacy::PENDING), "not done");
+    assert_eq!(
+        store.get(LANGUAGE).as_deref(),
+        Some("es"),
+        "the value saved before it stays"
+    );
+    // the next start, with the store writable again, saves what is missing and keeps what is saved
+    store.refuse = "";
+    store.set(LANGUAGE, "gl").expect("a choice made in between");
+    let found = legacy::read_file(&fixture("python-windows.json"));
+    let outcome = legacy::carry_over(&mut store, found, &known);
+    assert_eq!(
+        outcome,
+        CarryOver::Carried {
+            saved: vec![THEME, THEME_MODE],
+            skipped: vec![]
+        }
+    );
+    assert_eq!(
+        store.get(LANGUAGE).as_deref(),
+        Some("gl"),
+        "a choice is never overwritten"
+    );
+    assert_eq!(store.get(PYTHON_CHECKED).as_deref(), Some(legacy::DONE));
+}
+
+#[test]
+fn a_marker_that_cannot_be_saved_is_reported() {
+    let mut store = Refusing {
+        values: BTreeMap::new(),
+        refuse: PYTHON_CHECKED,
+    };
+    let found = legacy::read_file(&fixture("python-windows.json"));
+    let outcome = legacy::carry_over(&mut store, found, &known);
+    assert!(matches!(outcome, CarryOver::SaveFailed(_)), "{outcome:?}");
+    assert_eq!(store.get(THEME).as_deref(), Some("nord"));
+}
+
+#[test]
+fn a_missing_store_whose_marker_cannot_be_saved_is_reported_too() {
+    let mut store = Refusing {
+        values: BTreeMap::new(),
+        refuse: PYTHON_CHECKED,
+    };
+    let outcome = legacy::carry_over(&mut store, Ok(None), &known);
     assert!(matches!(outcome, CarryOver::SaveFailed(_)), "{outcome:?}");
 }
 

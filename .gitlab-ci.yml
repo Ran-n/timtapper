@@ -1,13 +1,13 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.077524
-#+ Revised: 	2026/12/15 10:53:58.895025
+#+ Revised: 	2026/12/15 14:29:49.591211
 # ------------------------------------------------------------------------------
 
 # GitLab runs only the quick Linux check (about half a minute). The Windows build, the Rust tests and the release
 # files run on GitHub Actions; GitLab's free compute minutes (400 a month on the free plan) ran out on
 # 2026-12-14 with a Windows job here taking about an hour per push, which also stopped the Pages deploy. The GitLab
-# release is made by hand with glab from the files GitHub's release builds (docs/development.md, "Releasing").
+# release is made by hand with glab from the files GitHub's release builds (docs/development.md, "Releases").
 stages: [check]
 
 check:

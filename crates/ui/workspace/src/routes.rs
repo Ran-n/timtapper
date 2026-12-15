@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.918254
-+ Revised: 	2026/12/15 13:00:50.646829
++ Revised: 	2026/12/15 15:01:57.873406
 */
 
-//! The app's routes (`ui/app.py`): four tabs that replace one another, and above them an event's screen and the
-//! Credits page (so Android's back button and the browser's return to the tab). `/` opens the tab shown last.
+//! The app's routes (the Python app's (1.5.0) `ui/app.py`): four tabs that replace one another, and above them an
+//! event's screen and the Credits page (so Android's back button and the browser's return to the tab). `/` opens the
+//! tab shown last.
 
 use dioxus::prelude::*;
 use timtapper_prefs::TAB;

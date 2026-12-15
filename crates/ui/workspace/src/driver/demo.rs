@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:41:56.681530
-+ Revised: 	2026/12/05 22:41:56.681530
++ Revised: 	2026/12/15 15:01:57.625030
 */
 
-//! The demo events the rendered tests run on: the Python driver's (`scripts/demo_driver.py`), dated back from a
-//! fixed day so dates on screen never change between runs. Every kind of round is in it: a best of 1 won and lost,
-//! a round with nothing noted, a top-cut best of 3 and a bye.
+//! The demo events the rendered tests run on: the Python app's (1.5.0) driver (`scripts/demo_driver.py`),
+//! dated back from a fixed day so dates on screen never change between runs. Every kind of round is in it: a best of 1
+//! won and lost, a round with nothing noted, a top-cut best of 3 and a bye.
 
 use timtapper_events::{
     EventChange, EventStore, EventType, GameChange, GameResult, Kind, NewEvent, NewRound, RoundAt, StoreError,

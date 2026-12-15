@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.954965
-+ Revised: 	2026/12/15 11:20:57.292867
++ Revised: 	2026/12/15 15:01:56.182680
 */
 
-//! What the app hands every screen (`ui/context.py`'s repositories, preferences and leader updates): the one
-//! database, remembered settings, where leader pictures come from and the leader update. The app wires the real
-//! ones in its composition root; tests wire stand-ins. Screens never open a database or a file themselves.
+//! What the app hands every screen (the Python app's (1.5.0) `ui/context.py`'s repositories, preferences and leader
+//! updates): the one database, remembered settings, where leader pictures come from and the leader update. The app
+//! wires the real ones in its composition root; tests wire stand-ins. Screens never open a database or a file
+//! themselves.
 //!
 //! Data flows one way: a screen reads through [`Services::read`] (which subscribes it to changes) and writes through
 //! [`Services::write`], which bumps the revision every reader watches and keeps the database for the next run.
@@ -62,7 +63,7 @@ pub enum LeaderUpdateError {
     Other(String),
 }
 
-/// The leader catalogue update Settings runs on demand (`ui/leader_updates.py`).
+/// The leader catalogue update Settings runs on demand (the Python app's (1.5.0) `ui/leader_updates.py`).
 pub trait LeaderUpdates {
     /// Download the catalogue and bring the database up to date.
     fn run(&self, store: SharedStore) -> LocalFuture<Result<LeadersUpdated, LeaderUpdateError>>;
@@ -92,7 +93,8 @@ pub struct StatsCardRequest {
     pub lang: Lang,
 }
 
-/// The share cards, drawn with the catalogue's colours and the leaders' pictures (`share/render.py`).
+/// The share cards, drawn with the catalogue's colours and the leaders' pictures (the Python app's (1.5.0)
+/// `share/render.py`).
 pub trait CardPainter {
     /// `event`'s result card as PNG bytes, worded in `lang`.
     fn event_card(&self, event: Event, lang: Lang) -> LocalFuture<Result<Vec<u8>, String>>;

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.428961
-+ Revised: 	2026/12/15 13:51:15.496269
++ Revised: 	2026/12/15 14:43:27.167052
 */
 
 //! What Settings and the banner can ask of the updater: check, install, cancel, skip, the daily check, restart and
@@ -10,13 +10,15 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use dioxus::prelude::*;
+use dioxus::{core::spawn_forever, prelude::*};
 use timtapper_ui_shared::{Schedule, UpdateActions, UpdateError, UpdateStatus, UpdateTask};
 
 use super::{AUTOMATIC, Handle, SKIPPED, Why, schedule, work};
 
-/// Stops the background work, then starts `exe`: in that order, so the new program never opens the database or the
-/// log while this one still writes them. A start that fails is returned for the person to see.
+/// Stops the background work, then starts `exe`, which the app then exits for at once (the process ends after a start
+/// that worked). The stop is `shutdown::run`: it raises the flag of each background task and waits up to 1.5 s for them
+/// to end, so the new program never runs beside this one's work. Work still running after that is cut off, and the
+/// log says so. A start that fails is returned for the person to see.
 pub(super) fn stop_then_start(
     exe: &std::path::Path,
     stop: impl FnOnce(),
@@ -70,7 +72,9 @@ impl UpdateActions for Handle {
             };
         });
         let handle = self.clone();
-        spawn(async move {
+        // spawn_forever, not spawn: a task of Settings is dropped when Settings is left, which would leave the download
+        // "Downloading" and never restart into the update
+        spawn_forever(async move {
             let state = handle.0.state;
             let outcome = work::download_and_install(offer, cancel, state).await;
             handle.installed(outcome, version);

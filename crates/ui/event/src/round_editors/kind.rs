@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 14:06:27.309134
-+ Revised: 	2026/12/15 14:06:32.940915
++ Revised: 	2026/12/15 15:01:53.810531
 */
 
 //! A round's kind and best of, as radio groups: the kind's change (a bye becomes a played round only with an opponent)
@@ -10,7 +10,7 @@
 use dioxus::prelude::*;
 use timtapper_catalog::Leader;
 use timtapper_events::{Kind, Round, RoundChange};
-use timtapper_ui_shared::{PickRequest, Picker, use_appearance, use_picker};
+use timtapper_ui_shared::{Action, PickRequest, Picker, use_appearance, use_picker};
 
 use super::segmented::{Choice, Segmented, segments};
 use crate::edits::Edits;
@@ -90,7 +90,7 @@ impl KindChange {
         let (edits, round_no) = (self.edits.clone(), self.round.round_no);
         self.picker.open(PickRequest {
             title: self.title.clone(),
-            on_pick: Callback::new(move |leader: Leader| {
+            on_pick: Action::new(move |leader: Leader| {
                 edits.round(
                     round_no,
                     &RoundChange {

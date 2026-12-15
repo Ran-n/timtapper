@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:16:46.949278
-+ Revised: 	2026/12/15 12:49:58.857197
++ Revised: 	2026/12/15 14:43:26.885323
 */
 
 //! A restore is one transaction: a database failure part way through changes nothing, and a damaged row fails the
@@ -9,7 +9,7 @@
 
 use rusqlite::Connection;
 use timtapper_backup::export_backup;
-use timtapper_events::{EventStore, StoreError};
+use timtapper_events::{Event, EventStore, EventType, Kind, LeaderRef, Round, StoreError};
 use timtapper_storage::{ImportError, SqliteStore};
 
 use crate::harness::{new_event, sample_event};
@@ -53,6 +53,41 @@ fn a_database_failure_midway_through_a_restore_rolls_everything_back() {
     assert!(matches!(outcome, Err(ImportError::Store(_))), "{outcome:?}");
     let after = export_backup(&store.events().expect("reads"), EXPORTED).expect("exports");
     assert!(after == before, "the events are as they were before the restore");
+}
+
+#[test]
+fn a_backup_of_an_event_with_more_rounds_than_the_app_adds_restores_whole() {
+    // an older database may hold 65 rounds (the app adds up to 64): its backup must restore, not be refused
+    let (_dir, _path, mut store) = two_events();
+    let round = |round_no| Round {
+        round_no,
+        kind: Kind::Swiss,
+        opponent: Some(LeaderRef {
+            code: "OP01-001".into(),
+            name: "Roronoa Zoro".into(),
+        }),
+        best_of: 1,
+        notes: String::new(),
+        games: Vec::new(),
+    };
+    let long = Event {
+        id: 0,
+        name: "Long event".into(),
+        event_type: EventType::from_key("locals").expect("known"),
+        date: "2026-10-05".into(),
+        leader: None,
+        notes: String::new(),
+        rounds: (1..=65).map(round).collect(),
+        placement: None,
+        players: None,
+        dropped: false,
+        set_code: None,
+    };
+    let file = export_backup(std::slice::from_ref(&long), EXPORTED).expect("exports");
+    store.import_backup(&file).expect("restores");
+    let restored = store.events().expect("reads");
+    let back = restored.iter().find(|e| e.name == "Long event").expect("restored");
+    assert_eq!(back.rounds.len(), 65);
 }
 
 #[test]

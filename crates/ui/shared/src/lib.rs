@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.784322
-+ Revised: 	2026/12/15 14:06:32.640345
++ Revised: 	2026/12/15 15:01:55.940697
 */
 
-//! What every screen shares, as `ui/theme.py` and `ui/widgets.py`: the eight themes in light and dark, the colour
-//! arithmetic behind them, the app's icons, and the small building blocks the screens are made of. Components take
-//! their data as props and report presses upwards; nothing here reads the database or the platform.
+//! What every screen shares, as the Python app's (1.5.0) `ui/theme.py` and the Python app's (1.5.0) `ui/widgets.py`:
+//! the eight themes in light and dark, the colour arithmetic behind them, the app's icons, and the small building
+//! blocks the screens are made of. Components take their data as props and report presses upwards; nothing here reads
+//! the database or the platform.
 
 use dioxus::prelude::*;
 
@@ -56,7 +57,7 @@ pub use leader_picker::{LeaderPickerSheet, MAX_RESULTS, PickRequest, Picker, use
 pub use leaders::{leader_of, provide_leaders, use_leaders};
 pub use legible::{INK_AIM, Inks, MIN_TEXT_CONTRAST};
 pub use notifier::{Notice, NoticeKind, Notices, Notifier, use_notifier};
-pub use overlay::{KeyAction, focus_into, focus_test_id, handle_key, key_action, restore_focus};
+pub use overlay::{Action, KeyAction, focus_into, focus_test_id, handle_key, key_action, restore_focus};
 pub use reporter::{Reporter, remember_setting};
 pub use saved_text::{SavedText, use_saved_text, verbatim};
 pub use services::{

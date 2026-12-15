@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:58.144567
-+ Revised: 	2026/12/15 11:25:19.161673
++ Revised: 	2026/12/15 15:01:55.794077
 */
 
-//! The leader picker (`ui/leader_picker.py`): a bottom sheet with a search field, one dot per card colour (a leader
-//! must have every chosen colour), a set dropdown and the matching leaders, most played first. The search, colours
-//! and set are remembered between openings and runs, as every filter is. A screen asks through [`Picker`]; the shell
-//! shows the sheet with [`LeaderPickerSheet`] (in `sheet.rs`).
+//! The leader picker (the Python app's (1.5.0) `ui/leader_picker.py`): a bottom sheet with a search field, one dot per
+//! card colour (a leader must have every chosen colour), a set dropdown and the matching leaders, most played first.
+//! The search, colours and set are remembered between openings and runs, as every filter is. A screen asks through
+//! [`Picker`]; the shell shows the sheet with [`LeaderPickerSheet`] (in `sheet.rs`).
 
 mod controls;
 mod memory;
@@ -15,6 +15,8 @@ mod sheet;
 
 use dioxus::prelude::*;
 use timtapper_catalog::Leader;
+
+use crate::overlay::Action;
 
 pub use sheet::LeaderPickerSheet;
 
@@ -27,13 +29,16 @@ pub struct PickRequest {
     /// The sheet's title ("Your leader", "Opponent's leader").
     pub title: String,
     /// Runs with the picked leader; dismissing the sheet runs nothing.
-    pub on_pick: Callback<Leader>,
+    pub on_pick: Action<Leader>,
 }
 
 /// Opens the picker. Provided once by the shell; read with [`use_picker`].
 #[derive(Clone, Copy, PartialEq)]
 pub struct Picker {
     open: Signal<Option<(u64, PickRequest)>>,
+    /// How many openings there have been: each opening's number is new, even one right after a dismissal, so each
+    /// opening is a fresh body.
+    openings: Signal<u64>,
 }
 
 impl Picker {
@@ -42,14 +47,22 @@ impl Picker {
     pub fn new() -> Self {
         Self {
             open: Signal::new(None),
+            openings: Signal::new(0),
         }
     }
 
     /// Opens the sheet for `request`. Each opening is a fresh body, so the search field and the dropdown are rebuilt
-    /// from the remembered filters; a filter's state lives in that body, not here.
+    /// from the remembered filters, and the catalogue is read again; a filter's state lives in that body, not here.
     pub fn open(mut self, request: PickRequest) {
-        let opening = self.open.peek().as_ref().map_or(1, |(n, _)| n + 1);
+        let opening = *self.openings.peek() + 1;
+        self.openings.set(opening);
         self.open.set(Some((opening, request)));
+    }
+
+    /// Whether a sheet is open.
+    #[must_use]
+    pub fn is_open(self) -> bool {
+        self.open.try_peek().is_ok_and(|open| open.is_some())
     }
 
     fn close(mut self) {
@@ -69,7 +82,7 @@ impl Picker {
         let request = self.open.peek().as_ref().map(|(_, r)| r.clone());
         self.close();
         if let Some(request) = request {
-            request.on_pick.call(leader);
+            request.on_pick.run(leader);
         }
     }
 

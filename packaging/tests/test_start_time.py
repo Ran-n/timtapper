@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/11 00:05:55.453555
-Revised: 2026/12/11 00:13:35.171373
+Revised: 2026/12/15 14:29:49.792943
 
 Start-up of the release builds, against the Python 1.5.0 app's times in docs/development.md's table: medians of
 five, printed for the table, and each must beat Python's.
@@ -17,6 +17,7 @@ five, printed for the table, and each must beat Python's.
 Build the release files first (packaging/windows/build-installer.py, packaging/android/build.py).
 """
 
+import logging
 import re
 import statistics
 import sys
@@ -32,6 +33,7 @@ PACKAGE = "com.breren.timtapper"
 ACTIVITY = f"{PACKAGE}/dev.dioxus.main.MainActivity"
 READY = "[data-testid=nav-events]"
 RUNS = 5
+_log = logging.getLogger("packaging.tests.start_time")
 # the Python 1.5.0 app's times (docs/development.md, measured 2026-12-02)
 PYTHON_WINDOWS_COLD = 1.33
 PYTHON_ANDROID_COLD = 2.95
@@ -57,7 +59,7 @@ def seconds_to_ready(log: str) -> float:
 
 def report(what: str, times: list[float]) -> float:
     median = statistics.median(times)
-    print(f"{what}: median {median:.2f} s of {[round(t, 2) for t in times]}")
+    _log.info("%s: median %.2f s of %s", what, median, [round(t, 2) for t in times])
     return median
 
 
@@ -118,7 +120,7 @@ def test_android_starts_faster_than_the_python_app(tmp_path):
         phone.uninstall(PACKAGE)
         phone.install(release_file("x86_64.apk"))
         first = timed_start(phone)
-        print(f"Android, first launch after install: {first:.2f} s")
+        _log.info("Android, first launch after install: %.2f s", first)
         times = [timed_start(phone) for _ in range(RUNS)]
     finally:
         phone.stop(PACKAGE)

@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.974327
-+ Revised: 	2026/12/15 11:20:59.923546
++ Revised: 	2026/12/15 15:01:57.945506
 */
 
-//! The frame around the tabs (`ui/app.py`'s `build_view` and `navbar`): the top bar with the screen's title (the
-//! Events tab carries the logo), the screen, and the navigation bar. Showing a tab remembers it for the next start.
+//! The frame around the tabs (the Python app's (1.5.0) `ui/app.py`'s `build_view` and `navbar`): the top bar with the
+//! screen's title (the Events tab carries the logo), the screen, and the navigation bar. Showing a tab remembers it for
+//! the next start.
 
 use dioxus::prelude::*;
 use timtapper_i18n::to_translate;

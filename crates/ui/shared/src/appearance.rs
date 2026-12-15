@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.798637
-+ Revised: 	2026/12/15 13:00:50.103803
++ Revised: 	2026/12/15 15:01:55.354042
 */
 
-//! The language and look the app shows (`ui/context.py`'s language and theme parts): three signals every screen
-//! reads, so a change in Settings redraws what depends on it and nothing else. Choices are remembered through
-//! [`crate::SettingsStore`]; one that can't be saved still applies until the app restarts, and the person is told.
+//! The language and look the app shows (the Python app's (1.5.0) `ui/context.py`'s language and theme parts): three
+//! signals every screen reads, so a change in Settings redraws what depends on it and nothing else. Choices are
+//! remembered through [`crate::SettingsStore`]; one that can't be saved still applies until the app restarts, and the
+//! person is told.
 
 use dioxus::prelude::*;
 use timtapper_i18n::{Lang, Translate};

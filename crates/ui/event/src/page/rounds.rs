@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 14:06:27.249096
-+ Revised: 	2026/12/15 14:06:32.910215
++ Revised: 	2026/12/15 15:01:53.695181
 */
 
 //! The rounds of the event screen: each round's tile, and the buttons that add one (after picking the opponent) or a
@@ -13,7 +13,7 @@ use dioxus::prelude::*;
 use timtapper_catalog::Leader;
 use timtapper_events::{Event, Kind, ROUNDS_MAX};
 use timtapper_i18n::fill;
-use timtapper_ui_shared::{IconView, PickRequest, Section, icons, use_appearance, use_picker};
+use timtapper_ui_shared::{Action, IconView, PickRequest, Section, icons, use_appearance, use_picker};
 
 use crate::{cycles::next_kind, edits::Edits, round_tile::RoundTile};
 
@@ -64,7 +64,7 @@ pub(super) fn AddRound(kind: Kind, edits: Edits, room: Room) -> Element {
             let edits = edits.clone();
             picker.open(PickRequest {
                 title: appearance.tr("Opponent's leader"),
-                on_pick: Callback::new(move |leader: Leader| {
+                on_pick: Action::new(move |leader: Leader| {
                     edits.add_round(kind, Some(leader.code));
                 }),
             });

@@ -1,10 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.856135
-+ Revised: 	2026/12/05 22:26:56.054653
++ Revised: 	2026/12/15 15:01:55.413259
 */
 
-//! Colour arithmetic on `#rrggbb` strings: blending, as `ui/theme.py`'s `mix`, and WCAG contrast.
+//! Colour arithmetic on `#rrggbb` strings: blending, as the Python app's (1.5.0) `ui/theme.py`'s `mix`, and WCAG
+//! contrast.
 
 /// `amount` of `color` blended over `base` (0 gives `base`, 1 gives `color`), as `#rrggbb`; channels round half to
 /// even, as Python's `round`.

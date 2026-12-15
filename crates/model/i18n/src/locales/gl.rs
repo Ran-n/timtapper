@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/15 14:04:37.744001
++ Revised: 	2026/12/15 15:01:53.165672
 */
 
-//! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary
-//! search. Generated once from the Python app's `i18n/translations.py`; edit it by hand from now on, adding
-//! every new text to every locale in the same change.
+//! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
+//! were generated once from the Python app's (1.5.0) `i18n/translations.py`, which is not in this repository; the table
+//! is maintained by hand now. Every new text is added to every locale in the same change, in key order.
 //! One flat list of pairs: it runs past the 500-line rule on purpose, since splitting it would scatter the
 //! sorted lookup.
 
@@ -210,6 +210,10 @@ pub static GL: &[(&str, &str)] = &[
     ("Not checked yet", "Aínda sen comprobar"),
     ("Not enough games", "Non hai partidas dabondo"),
     ("Not noted", "Sen anotar"),
+    (
+        "Not saved: type a whole number, or leave the field empty",
+        "Non se gardou: escribe un número enteiro, ou deixa o campo baleiro",
+    ),
     ("Notes", "Notas"),
     ("On track for Top {n}", "Camiño do Top {n}"),
     ("On track for the final", "Camiño da final"),
@@ -292,6 +296,7 @@ pub static GL: &[(&str, &str)] = &[
         "That file is larger than {megabytes} MB, so it is not read",
         "Ese ficheiro supera os {megabytes} MB, polo que non se le",
     ),
+    ("The date is required", "A data é obrigatoria"),
     (
         "The download of Timtapper {version} didn't match its checksum, so it wasn't installed.",
         "A descarga de Timtapper {version} non coincidía coa súa suma de comprobación, así que non se instalou.",

@@ -1,10 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.612301
-+ Revised: 	2026/12/05 22:26:55.998901
++ Revised: 	2026/12/15 15:01:55.287246
 */
 
-//! The Settings tab rendered to HTML (dioxus-ssr) in each language and mode (`tests/ui/test_settings.py`).
+//! The Settings tab rendered to HTML (dioxus-ssr) in each language and mode (the Python app's (1.5.0)
+//! `tests/ui/test_settings.py`).
 
 use dioxus::prelude::*;
 use timtapper_i18n::Lang;

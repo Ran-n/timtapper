@@ -2,12 +2,13 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 02:38:16.034976
-Revised: 2026/12/15 13:44:42.267114
+Revised: 2026/12/15 14:29:49.561466
 
 What every release file gets beside it: a BLAKE3 checksum (`<file>.b3`, b3sum's format, so `b3sum --check` reads it)
-and a signature in minisign's format (`<file>.minisig`, by `timtapper-sign`). The signing key never rests in a plain
-file: it is decrypted from ~/.release-keys/timtapper-release-signing.key.gpg (the user's GPG key, no prompt) straight
-into `timtapper-sign sign -` (the development docs, "Releases").
+and a signature in minisign's format (`<file>.minisig`, by `timtapper-sign`). The signing key is decrypted from
+~/.release-keys/timtapper-release-signing.key.gpg (the user's GPG key, no prompt) straight into `timtapper-sign sign -`;
+until that encrypted file is made (TODO.md, "Key custody") the plain key beside it is piped in instead (the development
+docs, "Releases").
 """
 
 import logging

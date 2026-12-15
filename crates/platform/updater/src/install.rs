@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:28.736922
-+ Revised: 	2026/12/15 13:58:25.257274
++ Revised: 	2026/12/15 14:43:25.880615
 */
 
 //! Putting a verified download in place: on the desktop the running program is replaced (a [`Replacer`], so tests
@@ -38,15 +38,10 @@ pub fn replace_verified<R: Replacer>(
     blake3: &str,
     exe: &Path,
 ) -> Result<(), InstallError> {
-    let bytes = std::fs::read(download).map_err(|e| InstallError(format!("couldn't read the update again: {e}")))?;
-    if hashes::of(&bytes).blake3 != blake3.to_ascii_lowercase() {
-        return Err(InstallError("the update changed after it was checked".into()));
-    }
-    replacer.replace(download, exe)
+    replacer.replace(download, exe, blake3)
 }
 
 use crate::download::{PARTIAL, PREFIX, WHOLE};
-use crate::signature::hashes;
 
 /// Why the program couldn't be replaced.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

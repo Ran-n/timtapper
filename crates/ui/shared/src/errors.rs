@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.972051
-+ Revised: 	2026/12/15 14:04:37.619034
++ Revised: 	2026/12/15 15:01:55.634098
 */
 
 //! The sentence a person reads when the store refuses or fails: one per [`Refusal`] and [`StoreError`] variant, in
-//! their language, worded as the Python app's `EventError` texts (`events/repository.py`) inside its "Could not …"
-//! lines. Screens show these, never an error's own `Display` text, which is English and meant for the log.
+//! their language, worded as the Python app's `EventError` texts (the Python app's (1.5.0) `events/repository.py`)
+//! inside its "Could not …" lines. Screens show these, never an error's own `Display` text, which is English and meant
+//! for the log.
 
 use timtapper_events::{COUNT_MAX, EVENT_NAME_MAX, Refusal, StoreError};
 use timtapper_i18n::{Translate, fill};

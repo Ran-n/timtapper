@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:20:27.134228
-+ Revised: 	2026/12/05 22:20:27.134228
++ Revised: 	2026/12/15 15:01:57.018715
 */
 
-//! The matchup table (`ui/stats_view.py`'s `_matchups`): one card per opponent with the record, the win rate and the
-//! record going first and second.
+//! The matchup table (the Python app's (1.5.0) `ui/stats_view.py`'s `_matchups`): one card per opponent with the
+//! record, the win rate and the record going first and second.
 
 use dioxus::prelude::*;
 use timtapper_i18n::fill;

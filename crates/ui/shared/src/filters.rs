@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:20.848821
-+ Revised: 	2026/12/15 13:00:50.163548
++ Revised: 	2026/12/15 15:01:55.711527
 */
 
-//! The own-leader, event-type and set dropdowns (`ui/filters.py`), shared by the Events and Stats tabs so both
-//! filter the same way, and the filters remembered between runs (each tab under its own keys).
+//! The own-leader, event-type and set dropdowns (the Python app's (1.5.0) `ui/filters.py`), shared by the Events and
+//! Stats tabs so both filter the same way, and the filters remembered between runs (each tab under its own keys).
 //!
 //! Options: your leaders that have events, most used first; every event type; the sets your events were played in,
 //! newest first; each with an "all" option. A leader or set picked earlier stays listed after its last event is

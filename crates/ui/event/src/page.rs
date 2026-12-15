@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.924350
-+ Revised: 	2026/12/15 14:06:32.230945
++ Revised: 	2026/12/15 15:01:53.638935
 */
 
-//! The event's screen (`ui/app.py`'s `/event/<id>` view and `ui/event_view.py`'s `_controls`, `delete_event`): the
-//! top bar with the way back and the ⋮ menu (delete the event), the header, the rounds, and the buttons that add a
-//! round (after picking the opponent) or a bye. An id that names no event says so and returns to the list.
+//! The event's screen (the Python app's (1.5.0) `ui/app.py`'s `/event/<id>` view and the Python app's (1.5.0)
+//! `ui/event_view.py`'s `_controls`, `delete_event`): the top bar with the way back and the ⋮ menu (delete the event),
+//! the header, the rounds, and the buttons that add a round (after picking the opponent) or a bye. An id that names no
+//! event says so and returns to the list.
 
 use std::collections::BTreeSet;
 
@@ -16,8 +17,8 @@ use dioxus::prelude::*;
 use timtapper_events::{Event, EventStore, Refusal, StoreError};
 use timtapper_prefs::OPEN_ROUNDS;
 use timtapper_ui_shared::{
-    IconView, Question, Services, UpdateBanner, focus_into, handle_key, icons, read_error_sentence, remember_setting,
-    restore_focus, use_appearance, use_confirmer, use_notifier, use_services,
+    Action, IconView, Question, Services, UpdateBanner, focus_into, handle_key, icons, read_error_sentence,
+    remember_setting, restore_focus, use_appearance, use_confirmer, use_notifier, use_services,
 };
 
 use self::rounds::Rounds;
@@ -38,11 +39,11 @@ const MENU: &str = "event-menu";
 const MENU_BUTTON: &str = "event-menu-button";
 
 /// Event `id`'s screen. `on_back` is the Back arrow's action: the workspace's, which knows the screen before this one.
+/// `menu` is the ⋮ menu's open state, kept by the route, so that a press of back closes an open menu first.
 #[component]
-pub fn EventPage(id: i64, on_back: Callback<()>) -> Element {
+pub fn EventPage(id: i64, on_back: Callback<()>, menu: Signal<bool>) -> Element {
     let services = use_services();
     let open = use_remembered_rounds(id);
-    let menu = use_signal(|| false);
     let refusals = use_signal(|| 0_u32);
     let attempt = use_signal(|| 0_u32);
     let edits = page_edits(id, services.clone(), refusals);
@@ -157,7 +158,7 @@ fn ask_delete(edits: &Edits, id: i64) {
         body: appearance.tr("The event and all its rounds will be removed. This can't be undone."),
         confirm: appearance.tr("Delete"),
         cancel: appearance.tr("Cancel"),
-        on_yes: Callback::new(move |()| {
+        on_yes: Action::new(move |()| {
             if yes.guard(|store| store.delete_event(id)) {
                 yes.notifier.info(yes.appearance.tr("Event deleted"));
                 navigator().replace(EVENTS_PATH);

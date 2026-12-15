@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:22.210765
-+ Revised: 	2026/12/15 11:21:00.842486
++ Revised: 	2026/12/15 15:01:54.651533
 */
 
-//! "New event" (`ui/events_view.py`'s `new_event` and `ui/context.py`'s `new_event`): a locals today with the leader
-//! you used last, named by the type's template and numbering ("Locals #4" after three), in the set out on that day.
-//! It stays a draft until something on it changes.
+//! "New event" (the Python app's (1.5.0) `ui/events_view.py`'s `new_event` and the Python app's (1.5.0)
+//! `ui/context.py`'s `new_event`): a locals today with the leader you used last, named by the type's template and
+//! numbering ("Locals #4" after three), in the set out on that day. It stays a draft until something on it changes.
 
 use timtapper_catalog::{LeaderStore, set_codes, set_on};
 use timtapper_events::{Event, EventChange, EventStore, EventType, NewEvent, StoreError, suggest_name};

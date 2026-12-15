@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:50.173343
-+ Revised: 	2026/12/15 14:06:32.676854
++ Revised: 	2026/12/15 15:01:56.063610
 */
 
 //! The keyboard rules of the app's overlays (the confirm dialog, the leader picker sheet): focus moves into an overlay
@@ -9,7 +9,33 @@
 //! screen reader and a keyboard user both need that, since a modal that leaves focus behind it can't be used.
 //! The focus moves run as page script, as the page has no other way to reach the element's focus.
 
+use std::rc::Rc;
+
 use dioxus::prelude::*;
+
+/// What an overlay's answer runs: a plain closure, not a [`Callback`]. A callback belongs to the component that made it
+/// and panics once that component is gone, while an overlay can be answered after its asker's screen was redrawn; the
+/// closure reads its screen's signals with `try_*`, so an answer that finds its screen gone does nothing.
+#[derive(Clone)]
+pub struct Action<A>(Rc<dyn Fn(A)>);
+
+impl<A> Action<A> {
+    /// An action that runs `run` with the answer.
+    pub fn new(run: impl Fn(A) + 'static) -> Self {
+        Self(Rc::new(run))
+    }
+
+    /// Runs the action with `answer`.
+    pub fn run(&self, answer: A) {
+        (self.0)(answer);
+    }
+}
+
+impl<A> PartialEq for Action<A> {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
 
 /// The controls a keyboard user can land on, in page order.
 const CONTROLS: &str = "button, [href], input, select, textarea, [tabindex='0']";

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/15 14:04:37.419151
++ Revised: 	2026/12/15 15:14:41.957760
 -->
 
 # Changelog
@@ -23,7 +23,9 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Windows installer: installing into a folder of your own (Downloads, say) deleted every other file in it, on any install with the 2.2.0 installer and on updates with the 2.3.0 and 2.3.1 ones; the installer now removes only the old Python app's own files, and only where that app is installed. This can't bring back files already deleted: if you installed Timtapper into a folder of your own, check it against your backups or the Recycle Bin
 - A first start stopped while the database was being created no longer leaves the app refusing to open on every later start
 - On the web, the back arrow on an event or Credits opened from a link goes to the events list or Settings instead of leaving the site, and a deleted or new event is always saved before the page moves on
-- Android's back closes the leader picker and the delete question instead of leaving them open over the next screen; the event menu closes when you tap outside it
+- Android's back closes an open leader picker, delete question or event menu first, instead of leaving the screen with it open; the event menu also closes when you tap outside it
+- A placement or player count that isn't a whole number is not saved and says so, instead of clearing the stored one; clearing an event's date says the date is required and keeps the old one
+- Round type and best-of choices move with the arrow keys, as one stop for Tab; a licence text that failed to load has a Try again button
 - Leaving Settings while leaders are updating no longer stops the update
 - A new event whose set couldn't be saved is not left behind half made; a refused round note no longer looks saved
 - A failed read now says it couldn't read the data, not that it couldn't save a change, and a setting that couldn't be remembered says so
@@ -33,7 +35,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Every screen works with the keyboard: event tiles, round heads and your leader are buttons, dialogs keep focus inside and close with Escape, and the focused control is outlined
 - Pills and dice keep their colour on older Android phones (Android 11's WebView)
 - A check for updates no longer starts another daily check beside the first, and a prerelease on one site no longer hides a newer stable version on the other
-- An update cut off by closing the app leaves at most a partial file, which the next start removes; the app closes before the updated one starts
+- An update cut off by closing the app leaves at most a partial file, which the next start removes; a restart into an update first stops the app's background work (asking it to end and waiting up to 1.5 seconds, as closing does), then starts the new version and the old one exits at once
 - An all-users update still running after its 10-minute wait keeps its download, since it may still finish on its own; restart Timtapper later to see
 - A per-user update checks its downloaded file again just before replacing the program, and refuses one changed since the check
 - A restart that didn't happen after an update leaves the app running, with its daily check and newer-data watch running again
@@ -42,8 +44,12 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - A settings file that can't be read is kept beside the new one (`settings.unreadable.json`) instead of being lost on the next save
 - The Windows window always appears, even if the page is slow to draw
 - A backup file larger than 50 MB is refused with a clear message, and a database from a Python version before 1.5 says to open it there first
-- A backup with a leader, set or opponent code that is too long, or with more than 64 rounds in an event, is refused with a message naming where
-- An event stops at 64 rounds (the Add round button is greyed out there), so every backup the app writes can be restored
+- A backup with a leader, set or opponent code that is too long, or with more than 1000 rounds in an event, is refused with a message naming where
+- An event stops at 64 rounds (the Add round button is greyed out there), so every backup the app writes can be restored; an event an older database holds with more rounds restores whole
+- Leaving Settings during an update's download, or while a daily check is running, no longer stops it: the download finishes and restarts into the update, and a check still lands
+- Turning the daily update check off stops its waiting timer at once instead of leaving it asleep until its day
+- A per-user update's download is checked on the copy that gets installed, so a download changed after its check is refused
+- Settings carried over from the Python app are tried again at the next start when one of their values couldn't be saved
 - An all-users update whose administrator step never ends no longer leaves the app waiting forever (it gives up after 10 minutes), and the old program it moved aside is removed, at the next restart if it is still in use
 - Settings and remembered choices are written to disk before they replace the old file, so a power cut can't leave them empty
 
@@ -51,7 +57,8 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 - An all-users (administrator) update checks the release signature again in its administrator helper, and only ever replaces its own program; until you update to this version, an all-users install could be made to install another program if you said yes to a Windows administrator prompt you didn't expect, so say no to any you didn't ask for
 - The signing tool's secret key is readable only by its owner on Windows too; its `verify` trusts only the built-in keys unless told otherwise
-- Card data downloads have size limits and timeouts on every platform, and the app fetches them over HTTPS only (a redirect to plain HTTP is refused)
+- Card data downloads have size limits and timeouts on every platform, and the app fetches them over HTTPS only (a redirect to plain HTTP is refused); the leader tool's downloads through its proxy are HTTPS only too
+- The elevated update helper writes its failure report only beside a download the app made, so an administrator prompt can't be used to write a file wherever its arguments point
 - The release build's GitHub actions are pinned to exact versions
 
 ## [2.3.1] — 2026-12-15
