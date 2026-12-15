@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 00:19:20.856529
-+ Revised: 	2026/12/06 00:50:20.632556
++ Revised: 	2026/12/15 18:37:01.775855
 */
 
 //! Colours text is drawn in, made to read: each palette's secondary text and accents are moved toward its main text
@@ -16,8 +16,8 @@ use crate::{
 
 /// The least contrast text needs (WCAG AA for body text).
 pub const MIN_TEXT_CONTRAST: f64 = 4.5;
-/// What the inks aim for: a little over the minimum, since the browser blends a pill's fill itself (CSS
-/// `color-mix`) and rounds it its own way.
+/// What the inks aim for: a little over the minimum, so that each colour, rounded to its 8-bit channels when it is
+/// written into the page, still meets the minimum.
 pub const INK_AIM: f64 = MIN_TEXT_CONTRAST + 0.1;
 /// How far a colour moves per try: a fiftieth of the way.
 const STEP: f64 = 0.02;

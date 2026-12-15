@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.076089
-+ Revised: 	2026/12/15 15:01:56.239236
++ Revised: 	2026/12/15 18:37:01.802067
 */
 
 //! Themes and the colour vocabulary every screen shares, as the Python app's (1.5.0) `ui/theme.py`: a theme is a named
@@ -20,7 +20,8 @@ pub use mode::Mode;
 /// The theme a new install starts with.
 pub const DEFAULT_THEME: &str = "gruvbox";
 
-/// One palette: a theme in one brightness. Accents double as text on `bg` and as fills under `bg`-coloured text.
+/// One palette: a theme in one brightness. Accents double as text on `bg` and as fills under the page's `--on-accent`
+/// ink (`Inks::on_accent`, the one that reads on them), which is what the page renders.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Scheme {
     /// Whether this is the dark palette.
@@ -52,12 +53,6 @@ pub struct Scheme {
 }
 
 impl Scheme {
-    /// Text and icons drawn on an accent fill.
-    #[must_use]
-    pub fn on_accent(&self) -> &'static str {
-        self.bg
-    }
-
     /// A soft fill of `color` that sits on a card: `amount` of it over the surface.
     #[must_use]
     pub fn tint(&self, color: &str, amount: f64) -> String {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:58.144567
-+ Revised: 	2026/12/15 15:01:55.794077
++ Revised: 	2026/12/15 18:37:01.855001
 */
 
 //! The leader picker (the Python app's (1.5.0) `ui/leader_picker.py`): a bottom sheet with a search field, one dot per
@@ -57,12 +57,6 @@ impl Picker {
         let opening = *self.openings.peek() + 1;
         self.openings.set(opening);
         self.open.set(Some((opening, request)));
-    }
-
-    /// Whether a sheet is open.
-    #[must_use]
-    pub fn is_open(self) -> bool {
-        self.open.try_peek().is_ok_and(|open| open.is_some())
     }
 
     fn close(mut self) {

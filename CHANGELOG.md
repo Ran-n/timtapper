@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/15 15:46:58.460077
++ Revised: 	2026/12/15 18:57:40.707911
 -->
 
 # Changelog
@@ -20,12 +20,17 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Fixed
 
+- A panic while the log file is being written no longer deadlocks the app: the panic's log line goes to standard error
+- An update's restart that didn't happen no longer leaves two newer-data watches running; the older one ends at once
+- An all-users update's elevated helper now says why it failed, and each step it survived (a copy it couldn't delete, a deletion Windows refused for the next restart), in the app's log: the helper's log lines reached nowhere before
+- The elevated helper refuses to write its report through a folder that is a link or a junction, and holds the folder while it writes, so the folder can't be swapped in between the check and the write
 - Windows installer: installing into a folder of your own (Downloads, say) deleted every other file in it, on any install with the 2.2.0 installer and on updates with the 2.3.0 and 2.3.1 ones; the installer now removes only the old Python app's own files, and only where that app is installed. This can't bring back files already deleted: if you installed Timtapper into a folder of your own, check it against your backups or the Recycle Bin
 - A first start stopped while the database was being created no longer leaves the app refusing to open on every later start
 - On the web, the back arrow on an event or Credits opened from a link goes to the events list or Settings instead of leaving the site, and a deleted or new event is always saved before the page moves on
 - Android's back closes an open leader picker, delete question or event menu first, instead of leaving the screen with it open; the event menu also closes when you tap outside it
 - A placement or player count that isn't a whole number is not saved and says so, instead of clearing the stored one; clearing an event's date says the date is required and keeps the old one
-- Round type and best-of choices move with the arrow keys, as one stop for Tab; a licence text that failed to load has a Try again button
+- Round type, best-of and the Look's mode move with the arrow keys, as one stop for Tab, and screen readers name each group; a refused entry keeps the keyboard where it was; a licence text that failed to load has a Try again button
+- Changing the date of an event whose set was "Not noted" no longer fills in a set
 - Leaving Settings while leaders are updating no longer stops the update
 - A new event whose set couldn't be saved is not left behind half made; a refused round note no longer looks saved
 - A failed read now says it couldn't read the data, not that it couldn't save a change, and a setting that couldn't be remembered says so

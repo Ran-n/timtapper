@@ -1,38 +1,42 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 15:46:43.072386
-+ Revised: 	2026/12/15 15:46:43.072386
++ Revised: 	2026/12/15 16:34:33.900320
 */
 
 //! The elevated helper's failure report: written beside the download the app made, where the app reads it into its
 //! own log. The helper runs as an administrator, so it writes only a new file there: an entry already at that name (a
-//! file, a link, a junction) is never written through, and a download reached through a link or a junction is refused.
+//! file, a link, a junction) is never written through, and a download in a folder that is a link or a junction is
+//! refused. The folder is checked through a handle that is held until the report is written (see [`pin_folder`]), so
+//! nobody can swap the folder for a junction between the check and the write.
 
-use std::fs::{File, Metadata, OpenOptions};
-use std::io::Write;
+use std::fs::{File, OpenOptions};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use crate::download::PREFIX;
 
-/// Logs why the helper failed and, when its arguments name a download the app made, writes it beside the download.
+use super::pinned::{is_reparse_point, pin_folder};
+
+/// Reports why the helper failed: beside the download, when its arguments name one the app made; otherwise only to
+/// the helper's error output, which is the console of a run by hand.
 pub(super) fn report_failure(args: &[String], text: &str) {
     if let Some(report) = report_path_for(args) {
         write_report(&report, text);
     } else {
-        tracing::error!(target: "timtapper::update", text);
+        tracing::error!(target: "timtapper::update", text, "no download the app made: no report is written");
     }
 }
 
 /// Where the helper's report goes: `<download>.helper.txt`, but only for a download the app made (its name starts with
-/// [`PREFIX`]) that is a plain file in a plain folder. The helper runs as an administrator, so it writes nothing
-/// wherever its arguments point.
+/// [`PREFIX`]) that is a plain file. The helper runs as an administrator, so it writes nothing wherever its arguments
+/// point.
 fn report_path_for(args: &[String]) -> Option<PathBuf> {
     let download = Path::new(args.get(1)?);
     let made_by_app = download
         .file_name()
         .is_some_and(|name| name.to_string_lossy().starts_with(PREFIX));
-    let plain = download.parent().is_some_and(is_plain_folder) && is_plain_file(download);
-    (made_by_app && plain).then(|| report_path(download))
+    (made_by_app && is_plain_file(download)).then(|| report_path(download))
 }
 
 /// `<download>.helper.txt`: the report beside the download.
@@ -47,43 +51,39 @@ fn is_plain_file(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_file() && !is_reparse_point(&meta))
 }
 
-/// Whether `path` is a folder, as itself: a link or a junction that names one is not.
-fn is_plain_folder(path: &Path) -> bool {
-    std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_dir() && !is_reparse_point(&meta))
-}
-
-/// Whether `meta` is a reparse point: a symbolic link or a junction (which `is_symlink` doesn't always report).
-fn is_reparse_point(meta: &Metadata) -> bool {
-    use std::os::windows::fs::MetadataExt;
-    use windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT;
-    meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
-}
-
+/// Writes the report `report` with `text`. Its folder is pinned while the report is created and written. Failures are
+/// logged (to the helper's error output); the helper's exit code still says the update failed.
 pub(super) fn write_report(report: &Path, text: &str) {
     tracing::error!(target: "timtapper::update", text);
-    // the exit code still says it failed when even this can't be written
-    let written = create_report(report).and_then(|mut file| file.write_all(text.as_bytes()));
-    if let Err(err) = written {
+    if let Err(err) = write_in_pinned_folder(report, text) {
         tracing::error!(target: "timtapper::update", %err, "the helper's report wasn't written");
     }
 }
 
-/// Creates `report` as a new file. Whatever is already at that name makes the create fail, and nothing is written
-/// through it: `create_new` never follows a link, and on Windows the reparse-point flag keeps it from opening one.
-fn create_report(report: &Path) -> std::io::Result<File> {
-    let mut options = OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::OpenOptionsExt;
-        use windows_sys::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT;
-        options.custom_flags(FILE_FLAG_OPEN_REPARSE_POINT);
-    }
-    options.open(report)
+fn write_in_pinned_folder(report: &Path, text: &str) -> io::Result<()> {
+    let folder = report
+        .parent()
+        .ok_or_else(|| io::Error::other("the report has no folder"))?;
+    // held until the end of this function: the name created below is in the folder that was checked
+    let _pinned = pin_folder(folder)?;
+    let mut file = create_report(report)?;
+    file.write_all(text.as_bytes())
 }
 
-/// The helper's report, if it wrote one, logged in the app's own log and deleted.
-pub(super) fn log_report(download: &Path) {
+/// Creates `report` as a new file. Whatever is already at that name makes the create fail, and nothing is written
+/// through it: `create_new` never follows a link, and on Windows the reparse-point flag keeps it from opening one.
+fn create_report(report: &Path) -> io::Result<File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows_sys::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT;
+    OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+        .open(report)
+}
+
+/// The helper's report, if it left one, logged in the app's own log and deleted. Returns whether there was one.
+pub(super) fn log_report(download: &Path) -> bool {
     let report = report_path(download);
     match std::fs::read_to_string(&report) {
         Ok(text) => {
@@ -91,9 +91,13 @@ pub(super) fn log_report(download: &Path) {
             if let Err(err) = std::fs::remove_file(&report) {
                 tracing::warn!(target: "timtapper::update", %err, "the helper's report wasn't deleted");
             }
+            true
         }
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
-        Err(err) => tracing::warn!(target: "timtapper::update", %err, "the helper's report couldn't be read"),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => false,
+        Err(err) => {
+            tracing::warn!(target: "timtapper::update", %err, "the helper's report couldn't be read");
+            true
+        }
     }
 }
 
@@ -101,7 +105,7 @@ pub(super) fn log_report(download: &Path) {
 mod tests {
     use std::path::Path;
 
-    use super::{PREFIX, report_path, report_path_for, write_report};
+    use super::{PREFIX, pin_folder, report_path, report_path_for, write_report};
 
     fn args_naming(download: &Path) -> Vec<String> {
         vec![
@@ -111,6 +115,17 @@ mod tests {
             "1.0.0".into(),
             "file".into(),
         ]
+    }
+
+    /// A junction at `link` to `target`, made as `mklink /J` makes one (no administrator rights needed).
+    fn junction(link: &Path, target: &Path) {
+        let made = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(link)
+            .arg(target)
+            .status()
+            .expect("cmd runs");
+        assert!(made.success(), "mklink /J made the junction");
     }
 
     #[test]
@@ -184,5 +199,35 @@ mod tests {
         std::fs::write(&report, b"an earlier report").expect("written");
         write_report(&report, "the helper's failure");
         assert_eq!(std::fs::read(&report).expect("read"), b"an earlier report");
+    }
+
+    #[test]
+    fn a_folder_that_is_a_junction_is_refused_and_nothing_is_written_through_it() {
+        let dir = tempfile::tempdir().expect("folder");
+        let real = dir.path().join("real");
+        std::fs::create_dir(&real).expect("folder");
+        let link = dir.path().join("link");
+        junction(&link, &real);
+        assert!(pin_folder(&link).is_err(), "a junction is not a folder to write in");
+        write_report(&link.join("timtapper-update-9.helper.txt"), "the helper's failure");
+        assert!(
+            !real.join("timtapper-update-9.helper.txt").exists(),
+            "the junction's target gets nothing"
+        );
+    }
+
+    #[test]
+    fn a_held_folder_cannot_be_moved_away_so_the_report_lands_where_it_was_checked() {
+        let dir = tempfile::tempdir().expect("folder");
+        let folder = dir.path().join("downloads");
+        std::fs::create_dir(&folder).expect("folder");
+        let moved = dir.path().join("moved");
+        let pinned = pin_folder(&folder).expect("pinned");
+        assert!(
+            std::fs::rename(&folder, &moved).is_err(),
+            "a folder with a pinning handle can't be renamed"
+        );
+        drop(pinned);
+        std::fs::rename(&folder, &moved).expect("moves once released");
     }
 }

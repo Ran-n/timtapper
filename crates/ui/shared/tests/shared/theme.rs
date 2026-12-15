@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.609059
-+ Revised: 	2026/12/06 17:17:19.400917
++ Revised: 	2026/12/15 18:37:01.921162
 */
 
 //! Every palette is complete, matches its brightness and is readable; modes and theme keys read back safely.
@@ -69,7 +69,7 @@ fn every_scheme_is_readable() {
         );
         for accent in [s.primary, s.success, s.error] {
             assert!(
-                contrast(accent, s.on_accent()) >= 3.0,
+                contrast(accent, &s.inks().on_accent) >= 3.0,
                 "{key} {brightness:?}: {accent} under its text"
             );
         }
@@ -168,4 +168,22 @@ fn the_page_style_carries_one_palette_or_both_for_the_system() {
     assert!(system.contains(":root[data-system=light]"));
     assert!(system.contains(&format!("--primary: {};", nord.dark.inks().primary)));
     assert!(nord.css(Mode::Dark).contains("color-scheme: dark"));
+}
+
+#[test]
+fn the_on_accent_ink_the_page_renders_is_the_one_that_reads_on_the_accents() {
+    for (key, brightness) in every_scheme() {
+        let s = get_theme(Some(key)).scheme(brightness);
+        let rendered = format!("--on-accent: {};", s.inks().on_accent);
+        assert!(
+            s.css_vars().contains(&rendered),
+            "{key} {brightness:?}: {rendered} is not rendered"
+        );
+        for fill in s.inks().accents() {
+            assert!(
+                contrast(&s.inks().on_accent, fill) >= MIN_TEXT_CONTRAST,
+                "{key} {brightness:?}: {fill}"
+            );
+        }
+    }
 }

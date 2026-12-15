@@ -1,23 +1,24 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 14:06:27.501453
-+ Revised: 	2026/12/15 14:06:33.038535
++ Revised: 	2026/12/15 18:37:01.688441
 */
 
 //! A text field's saving. The text is saved when the person leaves the field, and also when the screen goes away with
 //! the text still typed: Android's back button removes the page without a change event, so without this the text
 //! typed last would be lost. A text is saved only when it differs from the last one kept (after `normalise`), so an
-//! unchanged value is never written again.
+//! unchanged value is never written again. A save that is refused keeps nothing: the field's typed text goes back to
+//! the last kept one, and the same text typed again is saved (and refused) again.
 
 use dioxus::prelude::*;
 
-/// The text as typed, the last text kept, and what saves a kept text.
+/// The text as typed, the last text kept, and what saves a kept text (true when the save kept it).
 #[derive(Clone, Copy)]
 pub struct SavedText {
     typed: Signal<String>,
     kept: Signal<String>,
     normalise: fn(&str) -> &str,
-    on_save: EventHandler<String>,
+    on_save: Callback<String, bool>,
 }
 
 impl SavedText {
@@ -29,9 +30,25 @@ impl SavedText {
     /// Saves `text`, normalised, when it differs from the last text kept.
     pub fn keep(mut self, text: &str) {
         let text = (self.normalise)(text);
-        if *self.kept.peek() != text {
+        if *self.kept.peek() == text {
+            return;
+        }
+        if self.on_save.call(text.to_owned()) {
             self.kept.set(text.to_owned());
-            self.on_save.call(text.to_owned());
+        } else {
+            let kept = self.kept.peek().clone();
+            self.typed.set(kept);
+        }
+    }
+
+    /// Saves the typed text as the screen goes away. A signal whose owner is already gone is not touched (a panic in a
+    /// drop would abort the screen's teardown): the text is logged as not saved.
+    pub fn leave(self) {
+        let typed = self.typed.try_peek().map(|text| text.clone());
+        let kept_alive = self.kept.try_peek().is_ok();
+        match typed {
+            Ok(text) if kept_alive => self.keep(&text),
+            _ => tracing::warn!("a text typed on a screen that is gone was not saved"),
         }
     }
 }
@@ -42,11 +59,11 @@ pub fn verbatim(text: &str) -> &str {
     text
 }
 
-/// A text field whose stored text is `stored`. `on_save` gets each text to keep, and is the one of the first render:
-/// it must not capture values that change between renders (an id or a handle is fine). When the stored text moves on
-/// (saved here, or changed elsewhere, as a type change renames an event), the field shows it and it becomes the kept
-/// text, so leaving the field later saves only what the person typed since.
-pub fn use_saved_text(stored: String, normalise: fn(&str) -> &str, on_save: EventHandler<String>) -> SavedText {
+/// A text field whose stored text is `stored`. `on_save` gets each text to keep and says whether it kept it; it is the
+/// one of the first render: it must not capture values that change between renders (an id or a handle is fine). When
+/// the stored text moves on (saved here, or changed elsewhere, as a type change renames an event), the field shows it
+/// and it becomes the kept text, so leaving the field later saves only what the person typed since.
+pub fn use_saved_text(stored: String, normalise: fn(&str) -> &str, on_save: Callback<String, bool>) -> SavedText {
     let mut typed = use_signal(|| stored.clone());
     let mut kept = use_signal(|| stored.clone());
     if *kept.peek() != stored {
@@ -59,10 +76,7 @@ pub fn use_saved_text(stored: String, normalise: fn(&str) -> &str, on_save: Even
         normalise,
         on_save,
     };
-    use_drop(move || {
-        let text = saved.typed.peek().clone();
-        saved.keep(&text);
-    });
+    use_drop(move || saved.leave());
     saved
 }
 
@@ -77,30 +91,41 @@ mod tests {
     thread_local! {
         /// The texts the field asked to save in this test.
         static SAVED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+        /// A field kept by a test that drops its screen before leaving it.
+        static HELD: RefCell<Option<SavedText>> = const { RefCell::new(None) };
     }
 
-    fn record(text: String) {
+    /// Keeps a text, and says so.
+    fn record(text: String) -> bool {
         SAVED.with_borrow_mut(|saved| saved.push(text));
+        true
+    }
+
+    /// Refuses every text, and records each one asked for.
+    fn refuse(text: String) -> bool {
+        SAVED.with_borrow_mut(|saved| saved.push(text));
+        false
     }
 
     fn saved_texts() -> Vec<String> {
         SAVED.with_borrow(Clone::clone)
     }
 
+    fn fresh() {
+        SAVED.with_borrow_mut(Vec::clear);
+        HELD.with_borrow_mut(Option::take);
+    }
+
     /// A field stored as "kept", typed over with `typed` when one is given.
     #[component]
     fn Leaving(typed: Option<String>) -> Element {
-        let saved: SavedText = use_saved_text("kept".into(), verbatim, EventHandler::new(record));
+        let saved: SavedText = use_saved_text("kept".into(), verbatim, Callback::new(record));
         use_hook(move || {
             if let Some(text) = typed.clone() {
                 saved.typing(text);
             }
         });
         rsx! { "field" }
-    }
-
-    fn fresh() {
-        SAVED.with_borrow_mut(Vec::clear);
     }
 
     #[test]
@@ -131,7 +156,7 @@ mod tests {
         fresh();
         #[component]
         fn Padded() -> Element {
-            let saved = use_saved_text("kept".into(), str::trim, EventHandler::new(record));
+            let saved = use_saved_text("kept".into(), str::trim, Callback::new(record));
             use_hook(move || {
                 saved.typing("  kept ".into());
             });
@@ -141,5 +166,61 @@ mod tests {
         dom.rebuild_in_place();
         drop(dom);
         assert!(saved_texts().is_empty());
+    }
+
+    #[test]
+    fn a_refused_text_is_not_kept_so_the_same_text_typed_again_is_saved_again() {
+        fresh();
+        #[component]
+        fn Refused() -> Element {
+            let saved = use_saved_text("kept".into(), verbatim, Callback::new(refuse));
+            use_hook(move || {
+                saved.keep("99");
+                saved.keep("99");
+            });
+            rsx! { "field" }
+        }
+        let mut dom = VirtualDom::new(Refused);
+        dom.rebuild_in_place();
+        assert_eq!(saved_texts(), vec!["99".to_owned(), "99".to_owned()]);
+    }
+
+    #[test]
+    fn a_refused_text_left_with_the_screen_is_refused_once() {
+        fresh();
+        #[component]
+        fn Typed() -> Element {
+            let saved = use_saved_text("kept".into(), verbatim, Callback::new(refuse));
+            use_hook(move || {
+                saved.typing("99".into());
+                HELD.with_borrow_mut(|held| *held = Some(saved));
+            });
+            rsx! { "field" }
+        }
+        let mut dom = VirtualDom::new(Typed);
+        dom.rebuild_in_place();
+        drop(dom);
+        assert_eq!(saved_texts(), vec!["99".to_owned()], "left once, refused");
+    }
+
+    #[test]
+    fn a_field_whose_screen_is_gone_is_not_saved_and_does_not_panic() {
+        fresh();
+        #[component]
+        fn Holds() -> Element {
+            let saved = use_saved_text("kept".into(), verbatim, Callback::new(record));
+            use_hook(move || {
+                saved.typing("new note".into());
+                HELD.with_borrow_mut(|held| *held = Some(saved));
+            });
+            rsx! { "field" }
+        }
+        let mut dom = VirtualDom::new(Holds);
+        dom.rebuild_in_place();
+        drop(dom);
+        let held = HELD.with_borrow_mut(Option::take).expect("the field was kept");
+        SAVED.with_borrow_mut(Vec::clear);
+        held.leave();
+        assert!(saved_texts().is_empty(), "the screen's signals are gone");
     }
 }

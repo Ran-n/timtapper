@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 19:48:10.917199
-+ Revised: 	2026/12/13 19:48:10.917199
++ Revised: 	2026/12/15 18:43:49.753709
 */
 
 //! The rank simulator: the record's steps and bounds, and the tab rendered to HTML (dioxus-ssr) from what it
@@ -119,9 +119,12 @@ fn without_a_field_size_it_asks_for_one() {
 fn the_bounds_switch_their_buttons_off() {
     let html = page(remembering("8", "1-0"));
     assert!(
-        html.contains("disabled=true data-testid=\"sim-wins-fewer\"")
-            || html.contains("data-testid=\"sim-wins-fewer\" aria-label=\"Fewer wins\" disabled"),
+        html.contains("data-testid=\"sim-wins-fewer\" aria-label=\"Fewer wins\" aria-disabled=\"true\""),
         "{html}"
+    );
+    assert!(
+        !html.contains(" disabled=\"\""),
+        "a button at its limit stays focusable: {html}"
     );
 }
 
@@ -132,4 +135,34 @@ fn it_speaks_the_users_language() {
         html.contains("Vitorias") && html.contains("Cada récord tras 5 roldas") && html.contains("A final"),
         "{html}"
     );
+}
+
+#[test]
+fn a_stepper_at_its_limit_stays_focusable_and_says_so() {
+    let html = page(remembering("32", "1-0"));
+    let fewer = html
+        .split("data-testid=\"sim-wins-fewer\"")
+        .nth(1)
+        .and_then(|rest| rest.split('>').next())
+        .expect("the fewer-wins button");
+    assert!(fewer.contains("aria-disabled=\"true\""), "{fewer}");
+    assert!(
+        !fewer.contains("disabled=\"\"") && !fewer.contains(" disabled"),
+        "{fewer}"
+    );
+    assert!(
+        !fewer.contains("tabindex"),
+        "a focused button must not leave the tab order: {fewer}"
+    );
+}
+
+#[test]
+fn a_stepper_below_its_limit_is_enabled() {
+    let html = page(remembering("32", "3-1"));
+    let more = html
+        .split("data-testid=\"sim-wins-more\"")
+        .nth(1)
+        .and_then(|rest| rest.split('>').next())
+        .expect("the more-wins button");
+    assert!(more.contains("aria-disabled=\"false\""), "{more}");
 }

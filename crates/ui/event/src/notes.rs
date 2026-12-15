@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 13:00:41.183288
-+ Revised: 	2026/12/15 14:06:32.200534
++ Revised: 	2026/12/15 18:37:02.124687
 */
 
 //! A notes field (the event's and a round's). The note is saved when the person leaves the field, and when the screen
@@ -13,7 +13,7 @@ use timtapper_ui_shared::{use_saved_text, verbatim};
 
 /// A notes field whose text is `stored` (the note as the store has it); `on_save` gets each new text to keep.
 #[component]
-pub fn NotesField(stored: String, label: String, testid: String, on_save: EventHandler<String>) -> Element {
+pub fn NotesField(stored: String, label: String, testid: String, on_save: Callback<String, bool>) -> Element {
     let saved = use_saved_text(stored.clone(), verbatim, on_save);
     rsx! {
         label { class: "field notes", "data-testid": "{testid}",
@@ -50,7 +50,10 @@ mod tests {
                 stored: "kept".to_owned(),
                 label: "Round notes".to_owned(),
                 testid: "round-notes",
-                on_save: |_: String| SAVES.with(|saves| saves.set(saves.get() + 1)),
+                on_save: Callback::new(|_: String| {
+                    SAVES.with(|saves| saves.set(saves.get() + 1));
+                    true
+                }),
             }
         }
     }

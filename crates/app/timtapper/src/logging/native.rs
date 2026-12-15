@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 01:00:00.052310
-+ Revised: 	2026/12/15 11:36:56.475565
++ Revised: 	2026/12/15 16:34:37.819755
 */
 
 //! Windows and Android: the filter and the log file (see the parent module).
@@ -18,6 +18,9 @@ use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 
 use super::format::PythonFormat;
+
+mod reentry;
+use reentry::InFile;
 
 /// Log files kept: a week of days.
 const DAYS_KEPT: usize = 7;
@@ -78,6 +81,8 @@ pub fn open_file(data_dir: &Path) {
                 .map_err(|e| e.to_string())
         });
     let failure = {
+        // the lock is held while the file is written, so a panic there must not lock it again (see InFile)
+        let _in_file = InFile::enter();
         let mut state = file();
         let waiting = match std::mem::replace(&mut *state, FileState::Off) {
             FileState::Waiting(lines) => lines,
@@ -123,6 +128,12 @@ impl<'a> MakeWriter<'a> for FileLines {
 
 impl Write for FileLines {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        let Some(_in_file) = InFile::enter() else {
+            // a line logged while this thread writes the file (a panic in the write ran the hook): it goes to standard
+            // error, since the file's lock is this thread's own
+            io::stderr().write_all(bytes)?;
+            return Ok(bytes.len());
+        };
         match &mut *file() {
             FileState::Waiting(lines) => {
                 if lines.len() + bytes.len() <= WAITING_CAP {
@@ -136,6 +147,9 @@ impl Write for FileLines {
     }
 
     fn flush(&mut self) -> io::Result<()> {
+        let Some(_in_file) = InFile::enter() else {
+            return io::stderr().flush();
+        };
         match &mut *file() {
             FileState::Open(appender) => appender.flush(),
             FileState::Waiting(_) | FileState::Off => Ok(()),
@@ -172,5 +186,21 @@ mod tests {
         open_file(&blocked);
         assert!(matches!(*file(), FileState::Off));
         FileLines.write_all(b"dropped\n").unwrap();
+    }
+
+    #[test]
+    fn a_line_logged_while_the_file_is_locked_on_this_thread_does_not_deadlock() {
+        // what a panic inside the file's write does: the hook logs on the thread that holds the lock
+        let (done, finished) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _lock = file();
+            let _in_file = InFile::enter().expect("entered");
+            let written = FileLines.write(b"reentered\n").is_ok();
+            done.send(written).expect("reported");
+        });
+        let written = finished
+            .recv_timeout(std::time::Duration::from_secs(10))
+            .expect("the re-entered line returned instead of locking the file again");
+        assert!(written);
     }
 }

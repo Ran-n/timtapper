@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 15:46:43.743922
-+ Revised: 	2026/12/15 15:46:43.743922
++ Revised: 	2026/12/15 16:34:36.192200
 */
 
 //! Deleting what updates leave behind: the downloads a run quit on or finished without placing, and the program a swap
@@ -49,12 +49,10 @@ fn schedule_delete_at_restart(path: &Path) {
     let moved = unsafe { MoveFileExW(wide.as_ptr(), std::ptr::null(), MOVEFILE_DELAY_UNTIL_REBOOT) };
     if moved == 0 {
         let error = std::io::Error::last_os_error();
-        tracing::error!(
-            target: "timtapper::update",
-            %error,
-            file = %path.display(),
-            "the old program couldn't be scheduled for deletion at restart"
-        );
+        super::notes::note(format!(
+            "the old program {} couldn't be scheduled for deletion at restart: {error}",
+            path.display()
+        ));
     }
 }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:41:56.681530
-+ Revised: 	2026/12/15 15:01:57.625030
++ Revised: 	2026/12/15 18:37:02.664888
 */
 
 //! The demo events the rendered tests run on: the Python app's (1.5.0) driver (`scripts/demo_driver.py`),
@@ -44,7 +44,7 @@ const L: Option<GameResult> = Some(GameResult::Loss);
 const Y: Option<bool> = Some(true);
 const N: Option<bool> = Some(false);
 
-/// Oldest first; the last is the newest event. Index 8's leader (Eustass"Captain"Kid) has no spaces in its name.
+/// Oldest first; the last is the newest event.
 const EVENTS: [Demo; 5] = [
     Demo {
         name: "Sunday locals",

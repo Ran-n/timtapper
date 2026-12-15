@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.612301
-+ Revised: 	2026/12/15 15:01:55.287246
++ Revised: 	2026/12/15 18:43:49.786479
 */
 
 //! The Settings tab rendered to HTML (dioxus-ssr) in each language and mode (the Python app's (1.5.0)
@@ -62,7 +62,9 @@ fn the_chosen_mode_and_theme_are_marked() {
     setup.theme = get_theme(Some("nord"));
     let page = settings_page(setup);
     assert!(
-        page.contains("class=\"segment selected\" role=\"radio\" aria-checked=\"true\" data-testid=\"mode-dark\""),
+        page.contains(
+            "class=\"segment selected\" role=\"radio\" aria-checked=\"true\" tabindex=\"0\" data-testid=\"mode-dark\""
+        ),
         "{page}"
     );
     assert!(page.contains("class=\"swatch selected\""), "{page}");
@@ -93,5 +95,25 @@ fn import_takes_only_json_files() {
     assert!(
         page.contains("type=\"file\"") && page.contains("accept=\".json,application/json\""),
         "{page}"
+    );
+}
+
+#[test]
+fn the_mode_is_a_named_radio_group_with_one_tab_stop_on_the_checked_mode() {
+    let page = settings_page(Setup::new());
+    let at = page.find("data-testid=\"mode\"").expect("the mode group");
+    let start = page[..at].rfind("<div").expect("the group's element");
+    let group = &page[start..];
+    let group = &group[..group.find("</div>").expect("its end")];
+    assert!(
+        group.contains("role=\"radiogroup\"") && group.contains("aria-label=\"Mode\""),
+        "{group}"
+    );
+    assert_eq!(group.matches("role=\"radio\"").count(), 3, "{group}");
+    assert_eq!(group.matches("tabindex=\"0\"").count(), 1, "{group}");
+    assert_eq!(group.matches("tabindex=\"-1\"").count(), 2, "{group}");
+    assert!(
+        group.contains("aria-checked=\"true\" tabindex=\"0\""),
+        "the checked mode holds the tab stop: {group}"
     );
 }

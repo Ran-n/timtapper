@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.018819
-+ Revised: 	2026/12/15 15:01:53.754348
++ Revised: 	2026/12/15 18:40:50.509102
 */
 
 //! An opened round's editors (the Python app's (1.5.0) `ui/event_view.py`'s `_round_tile` controls and
@@ -47,9 +47,9 @@ pub fn RoundEditors(round: Round, edits: Edits, open: Signal<BTreeSet<u32>>) -> 
                 stored: round.notes.clone(),
                 label: appearance.tr("Round notes"),
                 testid: "round-notes",
-                on_save: move |notes: String| {
-                    notes_edits.round(round_no, &RoundChange { notes: Some(notes), ..RoundChange::default() });
-                },
+                on_save: Callback::new(move |notes: String| {
+                    notes_edits.round_saved(round_no, &RoundChange { notes: Some(notes), ..RoundChange::default() })
+                }),
             }
             RoundActions { round, edits, open }
         }

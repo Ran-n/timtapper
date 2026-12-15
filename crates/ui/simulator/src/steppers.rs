@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 19:48:10.840325
-+ Revised: 	2026/12/13 19:48:40.182450
++ Revised: 	2026/12/15 18:37:02.368041
 */
 
 //! The record's two steppers: wins and losses, each with a button for one fewer and one more, off where the
@@ -46,12 +46,15 @@ fn Stepper(record: SimRecord, side: Side, on_change: Callback<SimRecord>) -> Ele
     rsx! {
         div { class: "stepper", "data-testid": "sim-{key}", role: "group", "aria-label": tr(label),
             span { class: "field-label", {tr(label)} }
-            button { "data-testid": "sim-{key}-fewer", "aria-label": tr(fewer_label), disabled: fewer.is_none(),
+            // at its limit a button is dimmed, not disabled: a disabled button drops the focus a keyboard person is on
+            button { "data-testid": "sim-{key}-fewer", "aria-label": tr(fewer_label), "aria-disabled": "{fewer.is_none()}",
+                class: if fewer.is_none() { "at-limit" } else { "" },
                 onclick: move |_| if let Some(next) = fewer { on_change.call(next) },
                 IconView { icon: icons::REMOVE, size: 22.0 }
             }
             span { class: "stepper-value", "data-testid": "sim-{key}-value", "{record.count(side)}" }
-            button { "data-testid": "sim-{key}-more", "aria-label": tr(more_label), disabled: more.is_none(),
+            button { "data-testid": "sim-{key}-more", "aria-label": tr(more_label), "aria-disabled": "{more.is_none()}",
+                class: if more.is_none() { "at-limit" } else { "" },
                 onclick: move |_| if let Some(next) = more { on_change.call(next) },
                 IconView { icon: icons::ADD, size: 22.0 }
             }

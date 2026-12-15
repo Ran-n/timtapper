@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:36:50.328151
-+ Revised: 	2026/12/06 22:29:59.703889
++ Revised: 	2026/12/15 16:34:39.332845
 */
 
 //! What the command line asks before any window or log: `--version`, and on Windows the updater's elevated helper
@@ -24,9 +24,25 @@ pub fn answer(args: &[String]) -> Next {
             Next::Exit(0)
         }
         #[cfg(windows)]
-        Some(timtapper_updater::install::HELPER_ARG) => Next::Exit(timtapper_updater::install::run_helper(&args[1..])),
+        Some(timtapper_updater::install::HELPER_ARG) => {
+            helper_log();
+            Next::Exit(timtapper_updater::install::run_helper(&args[1..]))
+        }
         _ => Next::Window,
     }
+}
+
+/// The elevated helper's log: its error output, at WARNING and above. It runs before the app's log is set up, and when
+/// it runs elevated its output has no console; the report beside the download is what the app reads. A run by hand
+/// shows the same lines on its console.
+#[cfg(windows)]
+fn helper_log() {
+    // nothing sets a logger before the helper does, so the set-up finds none in place
+    let _ = tracing_subscriber::fmt()
+        .with_writer(std::io::stderr)
+        .with_ansi(false)
+        .with_max_level(tracing::Level::WARN)
+        .try_init();
 }
 
 #[cfg(test)]

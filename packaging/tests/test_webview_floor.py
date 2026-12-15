@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/14 02:11:37.839571
-Revised: 2026/12/14 02:11:37.839571
+Revised: 2026/12/15 16:15:55.343390
 
 packaging/android/webview_floor.py and the workspace's .browserslistrc: a built APK's stylesheets keep to what
 Android 11's stock WebView (Chrome 83) knows, without building anything.
@@ -34,7 +34,15 @@ def test_stylesheets_chrome_83_reads_pass(tmp_path):
     webview_floor.check(package(tmp_path, ".scrim{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;gap:8px}"))
 
 
-@pytest.mark.parametrize("css", [".scrim{position:fixed;inset:0}", ".sheet{height:92dvh}", "a:is(.b,.c){color:red}"])
+@pytest.mark.parametrize(
+    "css",
+    [
+        ".scrim{position:fixed;inset:0}",
+        ".sheet{height:92dvh}",
+        "a:is(.b,.c){color:red}",
+        "input{accent-color:#458588}",
+    ],
+)
 def test_a_stylesheet_using_anything_newer_stops_the_build(tmp_path, css):
     with pytest.raises(SystemExit, match="newer than Chrome 83"):
         webview_floor.check(package(tmp_path, css))

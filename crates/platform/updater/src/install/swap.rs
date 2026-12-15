@@ -1,13 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:28.895307
-+ Revised: 	2026/12/15 15:46:57.463894
++ Revised: 	2026/12/15 18:55:25.010514
 */
 
-//! Replacing the program file. The new file is copied whole beside the program first, then the program is moved
-//! aside and the copy moved in; if that fails the old one goes back, so a full disk never leaves no program. A
-//! running `.exe` can't be deleted on Windows, so the one moved aside is deleted once this process exits (or at the
-//! next start, [`clean_old_copies`]).
+//! Replacing the program file. The new file is copied whole beside the program first (and checked), so a full disk or
+//! a failed copy fails before the program is touched. Then the program is moved aside and the copy moved in; if the
+//! second move fails the old one goes back (if that fails too, the error says so and the program is then missing from
+//! its place until it is put back by hand). That is the limit of what Windows allows: a running `.exe` can't be
+//! replaced in place, only renamed, so the two renames are the one step that can't be made atomic. A power cut or a
+//! killed process between them leaves no `<exe>` but whole copies beside it: `<exe>.old` is the old program and
+//! `<exe>.new` the new one (`docs/development.md`, "The updater", says how to recover). A running `.exe` can't be
+//! deleted on Windows either, so the one moved aside is deleted once this process exits (or at the next start,
+//! [`clean_old_copies`](super::clean_old_copies)).
 
 use std::path::{Path, PathBuf};
 
@@ -125,14 +130,12 @@ fn clear_old(exe: &Path, old: &Path) -> Result<(), InstallError> {
 }
 
 /// Deletes the new copy after a failed swap. The swap's own failure is the one reported; a copy that won't go is
-/// logged and left for the next start's [`clean_old_copies`].
+/// noted (for the helper's report) and left for the next start's [`clean_old_copies`](super::clean_old_copies).
 fn discard(new: &Path) {
     match std::fs::remove_file(new) {
         Ok(()) => {}
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => {} // the copy never started
-        Err(err) => {
-            tracing::warn!(target: "timtapper::update", %err, file = %new.display(), "the new copy wasn't deleted");
-        }
+        Err(err) => super::notes::note(format!("the new copy {} wasn't deleted: {err}", new.display())),
     }
 }
 

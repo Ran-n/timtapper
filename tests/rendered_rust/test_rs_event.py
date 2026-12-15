@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.888813
-Revised: 2026/12/15 15:25:53.082572
+Revised: 2026/12/15 16:15:55.458128
 
 The event screen, tapped and typed as a person does (posted input), checked on screen and in the database: the
 cases of the Python app's tests/rendered/test_rendered_event.py and tests/ui/test_event_view.py. The demo's newest
@@ -203,6 +203,16 @@ def test_changing_the_type_from_its_dropdown(shown):
     field(shown, "type").select_option("locals")
     shown.settle()
     assert shown.event(newest)["type"] == "locals"
+
+
+def test_a_cleared_date_is_refused_and_the_stored_one_comes_back(shown):
+    """The date is required: clearing it used to leave a blank field while the store kept the old date."""
+    newest = shown.show("/event/{newest}")
+    before = shown.event(newest)["date"]
+    type_into(shown, "date", "")
+    assert notice(shown)
+    assert shown.event(newest)["date"] == before
+    assert field(shown, "date").input_value() == before
 
 
 def test_a_new_date_is_saved(shown):

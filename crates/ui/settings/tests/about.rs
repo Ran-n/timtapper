@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 23:29:58.190556
-+ Revised: 	2026/12/15 09:45:47.141586
++ Revised: 	2026/12/15 18:37:02.571580
 */
 
 //! Settings › About and the Credits page rendered to HTML (dioxus-ssr): About's version and build, author, Breren,
@@ -203,4 +203,16 @@ fn the_logo_is_breren_s_original_and_each_palette_keeps_its_shapes() {
             "{name} has one palette only"
         );
     }
+}
+
+#[test]
+fn the_breren_logos_are_decorative_because_the_link_names_them() {
+    let page = settings_page(Setup::new());
+    let start = page.find("data-testid=\"about-breren\"").expect("the link");
+    let link = &page[start..];
+    let link = &link[..link.find("Made by Breren").expect("its text") + "Made by Breren".len()];
+    assert_eq!(link.matches("<img").count(), 2, "{link}");
+    assert_eq!(link.matches("alt=\"\"").count(), 2, "both logos are empty alt: {link}");
+    assert!(!link.contains("alt=\"Breren\""), "{link}");
+    assert!(link.contains("Made by Breren"), "{link}");
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:28.736922
-+ Revised: 	2026/12/15 15:46:57.244335
++ Revised: 	2026/12/15 16:34:37.015497
 */
 
 //! Putting a verified download in place: on the desktop the running program is replaced (a [`Replacer`], so tests
@@ -15,6 +15,7 @@ mod cleanup;
 mod elevated;
 #[cfg(windows)]
 mod helper_wait;
+mod notes;
 mod swap;
 
 use std::path::{Path, PathBuf};

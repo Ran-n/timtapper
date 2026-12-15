@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:29.024017
-+ Revised: 	2026/12/15 15:46:57.380135
++ Revised: 	2026/12/15 16:34:35.285711
 */
 
 //! Updating an all-users install (a folder this user can't write, such as `C:\Program Files\Timtapper`): the app
@@ -11,9 +11,11 @@
 //! signature (written beside the download by the app, `<download>.minisig`) must hold for the copy it makes, by a
 //! built-in key. Only then does it swap the copy in and bring the all-users installed-app record to the new version.
 //! It answers by exit code: 0 done, 1 failed, 2 swapped but the record wasn't updated. It runs before the app's log
-//! is set up (and maybe as another Windows user), so it writes why it failed beside the download
-//! (`<download>.helper.txt`, see [`report`]), which the app reads into its own log once the helper is done.
+//! is set up (and maybe as another Windows user, with no console), so it writes why it failed, and each failure it
+//! survived, beside the download (`<download>.helper.txt`, see [`report`]); the app reads that into its own log once
+//! the helper is done. Its error output carries the same lines, for a run by hand.
 
+mod pinned;
 mod report;
 #[cfg(test)]
 mod tests;
@@ -24,6 +26,7 @@ use std::panic::AssertUnwindSafe;
 use std::path::{Path, PathBuf};
 
 use super::helper_wait::{HELPER_WAIT_MS, wait_and_close};
+use super::notes;
 use super::swap::{Replacer, SwapExeElevated};
 use super::{HELPER_TOO_SLOW, InstallError, command_line};
 use crate::download::MAX_SIZE;
@@ -87,6 +90,10 @@ impl HelperOutcome {
 }
 
 /// The helper itself; returns its exit code. `args` are the five after [`HELPER_ARG`].
+///
+/// Every failure the helper survives (a copy that won't go, a deletion Windows refused) is in its report beside the
+/// download, with the reason it failed, if it did: the helper has no console and no log the app reads, so the report
+/// is the one way back. A run that only had notes still exits 0 or 2 and writes them.
 #[must_use]
 pub fn run_helper(args: &[String]) -> i32 {
     // a panic is a failure like any other: the app must still read why, so it is caught and reported here
@@ -96,19 +103,18 @@ pub fn run_helper(args: &[String]) -> i32 {
             timtapper_lifecycle::panic_text(panic.as_ref())
         )))
     });
-    match replaced {
-        Err(err) => {
-            report_failure(args, &format!("the elevated update failed: {err}"));
-            1
-        }
+    let (code, failure) = match replaced {
+        Err(err) => (1, Some(format!("the elevated update failed: {err}"))),
         Ok(exe) => match register(&exe) {
-            Ok(()) => 0,
-            Err(err) => {
-                report_failure(args, &format!("updated, but the installed-app record wasn't: {err}"));
-                2
-            }
+            Ok(()) => (0, None),
+            Err(err) => (2, Some(format!("updated, but the installed-app record wasn't: {err}"))),
         },
+    };
+    let lines: Vec<String> = failure.into_iter().chain(notes::take()).collect();
+    if !lines.is_empty() {
+        report_failure(args, &lines.join("\n"));
     }
+    code
 }
 
 /// The helper's work: the request its arguments name, checked against the built-in keys and this program, and
@@ -190,7 +196,7 @@ pub fn replace_checked(request: &Request, trust: &Trust) -> Result<(), InstallEr
     match std::fs::remove_file(&staged) {
         Ok(()) => {}
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => {} // the copy never started
-        Err(err) => tracing::warn!(target: "timtapper::update", %err, "the staged copy wasn't deleted"),
+        Err(err) => notes::note(format!("the staged copy {} wasn't deleted: {err}", staged.display())),
     }
     outcome
 }
@@ -294,10 +300,10 @@ fn version_of(exe: &Path) -> Result<String, String> {
                 std::thread::sleep(std::time::Duration::from_millis(100));
             }
             Ok(None) => {
-                if let Err(err) = child.kill() {
-                    tracing::warn!(target: "timtapper::update", %err, "the silent new program wasn't stopped");
-                }
-                return Err("the new program didn't answer --version".into());
+                let stopped = child
+                    .kill()
+                    .map_or_else(|err| format!("; it wasn't stopped: {err}"), |()| String::new());
+                return Err(format!("the new program didn't answer --version{stopped}"));
             }
             Err(e) => return Err(format!("the new program couldn't be waited for: {e}")),
         }
@@ -329,7 +335,10 @@ pub fn elevate(request: &Request) -> Result<HelperOutcome, InstallError> {
     ]);
     let outcome = run_as_admin(&request.exe, &params);
     remove_sidecar(&sidecar);
-    log_report(&request.download);
+    let reported = log_report(&request.download);
+    if matches!(outcome, Ok(HelperOutcome::Failed)) && !reported {
+        tracing::error!(target: "timtapper::update", "the elevated update failed and the helper left no report");
+    }
     outcome
 }
 

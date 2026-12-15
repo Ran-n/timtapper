@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.395089
-+ Revised: 	2026/12/15 15:45:57.465212
++ Revised: 	2026/12/15 18:40:50.470292
 */
 
 //! Placement and players, typed in place (the Python app's (1.5.0) `ui/event_view.py`'s `_standing_fields`).
 
 use dioxus::prelude::*;
-use timtapper_events::{Event, EventChange, Refusal};
-use timtapper_ui_shared::{use_appearance, use_saved_text};
+use timtapper_events::{Event, EventChange, Refusal, StoreError};
+use timtapper_ui_shared::{store_error_sentence, use_appearance, use_saved_text};
 
 use crate::edits::Edits;
 
@@ -41,6 +41,23 @@ impl Count {
             Self::Players => Refusal::InvalidPlayers,
         }
     }
+
+    /// The test id of the field that types this count.
+    const fn testid(self) -> &'static str {
+        match self {
+            Self::Placement => "placement",
+            Self::Players => "players",
+        }
+    }
+
+    /// The text the field shows for the stored `event`: the count, or nothing when it is unknown.
+    fn text(self, event: &Event) -> String {
+        let stored = match self {
+            Self::Placement => event.placement,
+            Self::Players => event.players,
+        };
+        stored.map(|n| n.to_string()).unwrap_or_default()
+    }
 }
 
 /// What a count's text says: cleared (unknown), a whole number, a whole number too big for any field, or something
@@ -66,24 +83,36 @@ fn read_count(text: &str) -> Typed {
 }
 
 /// Saves a typed count. Cleared means unknown; a number too big for any field is refused (the store never sees it);
-/// an entry that is not a whole number is not saved, and the person is told why.
-fn save_count(edits: &Edits, text: &str, count: Count) {
+/// an entry that is not a whole number is not saved. Whether it was saved; a count that was not is put back in its
+/// field in place (the field is not redrawn, so the focus stays where the person moved it).
+fn save_count(edits: &Edits, text: &str, count: Count) -> bool {
     match read_count(text) {
-        Typed::Cleared => edits.event(&count.change(None)),
-        Typed::Number(n) => edits.event(&count.change(Some(n))),
-        Typed::TooBig => edits.refuse(count.refusal()),
+        Typed::Cleared => edits.event_saved(&count.change(None)),
+        Typed::Number(n) => edits.event_saved(&count.change(Some(n))),
+        Typed::TooBig => {
+            let refusal = StoreError::Refused(count.refusal());
+            let sentence = edits.appearance.with_tr(|tr| store_error_sentence(&refusal, tr));
+            refuse_count(edits, count, sentence)
+        }
         Typed::NotWhole => {
             tracing::warn!(event = edits.id, "a count that is not a whole number was not saved");
-            edits.notifier.error(
-                edits
-                    .appearance
-                    .tr("Not saved: type a whole number, or leave the field empty"),
-            );
-            // the field's text ("3e") was kept as typed: a redraw rebuilds the field from the store, so it shows the
-            // stored count again and its saved text starts from that count
-            edits.redraw();
+            let sentence = edits
+                .appearance
+                .tr("Not saved: type a whole number, or leave the field empty");
+            refuse_count(edits, count, sentence)
         }
     }
+}
+
+/// Tells why a typed count was not saved, and shows the stored count in its field again. A store that can't be read
+/// redraws the screen instead (its fields then show what the store was asked for).
+fn refuse_count(edits: &Edits, count: Count, sentence: String) -> bool {
+    edits.notifier.error(sentence);
+    match edits.event_now() {
+        Ok(event) => edits.show_field(count.testid(), &count.text(&event)),
+        Err(error) => edits.refused(&error),
+    }
+    false
 }
 
 /// Placement and players, typed in place.
@@ -103,18 +132,18 @@ pub fn Standing(event: Event, edits: Edits) -> Element {
 fn CountField(count: Count, stored: Option<u32>, edits: Edits) -> Element {
     let appearance = use_appearance();
     let tr = |s: &str| appearance.tr(s);
-    let (label, testid) = match count {
-        Count::Placement => (tr("Placement"), "placement"),
-        Count::Players => (tr("Players"), "players"),
+    let label = match count {
+        Count::Placement => tr("Placement"),
+        Count::Players => tr("Players"),
     };
     let text = stored.map(|n| n.to_string()).unwrap_or_default();
     let saved = use_saved_text(
         text.clone(),
         str::trim,
-        EventHandler::new(move |typed: String| save_count(&edits, &typed, count)),
+        Callback::new(move |typed: String| save_count(&edits, &typed, count)),
     );
     rsx! {
-        label { class: "field dense grow", "data-testid": testid,
+        label { class: "field dense grow", "data-testid": count.testid(),
             span { class: "field-label", "{label}" }
             if count == Count::Placement {
                 span { class: "muted", "#" }
@@ -165,8 +194,10 @@ mod tests {
             confirmer: use_confirmer(),
             refusals,
         };
-        use_hook(move || save_count(&edits, text, Count::Placement));
-        // how many redraws the save asked for: the screen rebuilds its fields from the store on each
+        use_hook(move || {
+            save_count(&edits, text, Count::Placement);
+        });
+        // how many redraws the save asked for: a refused count is put back in its field, not redrawn
         let redraws = refusals();
         rsx! { span { "data-testid": "redraws", "{redraws}" } }
     }
@@ -234,8 +265,27 @@ mod tests {
             "{html}"
         );
         assert!(
-            html.contains("data-testid=\"redraws\">1<"),
-            "a redraw rebuilds the field: {html}"
+            html.contains("data-testid=\"redraws\">0<"),
+            "the field is put back in place, the screen is not redrawn: {html}"
+        );
+    }
+
+    #[test]
+    fn a_number_too_big_for_a_count_is_refused_in_place_without_a_redraw() {
+        let (setup, id) = event_with(Some(3));
+        let html = typed(Typing {
+            setup: setup.clone(),
+            id,
+            text: "99999999999999",
+        });
+        assert_eq!(setup.store.event(id).expect("the event").placement, Some(3));
+        assert!(
+            html.contains("data-testid=\"redraws\">0<"),
+            "no redraw, so the focus stays: {html}"
+        );
+        assert!(
+            !html.contains("99999999999999"),
+            "the refused value is not shown: {html}"
         );
     }
 
