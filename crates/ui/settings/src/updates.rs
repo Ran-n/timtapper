@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.294859
-+ Revised: 	2026/12/15 13:00:50.048962
++ Revised: 	2026/12/15 15:49:47.368394
 */
 
 //! Settings › Updates: the running version, the last check's line, the daily check (remembered), "Check now",
@@ -57,12 +57,13 @@ fn UpdateControls(state: UpdateState) -> Element {
     let actions = updates.actions.clone();
     let busy = matches!(state.status, UpdateStatus::Checking) || state.task != UpdateTask::Idle;
     rsx! {
-        label { class: "switch-row", "data-testid": "update-automatic",
+        label { class: "switch switch-row", "data-testid": "update-automatic",
             input { r#type: "checkbox", checked: state.automatic,
                 onchange: {
                     let a = actions.clone();
                     move |e: FormEvent| a.set_automatic(if e.checked() { Schedule::Daily } else { Schedule::Off })
                 } }
+            span { class: "switch-track" }
             {tr("Check for updates automatically")}
         }
         div { class: "buttons",

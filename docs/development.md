@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/15 14:29:49.761437
++ Revised: 	2026/12/15 15:46:58.534016
 -->
 
 # Development guide
@@ -127,7 +127,7 @@ things the app does itself (found 2026-12-13 on an Android 11 emulator):
   sheet in it, unsized). dx minifies CSS with lightningcss for the targets in the root `.browserslistrc` (found from
   dx's working folder upwards; without it, `defaults`, which folds four edges back into `inset`), so that file adds
   Chrome 83. `packaging/android/webview_floor.py` stops an Android build whose APK or bundle has a stylesheet with a
-  feature 83 lacks (`inset`, `dvh`/`svh`/`lvh`, `aspect-ratio`, `:has`, `:is`, `:where`, `color-mix`, `@container`),
+  feature 83 lacks (`accent-color`, `inset`, `dvh`/`svh`/`lvh`, `aspect-ratio`, `:has`, `:is`, `:where`, `color-mix`, `@container`),
   and a test in `asset_types` checks the sources for the same list. Flex `gap` (Chrome 84) isn't used: flex children
   are spaced with margins (only grids use `gap`), which `ui/shared`'s `styles.rs` tests check. The focus ring is a
   plain `:focus` rule, with `:focus:not(:focus-visible) { outline: 0 }` in a rule of its own, so Chrome 83 drops only
@@ -178,12 +178,13 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   `flutter.timtapper.lang`, `flutter.timtapper.palette` and `flutter.timtapper.theme` (the mode): on Windows in
   `%APPDATA%\Your Company\Timtapper\shared_preferences.json` (the data folder's move leaves it there), on Android in
   `shared_prefs/FlutterSharedPreferences.xml` beside the files folder, on the web in local storage, each value
-  JSON-encoded. The first start of the Rust app with none of its own `lang`, `theme` and `theme_mode` reads them and
-  saves each value it knows under its own key (`timtapper_prefs::legacy`, called from `settings.rs`); an unknown value
-  is logged and skipped, a missing or unreadable store is logged at info. It then sets `python_settings_checked` to `1`, so
-  later starts never look again; a value that couldn't be saved sets it to `pending`, and the next start saves what is
-  still missing (a value already saved or chosen since is kept); a store that couldn't be read leaves it as it was, and
-  the next start reads the store again. The formats are recorded in `legacy.rs` and in `crates/platform/prefs/tests/fixtures/`
+  JSON-encoded. The first start of the Rust app reads them and saves each value it knows under its own key
+  (`timtapper_prefs::legacy`, called from `settings.rs`); an unknown value is logged and skipped, a missing or unreadable
+  store is logged at info. It then sets `python_settings_checked` to `1`, so later starts never look again. A value
+  that couldn't be saved sets the marker to `pending`, and a run that also can't write the marker leaves none: either
+  way the next start looks again and saves what is still missing, the marker alone deciding (a value already saved or
+  chosen since is never overwritten); a store that couldn't be read leaves the marker as it was, and the next start
+  reads the store again. The formats are recorded in `legacy.rs` and in `crates/platform/prefs/tests/fixtures/`
   (the Windows one copied from a real Python install; the Android and web ones from the plugin's source,
   `LegacySharedPreferencesPlugin.kt` and `shared_preferences_web.dart`). The Windows carry-over is tested in the real
   app by `packaging/tests/test_settings_carry_over.py` (marker `rust_windows`).
@@ -345,16 +346,21 @@ Closing the window (its button, Alt+F4) and the Windows session ending both end 
 (`LoopDestroyed`, seen through `with_custom_event_handler` in `launch.rs`) runs `shutdown::run`, and so does restarting
 into an update: the restart stops the background work the same way (`stop_then_start` in `updates/actions.rs`), then
 starts the new program and exits at once. Background work on its own thread registers with `timtapper_lifecycle` with the flag it watches: the
-update's download and install (`updates/work.rs`), the update timer and the newer-data watch (`updates/schedule.rs`,
-which look at their flag every 250 ms and 500 ms) and the start-up tidy (`updates/tidy.rs`). Quitting raises every flag
-and waits up to 1.5 s for the work to end: a cancelled download stops at its next read and may leave a partial file,
+update's download and install (`updates/work.rs`), the update timer (`updates/schedule.rs`) and the newer-data watch
+(`updates/watch.rs`), which sleep on a `timtapper_lifecycle::Wakeup` until due, rung or quit (nothing polls), and the
+start-up tidy (`updates/tidy.rs`). Quitting raises every flag, wakes every sleeper at once and
+waits up to 1.5 s for the work to end: a cancelled download stops at its next read and may leave a partial file,
 which the next start's tidy removes (an exe swap finishes). Then the app logs `stopped`, or `stopped, with work still
 running` naming what was cut off. The process is gone within 2 s.
 
 What needs nothing: the database and settings are written on the UI thread, so a write ends before the close is even
 handled, and each write is atomic (SQLite's transaction; settings and portraits go to a temporary file, then a
 rename). The leader check is a future on the UI's runtime that ends with it, and the update checks wait on one timer
-thread that ends when the app quits (the same as the watch and the tidy).
+thread and the newer-data watch on one more, both of which end when the app quits (the same as the tidy).
+
+A panic in any thread is logged, not lost: the app's panic hook (`logging/panics.rs`, installed first thing in `main`)
+logs it on target `timtapper::panic` with its message and place, then the default hook prints it as before; a panic in an
+updater thread is also logged on `timtapper::update` with its thread's name, and that thread's caller then says what stopped.
 
 On Android the app never finishes its activity (the back button moves it to the background), so it is destroyed
 only when the app is swiped away in Recents or Android destroys it: `MainActivity.onDestroy` calls the app's
@@ -710,7 +716,8 @@ emulator, offline; the web throttled to 18 Mbit/s):
 The 2.0.0 column comes from the release files in `dist/`, measured by tests that also fail when a time is no better
 than Python's: `packaging/tests/test_start_time.py` (Windows: launch to the events list through WebView2's debugging
 port, after a first start that makes the data folder; Android: the process start to the app's "ready" log line, both
-on logcat's clock) and `packaging/tests/test_web_release.py` (the first and repeat visits). The slice's Windows time
+on logcat's clock) and `packaging/tests/test_web_release.py` (the first and repeat visits); add `--log-cli-level=INFO`
+to see the medians. The slice's Windows time
 was taken another way, not kept; through the same test the release build's is the 0.58 s here.
 
 ## Tests

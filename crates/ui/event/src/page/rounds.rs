@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 14:06:27.249096
-+ Revised: 	2026/12/15 15:01:53.695181
++ Revised: 	2026/12/15 15:45:56.041456
 */
 
 //! The rounds of the event screen: each round's tile, and the buttons that add one (after picking the opponent) or a
@@ -13,7 +13,7 @@ use dioxus::prelude::*;
 use timtapper_catalog::Leader;
 use timtapper_events::{Event, Kind, ROUNDS_MAX};
 use timtapper_i18n::fill;
-use timtapper_ui_shared::{Action, IconView, PickRequest, Section, icons, use_appearance, use_picker};
+use timtapper_ui_shared::{Action, IconView, PickRequest, Picker, Section, icons, use_appearance, use_picker};
 
 use crate::{cycles::next_kind, edits::Edits, round_tile::RoundTile};
 
@@ -56,25 +56,10 @@ const ROUNDS_FULL: &str = "rounds-full";
 pub(super) fn AddRound(kind: Kind, edits: Edits, room: Room) -> Element {
     let appearance = use_appearance();
     let picker = use_picker();
-    let tr = |s: &str| appearance.tr(s);
     let full = room == Room::Full;
-    let add_round = {
-        let edits = edits.clone();
-        move |_| {
-            let edits = edits.clone();
-            picker.open(PickRequest {
-                title: appearance.tr("Opponent's leader"),
-                on_pick: Action::new(move |leader: Leader| {
-                    edits.add_round(kind, Some(leader.code));
-                }),
-            });
-        }
-    };
-    let add_bye = move |_| {
-        edits.add_round(Kind::Bye, None);
-    };
+    let add_round = add_round_tap(&edits, picker, kind, appearance.tr("Opponent's leader"));
     let hint = fill(
-        &tr("This event has {max} rounds, the most it can hold."),
+        &appearance.tr("This event has {max} rounds, the most it can hold."),
         &[("max", &ROUNDS_MAX.to_string())],
     );
     rsx! {
@@ -84,13 +69,36 @@ pub(super) fn AddRound(kind: Kind, edits: Edits, room: Room) -> Element {
         button { class: "outlined-button tall", "data-testid": "add-round", onclick: add_round, disabled: full,
             "aria-describedby": full.then_some(ROUNDS_FULL),
             IconView { icon: icons::ADD, size: 18.0 }
-            {tr("Add round")}
+            {appearance.tr("Add round")}
         }
+        AddBye { edits, room }
+    }
+}
+
+/// The tap on the add-round button: the opponent's picker opens, and the pick adds a round of `kind` against it.
+fn add_round_tap(edits: &Edits, picker: Picker, kind: Kind, title: String) -> impl Fn(MouseEvent) + 'static {
+    let edits = edits.clone();
+    move |_| {
+        let edits = edits.clone();
+        picker.open(PickRequest {
+            title: title.clone(),
+            on_pick: Action::new(move |leader: Leader| edits.add_round(kind, Some(leader.code))),
+        });
+    }
+}
+
+/// The button that adds a bye, a centred text button under the add-round one.
+#[component]
+fn AddBye(edits: Edits, room: Room) -> Element {
+    let appearance = use_appearance();
+    let full = room == Room::Full;
+    rsx! {
         div { class: "centered",
-            button { class: "text-button", "data-testid": "add-bye", onclick: add_bye, disabled: full,
+            button { class: "text-button", "data-testid": "add-bye", disabled: full,
+                onclick: move |_| edits.add_round(Kind::Bye, None),
                 "aria-describedby": full.then_some(ROUNDS_FULL),
                 IconView { icon: icons::FAST_FORWARD_OUTLINED, size: 18.0 }
-                {tr("Add a bye")}
+                {appearance.tr("Add a bye")}
             }
         }
     }

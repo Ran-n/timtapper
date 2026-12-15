@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/06 01:38:07.457438
-#+ Revised: 	2026/12/15 12:49:58.914885
+#+ Revised: 	2026/12/15 15:46:58.371619
 # ------------------------------------------------------------------------------
 
 # The in-app updater: release keys and signatures, asset names, the check against GitHub and GitLab, the verified
@@ -27,6 +27,7 @@ blake3 = "1.8"
 ed25519-dalek = "3.0"
 getrandom = "0.3"
 thiserror.workspace = true
+timtapper-lifecycle.workspace = true
 tracing.workspace = true
 
 [features]

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 22:55:50.853400
-+ Revised: 	2026/12/14 01:52:31.833176
++ Revised: 	2026/12/15 15:46:58.158143
 */
 
 //! The content types assets are served with.
@@ -69,8 +69,10 @@ fn only_a_page_is_served_as_a_page() {
 #[test]
 fn stylesheets_use_nothing_android_11s_webview_lacks() {
     // Android 11's WebView 83 (a phone that never updated it) drops a rule it doesn't know: `inset` left every sheet
-    // unsized. Flex `gap` (Chrome 84) only tightens spacing there, and `accent-color` keeps the default tint.
-    const NEWER: [&str; 10] = [
+    // unsized, and `accent-color` (Chrome 93) left the update switch in the default blue. Flex `gap` (Chrome 84) isn't
+    // used either (`ui/shared`'s styles tests check that, since a grid's `gap` is fine).
+    const NEWER: [&str; 11] = [
+        "accent-color",
         "inset:",
         "dvh",
         "svh",

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/15 15:14:41.957760
++ Revised: 	2026/12/15 15:46:58.460077
 -->
 
 # Changelog
@@ -52,13 +52,17 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Settings carried over from the Python app are tried again at the next start when one of their values couldn't be saved
 - An all-users update whose administrator step never ends no longer leaves the app waiting forever (it gives up after 10 minutes), and the old program it moved aside is removed, at the next restart if it is still in use
 - Settings and remembered choices are written to disk before they replace the old file, so a power cut can't leave them empty
+- An update that crashed in its background thread says so in the log (with the panic's message), and any other panic is logged too; before, the crash left no line behind
+- An update's new program is written to disk before the old one is moved aside, so a power cut during an update can't leave a program that was never fully written
+- Settings carried over from the Python app are tried again at the next start also when a failed save couldn't record that it failed, and a value saved before a failure is kept
+- Quitting wakes the update timer and the newer-data watch at once, and they no longer wake several times a second while waiting
 
 ### Security
 
 - An all-users (administrator) update checks the release signature again in its administrator helper, and only ever replaces its own program; until you update to this version, an all-users install could be made to install another program if you said yes to a Windows administrator prompt you didn't expect, so say no to any you didn't ask for
 - The signing tool's secret key is readable only by its owner on Windows too; its `verify` trusts only the built-in keys unless told otherwise
 - Card data downloads have size limits and timeouts on every platform, and the app fetches them over HTTPS only (a redirect to plain HTTP is refused); the leader tool's downloads through its proxy are HTTPS only too
-- The elevated update helper writes its failure report only beside a download the app made, so an administrator prompt can't be used to write a file wherever its arguments point
+- The elevated update helper writes its failure report only beside a download the app made, and only as a new file, so an administrator prompt can't be used to write a file wherever its arguments point or to overwrite one that is there (a link included); it also reads its signature and copies its download only up to the update size limit, whatever the download folder holds
 - The release build's GitHub actions are pinned to exact versions
 
 ## [2.3.1] — 2026-12-15

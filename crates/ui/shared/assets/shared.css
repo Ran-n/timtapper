@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.741561
-+ Revised: 	2026/12/15 13:00:50.075930
++ Revised: 	2026/12/15 15:49:47.144632
 */
 
 /*
@@ -221,3 +221,21 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 .sheet > * + * { margin-top: 10px; }
 .color-filters > * + * { margin-left: 4px; }
 .leader-results > * + * { margin-top: 2px; }
+
+/* The switch: a checkbox drawn as a track and a knob (Android 11's WebView 83 has no accent colour, so a native checkbox
+   would be the browser's blue). The input is hidden and keeps the keyboard; the focus ring is drawn on the track. Used
+   by the event's dropped switch and Settings' update switch. */
+.switch { position: relative; display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap; }
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; }
+.switch-track { position: relative; width: 52px; height: 32px; border-radius: 16px; background: var(--surface-highest);
+                border: 2px solid var(--outline); flex: none; margin-right: 8px; }
+.switch-track::after { content: ""; position: absolute; top: 6px; left: 6px; width: 16px; height: 16px;
+                       border-radius: 8px; background: var(--outline); transition: left 0.15s; }
+.switch input:checked + .switch-track { background: var(--primary); border-color: var(--primary); }
+.switch input:checked + .switch-track::after { left: 24px; top: 2px; width: 24px; height: 24px; border-radius: 12px;
+                                               background: var(--on-accent); }
+/* the hidden checkbox is 0 px, so its ring is drawn on the track the keyboard reaches; `:focus` is the fallback for
+   WebView 83 (as above), and the last rule takes the ring away from a mouse focus */
+.switch input:focus-visible + .switch-track { outline: 2px solid var(--primary); outline-offset: 2px; }
+.switch input:focus + .switch-track { outline: 2px solid var(--primary); outline-offset: 2px; }
+.switch input:focus:not(:focus-visible) + .switch-track { outline: 0; }

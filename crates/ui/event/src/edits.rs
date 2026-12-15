@@ -1,24 +1,24 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.644385
-+ Revised: 	2026/12/15 15:01:53.300013
++ Revised: 	2026/12/15 15:46:03.282842
 */
 
 //! Saving the event screen's changes (the Python app's (1.5.0) `ui/event_view.py`'s `_guard`, `_save_event`,
 //! `_change_type`, `_cut_round` and the Python app's (1.5.0) `ui/context.py`'s `redate`): every change is saved at
 //! once; a refusal or a failed write is told as a translated sentence and nothing of it is kept: the screen redraws its
-//! fields from what's stored (a typed value that was refused would otherwise stay in its field, looking saved).
+//! fields from what's stored (a typed value that was refused would otherwise stay in its field, looking saved). The
+//! date's saving is in `date.rs`.
+
+mod date;
 
 use dioxus::prelude::{Signal, WritableExt};
-use timtapper_catalog::{LeaderStore, set_codes, set_on};
 use timtapper_events::{
     Event, EventChange, EventStore, EventType, GameChange, Kind, NewRound, Refusal, Round, RoundAt, RoundChange,
     StoreError, numbered, suggest_name,
 };
 use timtapper_i18n::{event_name_template, fill};
-use timtapper_ui_shared::{
-    Action, Appearance, Confirmer, Notifier, Question, Services, read_error_sentence, store_error_sentence,
-};
+use timtapper_ui_shared::{Action, Appearance, Confirmer, Notifier, Question, Services, store_error_sentence};
 
 /// What the event screen changes with, for event `id`.
 #[derive(Clone)]
@@ -118,48 +118,6 @@ impl Edits {
             name,
             ..EventChange::default()
         });
-    }
-
-    /// Moves the event to `day`: its set follows the date while it is still the one its old date gave it; a set you
-    /// picked yourself (or "Not noted") stays.
-    pub fn date(&self, event: &Event, day: &str) {
-        // the date is required: a cleared date field is not saved, and the field shows the stored date again
-        if day.trim().is_empty() {
-            tracing::warn!(event = self.id, "a blank date was not saved");
-            self.notifier.error(self.appearance.tr("The date is required"));
-            self.redraw();
-            return;
-        }
-        let mut change = EventChange {
-            date: Some(day.to_owned()),
-            ..EventChange::default()
-        };
-        if day != event.date {
-            // without both sets the date can't be moved safely: the change is not made, and the reason is told
-            let sets = self
-                .set_on_day(&event.date)
-                .and_then(|was| Ok((was, self.set_on_day(day)?)));
-            let (was, to) = match sets {
-                Ok(sets) => sets,
-                Err(e) => {
-                    tracing::warn!(event = self.id, error = %e, "sets unreadable, the date is not changed");
-                    self.notifier
-                        .error(self.appearance.with_tr(|tr| read_error_sentence(&e, tr)));
-                    return;
-                }
-            };
-            if event.set_code == was {
-                change.set_code = Some(to);
-            }
-        }
-        self.event(&change);
-    }
-
-    /// The set `day` falls in (`None` for a day before every set), or why the catalogue couldn't be read.
-    fn set_on_day(&self, day: &str) -> Result<Option<String>, StoreError> {
-        let store = &self.services.store;
-        let leaders = store.leaders()?;
-        Ok(set_on(day, &set_codes(&leaders), &store.release_dates()?))
     }
 
     /// Saves `change` to round `round_no`.

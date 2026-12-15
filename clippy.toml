@@ -1,12 +1,14 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 08:35:22.816250
-#+ Revised: 	2026/12/02 08:35:22.816250
+#+ Revised: 	2026/12/15 15:48:14.446224
 # ------------------------------------------------------------------------------
 
 # The clean-code numbers: functions 40 lines, 4 parameters, nesting 3 inside a body, no bool parameters.
 too-many-lines-threshold = 40
 too-many-arguments-threshold = 4
+# Clippy counts the body as level 1 and an enclosing impl or inline mod as one more: 4 allows three nested blocks in a
+# free function body (the rule), and two in a method or an inline module (a 4th level is then refused).
 excessive-nesting-threshold = 4
 max-fn-params-bools = 0
 max-struct-bools = 3

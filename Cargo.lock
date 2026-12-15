@@ -6291,6 +6291,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "timtapper-android",
+ "timtapper-lifecycle",
  "tracing",
  "ureq",
  "windows-registry",

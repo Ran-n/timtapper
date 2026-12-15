@@ -1,15 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.395089
-+ Revised: 	2026/12/15 15:01:53.473264
++ Revised: 	2026/12/15 15:45:57.465212
 */
 
-//! Placement and players, and the set and whether you dropped (`_standing_fields`, `_format_row`).
+//! Placement and players, typed in place (the Python app's (1.5.0) `ui/event_view.py`'s `_standing_fields`).
 
 use dioxus::prelude::*;
-use timtapper_catalog::set_codes;
 use timtapper_events::{Event, EventChange, Refusal};
-use timtapper_i18n::UNRANKED_EVENT_TYPES;
 use timtapper_ui_shared::{use_appearance, use_saved_text};
 
 use crate::edits::Edits;
@@ -81,6 +79,9 @@ fn save_count(edits: &Edits, text: &str, count: Count) {
                     .appearance
                     .tr("Not saved: type a whole number, or leave the field empty"),
             );
+            // the field's text ("3e") was kept as typed: a redraw rebuilds the field from the store, so it shows the
+            // stored count again and its saved text starts from that count
+            edits.redraw();
         }
     }
 }
@@ -132,60 +133,6 @@ fn CountField(count: Count, stored: Option<u32>, edits: Edits) -> Element {
     }
 }
 
-/// The sets the set list offers: the catalogue's, and the event's own first when the catalogue no longer lists it.
-fn set_choices(edits: &Edits, event: &Event) -> Vec<String> {
-    let mut codes = match edits.services.read(timtapper_catalog::LeaderStore::leaders) {
-        Ok(leaders) => set_codes(&leaders),
-        Err(e) => {
-            // only logged: this renders on every redraw, so a notice here would repeat; the set list then shows
-            // just the event's own set
-            tracing::error!(error = %e, "sets unreadable, the set list shows only the event's own");
-            Vec::new()
-        }
-    };
-    if let Some(code) = event.set_code.as_ref().filter(|c| !codes.contains(c)) {
-        codes.insert(0, code.clone()); // a set the catalogue no longer lists still shows
-    }
-    codes
-}
-
-/// The set the event was played in and, where there are standings, whether you dropped.
-#[component]
-pub fn Format(event: Event, edits: Edits) -> Element {
-    let appearance = use_appearance();
-    let ranked = !UNRANKED_EVENT_TYPES.contains(&event.event_type.key());
-    let tr = |s: &str| appearance.tr(s);
-    let codes = set_choices(&edits, &event);
-    let (e1, e2) = (edits.clone(), edits);
-    let dropped = event.dropped;
-    rsx! {
-        div { class: "row", "data-testid": "format",
-            label { class: "field dense grow", "data-testid": "set",
-                span { class: "field-label", {tr("Set")} }
-                select {
-                    "aria-label": tr("Set"),
-                    onchange: move |e| {
-                        let code = Some(e.value()).filter(|c| !c.is_empty());
-                        e1.event(&EventChange { set_code: Some(code), ..EventChange::default() });
-                    },
-                    option { value: "", selected: event.set_code.is_none(), {tr("Not noted")} }
-                    for code in codes {
-                        option { value: "{code}", selected: event.set_code.as_ref() == Some(&code), "{code}" }
-                    }
-                }
-            }
-            if ranked {
-                label { class: "switch", "data-testid": "dropped",
-                    input { r#type: "checkbox", role: "switch", checked: dropped,
-                        onchange: move |e| { e2.event(&EventChange { dropped: Some(e.checked()), ..EventChange::default() }); } }
-                    span { class: "switch-track" }
-                    {tr("Dropped")}
-                }
-            }
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use dioxus::prelude::*;
@@ -209,16 +156,19 @@ mod tests {
     /// Types `text` into the placement field as the screen's field does, once on the first render.
     #[component]
     fn Types(id: i64, text: &'static str) -> Element {
+        let refusals = use_signal(|| 0_u32);
         let edits = Edits {
             id,
             services: use_services(),
             appearance: use_appearance(),
             notifier: use_notifier(),
             confirmer: use_confirmer(),
-            refusals: use_signal(|| 0),
+            refusals,
         };
         use_hook(move || save_count(&edits, text, Count::Placement));
-        rsx! {}
+        // how many redraws the save asked for: the screen rebuilds its fields from the store on each
+        let redraws = refusals();
+        rsx! { span { "data-testid": "redraws", "{redraws}" } }
     }
 
     /// The screen after `typing` was entered, as HTML (with the notices the entry raised).
@@ -282,6 +232,10 @@ mod tests {
         assert!(
             html.contains("Not saved: type a whole number, or leave the field empty"),
             "{html}"
+        );
+        assert!(
+            html.contains("data-testid=\"redraws\">1<"),
+            "a redraw rebuilds the field: {html}"
         );
     }
 

@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:50.173343
-+ Revised: 	2026/12/15 15:01:56.063610
++ Revised: 	2026/12/15 15:46:09.623004
 */
 
-//! The keyboard rules of the app's overlays (the confirm dialog, the leader picker sheet): focus moves into an overlay
-//! when it opens, Tab cycles within it, Escape closes it, and focus returns to what had it when it closes. A
-//! screen reader and a keyboard user both need that, since a modal that leaves focus behind it can't be used.
+//! The keyboard rules of the app's overlays (the confirm dialog, the leader picker sheet, the event's ⋮ menu): focus
+//! moves into an overlay when it opens, Tab cycles within it, Escape closes it, and focus returns to what had it when it
+//! closes. A screen reader and a keyboard user both need that, since a modal that leaves focus behind it can't be used.
 //! The focus moves run as page script, as the page has no other way to reach the element's focus.
 
 use std::rc::Rc;

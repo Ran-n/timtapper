@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 06:33:36.370475
-+ Revised: 	2026/12/15 14:48:07.606217
++ Revised: 	2026/12/15 15:46:57.184702
 */
 
 //! The Python app's settings carried over once: each platform's recorded store (`tests/fixtures/`, Español, Nord and
@@ -151,15 +151,36 @@ fn a_second_start_never_looks_again() {
 }
 
 #[test]
-fn an_install_with_its_own_choices_keeps_them() {
+fn a_finished_install_with_its_own_choices_is_not_read_again() {
     let dir = tempfile::tempdir().expect("temp dir");
     fresh(dir.path()).set(THEME, "gruvbox").expect("saved");
+    fresh(dir.path()).set(PYTHON_CHECKED, legacy::DONE).expect("marker");
     let found = legacy::read_file(&fixture("python-windows.json"));
     assert_eq!(
         legacy::carry_over(&mut fresh(dir.path()), found, &known),
         CarryOver::AlreadyDone
     );
     assert_eq!(values(dir.path()), [None, Some("gruvbox".into()), None]);
+}
+
+#[test]
+fn an_install_without_a_marker_keeps_its_own_choice_and_carries_the_rest() {
+    // a run that saved a choice but left no marker (its own marker write failed too) carries again: only the marker
+    // decides, and a value already saved is never overwritten
+    let dir = tempfile::tempdir().expect("temp dir");
+    fresh(dir.path()).set(THEME, "gruvbox").expect("saved");
+    let found = legacy::read_file(&fixture("python-windows.json"));
+    assert_eq!(
+        legacy::carry_over(&mut fresh(dir.path()), found, &known),
+        CarryOver::Carried {
+            saved: vec![LANGUAGE, THEME_MODE],
+            skipped: vec![]
+        }
+    );
+    assert_eq!(
+        values(dir.path()),
+        [Some("es".into()), Some("gruvbox".into()), Some("dark".into())]
+    );
 }
 
 #[test]
@@ -292,4 +313,72 @@ fn a_store_that_is_a_folder_is_unreadable_not_missing() {
     let dir = tempfile::tempdir().expect("temp dir");
     let found = legacy::read_file(dir.path());
     assert!(found.is_err(), "{found:?}");
+}
+
+/// A store that refuses every key in `refuse`, and keeps the others in memory.
+struct RefusingSome {
+    values: BTreeMap<String, String>,
+    refuse: Vec<&'static str>,
+}
+
+impl legacy::Store for RefusingSome {
+    fn get(&self, key: &str) -> Option<String> {
+        self.values.get(key).cloned()
+    }
+
+    fn set(&mut self, key: &str, value: &str) -> Result<(), String> {
+        if self.refuse.contains(&key) {
+            return Err(format!("{key} refused"));
+        }
+        self.values.insert(key.into(), value.into());
+        Ok(())
+    }
+}
+
+#[test]
+fn a_failed_save_and_a_failed_marker_still_carry_the_rest_at_the_next_start() {
+    // the first run saves the language, then fails on the theme and on the marker: no marker is recorded at all
+    let mut store = RefusingSome {
+        values: BTreeMap::new(),
+        refuse: vec![THEME, PYTHON_CHECKED],
+    };
+    let found = legacy::read_file(&fixture("python-windows.json"));
+    let outcome = legacy::carry_over(&mut store, found, &known);
+    assert!(matches!(outcome, CarryOver::SaveFailed(_)), "{outcome:?}");
+    assert_eq!(store.get(PYTHON_CHECKED), None, "no marker was recorded");
+    assert!(
+        legacy::wanted(&store),
+        "with no marker the next start still carries what is missing, even though a value is saved"
+    );
+    // the next start, writable again: the saved language stays, the theme and mode are carried
+    store.refuse.clear();
+    store.set(LANGUAGE, "gl").expect("a choice made in between");
+    let found = legacy::read_file(&fixture("python-windows.json"));
+    let outcome = legacy::carry_over(&mut store, found, &known);
+    assert_eq!(
+        outcome,
+        CarryOver::Carried {
+            saved: vec![THEME, THEME_MODE],
+            skipped: vec![]
+        }
+    );
+    assert_eq!(
+        store.get(LANGUAGE).as_deref(),
+        Some("gl"),
+        "a choice is never overwritten"
+    );
+    assert_eq!(store.get(PYTHON_CHECKED).as_deref(), Some(legacy::DONE));
+    assert!(!legacy::wanted(&store), "once done, later starts never look again");
+}
+
+#[test]
+fn a_pending_marker_carries_again_and_a_done_one_does_not() {
+    let mut store = RefusingSome {
+        values: BTreeMap::new(),
+        refuse: vec![],
+    };
+    store.set(PYTHON_CHECKED, legacy::PENDING).expect("marker");
+    assert!(legacy::wanted(&store));
+    store.set(PYTHON_CHECKED, legacy::DONE).expect("marker");
+    assert!(!legacy::wanted(&store));
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 06:32:18.480112
-+ Revised: 	2026/12/15 14:48:07.574551
++ Revised: 	2026/12/15 15:46:57.095388
 */
 
 //! The Python app's settings, carried over once on the first start after the upgrade.
@@ -77,7 +77,7 @@ pub type Found = Result<Option<BTreeMap<String, String>>, String>;
 /// What the carry-over did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CarryOver {
-    /// An earlier start already looked, or this install already holds its own choices: nothing read.
+    /// An earlier start already finished the carry-over (its marker is [`DONE`]): nothing read.
     AlreadyDone,
     /// The Python app left no settings here.
     NoStore,
@@ -95,15 +95,13 @@ pub enum CarryOver {
     SaveFailed(String),
 }
 
-/// Whether the carry-over still has to run: not [`DONE`], and either a failed save is pending or no choice of this
-/// app's own is saved yet.
+/// Whether the carry-over still has to run: until its marker says [`DONE`]. The decision is the marker's alone: a
+/// [`PENDING`] marker, or none at all (the run that failed to save also failed to record it), carries again whatever
+/// is still missing. A value already saved is never overwritten, so a value saved before a failure stays, and a value
+/// the person chose since is kept whatever the marker says.
 #[must_use]
 pub fn wanted<S: Store>(prefs: &S) -> bool {
-    match prefs.get(PYTHON_CHECKED).as_deref() {
-        Some(DONE) => false,
-        Some(PENDING) => true,
-        _ => CARRIED.iter().all(|(_, key)| prefs.get(key).is_none()),
-    }
+    prefs.get(PYTHON_CHECKED).as_deref() != Some(DONE)
 }
 
 /// Saves into `prefs` each value of `found` that `known` accepts (called with the Rust key and the value). A value

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 14:52:13.693284
-+ Revised: 	2026/12/15 13:58:25.224403
++ Revised: 	2026/12/15 15:46:57.004005
 */
 
 //! Quitting: work is told to stop, slow work is awaited, and the limit holds.
@@ -113,4 +113,26 @@ fn the_app_has_one_lifecycle() {
         timtapper_lifecycle::global(),
         timtapper_lifecycle::global()
     ));
+}
+
+#[test]
+fn quitting_wakes_a_sleeping_registration_at_once() {
+    let life = Lifecycle::new();
+    let cancel = Arc::new(AtomicBool::new(false));
+    let wake = Arc::new(timtapper_lifecycle::Wakeup::default());
+    let _task = life.register_waking("sleeper", Arc::clone(&cancel), Arc::clone(&wake));
+    assert_eq!(life.shutdown(Duration::ZERO), ["sleeper"]);
+    assert!(cancel.load(Ordering::SeqCst), "its flag is raised with the wake-up");
+    assert!(wake.wait(), "its sleep is ended by the quit");
+}
+
+#[test]
+fn sleeping_work_started_after_quitting_began_is_woken_before_it_sleeps() {
+    let life = Lifecycle::new();
+    assert!(life.shutdown(Duration::ZERO).is_empty());
+    let cancel = Arc::new(AtomicBool::new(false));
+    let wake = Arc::new(timtapper_lifecycle::Wakeup::default());
+    let _task = life.register_waking("late", Arc::clone(&cancel), Arc::clone(&wake));
+    assert!(cancel.load(Ordering::SeqCst));
+    assert!(wake.wait(), "the first sleep returns at once");
 }

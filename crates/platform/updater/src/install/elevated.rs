@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:29.024017
-+ Revised: 	2026/12/15 14:43:26.015769
++ Revised: 	2026/12/15 15:46:57.380135
 */
 
 //! Updating an all-users install (a folder this user can't write, such as `C:\Program Files\Timtapper`): the app
@@ -12,19 +12,27 @@
 //! built-in key. Only then does it swap the copy in and bring the all-users installed-app record to the new version.
 //! It answers by exit code: 0 done, 1 failed, 2 swapped but the record wasn't updated. It runs before the app's log
 //! is set up (and maybe as another Windows user), so it writes why it failed beside the download
-//! (`<download>.helper.txt`), which the app reads into its own log once the helper is done.
+//! (`<download>.helper.txt`, see [`report`]), which the app reads into its own log once the helper is done.
 
+mod report;
+#[cfg(test)]
+mod tests;
+
+use std::fs::File;
+use std::io::Read;
 use std::panic::AssertUnwindSafe;
 use std::path::{Path, PathBuf};
 
 use super::helper_wait::{HELPER_WAIT_MS, wait_and_close};
 use super::swap::{Replacer, SwapExeElevated};
 use super::{HELPER_TOO_SLOW, InstallError, command_line};
-use crate::download::PREFIX;
+use crate::download::MAX_SIZE;
+use crate::http::PROOF_CAP;
 use crate::registration;
 use crate::signature::minisign::{Signature, Statement};
 use crate::signature::{PublicKey, hashes};
 use crate::target::Asset;
+use report::{log_report, report_failure};
 
 /// The helper's argument.
 pub const HELPER_ARG: &str = "--replace-installed";
@@ -85,7 +93,7 @@ pub fn run_helper(args: &[String]) -> i32 {
     let replaced = std::panic::catch_unwind(AssertUnwindSafe(|| replace_from_args(args))).unwrap_or_else(|panic| {
         Err(InstallError(format!(
             "the helper panicked: {}",
-            panic_text(panic.as_ref())
+            timtapper_lifecycle::panic_text(panic.as_ref())
         )))
     });
     match replaced {
@@ -101,34 +109,6 @@ pub fn run_helper(args: &[String]) -> i32 {
             }
         },
     }
-}
-
-/// The text of a panic's payload (a `&str` or a `String`, as `panic!` makes them).
-fn panic_text(payload: &(dyn std::any::Any + Send)) -> &str {
-    payload
-        .downcast_ref::<&str>()
-        .copied()
-        .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
-        .unwrap_or("no message")
-}
-
-/// Logs why the helper failed and, when its arguments name a download the app made, writes it beside the download.
-fn report_failure(args: &[String], text: &str) {
-    if let Some(report) = report_path_for(args) {
-        write_report(&report, text);
-    } else {
-        tracing::error!(target: "timtapper::update", text);
-    }
-}
-
-/// Where the helper's report goes: `<download>.helper.txt`, but only for a download the app made (its name starts with
-/// [`PREFIX`]) that exists. The helper runs as an administrator, so it writes nothing wherever its arguments point.
-fn report_path_for(args: &[String]) -> Option<PathBuf> {
-    let download = Path::new(args.get(1)?);
-    let made_by_app = download
-        .file_name()
-        .is_some_and(|name| name.to_string_lossy().starts_with(PREFIX));
-    (made_by_app && download.is_file()).then(|| report_path(download))
 }
 
 /// The helper's work: the request its arguments name, checked against the built-in keys and this program, and
@@ -155,8 +135,7 @@ fn trusted_request(args: &[String]) -> Result<Request, InstallError> {
         ));
     };
     let download = PathBuf::from(download);
-    let signature = std::fs::read_to_string(signature_path(&download))
-        .map_err(|e| InstallError(format!("the release's signature couldn't be read: {e}")))?;
+    let signature = read_signature(&download)?;
     Ok(Request {
         exe: PathBuf::from(exe),
         download,
@@ -167,42 +146,32 @@ fn trusted_request(args: &[String]) -> Result<Request, InstallError> {
     })
 }
 
+/// The release's signature the app wrote beside the download, read at most [`PROOF_CAP`] bytes (the size the app
+/// allows every signature text): the download folder is the user's to write, so the file may be anything.
+fn read_signature(download: &Path) -> Result<String, InstallError> {
+    let bytes = read_capped(&signature_path(download), PROOF_CAP)?;
+    String::from_utf8(bytes).map_err(|e| InstallError(format!("the release's signature isn't text: {e}")))
+}
+
+/// The bytes of `path`, if there are no more than `cap` of them; a longer file is refused without reading on.
+fn read_capped(path: &Path, cap: u64) -> Result<Vec<u8>, InstallError> {
+    let file = File::open(path).map_err(|e| InstallError(format!("the release's signature couldn't be read: {e}")))?;
+    let mut bytes = Vec::new();
+    file.take(cap.saturating_add(1))
+        .read_to_end(&mut bytes)
+        .map_err(|e| InstallError(format!("the release's signature couldn't be read: {e}")))?;
+    if u64::try_from(bytes.len()).is_ok_and(|len| len > cap) {
+        return Err(InstallError(format!("the release's signature is over {cap} bytes")));
+    }
+    Ok(bytes)
+}
+
 /// `<download>.minisig`: where the app writes the release's signature for the helper to read.
 #[must_use]
 pub fn signature_path(download: &Path) -> PathBuf {
     let mut name = download.as_os_str().to_owned();
     name.push(".minisig");
     PathBuf::from(name)
-}
-
-/// Where the helper writes why it failed, for the app to log.
-fn report_path(download: &Path) -> std::path::PathBuf {
-    let mut name = download.as_os_str().to_owned();
-    name.push(".helper.txt");
-    std::path::PathBuf::from(name)
-}
-
-fn write_report(report: &Path, text: &str) {
-    tracing::error!(target: "timtapper::update", text);
-    // the exit code still says it failed when even this can't be written
-    if let Err(err) = std::fs::write(report, text) {
-        tracing::error!(target: "timtapper::update", %err, "the helper's report wasn't written");
-    }
-}
-
-/// The helper's report, if it wrote one, logged in the app's own log and deleted.
-fn log_report(download: &Path) {
-    let report = report_path(download);
-    match std::fs::read_to_string(&report) {
-        Ok(text) => {
-            tracing::warn!(target: "timtapper::update", helper = %text.trim(), "the elevated helper reported");
-            if let Err(err) = std::fs::remove_file(&report) {
-                tracing::warn!(target: "timtapper::update", %err, "the helper's report wasn't deleted");
-            }
-        }
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
-        Err(err) => tracing::warn!(target: "timtapper::update", %err, "the helper's report couldn't be read"),
-    }
 }
 
 /// Checks the request against `trust` and, only if all of it holds, swaps the verified copy in: the program is the
@@ -258,7 +227,7 @@ fn check_target(request: &Request, trust: &Trust) -> Result<(), InstallError> {
 /// Copies the download to `staged` and checks the copy: its BLAKE3 is the app's, and the release's signature holds
 /// for its bytes and for this request's version and file.
 fn stage_verified(request: &Request, trust: &Trust, staged: &Path) -> Result<(), InstallError> {
-    std::fs::copy(&request.download, staged).map_err(|e| InstallError(format!("couldn't copy the update: {e}")))?;
+    copy_capped(&request.download, staged, MAX_SIZE)?;
     let bytes = std::fs::read(staged).map_err(|e| InstallError(format!("couldn't read the copy: {e}")))?;
     let digests = hashes::of(&bytes);
     if digests.blake3 != request.blake3.to_ascii_lowercase() {
@@ -276,6 +245,20 @@ fn stage_verified(request: &Request, trust: &Trust, staged: &Path) -> Result<(),
     signature
         .check_file(&key, &digests.blake2b)
         .map_err(|e| InstallError(e.to_string()))
+}
+
+/// Copies `from` to `to`, reading no more than `cap` bytes of it: a longer file is refused (the copy is then cut
+/// short, and the caller deletes it). The cap is checked on the bytes read, not on a size taken beforehand, since the
+/// download folder is the user's to write.
+fn copy_capped(from: &Path, to: &Path, cap: u64) -> Result<(), InstallError> {
+    let mut source = File::open(from).map_err(|e| InstallError(format!("couldn't copy the update: {e}")))?;
+    let mut target = File::create(to).map_err(|e| InstallError(format!("couldn't copy the update: {e}")))?;
+    let copied = std::io::copy(&mut (&mut source).take(cap.saturating_add(1)), &mut target)
+        .map_err(|e| InstallError(format!("couldn't copy the update: {e}")))?;
+    if copied > cap {
+        return Err(InstallError(format!("the update is over {cap} bytes")));
+    }
+    Ok(())
 }
 
 /// The all-users record brought to the version the new program reports (`--version`).
@@ -406,52 +389,4 @@ fn run_as_admin(exe: &Path, params: &str) -> Result<HelperOutcome, InstallError>
         );
         InstallError(HELPER_TOO_SLOW.to_owned())
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use std::path::Path;
-
-    use super::{PREFIX, panic_text, report_path_for};
-
-    fn args_naming(download: &Path) -> Vec<String> {
-        vec![
-            "exe".into(),
-            download.display().to_string(),
-            "hash".into(),
-            "1.0.0".into(),
-            "file".into(),
-        ]
-    }
-
-    #[test]
-    fn the_helper_reports_only_for_an_existing_download_the_app_made() {
-        let dir = tempfile::tempdir().expect("folder");
-        let made = dir.path().join(format!("{PREFIX}42-1"));
-        std::fs::write(&made, b"download").expect("written");
-        assert_eq!(
-            report_path_for(&args_naming(&made)),
-            Some(dir.path().join(format!("{PREFIX}42-1.helper.txt")))
-        );
-        let other = dir.path().join("notes.txt");
-        std::fs::write(&other, b"not ours").expect("written");
-        assert_eq!(
-            report_path_for(&args_naming(&other)),
-            None,
-            "a file the app didn't make"
-        );
-        let missing = dir.path().join(format!("{PREFIX}gone"));
-        assert_eq!(report_path_for(&args_naming(&missing)), None, "no download there");
-        assert_eq!(report_path_for(&[]), None, "no download named");
-    }
-
-    #[test]
-    fn a_panic_is_reported_with_its_message_whatever_its_payload_type() {
-        let text: Box<dyn std::any::Any + Send> = Box::new("a fixed message");
-        let owned: Box<dyn std::any::Any + Send> = Box::new(String::from("a formatted message"));
-        let other: Box<dyn std::any::Any + Send> = Box::new(7u8);
-        assert_eq!(panic_text(text.as_ref()), "a fixed message");
-        assert_eq!(panic_text(owned.as_ref()), "a formatted message");
-        assert_eq!(panic_text(other.as_ref()), "no message");
-    }
 }

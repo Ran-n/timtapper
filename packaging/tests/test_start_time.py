@@ -2,10 +2,10 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/11 00:05:55.453555
-Revised: 2026/12/15 14:29:49.792943
+Revised: 2026/12/15 15:25:17.240559
 
 Start-up of the release builds, against the Python 1.5.0 app's times in docs/development.md's table: medians of
-five, printed for the table, and each must beat Python's.
+five, logged for the table (run with `--log-cli-level=INFO` to see them), and each must beat Python's.
 
 - Windows (marker `rust_windows`): dist/'s portable exe on a scratch profile, from launch to the events list (read
   through WebView2's debugging port), after a first start that makes the data folder. The leader and update checks
