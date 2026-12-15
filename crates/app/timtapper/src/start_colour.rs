@@ -1,19 +1,17 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 08:39:02.988146
-+ Revised: 	2026/12/13 08:42:33.867622
++ Revised: 	2026/12/15 12:49:58.214145
 */
 
 //! The colour the desktop window's webview paints before the page's first frame: the background of the theme and
 //! mode the app opens in. WebView2 paints white until then, so a dark theme started with half a second of white.
 
-use timtapper_ui_shared::{AppTheme, Appearance, Mode};
+use timtapper_ui_shared::{AppTheme, Appearance, Mode, SettingsStore};
 
-use crate::settings::AppSettings;
-
-/// The opening screen's background, as RGBA.
-pub fn background() -> (u8, u8, u8, u8) {
-    let (_, theme, mode) = Appearance::remembered(&AppSettings::open(), None);
+/// The opening screen's background, as RGBA, from the settings the launch has open.
+pub fn background(settings: &dyn SettingsStore) -> (u8, u8, u8, u8) {
+    let (_, theme, mode) = Appearance::remembered(settings, None);
     rgba(background_of(theme, mode, system_dark))
 }
 
@@ -55,9 +53,33 @@ fn system_dark() -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::{cell::RefCell, collections::BTreeMap};
+
     use timtapper_ui_shared::get_theme;
 
     use super::*;
+
+    #[derive(Default)]
+    struct Memory(RefCell<BTreeMap<String, String>>);
+
+    impl SettingsStore for Memory {
+        fn get(&self, key: &str) -> Option<String> {
+            self.0.borrow().get(key).cloned()
+        }
+
+        fn set(&self, key: &str, value: &str) -> Result<(), String> {
+            self.0.borrow_mut().insert(key.into(), value.into());
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn the_colour_is_read_from_the_settings_it_is_given() {
+        let settings = Memory::default();
+        settings.set("theme", "gruvbox").expect("set");
+        settings.set("theme_mode", "dark").expect("set");
+        assert_eq!(background(&settings), rgba(get_theme(Some("gruvbox")).dark.bg));
+    }
 
     #[test]
     fn the_colour_is_the_opening_themes_background_in_its_mode() {

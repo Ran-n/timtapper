@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.832787
-Revised: 2026/12/14 02:57:01.452466
+Revised: 2026/12/15 12:49:59.209721
 
 The Rust app on each platform it ships to, behind one interface, so every rendered case runs on all of them:
 
@@ -28,6 +28,9 @@ ROOT = Path(__file__).resolve().parents[2]
 DX_OUT = ROOT / "target" / "dx" / "timtapper" / "debug"
 
 BOOT_TIMEOUT = 120  # seconds for an app to answer its first command
+# Chromium's host rules: every host but this machine's own fails to resolve, so no request leaves the machine (the
+# rendered web build and packaging/tests/test_web_release.py use it)
+LOCAL_ONLY = "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"
 # the Python desktop window's client area (412 x 892 less the frame); a `width` of 360 (the narrowest window) leaves 344
 CLIENT_HEIGHT = 853
 WINDOW_FRAME = 16
@@ -186,6 +189,16 @@ class Target:
 
     def quit(self) -> None:
         raise NotImplementedError
+
+    def log_text(self) -> str:
+        """What the app logged so far (its standard output, its log file, or the browser's console)."""
+        raise NotImplementedError
+
+
+def closed_proxy() -> str:
+    """An HTTP proxy address nothing listens on: a driven build that goes through it fails to connect, and never
+    reaches the site. `http://`, since the updater's client ignores a `socks5h://` proxy and would connect directly."""
+    return f"http://127.0.0.1:{free_port()}"
 
 
 def open_target(name: str, playwright, scratch: Path) -> Target:

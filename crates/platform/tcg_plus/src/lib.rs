@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 21:25:55.751938
-+ Revised: 	2026/12/15 11:36:57.476507
++ Revised: 	2026/12/15 12:49:58.887017
 */
 
 //! Bandai TCG+ for a signed-in player, read only: their events, an event's current pairing, their rounds and the
@@ -201,7 +201,10 @@ fn client(proxy: Option<&str>) -> Result<reqwest::ClientBuilder, TcgPlusError> {
     }
 }
 
-/// The browser's `fetch` has no proxy to set; a proxy asked for is refused rather than ignored.
+/// The browser's `fetch` has no proxy to set; a proxy asked for is refused rather than ignored. Nor can this client
+/// refuse redirects there: `reqwest`'s redirect policy is native only, and the browser follows a redirect itself, so
+/// on the web the session token may be sent to wherever a redirect points (the page's own origin rules still apply,
+/// and the app's web build never runs this client; only a test does, against a local server).
 #[cfg(target_arch = "wasm32")]
 fn client(proxy: Option<&str>) -> Result<reqwest::ClientBuilder, TcgPlusError> {
     match proxy {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 12:00:00.000000
-+ Revised: 	2026/12/15 12:00:00.000000
++ Revised: 	2026/12/15 13:00:50.445310
 */
 
 //! The filters each tab remembers: under the keys `timtapper_prefs` names (pinned here as the saved runs have them, so
@@ -50,4 +50,54 @@ fn filters_come_back_as_they_were_left_per_tab() {
         Filters::default()
     );
     assert_eq!(setup.settings.get("events_filter_query").as_deref(), Some("treasure"));
+}
+
+#[test]
+fn remembering_filters_already_kept_writes_nothing() {
+    let setup = Setup::new();
+    let left = Filters {
+        query: "treasure".into(),
+        ..Filters::default()
+    };
+    remember_filters(&*setup.settings, FilterScope::Events, &left).expect("saved");
+    let before = setup.settings.writes.get();
+    remember_filters(&*setup.settings, FilterScope::Events, &left).expect("saved");
+    assert_eq!(
+        setup.settings.writes.get(),
+        before,
+        "no value changed, so none is written"
+    );
+}
+
+#[test]
+fn a_changed_filter_writes_only_its_own_setting() {
+    let setup = Setup::new();
+    let first = Filters {
+        query: "treasure".into(),
+        ..Filters::default()
+    };
+    remember_filters(&*setup.settings, FilterScope::Events, &first).expect("saved");
+    let before = setup.settings.writes.get();
+    let second = Filters {
+        query: "treasure cup".into(),
+        ..first
+    };
+    remember_filters(&*setup.settings, FilterScope::Events, &second).expect("saved");
+    assert_eq!(setup.settings.writes.get(), before + 1);
+    assert_eq!(
+        setup.settings.get("events_filter_query").as_deref(),
+        Some("treasure cup")
+    );
+}
+
+#[test]
+fn a_refused_save_is_reported_as_one_failure() {
+    let setup = Setup::new();
+    setup.settings.refuse.set(true);
+    let changed = Filters {
+        query: "treasure".into(),
+        ..Filters::default()
+    };
+    let outcome = remember_filters(&*setup.settings, FilterScope::Events, &changed);
+    assert_eq!(outcome, Err("disk full".into()));
 }

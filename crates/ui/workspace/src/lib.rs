@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.859612
-+ Revised: 	2026/12/15 11:20:59.567065
++ Revised: 	2026/12/15 13:00:50.615296
 */
 
 //! The shell every screen sits in (`ui/app.py`): it provides the appearance, notices and the confirm dialog to every
@@ -15,9 +15,9 @@ mod routes;
 mod scroll;
 mod shell;
 mod stats_route;
+mod watch;
 
 use dioxus::prelude::*;
-use dioxus::router::RouterConfig;
 use timtapper_i18n::Lang;
 use timtapper_ui_shared::{
     AppTheme, Appearance, ConfirmDialog, Confirmer, Draft, LeaderPickerSheet, Mode, Notices, Notifier, Picker,
@@ -54,36 +54,22 @@ pub fn Workspace(opening: Opening) -> Element {
             notifier.error(problem);
         }
     });
-    let confirmer = use_context_provider(Confirmer::new);
+    use_context_provider(Confirmer::new);
     use_context_provider(Draft::new);
-    let picker = use_context_provider(Picker::new);
-    let trail = use_context_provider(|| Signal::new(Trail::default()));
+    use_context_provider(Picker::new);
+    use_context_provider(|| Signal::new(Trail::default()));
     provide_leaders();
     let generation = driver::use_driver();
     rsx! {
         Look {}
         // one keyed router: a new generation (a test's reset) rebuilds every screen
         for generation in [generation] {
-            Router::<Route> { key: "{generation}", config: move |()| router_config(trail, picker, confirmer) }
+            Router::<Route> { key: "{generation}" }
         }
         Notices {}
         ConfirmDialog {}
         LeaderPickerSheet {}
     }
-}
-
-/// The router's settings: every route change is recorded for Back, and closes the sheet and the dialog opened on the
-/// screen left. They belong to that screen, so a Back press must not leave them open over the screen it returns to
-/// (the picker would then apply to the old event).
-fn router_config(trail: Signal<Trail>, picker: Picker, confirmer: Confirmer) -> RouterConfig<Route> {
-    RouterConfig::default().on_update(move |ctx| {
-        let route = ctx.current();
-        let mut trail = trail;
-        trail.write().visit(&route);
-        picker.dismiss();
-        confirmer.close();
-        None
-    })
 }
 
 /// The page's style: the fonts, the shared and every screen's stylesheet, the theme's variables for the mode, plus

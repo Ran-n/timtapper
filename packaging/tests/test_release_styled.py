@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/13 17:40:36.784708
-Revised: 2026/12/13 17:40:36.784708
+Revised: 2026/12/15 12:49:59.436825
 
 The Windows release, alone in an empty folder as a person runs it, is styled: its stylesheets, fonts and leader
 pictures come from inside the exe (packaging/windows/appended_assets.py, crates/app/timtapper/src/bundle.rs).
@@ -67,7 +67,10 @@ def test_every_file_dx_built_is_inside_the_exe():
     built = (
         Path(__file__).resolve().parents[2] / "target" / "dx" / "timtapper" / "release" / "windows" / "app" / "assets"
     )
-    if not built.is_dir():
-        pytest.skip("no dx release build here (dist/ came from elsewhere)")
+    # a missing folder fails, naming it: a skip here would let a release pass without the check it exists for
+    assert built.is_dir(), (
+        f"{built} is missing: the release build's folder, which this test compares with the exe's files; build the "
+        "Windows release first (python packaging/windows/build-installer.py)"
+    )
     names = {path.relative_to(built).as_posix() for path in built.rglob("*") if path.is_file()}
     assert set(read_index(release_file("windows-x86_64-portable.exe"))) == names

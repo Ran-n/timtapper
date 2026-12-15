@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.490752
-+ Revised: 	2026/12/06 03:07:35.490752
++ Revised: 	2026/12/15 12:49:58.340954
 */
 
 //! When the automatic check runs: a minute after start, then a day after a successful check and an hour after a
@@ -9,6 +9,7 @@
 //! day). A newer generation (the schedule started again, or a check that set the next one) leaves older timers
 //! doing nothing, so one chain runs. Newer data is looked for every half second and checks at once.
 
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::Duration;
 
 use dioxus::prelude::*;
@@ -24,10 +25,9 @@ pub(crate) const AFTER_FAILURE: Duration = Duration::from_hours(1);
 const FIRST: Duration = Duration::from_mins(1);
 const NEWER_DATA_POLL: Duration = Duration::from_millis(500);
 
-/// Starts (or starts again) the schedule, and the watch for newer data.
+/// Starts (or starts again) the schedule, and the watch for newer data (once).
 pub(crate) fn start(handle: &Handle) {
-    let generation = next_generation(handle);
-    if generation == 1 {
+    if !handle.0.watching.replace(true) {
         watch_newer_data(handle.clone());
     }
     if !handle.0.state.peek().automatic {
@@ -36,7 +36,7 @@ pub(crate) fn start(handle: &Handle) {
     let now = timtapper_clock::now_unix();
     let since = last_check(handle.0.settings.as_ref()).map_or(i64::MAX, |last| now.saturating_sub(last));
     let wait = first_wait(since);
-    timer(handle.clone(), generation, wait);
+    timer(handle.clone(), wait);
 }
 
 /// The first wait, given the seconds since the last successful check.
@@ -53,26 +53,37 @@ pub(crate) fn first_wait(since: i64) -> Duration {
 /// waiting: every check ends here, the ones asked for or met by newer data too, and each would otherwise leave
 /// another daily chain running beside the first.
 pub(crate) fn after(handle: &Handle, wait: Duration) {
-    let generation = next_generation(handle);
     if handle.0.state.peek().automatic {
-        timer(handle.clone(), generation, wait);
+        timer(handle.clone(), wait);
     }
 }
 
-/// A new generation: every timer started before it does nothing when it wakes.
-fn next_generation(handle: &Handle) -> u64 {
-    let generation = handle.0.generation.get() + 1;
-    handle.0.generation.set(generation);
-    generation
-}
-
-fn timer(handle: Handle, generation: u64, wait: Duration) {
+/// Starts the one timer that runs the next scheduled check after `wait`. The timer is a thread waiting on a channel
+/// with a timeout; the previous timer's sender is dropped here, which ends that thread's wait at once, so a stale
+/// timer never sleeps on for its day.
+fn timer(handle: Handle, wait: Duration) {
+    let (cancel, cancelled) = channel::<()>();
+    replace_timer(&handle, cancel);
     spawn(async move {
-        on_thread("timtapper-update-timer", move || std::thread::sleep(wait)).await;
-        if handle.0.generation.get() == generation && handle.0.state.peek().automatic {
+        let due = on_thread("timtapper-update-timer", move || wait_due(&cancelled, wait))
+            .await
+            .unwrap_or(false);
+        if due && handle.0.state.peek().automatic {
             handle.check(Why::Scheduled);
         }
     });
+}
+
+/// Keeps `cancel` as the running timer's sender, dropping (and so ending) the one it replaces.
+fn replace_timer(handle: &Handle, cancel: Sender<()>) {
+    let previous = handle.0.timer.replace(Some(cancel));
+    drop(previous);
+}
+
+/// Waits up to `wait` on `cancelled`; whether the time ran out. A sender dropped (the timer replaced) ends the wait
+/// early, and that is not "due".
+pub(crate) fn wait_due(cancelled: &Receiver<()>, wait: Duration) -> bool {
+    matches!(cancelled.recv_timeout(wait), Err(RecvTimeoutError::Timeout))
 }
 
 fn watch_newer_data(handle: Handle) {
@@ -104,7 +115,26 @@ fn watch_newer_data(handle: Handle) {
 
 #[cfg(test)]
 mod tests {
-    use super::{AFTER_SUCCESS, FIRST, first_wait};
+    use std::sync::mpsc::channel;
+    use std::time::Duration;
+
+    use super::{AFTER_SUCCESS, FIRST, first_wait, wait_due};
+
+    #[test]
+    fn a_replaced_timer_ends_at_once_instead_of_sleeping_out_its_wait() {
+        let (cancel, cancelled) = channel::<()>();
+        drop(cancel); // what replacing the timer does
+        assert!(
+            !wait_due(&cancelled, Duration::from_hours(24)),
+            "a stale timer is not due, and it doesn't wait"
+        );
+    }
+
+    #[test]
+    fn a_timer_that_runs_out_is_due() {
+        let (_cancel, cancelled) = channel::<()>();
+        assert!(wait_due(&cancelled, Duration::ZERO));
+    }
 
     #[test]
     fn the_first_check_waits_a_minute_or_for_the_day_to_pass() {

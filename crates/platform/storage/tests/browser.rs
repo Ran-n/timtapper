@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.667642
-+ Revised: 	2026/12/15 11:36:57.899561
++ Revised: 	2026/12/15 12:49:58.795334
 */
 
-//! On the web the database lives in memory and its bytes in IndexedDB: a write saved with `persist` is there
-//! after a reload. Runs in headless Chrome (see docs/DEVELOPMENT.md, "The Rust rewrite").
+//! On the web the database lives in memory and its bytes in IndexedDB: a write saved with `keep` is there
+//! after a reload. Runs in headless Chrome (see docs/development.md, "Tests").
 
 #![cfg(target_arch = "wasm32")]
 

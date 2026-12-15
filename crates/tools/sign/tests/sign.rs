@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:33:13.609066
-+ Revised: 	2026/12/15 11:36:58.851726
++ Revised: 	2026/12/15 12:49:59.175956
 */
 
 //! `timtapper-sign` end to end: a generated key signs a release file that the updater's check and an independent
@@ -227,10 +227,19 @@ fn a_new_key_is_readable_by_its_owner_alone() {
     let dir = tempfile::tempdir().expect("dir");
     let (file, _) = key_file(dir.path());
     let acl = timtapper_sign::acl::dacl_text(&file).expect("read the access list");
-    // protected (no inherited entries), and one allow entry: full access for the owner
-    assert!(acl.starts_with("D:P"), "{acl}");
-    assert_eq!(acl.matches("(A;").count(), 1, "{acl}");
-    assert!(acl.contains("(A;;FA;;;"), "{acl}");
+    let user = timtapper_sign::acl::user_sid_text().expect("the user's SID");
+    // protected (no inherited entries), and exactly one allow entry: full access for the current user, by its SID
+    assert_eq!(acl, format!("D:P(A;;FA;;;{user})"));
+}
+
+#[cfg(windows)]
+#[test]
+fn the_key_file_is_owned_by_the_current_user_from_its_creation() {
+    let dir = tempfile::tempdir().expect("dir");
+    let (file, _) = key_file(dir.path());
+    let user = timtapper_sign::acl::user_sid_text().expect("the user's SID");
+    let owner = timtapper_sign::acl::owner_text(&file).expect("the owner");
+    assert_eq!(owner, user);
 }
 
 #[test]

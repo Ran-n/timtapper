@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.778359
-Revised: 2026/12/05 22:51:40.778359
+Revised: 2026/12/15 12:49:59.245470
 
 The driven web build, served from this machine under /timtapper (as the published site), in headless Edge.
 """
@@ -12,7 +12,7 @@ import http.server
 import os
 import threading
 
-from rs_targets import CLIENT_HEIGHT, DX_OUT, DriverError, Target, client_width
+from rs_targets import CLIENT_HEIGHT, DX_OUT, LOCAL_ONLY, DriverError, Target, client_width
 
 PUBLIC = DX_OUT / "web" / "public"
 BASE = "/timtapper"
@@ -45,12 +45,15 @@ class WebTarget(Target):
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
-        self.browser = playwright.chromium.launch(channel="msedge")
+        self.console: list[str] = []
+        # the driven build's own logs (what it asked, and where) reach the browser's console
+        self.browser = playwright.chromium.launch(channel="msedge", args=[LOCAL_ONLY])
         try:
             context = self.browser.new_context(
                 viewport={"width": client_width(0), "height": CLIENT_HEIGHT}, locale="en-GB", color_scheme="light"
             )
             self.page = context.new_page()
+            self.page.on("console", lambda message: self.console.append(message.text))
             self.page.goto(f"http://127.0.0.1:{self.server.server_address[1]}{BASE}/")
             self.wait_ready()
         except Exception:
@@ -61,6 +64,9 @@ class WebTarget(Target):
         """The page loaded again: the browser keeps its database and settings, as a person's does."""
         self.page.reload()
         self.wait_ready()
+
+    def log_text(self) -> str:
+        return "\n".join(self.console)
 
     def quit(self) -> None:
         self.browser.close()

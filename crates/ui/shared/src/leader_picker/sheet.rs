@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:25:28.866229
-+ Revised: 	2026/12/15 11:25:28.866229
++ Revised: 	2026/12/15 13:00:50.221917
 */
 
 //! The sheet on screen: its dialog, and one opening's body, which filters the catalogue as the person sets the
@@ -43,7 +43,7 @@ pub fn LeaderPickerSheet() -> Element {
 #[component]
 fn Sheet(opening: u64, request: PickRequest) -> Element {
     let picker = use_picker();
-    use_drop(restore_focus);
+    use_drop(|| restore_focus(SHEET));
     rsx! {
         div {
             class: "sheet",

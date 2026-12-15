@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.798637
-+ Revised: 	2026/12/05 22:26:56.027809
++ Revised: 	2026/12/15 13:00:50.103803
 */
 
 //! The language and look the app shows (`ui/context.py`'s language and theme parts): three signals every screen
@@ -10,10 +10,9 @@
 
 use dioxus::prelude::*;
 use timtapper_i18n::{Lang, Translate};
-
 use timtapper_prefs::{LANGUAGE, THEME, THEME_MODE};
 
-use crate::{AppTheme, Mode, get_theme};
+use crate::{AppTheme, Mode, get_theme, remember_setting};
 
 /// The language, theme and mode on screen. Provided once by the shell; read with [`use_appearance`].
 #[derive(Clone, Copy, PartialEq)]
@@ -72,21 +71,21 @@ impl AppearanceActions {
     pub fn set_lang(mut self, lang: Lang) {
         self.appearance.lang.set(lang);
         tracing::info!(lang = lang.code(), "language set");
-        remember(LANGUAGE, lang.code(), self.appearance);
+        remember(LANGUAGE, lang.code());
     }
 
     /// Show `theme` from now on.
     pub fn set_theme(mut self, theme: &'static AppTheme) {
         self.appearance.theme.set(theme);
         tracing::info!(theme = theme.key, "theme set");
-        remember(THEME, theme.key, self.appearance);
+        remember(THEME, theme.key);
     }
 
     /// Show `mode` from now on.
     pub fn set_mode(mut self, mode: Mode) {
         self.appearance.mode.set(mode);
         tracing::info!(mode = mode.key(), "theme mode set");
-        remember(THEME_MODE, mode.key(), self.appearance);
+        remember(THEME_MODE, mode.key());
     }
 }
 
@@ -98,11 +97,8 @@ pub fn use_appearance_actions() -> AppearanceActions {
     }
 }
 
-fn remember(key: &str, value: &str, appearance: Appearance) {
+/// Remembers an appearance choice; a failure is told the same way every setting's is.
+fn remember(key: &str, value: &str) {
     let services = consume_context::<crate::Services>();
-    if let Err(e) = services.settings.set(key, value) {
-        tracing::warn!(key, error = %e, "setting not saved");
-        let notifier = consume_context::<crate::Notifier>();
-        notifier.error(appearance.tr("Could not save this setting — it applies until the app restarts"));
-    }
+    remember_setting(services.settings.as_ref(), key, value);
 }

@@ -1,20 +1,25 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.018819
-+ Revised: 	2026/12/06 01:18:12.882697
++ Revised: 	2026/12/15 13:00:49.645303
 */
 
 //! An opened round's editors (`ui/event_view.py`'s `_round_tile` controls and `_single_game_editors`): its kind,
 //! best of 1 or 3, a best of 1's game as three segmented choices, its notes, and changing the opponent or deleting
 //! the round. A segment tapped again clears that choice.
 
+use std::collections::BTreeSet;
+
 use dioxus::prelude::*;
 use timtapper_catalog::Leader;
 use timtapper_events::{GameChange, GameResult, Kind, Round, RoundChange};
 use timtapper_i18n::fill;
-use timtapper_ui_shared::{IconView, PickRequest, Question, icons, use_appearance, use_confirmer, use_picker};
+use timtapper_ui_shared::{
+    Appearance, IconView, PickRequest, Picker, Question, focus_test_id, icons, use_appearance, use_confirmer,
+    use_picker,
+};
 
-use crate::edits::Edits;
+use crate::{edits::Edits, notes::NotesField, open_rounds::open_after_delete};
 
 /// One choice of a segmented control.
 #[derive(Clone, PartialEq)]
@@ -67,135 +72,191 @@ fn tristate(value: Option<bool>, yes: &str, no: &str) -> Option<String> {
     value.map(|v| if v { yes } else { no }.to_owned())
 }
 
-/// The editors of an opened round.
+/// The test id of the control that adds a round: where the focus goes when a round is deleted.
+const ADD_ROUND: &str = "add-round";
+
+/// The editors of an opened round; `open` is the page's set of open rounds, which a deletion renumbers.
 #[component]
-pub fn RoundEditors(round: Round, edits: Edits) -> Element {
+pub fn RoundEditors(round: Round, edits: Edits, open: Signal<BTreeSet<u32>>) -> Element {
+    let appearance = use_appearance();
+    let is_bye = round.kind == Kind::Bye;
+    let notes_edits = edits.clone();
+    let round_no = round.round_no;
+    rsx! {
+        div { class: "round-editors",
+            KindControls { round: round.clone(), edits: edits.clone() }
+            if !is_bye && round.best_of == 1 {
+                SingleGame { round: round.clone(), edits: edits.clone() }
+            }
+            NotesField {
+                stored: round.notes.clone(),
+                label: appearance.tr("Round notes"),
+                testid: "round-notes",
+                on_save: move |notes: String| {
+                    notes_edits.round(round_no, &RoundChange { notes: Some(notes), ..RoundChange::default() });
+                },
+            }
+            RoundActions { round, edits, open }
+        }
+    }
+}
+
+/// The kind and the best of: a round's kind, and for a played round how many games it is.
+#[component]
+fn KindControls(round: Round, edits: Edits) -> Element {
+    let appearance = use_appearance();
+    let tr = |s: &str| appearance.tr(s);
+    let is_bye = round.kind == Kind::Bye;
+    let kinds = segments(&[("swiss", tr("Swiss")), ("top_cut", tr("Top cut")), ("bye", tr("Bye"))]);
+    let best_ofs = segments(&[("1", tr("Best of 1")), ("3", tr("Best of 3"))]);
+    let kind = KindChange {
+        round: round.clone(),
+        edits: edits.clone(),
+        picker: use_picker(),
+        title: tr("Opponent's leader"),
+    };
+    let best_round = round.clone();
+    let set_best_of = move |value: Option<String>| {
+        let Some(best_of) = value
+            .and_then(|v| v.parse::<u8>().ok())
+            .filter(|b| *b != best_round.best_of)
+        else {
+            return;
+        };
+        edits.cut_round(
+            &best_round,
+            best_of,
+            RoundChange {
+                best_of: Some(best_of),
+                ..RoundChange::default()
+            },
+        );
+    };
+    rsx! {
+        Segmented { segments: kinds, picked: Some(round.kind.key().to_owned()), testid: "kind", on_pick: move |v: Option<String>| kind.apply(v.as_deref()) }
+        if !is_bye {
+            Segmented { segments: best_ofs, picked: Some(round.best_of.to_string()), testid: "best-of", on_pick: set_best_of }
+        }
+    }
+}
+
+/// A round's kind changed by its segments: a bye becomes a played round only with an opponent (picked first, and a
+/// dismissed picker leaves it a bye), and a played round that drops noted games asks before it does.
+#[derive(Clone)]
+struct KindChange {
+    round: Round,
+    edits: Edits,
+    picker: Picker,
+    /// The picker's title, translated.
+    title: String,
+}
+
+impl KindChange {
+    fn apply(&self, value: Option<&str>) {
+        let Some(kind) = value.and_then(Kind::from_key).filter(|k| *k != self.round.kind) else {
+            return;
+        };
+        if self.round.kind == Kind::Bye {
+            self.pick_opponent(kind);
+            return;
+        }
+        let keep = if kind == Kind::Bye { 0 } else { self.round.best_of };
+        self.edits.cut_round(
+            &self.round,
+            keep,
+            RoundChange {
+                kind: Some(kind),
+                ..RoundChange::default()
+            },
+        );
+    }
+
+    fn pick_opponent(&self, kind: Kind) {
+        let (edits, round_no) = (self.edits.clone(), self.round.round_no);
+        self.picker.open(PickRequest {
+            title: self.title.clone(),
+            on_pick: Callback::new(move |leader: Leader| {
+                edits.round(
+                    round_no,
+                    &RoundChange {
+                        kind: Some(kind),
+                        opponent: Some(Some(leader.code)),
+                        ..RoundChange::default()
+                    },
+                );
+            }),
+        });
+    }
+}
+
+/// The round's actions: the opponent's change and the deletion (asked first).
+#[component]
+fn RoundActions(round: Round, edits: Edits, open: Signal<BTreeSet<u32>>) -> Element {
     let appearance = use_appearance();
     let picker = use_picker();
     let confirmer = use_confirmer();
     let tr = |s: &str| appearance.tr(s);
     let is_bye = round.kind == Kind::Bye;
     let round_no = round.round_no;
-    let set_kind = {
-        let (round, edits) = (round.clone(), edits.clone());
-        move |kind: Option<String>| {
-            let Some(kind) = kind.as_deref().and_then(Kind::from_key).filter(|k| *k != round.kind) else {
-                return;
-            };
-            if round.kind == Kind::Bye {
-                // a bye has no opponent: pick the one this round is now played against (it stays a bye if dismissed)
-                let edits = edits.clone();
-                picker.open(PickRequest {
-                    title: appearance.tr("Opponent's leader"),
-                    on_pick: Callback::new(move |leader: Leader| {
-                        edits.round(
-                            round_no,
-                            &RoundChange {
-                                kind: Some(kind),
-                                opponent: Some(Some(leader.code)),
-                                ..RoundChange::default()
-                            },
-                        );
-                    }),
-                });
-                return;
-            }
-            let keep = if kind == Kind::Bye { 0 } else { round.best_of };
-            edits.cut_round(
-                &round,
-                keep,
-                RoundChange {
-                    kind: Some(kind),
-                    ..RoundChange::default()
-                },
-            );
-        }
-    };
-    let set_best_of = {
-        let (round, edits) = (round.clone(), edits.clone());
-        move |value: Option<String>| {
-            let Some(best_of) = value.and_then(|v| v.parse::<u8>().ok()).filter(|b| *b != round.best_of) else {
-                return;
-            };
-            edits.cut_round(
-                &round,
-                best_of,
-                RoundChange {
-                    best_of: Some(best_of),
-                    ..RoundChange::default()
-                },
-            );
-        }
-    };
+    let title = appearance.tr("Opponent's leader");
     let change_opponent = {
         let edits = edits.clone();
-        move |_| {
-            let edits = edits.clone();
-            picker.open(PickRequest {
-                title: appearance.tr("Opponent's leader"),
-                on_pick: Callback::new(move |leader: Leader| {
-                    edits.round(
-                        round_no,
-                        &RoundChange {
-                            opponent: Some(Some(leader.code)),
-                            ..RoundChange::default()
-                        },
-                    );
-                }),
-            });
-        }
+        move |_| open_opponent_picker(&edits, picker, title.clone(), round_no)
     };
-    let delete = {
-        let edits = edits.clone();
-        move |_| {
-            let edits = edits.clone();
-            confirmer.ask(Question {
-                title: fill(&appearance.tr("Delete round {n}?"), &[("n", &round_no.to_string())]),
-                body: appearance.tr("This round and its notes will be removed."),
-                confirm: appearance.tr("Delete"),
-                cancel: appearance.tr("Cancel"),
-                on_yes: Callback::new(move |()| {
-                    edits.delete_round(round_no);
-                }),
-            });
-        }
-    };
-    let notes_edits = edits.clone();
-    let stored_notes = round.notes.clone();
-    let kinds = segments(&[("swiss", tr("Swiss")), ("top_cut", tr("Top cut")), ("bye", tr("Bye"))]);
-    let best_ofs = segments(&[("1", tr("Best of 1")), ("3", tr("Best of 3"))]);
+    let delete = move |_| confirmer.ask(delete_question(&edits, open, round_no, appearance));
     rsx! {
-        div { class: "round-editors",
-            Segmented { segments: kinds, picked: Some(round.kind.key().to_owned()), testid: "kind", on_pick: set_kind }
+        div { class: "round-actions", "data-testid": "round-actions",
             if !is_bye {
-                Segmented { segments: best_ofs, picked: Some(round.best_of.to_string()), testid: "best-of", on_pick: set_best_of }
-            }
-            if !is_bye && round.best_of == 1 {
-                SingleGame { round: round.clone(), edits: edits.clone() }
-            }
-            label { class: "field notes", "data-testid": "round-notes",
-                span { class: "field-label", {tr("Round notes")} }
-                textarea { rows: 1, value: "{round.notes}", "aria-label": tr("Round notes"),
-                    onchange: move |e| {
-                        if e.value() != stored_notes {
-                            notes_edits.round(round_no, &RoundChange { notes: Some(e.value()), ..RoundChange::default() });
-                        }
-                    },
+                button { class: "text-button", "data-testid": "change-opponent", onclick: change_opponent,
+                    IconView { icon: icons::SWAP_HORIZ, size: 18.0 }
+                    {tr("Change opponent")}
                 }
             }
-            div { class: "round-actions", "data-testid": "round-actions",
-                if !is_bye {
-                    button { class: "text-button", "data-testid": "change-opponent", onclick: change_opponent,
-                        IconView { icon: icons::SWAP_HORIZ, size: 18.0 }
-                        {tr("Change opponent")}
-                    }
-                }
-                button { class: "text-button danger", "data-testid": "delete-round", onclick: delete,
-                    IconView { icon: icons::DELETE_OUTLINE, size: 18.0 }
-                    {tr("Delete round")}
-                }
+            button { class: "text-button danger", "data-testid": "delete-round", onclick: delete,
+                IconView { icon: icons::DELETE_OUTLINE, size: 18.0 }
+                {tr("Delete round")}
             }
         }
+    }
+}
+
+/// Opens the leader picker for round `round_no`'s opponent: the pick is saved as it is made.
+fn open_opponent_picker(edits: &Edits, picker: Picker, title: String, round_no: u32) {
+    let edits = edits.clone();
+    picker.open(PickRequest {
+        title,
+        on_pick: Callback::new(move |leader: Leader| {
+            edits.round(
+                round_no,
+                &RoundChange {
+                    opponent: Some(Some(leader.code)),
+                    ..RoundChange::default()
+                },
+            );
+        }),
+    });
+}
+
+/// The question asked before round `round_no` is deleted; a yes deletes it.
+fn delete_question(edits: &Edits, open: Signal<BTreeSet<u32>>, round_no: u32, appearance: Appearance) -> Question {
+    let edits = edits.clone();
+    Question {
+        title: fill(&appearance.tr("Delete round {n}?"), &[("n", &round_no.to_string())]),
+        body: appearance.tr("This round and its notes will be removed."),
+        confirm: appearance.tr("Delete"),
+        cancel: appearance.tr("Cancel"),
+        on_yes: Callback::new(move |()| delete_round(&edits, open, round_no)),
+    }
+}
+
+/// Deletes round `round_no`. The store renumbers the later rounds, so the open set follows them down, and the focus,
+/// which was on the deleted round's button, goes to the control that adds a round (a deleted control takes its focus
+/// with it).
+fn delete_round(edits: &Edits, mut open: Signal<BTreeSet<u32>>, round_no: u32) {
+    if edits.delete_round(round_no) {
+        let shifted = open_after_delete(&open.peek(), round_no);
+        open.set(shifted);
+        focus_test_id(ADD_ROUND);
     }
 }
 

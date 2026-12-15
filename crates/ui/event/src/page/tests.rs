@@ -1,14 +1,23 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/14 19:24:16.612740
-+ Revised: 	2026/12/14 20:45:41.246027
++ Revised: 	2026/12/15 13:00:49.615357
 */
 
-//! The opened rounds kept per event, the latest shown first.
+//! The opened rounds kept per event, the latest shown first; the event screen's failures and its menu.
 
 use std::collections::BTreeSet;
 
-use crate::open_rounds::{KEPT_EVENTS, kept_open_rounds, open_rounds_key};
+use dioxus::prelude::*;
+use timtapper_events::{Refusal, StoreError};
+use timtapper_ui_shared::{
+    Services,
+    test_support::{Harness, Setup, render},
+    use_services,
+};
+
+use super::{ReadFailure, TopBar, is_missing, page_edits};
+use crate::open_rounds::{KEPT_EVENTS, kept_open_rounds, open_after_delete, open_rounds_key};
 
 #[test]
 fn each_events_opened_rounds_come_back_for_it_alone() {
@@ -44,4 +53,59 @@ fn nothing_kept_or_a_mangled_value_opens_nothing() {
     assert!(kept_open_rounds(Some("seven:1"), 7).is_empty());
     assert_eq!(kept_open_rounds(Some("7:1,x,4"), 7), BTreeSet::from([1, 4]));
     assert_eq!(open_rounds_key(Some("junk;;8"), 7, &BTreeSet::new()), "");
+}
+
+#[test]
+fn a_deleted_round_takes_its_open_state_with_it_and_the_later_ones_follow_their_renumbering() {
+    // rounds 2 and 3 are open; round 2 is deleted, so the old round 3 is round 2 now and stays open
+    assert_eq!(open_after_delete(&BTreeSet::from([2, 3]), 2), BTreeSet::from([2]));
+    // only a round after the deleted one is open: it moves down a number
+    assert_eq!(open_after_delete(&BTreeSet::from([4]), 2), BTreeSet::from([3]));
+    // only a round before the deleted one is open: nothing changes
+    assert_eq!(open_after_delete(&BTreeSet::from([1]), 2), BTreeSet::from([1]));
+    assert!(open_after_delete(&BTreeSet::from([2]), 2).is_empty());
+}
+
+#[test]
+fn only_a_missing_event_sends_the_person_back_to_the_list() {
+    assert!(is_missing(&StoreError::Refused(Refusal::EventNotFound(9))));
+    assert!(!is_missing(&StoreError::Database("locked".into())));
+    assert!(!is_missing(&StoreError::Refused(Refusal::NameRequired)));
+}
+
+#[component]
+fn Unreadable() -> Element {
+    let attempt = use_signal(|| 0_u32);
+    rsx! {
+        ReadFailure {
+            sentence: "Could not read the data (locked)".to_owned(),
+            on_back: Callback::new(|()| {}),
+            attempt,
+        }
+    }
+}
+
+#[test]
+fn an_event_the_store_cannot_read_says_why_and_offers_a_retry() {
+    let html = render(|| rsx! { Harness { setup: Setup::new(), Unreadable {} } });
+    assert!(html.contains("Could not read the data (locked)"), "{html}");
+    assert!(html.contains("data-testid=\"retry\""), "{html}");
+    assert!(!html.contains("That event no longer exists"), "{html}");
+}
+
+#[component]
+fn MenuOpen() -> Element {
+    let services: Services = use_services();
+    let menu = use_signal(|| true);
+    let refusals = use_signal(|| 0_u32);
+    let edits = page_edits(1, services, refusals);
+    rsx! { TopBar { on_back: Callback::new(|()| {}), menu, edits } }
+}
+
+#[test]
+fn the_open_menu_is_a_labelled_menu_with_its_button_marked_open() {
+    let html = render(|| rsx! { Harness { setup: Setup::new(), MenuOpen {} } });
+    assert!(html.contains("role=\"menu\""), "{html}");
+    assert!(html.contains("aria-expanded=\"true\""), "{html}");
+    assert!(html.contains("data-testid=\"delete-event\""), "{html}");
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.920703
-+ Revised: 	2026/12/15 11:21:01.003732
++ Revised: 	2026/12/15 13:00:49.795438
 */
 
 //! The events behind a search field whose filter button opens the leader, type and set dropdowns in place
@@ -22,83 +22,117 @@ use crate::tile::EventTile;
 /// The search, the filters and the matching tiles.
 #[component]
 pub fn EventList(events: Vec<Event>) -> Element {
-    let appearance = use_appearance();
     let services = use_services();
     let settings = services.settings.clone();
-    let mut filters = use_signal(|| remembered_filters(settings.as_ref(), FilterScope::Events));
-    let mut open =
-        use_signal(|| services.settings.get(timtapper_prefs::EVENTS_FILTERS_OPEN).as_deref() == Some("true"));
-    let tr = |s: &str| appearance.tr(s);
-    // taken in the screen's scope, so the filter callback can tell a failure without looking for the shell's contexts
-    let reporter = Reporter::here();
-    let apply = {
-        let settings = services.settings.clone();
-        use_callback(move |next: Filters| {
-            tracing::info!(filters = %next.for_log(), "events filtered");
-            if let Err(why) = remember_filters(settings.as_ref(), FilterScope::Events, &next) {
-                reporter.setting_not_saved("events filters", &why);
-            }
-            filters.set(next);
-        })
-    };
+    let filters = use_signal(|| remembered_filters(settings.as_ref(), FilterScope::Events));
+    let open = use_signal(|| services.settings.get(timtapper_prefs::EVENTS_FILTERS_OPEN).as_deref() == Some("true"));
+    let apply = use_apply(filters);
     let current = filters();
-    let picked = current.own_leader.is_some() || current.event_type.is_some() || current.set_code.is_some();
-    let shows_dropdowns = open() || picked;
-    let toggle = {
-        let settings = services.settings.clone();
-        move |_| {
-            let next = !open();
-            open.set(next);
-            remember_setting(
-                settings.as_ref(),
-                timtapper_prefs::EVENTS_FILTERS_OPEN,
-                if next { "true" } else { "false" },
-            );
-        }
-    };
     let shown: Vec<Event> = filter_events(&events, &current).into_iter().cloned().collect();
-    let count = fill(
-        &tr("{shown} of {total} events"),
-        &[
-            ("shown", &shown.len().to_string()),
-            ("total", &events.len().to_string()),
-        ],
-    );
-    let query = current.query.clone();
+    rsx! {
+        SearchRow { filters, open, apply }
+        if open() || picked(&current) {
+            FilterDropdowns { events: events.clone(), filters: current.clone(), on_change: apply }
+        }
+        Results {
+            shown,
+            total: events.len(),
+            filters: current,
+            on_clear: move |()| apply.call(Filters::default()),
+        }
+    }
+}
+
+/// Whether a filter is picked (the filter button is off then, and the dropdowns stay open).
+fn picked(filters: &Filters) -> bool {
+    filters.own_leader.is_some() || filters.event_type.is_some() || filters.set_code.is_some()
+}
+
+/// The filters' change: remembered for the Events tab (a failure is told once), then shown.
+fn use_apply(mut filters: Signal<Filters>) -> Callback<Filters> {
+    let services = use_services();
+    // taken in the screen's scope, so the callback can tell a failure without looking for the shell's contexts
+    let reporter = Reporter::here();
+    use_callback(move |next: Filters| {
+        tracing::info!(filters = %next.for_log(), "events filtered");
+        if let Err(why) = remember_filters(services.settings.as_ref(), FilterScope::Events, &next) {
+            reporter.setting_not_saved("events filters", &why);
+        }
+        filters.set(next);
+    })
+}
+
+/// The dropdowns' button: opens or closes them, and remembers which.
+fn use_toggle(mut open: Signal<bool>) -> Callback<()> {
+    let services = use_services();
+    use_callback(move |()| {
+        let next = !open();
+        open.set(next);
+        remember_setting(
+            services.settings.as_ref(),
+            timtapper_prefs::EVENTS_FILTERS_OPEN,
+            if next { "true" } else { "false" },
+        );
+    })
+}
+
+/// The search field with its filter button, which opens the dropdowns; the button is off while a filter is picked,
+/// since a picked filter keeps the dropdowns open.
+#[component]
+fn SearchRow(filters: Signal<Filters>, open: Signal<bool>, apply: Callback<Filters>) -> Element {
+    let appearance = use_appearance();
+    let tr = |s: &str| appearance.tr(s);
+    let toggle = use_toggle(open);
+    let current = filters();
+    let picked = picked(&current);
+    let expanded = open() || picked;
     rsx! {
         div { class: "search-row", "data-testid": "event-search-row",
             label { class: "field dense search",
                 IconView { icon: icons::SEARCH, size: 20.0, color: "var(--fg-muted)" }
                 input {
                     r#type: "search",
-                    value: "{query}",
+                    value: "{current.query}",
                     placeholder: tr("Search events"),
                     "aria-label": tr("Search events"),
                     "data-testid": "event-search",
-                    oninput: move |e| apply.call(Filters { query: e.value(), ..filters() }),
+                    // the search applies as it is typed, but is remembered when the person leaves the field: a write per
+                    // key would be a write per keystroke
+                    oninput: move |e| filters.set(Filters { query: e.value(), ..filters() }),
+                    onchange: move |e| apply.call(Filters { query: e.value(), ..filters() }),
                 }
             }
             button {
                 class: if picked { "icon-button picked" } else { "icon-button" },
                 title: tr("Filters"),
                 "aria-label": tr("Filters"),
-                "aria-expanded": "{shows_dropdowns}",
+                "aria-expanded": "{expanded}",
                 disabled: picked,
                 "data-testid": "event-filter-toggle",
-                onclick: toggle,
-                IconView { icon: if shows_dropdowns { icons::FILTER_LIST_OFF } else { icons::FILTER_LIST } }
+                onclick: move |_| toggle.call(()),
+                IconView { icon: if expanded { icons::FILTER_LIST_OFF } else { icons::FILTER_LIST } }
             }
         }
-        if shows_dropdowns {
-            FilterDropdowns { events: events.clone(), filters: current.clone(), on_change: apply }
-        }
+    }
+}
+
+/// The count of the events shown, and the events (or what to do when none match).
+#[component]
+fn Results(shown: Vec<Event>, total: usize, filters: Filters, on_clear: EventHandler<()>) -> Element {
+    let appearance = use_appearance();
+    let tr = |s: &str| appearance.tr(s);
+    let count = fill(
+        &tr("{shown} of {total} events"),
+        &[("shown", &shown.len().to_string()), ("total", &total.to_string())],
+    );
+    rsx! {
         div { class: "event-results", "data-testid": "event-results",
-            if current.active() {
+            if filters.active() {
                 span { class: "caption", "data-testid": "event-count", "{count}" }
             }
             if shown.is_empty() {
                 EmptyState { icon: icons::SEARCH_OFF, title: tr("No events match"), body: tr("Try another search or filter.") }
-                button { class: "text-button", "data-testid": "clear-filters", onclick: move |_| apply.call(Filters::default()),
+                button { class: "text-button", "data-testid": "clear-filters", onclick: move |_| on_clear.call(()),
                     IconView { icon: icons::FILTER_LIST_OFF, size: 18.0 }
                     {tr("Clear filters")}
                 }

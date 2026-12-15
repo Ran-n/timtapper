@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 16:44:07.054223
-+ Revised: 	2026/12/13 16:52:56.695462
++ Revised: 	2026/12/15 12:49:58.580942
 */
 
 //! The live projection: which ranks a Swiss record so far stands for in a field of known size.
@@ -74,7 +74,12 @@ fn nothing_to_project_gives_none() {
         None,
         "more rounds than any event has"
     );
-    assert!(standing(u32::MAX, MAX_SWISS_ROUNDS, MAX_SWISS_ROUNDS / 2).is_some());
+    // 20 rounds and 10 wins among 4 294 967 295 players: the 1-in-2 middle of the field, exact to the player
+    assert_eq!(
+        standing(u32::MAX, MAX_SWISS_ROUNDS, MAX_SWISS_ROUNDS / 2),
+        Some(ranks(1_769_103_361, 2_525_863_935, u32::MAX))
+    );
+    assert_eq!(standing(8, 3, 1), Some(ranks(5, 7, 8)), "3 rounds, 1 win, 8 players");
 }
 
 #[test]

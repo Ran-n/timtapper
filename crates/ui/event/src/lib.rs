@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.833804
-+ Revised: 	2026/12/15 11:21:00.520682
++ Revised: 	2026/12/15 13:00:49.528759
 */
 
 //! The event screen (`ui/event_view.py`): everything edited in place. The header holds the name, type, date,
@@ -14,6 +14,7 @@ mod badges;
 mod cycles;
 mod edits;
 mod header;
+mod notes;
 mod open_rounds;
 mod page;
 mod round_editors;

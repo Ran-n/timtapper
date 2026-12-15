@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.366145
-+ Revised: 	2026/12/15 11:36:56.374716
++ Revised: 	2026/12/15 12:49:58.310783
 */
 
 //! The in-app updater, wired into the app: it keeps the screens' [`UpdateState`] current and does what Settings
@@ -57,7 +57,8 @@ pub fn use_updater(settings: Rc<dyn SettingsStore>) -> Updates {
             offer: RefCell::default(),
             cancel: RefCell::default(),
             exe: RefCell::default(),
-            generation: Cell::new(0),
+            watching: Cell::new(false),
+            timer: RefCell::default(),
         });
         if target.is_some() {
             tidy::tidy_up();
@@ -100,8 +101,10 @@ struct Inner {
     cancel: RefCell<Option<Arc<AtomicBool>>>,
     /// The program as it was found before an update replaced it, to start again.
     exe: RefCell<Option<std::path::PathBuf>>,
-    /// Bumped when the schedule starts again; an older timer then does nothing.
-    generation: Cell<u64>,
+    /// Whether the watch for newer data has started (it starts once, with the first schedule).
+    watching: Cell<bool>,
+    /// The sender of the one timer waiting for the next check; replacing it ends the older timer.
+    timer: RefCell<Option<std::sync::mpsc::Sender<()>>>,
 }
 
 /// The actions' handle: cheap to clone into tasks.

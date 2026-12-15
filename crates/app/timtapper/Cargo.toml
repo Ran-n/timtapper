@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 08:35:22.872691
-#+ Revised: 	2026/12/13 14:15:01.530412
+#+ Revised: 	2026/12/15 12:49:57.965400
 # ------------------------------------------------------------------------------
 
 # The app: entry point per platform, logging, and the wiring of model, storage and screens.
@@ -47,7 +47,7 @@ tracing-appender.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 # DWM cloaking: the start window (src/start_window.rs) and the driven build's (src/driver/window.rs)
-windows-sys.workspace = true
+windows-sys = { workspace = true, features = ["Win32_Storage_FileSystem"] }
 # whether Windows is in dark mode, for the colour the window opens in (src/start_colour.rs)
 windows-registry = "0.6"
 
@@ -60,7 +60,7 @@ web = ["dioxus/web"]
 desktop = ["dioxus/desktop"]
 mobile = ["dioxus/mobile"]
 # what the rendered tests need from the app (src/driver.rs); never in a release
-test-driver = ["timtapper-ui-workspace/test-driver"]
+test-driver = ["timtapper-ui-workspace/test-driver", "timtapper-updater/test-driver"]
 
 [dev-dependencies]
 tempfile = "3"

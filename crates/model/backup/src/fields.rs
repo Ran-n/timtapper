@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.287950
-+ Revised: 	2026/12/05 22:26:54.326418
++ Revised: 	2026/12/15 12:49:58.430060
 */
 
 //! Typed reads of one JSON value, each failing with the sentence that names its place in the file.
@@ -74,17 +74,28 @@ pub fn text(value: Option<&Value>, at: At, what: &str, need: Need) -> Result<Str
     }
 }
 
-/// A code passing `valid`; absent or `null` is `None` unless [`Need::Required`].
-pub fn code(
-    value: Option<&Value>,
-    at: At,
-    what: &str,
-    rule: (fn(&str) -> bool, Need),
-) -> Result<Option<String>, BackupError> {
-    let (valid, need) = rule;
-    let required = need == Need::Required;
+/// What a code field may hold: its shape, whether it is required, its longest length, and the message for a longer
+/// one (a template with `{max}`, translated like the others).
+#[derive(Clone, Copy)]
+pub struct CodeRule {
+    /// The shape a code has (`is_card_code`, `is_set_code`).
+    pub valid: fn(&str) -> bool,
+    /// Whether the field may be absent.
+    pub need: Need,
+    /// The longest code, in characters.
+    pub max: usize,
+    /// The message for a code longer than `max`.
+    pub too_long: &'static str,
+}
+
+/// A code passing its rule; absent or `null` is `None` unless the rule needs it.
+pub fn code(value: Option<&Value>, at: At, what: &str, rule: CodeRule) -> Result<Option<String>, BackupError> {
+    let required = rule.need == Need::Required;
     match value {
-        Some(Value::String(s)) if valid(s) => Ok(Some(s.clone())),
+        Some(Value::String(s)) if s.chars().count() > rule.max => {
+            Err(at.fail(rule.too_long, &[("max", &rule.max.to_string())]))
+        }
+        Some(Value::String(s)) if (rule.valid)(s) => Ok(Some(s.clone())),
         None | Some(Value::Null) if !required => Ok(None),
         other => Err(at.fail(
             &format!("{what}, not {{value!r}}"),

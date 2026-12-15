@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:28.091214
-+ Revised: 	2026/12/06 22:42:59.756901
++ Revised: 	2026/12/15 12:49:59.039770
 */
 
 //! Where releases are asked for: GitHub, then GitLab, each a [`ReleaseSource`] (tests use fakes), over the one HTTP
@@ -79,21 +79,40 @@ impl HttpSource {
     }
 }
 
-/// The two endpoints and the client for them.
+/// The address a driven build (feature `test-driver`) asks for updates: this machine's port 1, closed, so a check
+/// fails as an offline one does and nothing leaves the machine.
+const DRIVEN_BASE: &str = "http://127.0.0.1:1";
+
+/// The two endpoints and the client for them. A test's own fixture sources win; a driven build without them asks
+/// [`DRIVEN_BASE`]; any other build asks the real forges.
 pub(crate) fn endpoints() -> (String, String, Http) {
-    #[cfg(debug_assertions)]
-    if let Some((github, gitlab)) = std::env::var("TIMTAPPER_UPDATE_SOURCES")
-        .ok()
-        .or_else(|| option_env!("TIMTAPPER_UPDATE_SOURCES").map(str::to_owned))
-        .and_then(|v| v.split_once('|').map(|(a, b)| (a.to_owned(), b.to_owned())))
-    {
+    if let Some((github, gitlab)) = fixture_sources() {
         return (github, gitlab, Http::new(Transport::AllowHttp));
+    }
+    if cfg!(feature = "test-driver") {
+        tracing::info!("driven build: update checks are at {DRIVEN_BASE} (closed), no other address is asked");
+        return (DRIVEN_BASE.into(), DRIVEN_BASE.into(), Http::new(Transport::AllowHttp));
     }
     (
         GITHUB_LATEST.into(),
         GITLAB_LATEST.into(),
         Http::new(Transport::HttpsOnly),
     )
+}
+
+/// A debug build's `TIMTAPPER_UPDATE_SOURCES` (read at run time, else as compiled in), when it names two addresses.
+#[cfg(debug_assertions)]
+fn fixture_sources() -> Option<(String, String)> {
+    std::env::var("TIMTAPPER_UPDATE_SOURCES")
+        .ok()
+        .or_else(|| option_env!("TIMTAPPER_UPDATE_SOURCES").map(str::to_owned))
+        .and_then(|v| v.split_once('|').map(|(a, b)| (a.to_owned(), b.to_owned())))
+}
+
+/// A release build never reads the fixture variables.
+#[cfg(not(debug_assertions))]
+fn fixture_sources() -> Option<(String, String)> {
+    None
 }
 
 impl ReleaseSource for HttpSource {
@@ -114,5 +133,14 @@ impl ReleaseSource for HttpSource {
             Forge::GitHub => parse_github(&answer),
             Forge::GitLab => parse_gitlab(&answer),
         }
+    }
+}
+
+#[cfg(all(test, feature = "test-driver", debug_assertions))]
+mod tests {
+    #[test]
+    fn a_driven_build_asks_only_the_closed_local_address() {
+        let (github, gitlab, _) = super::endpoints();
+        assert!(github.starts_with(super::DRIVEN_BASE) && gitlab.starts_with(super::DRIVEN_BASE));
     }
 }

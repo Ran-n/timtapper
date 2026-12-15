@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.432321
-+ Revised: 	2026/12/05 22:26:54.354521
++ Revised: 	2026/12/15 12:49:58.491112
 */
 
 //! One round of a backup. Version 3 stores kind, best-of and games; versions 1 and 2 stored one game per round,
@@ -11,8 +11,8 @@ use serde_json::{Map, Value};
 use timtapper_events::{Game, Kind};
 
 use crate::error::{At, BackupError};
-use crate::fields::Need;
-use crate::{fields, is_card_code};
+use crate::fields::{CodeRule, Need};
+use crate::{CARD_CODE_MAX, fields, is_card_code};
 
 /// A round as the backup holds it, validated.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,18 +38,21 @@ pub(crate) fn parse_round(value: &Value, at: At, version: u64) -> Result<BackupR
     } else {
         legacy_shape(r, at)?
     };
+    let need = if kind == Kind::Bye {
+        Need::Optional
+    } else {
+        Need::Required
+    };
     let opponent = fields::code(
         r.get("opponent"),
         at,
         "the opponent must be a leader code",
-        (
-            is_card_code,
-            if kind == Kind::Bye {
-                Need::Optional
-            } else {
-                Need::Required
-            },
-        ),
+        CodeRule {
+            valid: is_card_code,
+            need,
+            max: CARD_CODE_MAX,
+            too_long: "the opponent code is longer than {max} characters",
+        },
     )?;
     if let (Kind::Bye, Some(code)) = (kind, &opponent) {
         return Err(at.fail(

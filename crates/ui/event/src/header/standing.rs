@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.395089
-+ Revised: 	2026/12/15 11:21:00.681764
++ Revised: 	2026/12/15 13:00:49.496715
 */
 
 //! Placement and players, and the set and whether you dropped (`_standing_fields`, `_format_row`).
@@ -9,6 +9,7 @@
 use dioxus::prelude::*;
 use timtapper_catalog::set_codes;
 use timtapper_events::{Event, EventChange, Refusal};
+use timtapper_i18n::UNRANKED_EVENT_TYPES;
 use timtapper_ui_shared::use_appearance;
 
 use crate::edits::Edits;
@@ -94,11 +95,8 @@ pub fn Standing(event: Event, edits: Edits) -> Element {
     }
 }
 
-/// The set the event was played in and, where there are standings, whether you dropped.
-#[component]
-pub fn Format(event: Event, edits: Edits, ranked: bool) -> Element {
-    let appearance = use_appearance();
-    let tr = |s: &str| appearance.tr(s);
+/// The sets the set list offers: the catalogue's, and the event's own first when the catalogue no longer lists it.
+fn set_choices(edits: &Edits, event: &Event) -> Vec<String> {
     let mut codes = match edits.services.read(timtapper_catalog::LeaderStore::leaders) {
         Ok(leaders) => set_codes(&leaders),
         Err(e) => {
@@ -111,6 +109,16 @@ pub fn Format(event: Event, edits: Edits, ranked: bool) -> Element {
     if let Some(code) = event.set_code.as_ref().filter(|c| !codes.contains(c)) {
         codes.insert(0, code.clone()); // a set the catalogue no longer lists still shows
     }
+    codes
+}
+
+/// The set the event was played in and, where there are standings, whether you dropped.
+#[component]
+pub fn Format(event: Event, edits: Edits) -> Element {
+    let appearance = use_appearance();
+    let ranked = !UNRANKED_EVENT_TYPES.contains(&event.event_type.key());
+    let tr = |s: &str| appearance.tr(s);
+    let codes = set_choices(&edits, &event);
     let (e1, e2) = (edits.clone(), edits);
     let dropped = event.dropped;
     rsx! {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 14:21:30.341675
-+ Revised: 	2026/12/15 11:36:56.441005
++ Revised: 	2026/12/15 12:49:58.151689
 */
 
 //! Windows and Android: the Python app's line (see the parent module). A line from a bug report's log file is shared,
@@ -49,79 +49,167 @@ where
     }
 }
 
-/// This user's home folders as the system names them: `USERPROFILE` and `HOME`, or `HOMEDRIVE` with `HOMEPATH`
-/// (each only when set), without repeats, the longest first so a folder inside another is hidden whole.
+/// This user's home folders as the system names them, each with the forms a log line may use instead: without its
+/// drive (`\Users\name`, a path written bare) and, on Windows, its 8.3 short name (`NAME~1`). Longest first, so a
+/// folder inside another is hidden whole; a name with no folder in it (`C:\`) is left out.
 pub(super) fn home_folders() -> Vec<String> {
     let var = |name: &str| std::env::var(name).ok().filter(|value| !value.trim().is_empty());
     let mut named: Vec<String> = ["USERPROFILE", "HOME"].iter().filter_map(|name| var(name)).collect();
     if let (Some(drive), Some(path)) = (var("HOMEDRIVE"), var("HOMEPATH")) {
         named.push(format!("{drive}{path}"));
     }
-    named.sort_by_key(|home| std::cmp::Reverse(home.len()));
-    let mut unique: Vec<String> = Vec::new();
+    home_variants(&named, short_form)
+}
+
+/// The homes in `named` with their variants (see [`home_folders`]): `short` gives a folder's 8.3 name, when it has one.
+pub(super) fn home_variants(named: &[String], short: impl Fn(&str) -> Option<String>) -> Vec<String> {
+    let mut all = Vec::new();
     for home in named {
-        if !unique.iter().any(|known| known.eq_ignore_ascii_case(&home)) {
-            unique.push(home);
+        all.push(home.clone());
+        all.extend(short(home));
+    }
+    let mut forms = Vec::new();
+    for home in &all {
+        forms.push(home.clone());
+        forms.extend(without_drive(home));
+    }
+    forms.retain(|form| names_a_folder(form));
+    forms.sort_by_key(|form| std::cmp::Reverse(form.chars().count()));
+    let mut unique: Vec<String> = Vec::new();
+    for form in forms {
+        if !unique.iter().any(|known| same_text(known, &form)) {
+            unique.push(form);
         }
     }
     unique
 }
 
-/// `text` with every spelling of `home` replaced by `~`: any letter case, and `\` or `/` between its parts (a path
-/// is written either way). A match must end where the path does (not in the middle of a longer name). A home written
-/// with a leading slash (`/home/name`) takes that slash with it.
-pub(super) fn redact_home(text: &str, home: &str) -> String {
-    let parts: Vec<&[u8]> = home
-        .split(['\\', '/'])
-        .filter(|part| !part.is_empty())
-        .map(str::as_bytes)
+/// The home without its drive, as a bare path (`C:\Users\name` gives `\Users\name`); `None` without a drive.
+fn without_drive(home: &str) -> Option<String> {
+    let mut chars = home.chars();
+    let (first, colon) = (chars.next()?, chars.next()?);
+    (first.is_ascii_alphabetic() && colon == ':').then(|| chars.as_str().to_owned())
+}
+
+/// Whether `form` names a folder below the root: `C:\` and `\` don't, `C:\Users\name` does.
+fn names_a_folder(form: &str) -> bool {
+    form.split(['\\', '/']).any(|part| !part.is_empty() && !is_drive(part))
+}
+
+/// A drive letter and its colon (`C:`).
+fn is_drive(part: &str) -> bool {
+    without_drive(part).is_some_and(|rest| rest.is_empty())
+}
+
+/// Whether two spellings of a path are the same text, letter for letter in any case.
+fn same_text(a: &str, b: &str) -> bool {
+    a.chars().count() == b.chars().count() && a.chars().zip(b.chars()).all(|(x, y)| same_letter(x, y))
+}
+
+/// Case-insensitive for any letter (`É` and `é` alike), as the system's own path comparison is.
+fn same_letter(a: char, b: char) -> bool {
+    a == b || a.to_lowercase().eq(b.to_lowercase())
+}
+
+/// The 8.3 short name of an existing folder, when the volume has one (`GetShortPathNameW`); `None` when it doesn't,
+/// or the folder is missing.
+#[cfg(windows)]
+#[expect(
+    unsafe_code,
+    reason = "GetShortPathNameW, called twice as its docs ask: once for the size, then into a buffer of that size"
+)]
+fn short_form(long: &str) -> Option<String> {
+    use std::os::windows::ffi::OsStrExt;
+
+    use windows_sys::Win32::Storage::FileSystem::GetShortPathNameW;
+    let wide: Vec<u16> = std::ffi::OsStr::new(long)
+        .encode_wide()
+        .chain(std::iter::once(0))
         .collect();
-    if parts.is_empty() {
+    // SAFETY: `wide` is NUL-terminated; a zero-size buffer asks for the length only
+    let needed = unsafe { GetShortPathNameW(wide.as_ptr(), std::ptr::null_mut(), 0) };
+    if needed == 0 {
+        return None;
+    }
+    let mut buffer = vec![0u16; needed as usize];
+    // SAFETY: `buffer` has `needed` UTF-16 units, as the call was told
+    let written = unsafe { GetShortPathNameW(wide.as_ptr(), buffer.as_mut_ptr(), needed) };
+    if written == 0 || written >= needed {
+        return None;
+    }
+    String::from_utf16(&buffer[..written as usize]).ok()
+}
+
+/// Other systems have no 8.3 names.
+#[cfg(not(windows))]
+fn short_form(_: &str) -> Option<String> {
+    None
+}
+
+/// `text` with every spelling of `home` replaced by `~`: any letter case, and `\` or `/` between its parts (a path
+/// is written either way). A match must start and end where a name does (not inside a longer word such as `XC:` or
+/// `someonex`). A home written with a leading slash (`/home/name`) takes that slash with it.
+pub(super) fn redact_home(text: &str, home: &str) -> String {
+    if !names_a_folder(home) {
         return text.to_owned();
     }
+    let parts: Vec<&str> = home.split(['\\', '/']).filter(|part| !part.is_empty()).collect();
     let leading = home.starts_with(['\\', '/']);
-    let bytes = text.as_bytes();
-    let (mut out, mut copied, mut at) = (String::with_capacity(text.len()), 0, 0);
-    while at < bytes.len() {
-        match home_at(bytes, at, &parts) {
-            Some(end) => {
-                let lead = usize::from(leading && at > copied && matches!(bytes[at - 1], b'\\' | b'/'));
-                out.push_str(&text[copied..at - lead]);
-                out.push('~');
-                (copied, at) = (end, end);
-            }
-            None => at += 1,
+    let mut out = String::with_capacity(text.len());
+    let mut copied = 0;
+    for (at, _) in text.char_indices() {
+        if at < copied || !starts_name(text, at) {
+            continue;
+        }
+        if let Some(end) = home_at(text, at, &parts) {
+            let lead = usize::from(leading && at > copied && text[copied..at].ends_with(['\\', '/']));
+            out.push_str(&text[copied..at - lead]);
+            out.push('~');
+            copied = end;
         }
     }
     out.push_str(&text[copied..]);
     out
 }
 
-/// Where a match of `parts` (separated by either slash) starts at `start`, the end of it if the home folder is there.
-fn home_at(bytes: &[u8], start: usize, parts: &[&[u8]]) -> Option<usize> {
+/// Whether a match may start at `at`: no letter or digit comes before it.
+fn starts_name(text: &str, at: usize) -> bool {
+    text[..at]
+        .chars()
+        .next_back()
+        .is_none_or(|before| !before.is_alphanumeric())
+}
+
+/// Where a match of `parts` (separated by either slash) starts at `start`, the end of it if the home folder is there
+/// and ends where a name does.
+fn home_at(text: &str, start: usize, parts: &[&str]) -> Option<usize> {
     let mut at = start;
     for (number, part) in parts.iter().enumerate() {
         if number > 0 {
             // one or more slashes: a Debug-formatted path doubles its backslashes
             let slashes = at;
-            while matches!(bytes.get(at), Some(b'\\' | b'/')) {
-                at += 1;
+            while let Some(slash) = text[at..].chars().next().filter(|c| matches!(c, '\\' | '/')) {
+                at += slash.len_utf8();
             }
             if at == slashes {
                 return None;
             }
         }
-        let end = at + part.len();
-        if !bytes.get(at..end)?.eq_ignore_ascii_case(part) {
+        at = matched_end(text, at, part)?;
+    }
+    let ends_name = text[at..].chars().next().is_some_and(char::is_alphanumeric);
+    (!ends_name).then_some(at)
+}
+
+/// Where `part` ends in `text` at `at`, when `text` has it there (any letter case).
+fn matched_end(text: &str, at: usize, part: &str) -> Option<usize> {
+    let mut rest = text[at..].chars();
+    for want in part.chars() {
+        if !same_letter(rest.next()?, want) {
             return None;
         }
-        at = end;
     }
-    // a longer name (`someonex`, `someoneé`) is not this folder
-    match bytes.get(at) {
-        Some(byte) if byte.is_ascii_alphanumeric() || *byte >= 0x80 => None,
-        _ => Some(at),
-    }
+    Some(text.len() - rest.as_str().len())
 }
 
 /// Python's name for `level`.
@@ -201,6 +289,65 @@ mod tests {
             .iter()
             .fold(line.to_owned(), |text, home| redact_home(&text, home));
         assert_eq!(redacted, r"a ~\x and ~\y");
+    }
+
+    #[test]
+    fn a_match_must_start_where_a_name_does() {
+        let home = r"C:\Users\someone";
+        // the drive's letter is a longer word here: the whole path isn't the home, its bare folder part is
+        assert_eq!(redact_home(r"XC:\Users\someone\a", home), r"XC:\Users\someone\a");
+        assert_eq!(redact_home(r"XC:\Users\someone\a", r"\Users\someone"), r"XC:~\a");
+    }
+
+    #[test]
+    fn a_home_in_non_ascii_letters_is_hidden_in_any_case() {
+        assert_eq!(redact_home(r"C:\Users\JOSÉ\a", r"C:\Users\josé"), r"~\a");
+        assert_eq!(redact_home("at /home/José/x", "/home/José"), "at ~/x");
+    }
+
+    #[test]
+    fn a_bare_home_path_is_hidden_as_well() {
+        let homes = home_variants(&[r"C:\Users\someone".to_owned()], |_| None);
+        let line = r"copied from \Users\someone\AppData and C:\Users\someone\x";
+        let redacted = homes
+            .iter()
+            .fold(line.to_owned(), |text, home| redact_home(&text, home));
+        assert_eq!(redacted, r"copied from ~\AppData and ~\x");
+        assert!(!redacted.to_ascii_lowercase().contains("someone"), "{redacted}");
+    }
+
+    #[test]
+    fn an_8_3_short_name_is_hidden_as_the_long_one_is() {
+        let short = |long: &str| (long == r"C:\Users\someone").then(|| r"C:\Users\SOMEON~1".to_owned());
+        let homes = home_variants(&[r"C:\Users\someone".to_owned()], short);
+        let line = r"C:\Users\SOMEON~1\AppData, \Users\SOMEON~1\b and C:\Users\someone\c";
+        let redacted = homes
+            .iter()
+            .fold(line.to_owned(), |text, home| redact_home(&text, home));
+        assert_eq!(redacted, r"~\AppData, ~\b and ~\c");
+    }
+
+    #[test]
+    fn a_name_with_no_folder_in_it_is_no_home_to_hide() {
+        // HOMEDRIVE=C: with HOMEPATH=\ names the drive's root: hiding it would hide every "C:" in every line
+        let homes = home_variants(&[r"C:\".to_owned()], |_| None);
+        assert!(homes.is_empty(), "{homes:?}");
+        assert_eq!(
+            redact_home(r"at C:\Temp and C:\Users", "C:\\"),
+            r"at C:\Temp and C:\Users"
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_system_gives_an_existing_folders_short_name_or_none() {
+        let folder = std::env::temp_dir();
+        let long = folder.display().to_string();
+        // a volume with 8.3 names off gives the long name back, which is then no extra form: both are accepted
+        if let Some(short) = short_form(&long) {
+            assert!(short.len() <= long.len(), "{short} is longer than {long}");
+        }
+        assert_eq!(short_form(&format!("{long}\\no-such-folder-for-timtapper-test")), None);
     }
 
     #[test]

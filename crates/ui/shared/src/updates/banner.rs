@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.390177
-+ Revised: 	2026/12/15 11:25:19.510117
++ Revised: 	2026/12/15 13:00:50.365722
 */
 
 //! The update banner, in every screen's top area (the tabs' shell and the event page, where it stays on top as the
@@ -37,9 +37,11 @@ pub fn UpdateBanner(#[props(default = Lang::En)] fallback: Lang) -> Element {
             p { class: "text", "{message}" }
             div { class: "buttons",
                 {task_buttons(&state, &actions, tr)}
-                button { class: "icon-button", "aria-label": tr("Hide"), "data-testid": "update-hide",
-                    onclick: { let a = actions.clone(); move |_| a.hide_banner() },
-                    IconView { icon: icons::CLOSE, size: 20.0 }
+                if hideable(&state) {
+                    button { class: "icon-button", "aria-label": tr("Hide"), "data-testid": "update-hide",
+                        onclick: { let a = actions.clone(); move |_| a.hide_banner() },
+                        IconView { icon: icons::CLOSE, size: 20.0 }
+                    }
                 }
             }
         }
@@ -51,7 +53,7 @@ fn message(state: &UpdateState, tr: impl Fn(&str) -> String + Copy) -> Option<St
     match &state.task {
         UpdateTask::Downloading { version, done, total } => Some(fill(
             &tr("Downloading Timtapper {version}… {progress}"),
-            &[("version", version), ("progress", &progress_text(*done, *total))],
+            &[("version", version), ("progress", &progress_text(*done, *total, &tr))],
         )),
         UpdateTask::Installed { version } => Some(fill(
             &tr("Timtapper {version} is installed. It starts when you close Timtapper."),
@@ -73,6 +75,13 @@ fn message(state: &UpdateState, tr: impl Fn(&str) -> String + Copy) -> Option<St
             }
         }
     }
+}
+
+/// Whether the banner's × can hide it: only when no task is running. While one is (a download, an installed update
+/// waiting for a restart, a handed-over installer), the banner stays until the task ends, since hiding it would
+/// leave the task with no button of its own to act on.
+fn hideable(state: &UpdateState) -> bool {
+    matches!(state.task, UpdateTask::Idle)
 }
 
 /// The buttons for the banner's task: cancel a download, restart, try the installer again, or install and skip the
@@ -114,8 +123,40 @@ fn banner_role(state: &UpdateState) -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use super::{UpdateState, UpdateStatus, UpdateTask, banner_role};
-    use crate::UpdateError;
+    use std::rc::Rc;
+
+    use dioxus::prelude::*;
+
+    use super::{UpdateBanner, UpdateState, UpdateStatus, UpdateTask, banner_role};
+    use crate::test_support::render_with;
+    use crate::{Schedule, UpdateActions, UpdateError, Updates};
+
+    /// Actions that do nothing: the banner only draws.
+    struct Quiet;
+
+    impl UpdateActions for Quiet {
+        fn check_now(&self) {}
+        fn install(&self) {}
+        fn cancel(&self) {}
+        fn skip(&self) {}
+        fn stop_skipping(&self) {}
+        fn set_automatic(&self, _schedule: Schedule) {}
+        fn restart_now(&self) {}
+        fn hide_banner(&self) {}
+    }
+
+    #[component]
+    fn Shown(state: UpdateState) -> Element {
+        use_context_provider(|| Updates {
+            state: Signal::new(state.clone()),
+            actions: Rc::new(Quiet),
+        });
+        rsx! { UpdateBanner {} }
+    }
+
+    fn shown(state: UpdateState) -> String {
+        render_with(|s: UpdateState| rsx! { Shown { state: s } }, state)
+    }
 
     fn state(task: UpdateTask, error: Option<UpdateError>) -> UpdateState {
         UpdateState {
@@ -126,6 +167,28 @@ mod tests {
             hidden: None,
             error,
         }
+    }
+
+    #[test]
+    fn the_hide_button_is_drawn_only_while_no_task_runs() {
+        // an idle failure can be hidden
+        let failed = UpdateError::Checksum {
+            version: "2.0.1".into(),
+        };
+        assert!(shown(state(UpdateTask::Idle, Some(failed))).contains("data-testid=\"update-hide\""));
+        // a download, an installed update and a handed-over installer have a button of their own, and no hide
+        let downloading = UpdateTask::Downloading {
+            version: "2.0.1".into(),
+            done: 0,
+            total: None,
+        };
+        let html = shown(state(downloading, None));
+        assert!(html.contains("data-testid=\"update-cancel\""), "{html}");
+        assert!(!html.contains("data-testid=\"update-hide\""), "{html}");
+        let installed = UpdateTask::Installed {
+            version: "2.0.1".into(),
+        };
+        assert!(!shown(state(installed, None)).contains("data-testid=\"update-hide\""));
     }
 
     #[test]

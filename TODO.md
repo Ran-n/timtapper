@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/15 11:58:57.140503
++ Revised: 	2026/12/15 12:23:02.390064
 -->
 
 # TODO
@@ -117,7 +117,7 @@ and CI builds, tests and drafts every release.
 - **Settings › Updates**: check now, automatic daily check (on by default, remembered), the update banner, the
   wording of the rule; every refusal (bad signature, wrong hash, no network) shown, never swallowed; every string
   in en, es and gl.
-- One function builds every asset name (`crates/platform/updater/src/asset.rs`); a tiny bin
+- One function builds every asset name (`crates/platform/updater/src/target.rs`); a tiny bin
   `timtapper-asset-name <target>` prints it for CI, so the names can't drift.
 - Signing: `crates/tools/sign` (`timtapper-sign sign|verify`, minisign format). The key pair is made once; the
   secret key is to live GPG-encrypted in `~/.release-keys/timtapper-release-signing.key.gpg` for unattended
@@ -131,7 +131,7 @@ and CI builds, tests and drafts every release.
   `.forgejo/workflows/ci.yml` (global rule `feedback_push_all_remotes.md`: Codeberg's runners stop at 10 minutes).
 - No build-machine path in any artifact: release builds pass `--remap-path-prefix` for the workspace, `CARGO_HOME`,
   `RUSTUP_HOME` and the home folder, and `release_env.scrub` overwrites the asset source paths Dioxus keeps
-  (`packaging/release_env.py`, `docs/DEVELOPMENT.md` "No build-machine path in a release").
+  (`packaging/release_env.py`, `docs/development.md` "No build-machine path in a release").
 
 ### Out of scope
 - macOS and Linux: not supported targets (the spec lists Android, Windows and the web).
@@ -139,7 +139,7 @@ and CI builds, tests and drafts every release.
 
 ### Implementation
 1. `crates/platform/updater`: the module split of the rule's section 1 (forge clients for GitHub and GitLab,
-   download, verify, install per target), plus `asset.rs` and the `timtapper-asset-name` bin.
+   download, verify, install per target), plus `target.rs` and the `timtapper-asset-name` bin.
 2. `crates/tools/sign`: `timtapper-sign`; make the key pair, put the public key in
    `crates/platform/updater/src/keys.rs` and the README.
 3. `crates/ui/settings`: Settings › Updates and the banner, strings in every locale file.
@@ -155,7 +155,7 @@ and CI builds, tests and drafts every release.
 - Updater against a fixture release server: refuses a bad signature, a wrong hash, a missing `.minisig`, a
   downgrade and a pre-release; falls back to GitLab when GitHub fails; installs into a temp install and restarts;
   a source build offers nothing.
-- `timtapper-asset-name` prints what `asset.rs` builds for every target; the README's public key equals
+- `timtapper-asset-name` prints what `target.rs` builds for every target; the README's public key equals
   `keys.rs`; `--version` prints `Timtapper <workspace version>`.
 - The installer test script (refuses with a real install present, installs into a scratch folder, reinstall,
   uninstall leaves nothing) runs in CI.
@@ -163,7 +163,7 @@ and CI builds, tests and drafts every release.
 - The portable exe and the installer pass `release_env.scan` (no home folder, no user name).
 
 ### Docs
-- Branch `docs/DEVELOPMENT.md`: a "Releases" section (asset table, build and test installer commands, key
+- Branch `docs/development.md`: a "Releases" section (asset table, build and test installer commands, key
   handling, the numbered release steps of the rule); `README.md`: download table and the "Check that a download is
   genuine" block with the public key; the user guide: how updates work.
 

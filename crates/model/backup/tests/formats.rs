@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.504512
-+ Revised: 	2026/12/15 11:36:58.537882
++ Revised: 	2026/12/15 12:49:58.520872
 */
 
 //! Every backup format the Python app wrote reads back, using its own golden files (copied from
@@ -160,9 +160,9 @@ fn the_error_reads_as_its_message() {
     assert_eq!(BackupError::with("x {n}", &[("n", "1")]).to_string(), "x 1");
 }
 
-#[test]
-fn an_exported_event_reads_back_whole() {
-    let event = timtapper_events::Event {
+/// An event with two rounds: a Swiss round with three games (two played) and a bye.
+fn event_with_rounds() -> timtapper_events::Event {
+    timtapper_events::Event {
         id: 7,
         name: "Sunday locals".into(),
         event_type: timtapper_events::EventType::from_key("locals").expect("known"),
@@ -172,12 +172,52 @@ fn an_exported_event_reads_back_whole() {
             name: "Roronoa Zoro".into(),
         }),
         notes: "rainy".into(),
-        rounds: Vec::new(),
+        rounds: vec![swiss_round(), bye_round()],
         placement: Some(3),
         players: Some(32),
         dropped: false,
         set_code: Some("OP16".into()),
+    }
+}
+
+fn swiss_round() -> timtapper_events::Round {
+    let game = |game_no, result, went_first, chose_turn| timtapper_events::Game {
+        game_no,
+        result,
+        went_first,
+        chose_turn,
     };
+    timtapper_events::Round {
+        round_no: 1,
+        kind: Kind::Swiss,
+        opponent: Some(timtapper_events::LeaderRef {
+            code: "OP02-004".into(),
+            name: "Monkey D. Luffy".into(),
+        }),
+        best_of: 3,
+        notes: "first game was close".into(),
+        games: vec![
+            game(1, Some(GameResult::Win), Some(true), None),
+            game(2, Some(GameResult::Loss), Some(false), Some(true)),
+            game(3, None, None, None),
+        ],
+    }
+}
+
+fn bye_round() -> timtapper_events::Round {
+    timtapper_events::Round {
+        round_no: 2,
+        kind: Kind::Bye,
+        opponent: None,
+        best_of: 1,
+        notes: String::new(),
+        games: Vec::new(),
+    }
+}
+
+#[test]
+fn an_exported_event_reads_back_whole() {
+    let event = event_with_rounds();
     let file = timtapper_backup::export_backup(std::slice::from_ref(&event), "2026-12-08T00:00:00Z").expect("exports");
     let back = parse_backup(&file).expect("reads back");
     assert_eq!(back.len(), 1);
@@ -191,6 +231,52 @@ fn an_exported_event_reads_back_whole() {
         (Some("OP01-001"), Some("OP16"))
     );
     assert_eq!((read.placement, read.players), (Some(3), Some(32)));
+    assert_eq!(read.rounds.len(), 2, "both rounds read back");
+    let first = &read.rounds[0];
+    assert_eq!((first.kind, first.best_of, first.games.len()), (Kind::Swiss, 3, 3));
+    assert_eq!(first.opponent.as_deref(), Some("OP02-004"));
+    assert_eq!(first.notes, "first game was close");
+    assert_eq!(first.games[0].result, Some(GameResult::Win));
+    assert_eq!(first.games[1].chose_turn, Some(true));
+    assert_eq!(first.games[2].result, None);
+    assert_eq!((read.rounds[1].kind, read.rounds[1].games.len()), (Kind::Bye, 0));
+}
+
+#[test]
+fn a_code_longer_than_its_column_is_refused_naming_the_place() {
+    let long_card = format!("OP01-{}", "1".repeat(20));
+    let json = with_events(&format!(
+        r#"[{{"name": "x", "event_type": "locals", "date": "2026-01-02", "leader": "{long_card}"}}]"#
+    ));
+    assert_eq!(refused(&json), "event 1: the leader code is longer than 24 characters");
+    let long_set = format!("OP{}", "1".repeat(15));
+    let json = with_events(&format!(
+        r#"[{{"name": "x", "event_type": "locals", "date": "2026-01-02", "set": "{long_set}"}}]"#
+    ));
+    assert_eq!(refused(&json), "event 1: the set code is longer than 16 characters");
+}
+
+#[test]
+fn a_round_opponent_longer_than_its_column_is_refused_naming_the_round() {
+    let long = format!("OP01-{}", "1".repeat(20));
+    let json = with_events(&format!(
+        r#"[{{"name": "x", "event_type": "locals", "date": "2026-01-02", "rounds": [{{"opponent": "{long}", "best_of": 1, "games": []}}]}}]"#
+    ));
+    assert!(
+        refused(&json).starts_with("event 1, round 1: the opponent code is longer than 24 characters"),
+        "{}",
+        refused(&json)
+    );
+}
+
+#[test]
+fn an_event_with_more_rounds_than_the_limit_is_refused() {
+    let round = r#"{"best_of": 1, "games": []}"#;
+    let rounds = vec![round; timtapper_backup::MAX_ROUNDS + 1].join(",");
+    let json = with_events(&format!(
+        r#"[{{"name": "x", "event_type": "locals", "date": "2026-01-02", "rounds": [{rounds}]}}]"#
+    ));
+    assert_eq!(refused(&json), "event 1: has more than 64 rounds");
 }
 
 #[test]

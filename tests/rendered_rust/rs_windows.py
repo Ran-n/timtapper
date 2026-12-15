@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.805668
-Revised: 2026/12/06 22:40:44.040942
+Revised: 2026/12/15 12:49:59.279335
 
 The driven Windows build in its cloaked WebView2 window, driven through WebView2's debugging port.
 """
@@ -14,10 +14,12 @@ import time
 import urllib.request
 from pathlib import Path
 
-from rs_targets import BOOT_TIMEOUT, DX_OUT, DriverError, Target, free_port
+from rs_targets import BOOT_TIMEOUT, DX_OUT, DriverError, Target, closed_proxy, free_port
 from rs_win_dialog import open_file
 
 EXE = DX_OUT / "windows" / "app" / "timtapper.exe"
+# every proxy setting a library might read, upper and lower case: the driven build's requests go to a closed port
+PROXY_VARIABLES = ("ALL_PROXY", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY")
 
 
 def remove_folder(folder: Path, timeout: float = 30) -> None:
@@ -54,7 +56,8 @@ class WindowsTarget(Target):
         self.playwright = playwright
         self.shown = shown
         self.data = scratch_folder()
-        self.log = open(scratch / "app.log", "w", encoding="utf-8")  # noqa: SIM115 - open for the app's life
+        self.log_path = scratch / "app.log"
+        self.log = open(self.log_path, "w", encoding="utf-8")  # noqa: SIM115 - open for the app's life
         self.proc = None
         self.browser = None
         try:
@@ -66,13 +69,16 @@ class WindowsTarget(Target):
     def _start(self) -> None:
         """The app on this target's data folder, and Playwright on its page."""
         self.port = free_port()
-        env = dict(
-            os.environ,
-            TIMTAPPER_DATA_DIR=str(self.data / "data"),
-            WEBVIEW2_USER_DATA_FOLDER=str(self.data / "webview"),
-            WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={self.port}",
-            TIMTAPPER_SHOW_TEST_WINDOW="1" if self.shown else "0",
-        )
+        # a proxy the person set is removed: the driven build's requests must reach the closed one, not go around it
+        inherited = {k: v for k, v in os.environ.items() if k.upper() not in PROXY_VARIABLES}
+        env = {
+            **inherited,
+            **dict.fromkeys(PROXY_VARIABLES[:3], closed_proxy()),
+            "TIMTAPPER_DATA_DIR": str(self.data / "data"),
+            "WEBVIEW2_USER_DATA_FOLDER": str(self.data / "webview"),
+            "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": f"--remote-debugging-port={self.port}",
+            "TIMTAPPER_SHOW_TEST_WINDOW": "1" if self.shown else "0",
+        }
         self.proc = subprocess.Popen([str(EXE)], env=env, stdout=self.log, stderr=subprocess.STDOUT)
         self._wait_port()
         self.browser = self.playwright.chromium.connect_over_cdp(f"http://127.0.0.1:{self.port}")
@@ -111,6 +117,9 @@ class WindowsTarget(Target):
         picked.write_bytes(data)
         self.page.locator(f"[data-testid={testid}]").click(no_wait_after=True)
         open_file(self.proc.pid, str(picked))
+
+    def log_text(self) -> str:
+        return self.log_path.read_text(encoding="utf-8", errors="replace")
 
     def quit(self) -> None:
         self._stop()

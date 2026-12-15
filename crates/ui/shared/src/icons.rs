@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.163004
-+ Revised: 	2026/12/13 19:43:42.246223
++ Revised: 	2026/12/15 13:11:29.089064
 */
 
 //! The app's icons: Material Icons glyphs from the font `packaging/icons/subset_icons.py` cuts down to the
@@ -15,8 +15,6 @@ pub struct Icon(pub char);
 pub const ADD: Icon = Icon('\u{e047}');
 /// `arrow_back`.
 pub const ARROW_BACK: Icon = Icon('\u{e092}');
-/// `arrow_drop_down`.
-pub const ARROW_DROP_DOWN: Icon = Icon('\u{e098}');
 /// `bolt_outlined`.
 pub const BOLT_OUTLINED: Icon = Icon('\u{eedd}');
 /// `brightness_auto`.
@@ -33,8 +31,6 @@ pub const CELEBRATION_OUTLINED: Icon = Icon('\u{ef38}');
 pub const CHECK: Icon = Icon('\u{e156}');
 /// `check_circle`.
 pub const CHECK_CIRCLE: Icon = Icon('\u{e159}');
-/// `chevron_right`.
-pub const CHEVRON_RIGHT: Icon = Icon('\u{e15f}');
 /// `close`.
 pub const CLOSE: Icon = Icon('\u{e16a}');
 /// `cloud_download`.
@@ -47,16 +43,10 @@ pub const DELETE_OUTLINE: Icon = Icon('\u{e1bb}');
 pub const DIAMOND_OUTLINED: Icon = Icon('\u{f05e7}');
 /// `download`.
 pub const DOWNLOAD: Icon = Icon('\u{e201}');
-/// `edit_outlined`.
-pub const EDIT_OUTLINED: Icon = Icon('\u{f00d}');
 /// `emoji_events_outlined`.
 pub const EMOJI_EVENTS_OUTLINED: Icon = Icon('\u{f01a}');
 /// `event_outlined`.
 pub const EVENT_OUTLINED: Icon = Icon('\u{f02f}');
-/// `expand_less`.
-pub const EXPAND_LESS: Icon = Icon('\u{e245}');
-/// `expand_more`.
-pub const EXPAND_MORE: Icon = Icon('\u{e246}');
 /// `face_3_outlined`.
 pub const FACE_3_OUTLINED: Icon = Icon('\u{f08a3}');
 /// `fast_forward_outlined`.

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/15 11:58:56.826963
++ Revised: 	2026/12/15 12:54:23.536376
 -->
 
 # Development guide
@@ -27,7 +27,8 @@ Up to 1.5.0 the app was written in Python with Flet; that tree is in the history
 
 ## Backlog
 
-Planned work lives in [TODO.md](../TODO.md), one self-contained item each, in priority order (first = next).
+Planned work lives in [TODO.md](../TODO.md), one self-contained item each, in priority order (first = next);
+ideas not planned yet are parked in [BACKLOG.md](../BACKLOG.md).
 
 ## Stack
 
@@ -91,7 +92,7 @@ dx 0.7.10 builds one Android ABI at a time, writes `versionCode = 1` and signs n
 its APK as an update of the Python app. The Android release is one command from the repository root instead:
 
 ```sh
-python packaging/android/build.py 1.6.0      # default: the workspace version
+python packaging/android/build.py [<version>]  # default: the workspace version
 ```
 
 It writes `dist/timtapper-<version>-<abi>.apk` for arm64-v8a, armeabi-v7a and x86_64,
@@ -100,7 +101,7 @@ checksum (`b3sum --check` reads it). Each gets the Python build's version code
 (`(major*10000 + minor*100 + patch)*10000`, plus 1000/2000/4000 for armeabi-v7a/arm64-v8a/x86_64, nothing for the
 universal APK and the AAB) and is signed with the upload key (`../secrets/timtapper-upload.jks`, alias `upload`;
 `TIMTAPPER_KEYSTORE`, `TIMTAPPER_KEY_ALIAS` and `TIMTAPPER_KEY_PASSWORD` override): APKs with apksigner, the AAB
-with jarsigner. The version must be above the installed Python release's.
+with jarsigner. The version must be above the one installed (Android refuses a lower version code as an update).
 
 The armeabi-v7a APK was tried on 2026-12-14 on an Android 11 emulator image that runs 32-bit ARM code
 (`system-images;android-30;google_apis;x86_64`, whose ABI list has armeabi-v7a; the shared API 34 phone translates
@@ -127,8 +128,10 @@ things the app does itself (found 2026-12-13 on an Android 11 emulator):
   dx's working folder upwards; without it, `defaults`, which folds four edges back into `inset`), so that file adds
   Chrome 83. `packaging/android/webview_floor.py` stops an Android build whose APK or bundle has a stylesheet with a
   feature 83 lacks (`inset`, `dvh`/`svh`/`lvh`, `aspect-ratio`, `:has`, `:is`, `:where`, `color-mix`, `@container`),
-  and a test in `asset_types` checks the sources for the same list. Flex `gap` (Chrome 84) stays: there it only
-  tightens spacing. The build also empties the Gradle project's `assets` first: dx adds each build's hashed files
+  and a test in `asset_types` checks the sources for the same list. Flex `gap` (Chrome 84) isn't used: flex children
+  are spaced with margins (only grids use `gap`), which `ui/shared`'s `styles.rs` tests check. The focus ring is a
+  plain `:focus` rule, with `:focus:not(:focus-visible) { outline: 0 }` in a rule of its own, so Chrome 83 drops only
+  that rule and keeps the ring. The build also empties the Gradle project's `assets` first: dx adds each build's hashed files
   beside the last's, so old stylesheets and fonts shipped too.
 
 The rendered suite can't run there: Playwright needs `Element.checkVisibility` (Chrome 105). `android_phone.py` reads
@@ -291,7 +294,9 @@ cargo clippy --target wasm32-unknown-unknown -p timtapper-stats -p timtapper-bac
   logs to the browser's console.
 - **Privacy:** lines never carry what a person typed (`Filters::for_log` says only whether there is a search, the
   share sheet logs the file's type and size, not its name). Folder paths are logged with the home folder written
-  `~` (`logging/format.rs` rewrites `USERPROFILE`, `HOME` and `HOMEDRIVE`+`HOMEPATH`), so no account name.
+  `~` (`logging/format.rs` rewrites `USERPROFILE`, `HOME` and `HOMEDRIVE`+`HOMEPATH`, with or without the drive, in
+  any letter case and in the short 8.3 form; a home that is a whole drive such as `C:\` is left alone), so no account
+  name.
 
 `packaging/tests/test_data_folder_move.py` checks it in the real app: `LOG_LEVEL=debug` shows DEBUG lines, the move is
 logged on standard output and in the file. It points `ALL_PROXY`, `HTTPS_PROXY` and `HTTP_PROXY` at a closed local
@@ -340,7 +345,8 @@ still running` naming what was cut off. The process is gone within 2 s.
 
 What needs nothing: the database and settings are written on the UI thread, so a write ends before the close is even
 handled, and each write is atomic (SQLite's transaction; settings and portraits go to a temporary file, then a
-rename). The leader check is a future on the UI's runtime that ends with it, and the update timers only sleep.
+rename). The leader check is a future on the UI's runtime that ends with it, and the update checks wait on one timer
+thread that ends when the app quits.
 
 On Android the app never finishes its activity (the back button moves it to the background), so it is destroyed
 only when the app is swiped away in Recents or Android destroys it: `MainActivity.onDestroy` calls the app's
@@ -442,7 +448,8 @@ now appends the folder to the exe after the path scrub (`packaging/windows/appen
 app serves `/assets/…` from its own file through Dioxus' `assets` handler, with each file's content type
 (`crates/app/timtapper/src/bundle.rs`; leader pictures for share cards come from there too). A build from source has
 nothing appended and serves the folder as dx made it. `packaging/tests/test_release_styled.py` runs the portable
-alone in an empty folder and checks every stylesheet loads and applies, and a font and a portrait load.
+alone in an empty folder and checks every stylesheet loads and applies, and a font and a portrait load; it fails,
+not skips, when dx's folder isn't built.
 
 **The web release** (`packaging/web/build.py`): dx's web build with the size profile `web-release` (`opt-level =
 "z"`) and no debug symbols, the asset paths Dioxus keeps in the wasm scrubbed (`release_env.scrub`) before anything is
@@ -559,8 +566,11 @@ The app's `test-driver` feature (never in a release) makes this possible:
 
 - it refuses to start on real data: on Windows without a `TIMTAPPER_DATA_DIR`, on Android unless it is the separate
   `com.breren.timtapper.driven` package, on the web unless it is served from this machine;
-- it never goes online (the leader check and "Update leaders" fail as offline ones do), and shares are recorded
-  instead of opening a dialog;
+- it never goes online: the catalogue and the update check ask only `http://127.0.0.1:1`, a closed port, and log that
+  (the leader check and "Update leaders" fail as offline ones do; a test's `TIMTAPPER_UPDATE_SOURCES` still wins), and
+  `test_rs_shell.py`'s `test_a_driven_build_never_goes_online` checks every URL in the log is local; the rendered
+  tests also cut the network (Windows: proxies at a closed port; web: local requests only; Android: airplane
+  mode). Shares are recorded instead of opening a dialog;
 - the Windows window is cloaked (painted, never on screen) unless `TIMTAPPER_SHOW_TEST_WINDOW=1`;
 - `window.timtapperDriver({cmd})` answers commands (`appearance`, `reset` to the demo events, `clear`, `event`, `go`,
   `close`, `dialogs`, `shared`, `shared_file` for a recorded share's bytes, `real_share` to hand shares to the real
@@ -778,7 +788,9 @@ Nothing white shows before the first frame. Dioxus builds the desktop window hid
 has loaded, which brings it to the front; the page's first frame came a moment later, so 2.0.0's window showed white,
 then empty. On Windows `crates/app/timtapper/src/start_window.rs` cloaks the window when it is built (DWM keeps it off
 the screen while WebView2 paints it) and uncloaks it once the page has painted (two animation frames, at most 400 ms),
-so it still comes to the front; the webview starts in the opening theme's background in the mode it opens in
+so it still comes to the front. If the page never says it has painted, the window is uncloaked after 8 s anyway (a
+cold WebView2 can take more than 3 s; the release opens in about 0.6 s), and a failed uncloak is tried once more. The
+webview starts in the opening theme's background in the mode it opens in
 (`start_colour.rs`, which reads Windows' app dark mode for System). Showing the window only after the first frame
 instead was tried and dropped: shown that late, Windows left it behind the window in front. WebView2 still shows
 about 160 ms of its own near-black after the uncloak before the page (2.0.0: about 150 ms of white, then 250 ms of

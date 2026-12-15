@@ -1,6 +1,5 @@
 add
 arrow_back
-arrow_drop_down
 bolt_outlined
 brightness_auto
 calendar_month
@@ -9,18 +8,14 @@ casino
 celebration_outlined
 check
 check_circle
-chevron_right
 close
 cloud_download
 dark_mode
 delete_outline
 diamond_outlined
 download
-edit_outlined
 emoji_events_outlined
 event_outlined
-expand_less
-expand_more
 face_3_outlined
 fast_forward_outlined
 filter_list

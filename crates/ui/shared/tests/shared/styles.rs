@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:51.467936
-+ Revised: 	2026/12/15 11:25:19.999880
++ Revised: 	2026/12/15 13:03:46.120526
 */
 
 //! The look the stylesheets and the screens' Rust give, checked as text. Pills and badges are tinted with the theme's own
@@ -82,18 +82,152 @@ fn no_screen_draws_with_a_colour_mix_inline_or_in_a_sheet() {
 }
 
 #[test]
-fn the_focus_ring_is_one_rule_of_its_own() {
-    // a browser without :focus-visible drops the whole rule it sits in, so the ring stands alone, grouped with nothing
-    let sheet = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/shared.css");
-    let css = std::fs::read_to_string(sheet).expect("readable");
-    // rules only (a selector opens a block on its line); the comment above the rule names it too
+fn the_focus_rules_stand_alone_so_an_old_browser_drops_only_one() {
+    // a browser without :focus-visible drops the whole rule it sits in, so each ring rule is its own line; the comments
+    // above them name the selectors too, but without a brace
+    let css = read_stylesheet("shared/assets/shared.css");
     let rules: Vec<&str> = css
         .lines()
-        .filter(|line| line.contains(":focus-visible") && line.contains('{'))
+        .filter(|line| line.contains(":focus") && !line.contains(":focus-within") && line.contains('{'))
         .collect();
     assert_eq!(
         rules,
-        [":focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }"],
-        "one ungrouped ring rule in shared.css"
+        [
+            ":focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }",
+            ":focus { outline: 2px solid var(--primary); outline-offset: 2px; }",
+            ":focus:not(:focus-visible) { outline: 0; }",
+        ],
+        "the ring rules, each on its own"
+    );
+}
+
+/// The text of a stylesheet under `crates/ui`, given from there (`shared/assets/shared.css`).
+fn read_stylesheet(path: &str) -> String {
+    let ui = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    std::fs::read_to_string(ui.join(path)).expect("readable")
+}
+
+/// Every stylesheet of every UI crate, as (its path, its text).
+fn stylesheets() -> Vec<(PathBuf, String)> {
+    let ui = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let mut sheets = Vec::new();
+    for crate_dir in std::fs::read_dir(&ui)
+        .expect("readable")
+        .map(|e| e.expect("entry").path())
+    {
+        let assets = crate_dir.join("assets");
+        if !assets.is_dir() {
+            continue;
+        }
+        for entry in std::fs::read_dir(&assets)
+            .expect("readable")
+            .map(|e| e.expect("entry").path())
+        {
+            if entry.extension().is_some_and(|e| e == "css") {
+                let text = std::fs::read_to_string(&entry).expect("readable");
+                sheets.push((entry, text));
+            }
+        }
+    }
+    sheets
+}
+
+/// The text of `css` without its comments.
+fn without_comments(css: &str) -> String {
+    let mut out = String::new();
+    let mut rest = css;
+    while let Some(start) = rest.find("/*") {
+        out.push_str(&rest[..start]);
+        rest = rest[start..].find("*/").map_or("", |end| &rest[start + end + 2..]);
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Each innermost rule of `css` as (its selector, its declarations), in order.
+fn rule_blocks(css: &str) -> Vec<(String, String)> {
+    without_comments(css)
+        .split('}')
+        .filter_map(|piece| {
+            let (head, body) = piece.rsplit_once('{')?;
+            // the selector is what follows the last `{`, `}` or `;` before the block's brace (an @media's `{` too)
+            let selector = head.rsplit(['}', ';', '{']).next().unwrap_or(head).trim();
+            Some((selector.to_owned(), body.to_owned()))
+        })
+        .collect()
+}
+
+/// The selectors in `css` that set a gap without being a grid, which Android 11's `WebView` 83 does not support for flex.
+fn flex_gap_selectors(css: &str) -> Vec<String> {
+    rule_blocks(css)
+        .into_iter()
+        .filter(|(_, body)| {
+            let declarations: Vec<(&str, &str)> = body.split(';').filter_map(|d| d.split_once(':')).collect();
+            let sets_gap = declarations
+                .iter()
+                .any(|(name, _)| matches!(name.trim(), "gap" | "row-gap" | "column-gap"));
+            let grid = declarations
+                .iter()
+                .any(|(name, value)| name.trim() == "display" && matches!(value.trim(), "grid" | "inline-grid"));
+            sets_gap && !grid
+        })
+        .map(|(selector, _)| selector)
+        .collect()
+}
+
+#[test]
+fn flex_containers_space_their_children_with_margins_not_gap() {
+    let sheets = stylesheets();
+    assert!(sheets.len() >= 6, "the UI's stylesheets are found: {}", sheets.len());
+    let offenders: Vec<String> = sheets
+        .iter()
+        .flat_map(|(path, css)| {
+            flex_gap_selectors(css)
+                .into_iter()
+                .map(move |selector| format!("{} {selector}", path.display()))
+        })
+        .collect();
+    assert!(
+        offenders.is_empty(),
+        "a flex container must not use gap (WebView 83): {offenders:#?}"
+    );
+}
+
+#[test]
+fn the_gap_check_takes_flex_and_spares_grid_and_media_rules() {
+    assert_eq!(flex_gap_selectors(".a { display: flex; gap: 4px; }"), [".a"]);
+    assert_eq!(flex_gap_selectors(".a { display: flex; column-gap: 4px; }"), [".a"]);
+    assert!(flex_gap_selectors(".a { display: grid; gap: 4px; }").is_empty());
+    assert!(flex_gap_selectors(".a { display: flex; margin-left: 4px; }").is_empty());
+    // inside an @media rule the selector is the inner rule's, not the at-rule's
+    assert_eq!(
+        flex_gap_selectors("@media (width > 1px) { .b { display: flex; gap: 2px; } }"),
+        [".b"]
+    );
+    // a comment is not a declaration
+    assert!(flex_gap_selectors("/* .c { display: flex; gap: 2px; } */ .d { display: flex; }").is_empty());
+}
+
+#[test]
+fn no_button_rule_lifts_its_opacity_back_over_a_disabled_one() {
+    // `button:disabled` dims a control by opacity; a button rule that sets `opacity: 1` would undo that dimming
+    let offenders: Vec<String> = stylesheets()
+        .iter()
+        .flat_map(|(path, css)| {
+            rule_blocks(css)
+                .into_iter()
+                .filter(|(selector, body)| {
+                    selector.contains("button")
+                        && body.split(';').any(|d| {
+                            d.split_once(':')
+                                .is_some_and(|(name, value)| name.trim() == "opacity" && value.trim() == "1")
+                        })
+                })
+                .map(move |(selector, _)| format!("{} {selector}", path.display()))
+        })
+        .collect();
+    assert!(
+        offenders.is_empty(),
+        "a disabled button must look dimmed: {offenders:#?}"
     );
 }

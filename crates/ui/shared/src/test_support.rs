@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.014930
-+ Revised: 	2026/12/08 13:00:08.851356
++ Revised: 	2026/12/15 13:00:50.338800
 */
 
 //! Stand-ins for the services the app wires (feature `test-support`, for the UI crates' tests only): a real SQLite
@@ -32,6 +32,8 @@ pub struct MemorySettings {
     values: RefCell<BTreeMap<String, String>>,
     /// Whether saving fails.
     pub refuse: Cell<bool>,
+    /// How many saves were kept: a test can prove an unchanged value was not written again.
+    pub writes: Cell<u32>,
 }
 
 impl SettingsStore for MemorySettings {
@@ -43,6 +45,7 @@ impl SettingsStore for MemorySettings {
         if self.refuse.get() {
             return Err("disk full".into());
         }
+        self.writes.set(self.writes.get() + 1);
         self.values.borrow_mut().insert(key.into(), value.into());
         Ok(())
     }

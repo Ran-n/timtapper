@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:28.736922
-+ Revised: 	2026/12/15 11:36:56.838017
++ Revised: 	2026/12/15 12:49:58.944556
 */
 
 //! Putting a verified download in place: on the desktop the running program is replaced (a [`Replacer`], so tests
@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 pub use android::hand_to_installer;
 #[cfg(windows)]
 pub use elevated::{HELPER_ARG, HelperOutcome, Request, Trust, elevate, replace_checked, run_helper};
-pub use swap::{Replacer, SwapExe, clean_old_copies, needs_elevation};
+pub use swap::{Replacer, SwapExe, SwapExeElevated, clean_old_copies, needs_elevation};
 
 use crate::download::{PARTIAL, PREFIX, WHOLE};
 

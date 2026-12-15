@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 18:10:52.350056
-+ Revised: 	2026/12/06 18:10:52.350056
++ Revised: 	2026/12/15 13:00:50.675181
 */
 
-//! Where each screen opens: an event at its top, a tab where it was left. The page scrolls as a whole, and a desktop
+//! Where each screen opens: an event at its top, a tab or Credits where it was left. The page scrolls as a whole, and a desktop
 //! or Android web view keeps one scroll position as the router swaps screens: opening an event from far down the list
 //! showed its page scrolled as far, and going back put the list wherever the event had been scrolled.
 //!
@@ -37,7 +37,7 @@ memory.y = y;
 pub fn ScrollPlace() -> Element {
     let path = use_route::<Route>().to_string();
     use_effect(use_reactive!(|path| {
-        // a tab is returned to; an event always opens at its top
+        // a tab and Credits are returned to; an event always opens at its top
         let remember = !path.starts_with("/event/");
         let quoted = js_string(&path);
         document::eval(

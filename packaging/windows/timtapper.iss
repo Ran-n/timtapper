@@ -1,7 +1,7 @@
 ; ------------------------------------------------------------------------------
 ;+ Authors: 	Ran# <ran.hash@proton.me>
 ;+ Created: 	2026/12/06 02:36:27.509659
-;+ Revised: 	2026/12/15 10:47:45.403342
+;+ Revised: 	2026/12/15 12:23:02.698703
 ; ------------------------------------------------------------------------------
 
 ; The Windows installer of the Rust app (Inno Setup 6), built by packaging/windows/build-installer.py, which passes
@@ -86,7 +86,9 @@ Type: files; Name: "{app}\timtapper.exe.old-*"
 Type: files; Name: "{app}\timtapper.exe.new"
 Type: files; Name: "{app}\timtapper.exe.staged"
 ; the folder itself, once empty: until 2.4.0 [InstallDelete] took the uninstall log too, so an install upgraded
-; then never recorded creating the folder and the uninstaller would leave it behind
+; then never recorded creating the folder and the uninstaller would leave it behind. Now the log is kept and Inno
+; appends to it (UninstallLogMode=append, the default, same AppId): a Python install's old entries stay in it and
+; are skipped at uninstall, their files being gone
 Type: dirifempty; Name: "{app}"
 
 [Files]

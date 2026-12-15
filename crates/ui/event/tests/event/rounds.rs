@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.959684
-+ Revised: 	2026/12/05 22:28:08.107346
++ Revised: 	2026/12/15 13:00:49.733847
 */
 
 //! The rounds: rows, cycling badges, adding and deleting (`tests/ui/test_event_view.py`).
@@ -137,7 +137,7 @@ fn delete_round_after_confirmation_and_cancel_keeps_it() {
                 confirm: "Delete".into(),
                 cancel: "Cancel".into(),
                 on_yes: dioxus::prelude::Callback::new(move |()| {
-                    edits.delete_round(1);
+                    assert!(edits.delete_round(1), "the round is deleted");
                 }),
             });
             if yes {

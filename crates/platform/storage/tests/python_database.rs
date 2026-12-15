@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.772936
-+ Revised: 	2026/12/15 11:36:58.069514
++ Revised: 	2026/12/15 12:49:58.825302
 */
 
 //! The Rust app opens what the Python app left behind. `fixtures/python-0006.db` was built by the Python app's
@@ -151,12 +151,18 @@ fn every_python_backup_format_restores() {
         let restored = store.events().expect("events");
         assert_eq!(restored.len(), events);
         let parsed = timtapper_backup::parse_backup(&golden(version)).expect("parses");
-        let rounds = |n: Vec<usize>| n.into_iter().sum::<usize>();
-        assert_eq!(
-            rounds(restored.iter().map(|e| e.rounds.len()).collect()),
-            rounds(parsed.iter().map(|e| e.rounds.len()).collect()),
-            "v{version}: every round restored"
-        );
+        // the same events, each with its name, date and number of rounds, whatever order the store lists them in
+        let mut restored: Vec<(String, String, usize)> = restored
+            .iter()
+            .map(|e| (e.name.clone(), e.date.clone(), e.rounds.len()))
+            .collect();
+        let mut parsed: Vec<(String, String, usize)> = parsed
+            .iter()
+            .map(|e| (e.name.clone(), e.date.clone(), e.rounds.len()))
+            .collect();
+        restored.sort();
+        parsed.sort();
+        assert_eq!(restored, parsed, "v{version}: every event and round restored");
     }
 }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 23:26:58.099146
-+ Revised: 	2026/12/15 09:45:47.056946
++ Revised: 	2026/12/15 13:00:49.880104
 */
 
 //! Settings › About (the global About standard): the app's mark, name and line; its version and which build it is;
@@ -62,17 +62,27 @@ pub fn About() -> Element {
             }
             p { class: "text", {fill(&tr("Licence: {licence}"), &[("licence", "PayBack License v2.0")])} }
             LicenceText { title: tr("Read the licence"), url: PAYBACK.to_string(), testid: "licence-app" }
-            nav { class: "about-links",
-                a { href: REPOSITORY, target: "_blank", rel: "noopener", {tr("Source code")} }
-                a { href: "{REPOSITORY}/releases", target: "_blank", rel: "noopener", {tr("Releases")} }
-                a { href: "{REPOSITORY}/blob/main/CHANGELOG.md", target: "_blank", rel: "noopener", {tr("Changelog")} }
-                a { href: "{REPOSITORY}/blob/main/CONTRIBUTING.md#reporting-bugs", target: "_blank", rel: "noopener",
-                    {tr("Report a problem")} }
-                // what isn't Breren's, on its own page (credits.rs), as apps keep it off their settings
-                button { class: "link-button", "data-testid": "about-credits",
-                    onclick: move |_| { navigator().push(crate::CREDITS_PATH); },
-                    {tr("Credits")}
-                }
+            AboutLinks {}
+        }
+    }
+}
+
+/// The project's links, and Credits (what isn't Breren's, on its own page in the app: credits.rs).
+#[component]
+fn AboutLinks() -> Element {
+    let appearance = use_appearance();
+    let tr = |s: &str| appearance.tr(s);
+    rsx! {
+        nav { class: "about-links",
+            a { href: REPOSITORY, target: "_blank", rel: "noopener", {tr("Source code")} }
+            a { href: "{REPOSITORY}/releases", target: "_blank", rel: "noopener", {tr("Releases")} }
+            a { href: "{REPOSITORY}/blob/main/CHANGELOG.md", target: "_blank", rel: "noopener", {tr("Changelog")} }
+            a { href: "{REPOSITORY}/blob/main/CONTRIBUTING.md#reporting-bugs", target: "_blank", rel: "noopener",
+                {tr("Report a problem")} }
+            // what isn't Breren's, on its own page (credits.rs), as apps keep it off their settings
+            button { class: "link-button", "data-testid": "about-credits",
+                onclick: move |_| { navigator().push(crate::CREDITS_PATH); },
+                {tr("Credits")}
             }
         }
     }
