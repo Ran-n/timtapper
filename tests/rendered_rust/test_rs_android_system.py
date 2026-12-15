@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 18:08:55.348068
-Revised: 2026/12/10 22:06:57.110862
+Revised: 2026/12/15 09:55:56.204195
 
 Android's own parts of the shell, on the phone: the back key, the phone's dark mode switched with the app open, the
 log file, and the app removed from Recents.
@@ -31,6 +31,17 @@ def test_androids_back_key_returns_to_the_list_then_leaves_without_a_crash(shown
     shown.press_back()
     shown.bring_back()
     assert shown.state()["screen"] == "/events", "the app was in the background, alive, and came back as it was"
+
+
+def test_androids_back_key_returns_from_the_credits_to_settings(shown):
+    if shown.name != "android":
+        pytest.skip("Android's back key")
+    shown.show("/settings")
+    shown.page.locator("[data-testid=about-credits]").scroll_into_view_if_needed()
+    shown.tap("about-credits")
+    shown.wait_state(lambda s: s["screen"] == "/credits")
+    shown.press_back()
+    shown.wait_state(lambda s: s["screen"] == "/settings")
 
 
 def test_switching_androids_dark_mode_keeps_the_app_running_and_followed(shown):

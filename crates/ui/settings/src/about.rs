@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 23:26:58.099146
-+ Revised: 	2026/12/13 20:42:42.233666
++ Revised: 	2026/12/15 09:45:47.056946
 */
 
 //! Settings › About (the global About standard): the app's mark, name and line; its version and which build it is;
@@ -42,6 +42,9 @@ pub fn About() -> Element {
                 div {
                     p { class: "about-name", "Timtapper" }
                     p { class: "text muted", {tr("Match tracker for the One Piece Trading Card Game.")} }
+                    p { class: "text muted small", "data-testid": "about-fan-made",
+                        {tr("Fan-made tracker. Not affiliated with or endorsed by Bandai, Eiichiro Oda or Shueisha.")}
+                    }
                 }
             }
             p { class: "text", "data-testid": "about-version", "{version} · {build}" }
@@ -64,6 +67,11 @@ pub fn About() -> Element {
                 a { href: "{REPOSITORY}/blob/main/CHANGELOG.md", target: "_blank", rel: "noopener", {tr("Changelog")} }
                 a { href: "{REPOSITORY}/blob/main/CONTRIBUTING.md#reporting-bugs", target: "_blank", rel: "noopener",
                     {tr("Report a problem")} }
+                // what isn't Breren's, on its own page (credits.rs), as apps keep it off their settings
+                button { class: "link-button", "data-testid": "about-credits",
+                    onclick: move |_| { navigator().push(crate::CREDITS_PATH); },
+                    {tr("Credits")}
+                }
             }
         }
     }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.301774
-+ Revised: 	2026/12/08 13:04:29.831750
++ Revised: 	2026/12/15 09:45:47.113454
 */
 
 /* Settings: the theme previews. Each swatch carries its theme's light (--l-*) and dark (--d-*) colours; the rules
@@ -64,3 +64,7 @@
 .about-links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .about-links a, .about a[href^="mailto"] { color: var(--primary); font-weight: 600; }
 .about-links a { min-height: 40px; display: inline-flex; align-items: center; }
+/* Credits: a link-looking button (it opens a page in the app, not a site) */
+.about-links .link-button { min-height: 40px; display: inline-flex; align-items: center; padding: 0; border: 0;
+  background: none; color: var(--primary); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.about .small { font-size: 13px; }

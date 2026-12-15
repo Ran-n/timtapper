@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/14 20:48:37.515190
++ Revised: 	2026/12/15 09:45:46.959267
 -->
 
 # User guide
@@ -154,15 +154,14 @@ restores.
 ## About
 
 Settings › About says which version you run and which build it is (a release for your platform, or built from
-source), who makes the app (Ran#, published by Breren), its licence, readable in place, and links to the source
-code, the releases, the changelog and where to report a problem.
+source), who makes the app (Ran#, published by Breren), that it is fan-made and not affiliated with Bandai, its
+licence, readable in place, and links to the source code, the releases, the changelog, where to report a problem, and
+Credits.
 
-## Thanks
-
-Settings › Thanks, after About, credits what the app uses that isn't its own, each licence readable in place: the
-Poppins font, Material Icons, the bye's jester (Microsoft's Fluent Emoji) and the Rust libraries; and the notices
-that leader portraits are crops of the official card art, that the app is fan-made and not affiliated with Bandai,
-and that leader data comes from optcgapi.com.
+**Credits**, the last of those links, opens a page of what the app uses that isn't its own, each licence readable in
+place: the Poppins font, Material Icons, the bye's jester (Microsoft's Fluent Emoji) and the Rust libraries; and the
+notices that leader portraits are crops of the official card art and that leader data comes from optcgapi.com. The
+back arrow (or Android's back) returns to Settings.
 
 ## Logs
 

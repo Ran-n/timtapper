@@ -1,0 +1,62 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/13 20:42:42.368595
++ Revised: 	2026/12/15 09:45:47.025341
+*/
+
+//! The Credits page (the global About standard's credits, kept off the Settings tab as apps do: Android's "Open
+//! source licenses", iOS's Acknowledgements), opened from the small Credits link in Settings › About: what the app
+//! uses that isn't Breren's, each with its licence read in place: the Poppins font, Material Icons, the bye's jester
+//! (Fluent Emoji), the Rust libraries, the card art the leader portraits are cut from, and the leader data from
+//! optcgapi.com. The fan-made notice stays in About, where it is seen.
+
+use dioxus::prelude::*;
+use timtapper_ui_shared::{IconView, UpdateBanner, icons, use_appearance};
+
+use crate::{SETTINGS_CSS, licence_text::LicenceText};
+
+/// The Credits page's path; the workspace's route for it is pinned to it by its test.
+pub const CREDITS_PATH: &str = "/credits";
+
+const POPPINS: Asset = asset!("/assets/licences/poppins-ofl.txt");
+const MATERIAL: Asset = asset!("/assets/licences/material-icons-license.txt");
+const FLUENT: Asset = asset!("/assets/licences/fluent-emoji-license.txt");
+const CRATES: Asset = asset!("/assets/licences/rust-crates.html");
+
+/// The Credits page, above the Settings tab: a back arrow and the credits.
+#[component]
+pub fn CreditsPage() -> Element {
+    let appearance = use_appearance();
+    rsx! {
+        document::Stylesheet { href: SETTINGS_CSS }
+        // the update banner and the title stay on top as the page scrolls, as on every screen
+        div { class: "top-area",
+            UpdateBanner {}
+            header { class: "top-bar",
+                button { class: "icon-button", "aria-label": appearance.tr("Back"), "data-testid": "back",
+                    onclick: move |_| navigator().go_back(),
+                    IconView { icon: icons::ARROW_BACK }
+                }
+                h1 { {appearance.tr("Credits")} }
+            }
+        }
+        main { class: "screen", Credits {} }
+    }
+}
+
+/// The credits themselves.
+#[component]
+pub fn Credits() -> Element {
+    let appearance = use_appearance();
+    let tr = |s: &str| appearance.tr(s);
+    rsx! {
+        div { class: "card about", "data-testid": "credits",
+            LicenceText { title: tr("Poppins font: SIL Open Font License 1.1"), url: POPPINS.to_string(), testid: "licence-poppins" }
+            LicenceText { title: tr("Material Icons: Creative Commons Attribution 4.0"), url: MATERIAL.to_string(), testid: "licence-icons" }
+            LicenceText { title: tr("Bye jester: Microsoft's Fluent Emoji, MIT License"), url: FLUENT.to_string(), testid: "licence-jester" }
+            LicenceText { title: tr("Rust libraries the app is built with"), url: CRATES.to_string(), html: true, testid: "licence-crates" }
+            p { class: "text muted", {tr("Leader portraits are small crops of the official card art, which belongs to its owners.")} }
+            p { class: "text muted", {tr("Leader data from optcgapi.com.")} }
+        }
+    }
+}

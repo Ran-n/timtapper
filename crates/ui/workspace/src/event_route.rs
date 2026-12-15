@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:58.645419
-+ Revised: 	2026/12/14 20:53:28.653259
++ Revised: 	2026/12/15 09:45:47.231236
 */
 
 //! An event's place in the routes: its screen (`timtapper_ui_event`), and leaving an untouched new event for another
@@ -31,7 +31,7 @@ pub fn EventRoute(id: i64) -> Element {
         for shown in [id] {
             EventPage { key: "{shown}", id: shown }
         }
-        BackHandler { from: BackFrom::Event }
+        BackHandler { from: BackFrom::Page }
         ScrollPlace {}
         DriverState {}
     }

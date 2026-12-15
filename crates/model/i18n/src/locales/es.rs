@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/14 19:37:43.963736
++ Revised: 	2026/12/15 09:45:47.287731
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary
@@ -110,6 +110,7 @@ pub static ES: &[(&str, &str)] = &[
         "Couldn't move your data to {to} ({reason}): using {from} until the next start",
         "No se pudieron mover tus datos a {to} ({reason}): se usa {from} hasta el próximo inicio",
     ),
+    ("Credits", "Créditos"),
     ("Dark", "Oscuro"),
     ("Date", "Fecha"),
     ("Delete", "Borrar"),
@@ -135,8 +136,8 @@ pub static ES: &[(&str, &str)] = &[
     ("Extra Battle #{n}", "Extra Battle #{n}"),
     ("Extra Grand Battle", "Extra Grand Battle"),
     (
-        "Fan-made tracker. Not affiliated with or endorsed by Bandai, Eiichiro Oda or Shueisha. Leader data from optcgapi.com.",
-        "Tracker hecho por fans. Sin relación ni respaldo de Bandai, Eiichiro Oda o Shueisha. Datos de líderes de optcgapi.com.",
+        "Fan-made tracker. Not affiliated with or endorsed by Bandai, Eiichiro Oda or Shueisha.",
+        "Tracker hecho por fans. Sin relación ni respaldo de Bandai, Eiichiro Oda o Shueisha.",
     ),
     ("Fewer losses", "Menos derrotas"),
     ("Fewer wins", "Menos victorias"),
@@ -153,6 +154,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Hide", "Ocultar"),
     ("Import backup", "Importar copia"),
     ("Language", "Idioma"),
+    ("Leader data from optcgapi.com.", "Datos de líderes de optcgapi.com."),
     (
         "Leader portraits are small crops of the official card art, which belongs to its owners.",
         "Los retratos de líderes son pequeños recortes del arte oficial de las cartas, que pertenece a sus dueños.",
@@ -281,7 +283,6 @@ pub static ES: &[(&str, &str)] = &[
     ("Team battle #{n}", "Equipos #{n}"),
     ("Testing", "Testeo"),
     ("Testing #{n}", "Testeo #{n}"),
-    ("Thanks", "Agradecimientos"),
     ("That event no longer exists", "Ese evento ya no existe"),
     (
         "The download of Timtapper {version} didn't match its checksum, so it wasn't installed.",
