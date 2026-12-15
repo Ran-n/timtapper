@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.972051
-+ Revised: 	2026/12/10 21:53:38.431483
++ Revised: 	2026/12/15 11:20:57.482492
 */
 
 //! The sentence a person reads when the store refuses or fails: one per [`Refusal`] and [`StoreError`] variant, in
@@ -25,6 +25,22 @@ pub fn store_error_sentence(error: &StoreError, tr: Translate<'_>) -> String {
             &[("error", detail)],
         ),
         StoreError::Newer(_) => tr("Your data was saved by a newer version of timtapper. Update timtapper to open it."),
+        StoreError::Older(revision) => fill(
+            &tr(
+                "Your data is from an old version of timtapper (revision {revision}). Open it once in timtapper 1.5 first, then here.",
+            ),
+            &[("revision", revision)],
+        ),
+    }
+}
+
+/// What went wrong reading the data, as one translated sentence. A failed read changed nothing, so it never reads
+/// "Could not save the change"; the other failures read as [`store_error_sentence`] words them.
+#[must_use]
+pub fn read_error_sentence(error: &StoreError, tr: Translate<'_>) -> String {
+    match error {
+        StoreError::Database(detail) => fill(&tr("Could not read the data ({error})"), &[("error", detail)]),
+        other => store_error_sentence(other, tr),
     }
 }
 
@@ -52,6 +68,7 @@ pub fn refusal_reason(refusal: &Refusal, tr: Translate<'_>) -> String {
         Refusal::UnknownSet(code) => fill(&tr("unknown set {code!r}"), &[("code!r", &quoted(code))]),
         Refusal::InvalidBestOf => tr("best_of must be 1 or 3"),
         Refusal::ByeHasNoOpponent => tr("a bye has no opponent"),
+        Refusal::NotedGamesWouldBeDropped => tr("the change drops games that hold a result or a turn order"),
         Refusal::OpponentRequired => tr("a played round needs an opponent"),
         Refusal::ByeHasNoGames => tr("a bye has no games"),
         Refusal::NoSuchGame { game_no, best_of } => fill(
@@ -69,4 +86,37 @@ pub fn refusal_reason(refusal: &Refusal, tr: Translate<'_>) -> String {
 /// `text` in single quotes, as Python's `{value!r}` shows a string.
 fn quoted(text: &str) -> String {
     format!("'{text}'")
+}
+
+#[cfg(test)]
+mod tests {
+    use timtapper_events::StoreError;
+
+    use super::{read_error_sentence, store_error_sentence};
+
+    fn english(s: &str) -> String {
+        s.to_owned()
+    }
+
+    #[test]
+    fn a_failed_read_is_not_worded_as_a_failed_save() {
+        let database = StoreError::Database("disk gone".into());
+        assert_eq!(
+            read_error_sentence(&database, &english),
+            "Could not read the data (disk gone)"
+        );
+        assert_eq!(
+            store_error_sentence(&database, &english),
+            "Could not save the change (disk gone)"
+        );
+    }
+
+    #[test]
+    fn other_read_failures_keep_their_sentence() {
+        let incompatible = StoreError::Incompatible("v9".into());
+        assert_eq!(
+            read_error_sentence(&incompatible, &english),
+            store_error_sentence(&incompatible, &english)
+        );
+    }
 }

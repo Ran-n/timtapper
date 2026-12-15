@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.910831
-+ Revised: 	2026/12/14 19:42:35.224132
++ Revised: 	2026/12/15 11:58:56.925788
 -->
 
 <div align="center">
@@ -105,7 +105,7 @@ Get the newest version from the [latest release](https://github.com/Ran-n/timtap
 
 | System   | File                                              | What it is                                                                                                         |
 |----------|---------------------------------------------------|--------------------------------------------------------------------------------------------------------------------|
-| Windows  | `timtapper-<version>-windows-x86_64-setup.exe`    | **The installer. Pick this one on Windows.** Installs for you alone, with no administrator password; adds a Start-menu entry and an uninstaller. |
+| Windows  | `timtapper-<version>-windows-x86_64-setup.exe`    | **The installer. Pick this one on Windows.** Installs for you alone (the default), with no administrator password; adds a Start-menu entry and an uninstaller. |
 | Windows  | `timtapper-<version>-windows-x86_64-portable.exe` | The portable app: runs from any folder, installs nothing.                                                          |
 | Android  | `timtapper-<version>-universal.apk`               | **Pick this one on Android.** Runs on every phone.                                                                 |
 | Android  | `timtapper-<version>-arm64-v8a.apk`, `-armeabi-v7a.apk`, `-x86_64.apk` | Smaller, each for one kind of processor (most phones are arm64-v8a; armeabi-v7a is for old 32-bit phones). |
@@ -282,7 +282,7 @@ Contributions are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) explains how. Cont
 [Material Icons](https://fonts.google.com/icons) (CC BY 4.0), the bye jester from Microsoft's
 [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT), card data from [optcgapi.com](https://optcgapi.com)
 and [Limitless TCG](https://onepiece.limitlesstcg.com/), badges by [shields.io](https://shields.io) with logos from
-[Simple Icons](https://simpleicons.org) (CC0). Every licence is readable in **Settings › About**.
+[Simple Icons](https://simpleicons.org) (CC0). Every licence is readable in the app: **Settings › About › Credits**.
 
 ---
 

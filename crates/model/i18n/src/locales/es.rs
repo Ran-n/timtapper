@@ -1,12 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/15 09:45:47.287731
++ Revised: 	2026/12/15 11:25:20.309229
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary
 //! search. Generated once from the Python app's `i18n/translations.py`; edit it by hand from now on, adding
 //! every new text to every locale in the same change.
+//! One flat list of pairs: it runs past the 500-line rule on purpose, since splitting it would scatter the
+//! sorted lookup.
 
 /// Spanish, sorted by key.
 pub static ES: &[(&str, &str)] = &[
@@ -60,7 +62,6 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("Check now", "Comprobar ahora"),
     ("Checking for updates…", "Buscando actualizaciones…"),
-    ("Choose a backup file", "Elige un archivo de copia"),
     ("Classic", "Clásico"),
     ("Clear filters", "Quitar filtros"),
     (
@@ -78,8 +79,8 @@ pub static ES: &[(&str, &str)] = &[
     ("Could not open this text", "No se pudo abrir este texto"),
     ("Could not read that file", "No se pudo leer ese archivo"),
     (
-        "Could not restore the backup ({error})",
-        "No se pudo restaurar la copia ({error})",
+        "Could not read the data ({error})",
+        "No se pudieron leer los datos ({error})",
     ),
     (
         "Could not save the change ({error})",
@@ -153,6 +154,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Heroines Battle #{n}", "Heroines Battle #{n}"),
     ("Hide", "Ocultar"),
     ("Import backup", "Importar copia"),
+    ("L", "D"),
     ("Language", "Idioma"),
     ("Leader data from optcgapi.com.", "Datos de líderes de optcgapi.com."),
     (
@@ -369,6 +371,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Updates", "Actualizaciones"),
     ("Updating…", "Actualizando…"),
     ("Version {version}", "Versión {version}"),
+    ("W", "V"),
     ("W-L", "V-D"),
     ("Went 1st", "Fui 1º"),
     ("Went 2nd", "Fui 2º"),
@@ -392,6 +395,10 @@ pub static ES: &[(&str, &str)] = &[
     ("Yellow", "Amarillo"),
     ("You", "Tú"),
     ("You chose turn", "Elegiste turno"),
+    (
+        "Your data is from an old version of timtapper (revision {revision}). Open it once in timtapper 1.5 first, then here.",
+        "Tus datos son de una versión antigua de timtapper (revisión {revision}). Ábrelos una vez en timtapper 1.5 y luego aquí.",
+    ),
     (
         "Your data only lives on this device. Export a backup now and then so you never lose it.",
         "Tus datos solo están en este dispositivo. Exporta una copia de vez en cuando para no perderlos nunca.",
@@ -572,6 +579,14 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("round {round_id} not found", "no se encontró la ronda {round_id}"),
     ("the answer was too large", "la respuesta era demasiado grande"),
+    (
+        "the backup file is larger than {megabytes} MB, so it is not read",
+        "el archivo de copia ocupa más de {megabytes} MB, así que no se lee",
+    ),
+    (
+        "the change drops games that hold a result or a turn order",
+        "el cambio quita partidas que tienen resultado u orden de turno",
+    ),
     ("the check crashed", "la comprobación falló de forma inesperada"),
     ("the connection failed", "falló la conexión"),
     ("the download stopped", "la descarga se detuvo"),
@@ -631,7 +646,6 @@ pub static ES: &[(&str, &str)] = &[
         "{n} leaders in the catalogue. New sets are added automatically.",
         "{n} líderes en el catálogo. Las colecciones nuevas se añaden solas.",
     ),
-    ("{n} new leaders added", "{n} líderes nuevos añadidos"),
     (
         "{n} pictures could not be downloaded",
         "{n} imágenes no se pudieron descargar",

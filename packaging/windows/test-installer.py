@@ -4,10 +4,10 @@ Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 02:41:31.076937
 Revised: 2026/12/14 19:42:35.254781
 
-Test the Windows installer end to end: install fresh into a folder already holding other files and check they are
-kept, then install silently into a scratch folder (desktop shortcut on), check the program, the installed-app record,
-both shortcuts and `timtapper --version`, install again over it, uninstall, and fail if anything is left. Run
-locally and by CI before a release is uploaded.
+Test the Windows installer end to end: install fresh into a folder already holding other files, then upgrade it, and
+check they are kept, then install silently into a scratch folder (desktop shortcut on), check the program, the
+installed-app record, both shortcuts and `timtapper --version`, install again over it, uninstall, and fail if anything
+is left. Run locally and by CI before a release is uploaded.
 
 It refuses to run beside a real installation (its record, its folder or its shortcuts), and only ever deletes its
 own scratch folder under target/.
@@ -17,7 +17,7 @@ then checks the upgrade leaves exactly the new program in its folder. The data f
 installer writes it and the test never starts the app beyond `--version`.
 
 Usage: python packaging/windows/test-installer.py [--setup dist/timtapper-<version>-windows-x86_64-setup.exe]
-       [--over ../timtapper/dist/timtapper-1.5.0-windows-x64-setup.exe]
+       [--over dist/timtapper-1.5.0-windows-x64-setup.exe]
 """
 
 import argparse
@@ -119,7 +119,8 @@ def uninstall(target: Path) -> None:
 
 def check_fresh_install_keeps_others(setup: Path) -> None:
     """A first install into a folder the person chose that holds their own files (Downloads, say) adds the program
-    and deletes nothing; the uninstaller then takes only the program."""
+    and deletes nothing, nor does an upgrade over it (which Windows' record then names); the uninstaller then takes
+    only the program."""
     chosen = SCRATCH / "Chosen"
     theirs = [chosen / "mine.txt", chosen / "sub" / "also mine.txt"]
     for path in theirs:
@@ -128,6 +129,9 @@ def check_fresh_install_keeps_others(setup: Path) -> None:
     install(setup, chosen)
     assert all(p.is_file() for p in theirs), f"a fresh install deleted files it didn't put there: {theirs}"
     assert (chosen / "timtapper.exe").is_file(), "no program"
+    install(setup, chosen)  # an upgrade, now that Windows' record names the folder
+    assert all(p.is_file() for p in theirs), f"an upgrade deleted files it didn't put there: {theirs}"
+    assert (chosen / "timtapper.exe").is_file(), "no program after the upgrade"
     subprocess.run([str(chosen / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], check=True)
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline and ((chosen / "timtapper.exe").exists() or record() is not None):

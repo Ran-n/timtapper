@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 01:38:07.936716
-+ Revised: 	2026/12/06 22:42:59.786776
++ Revised: 	2026/12/15 11:36:56.914702
 */
 
 //! Release keys and the proof every update carries: a signature in minisign's format over the file's BLAKE2b-512
@@ -92,6 +92,15 @@ pub fn trusted_keys() -> Result<Vec<PublicKey>, KeyError> {
     {
         return Ok(vec![PublicKey::from_hex(&key)?]);
     }
+    built_in_keys()
+}
+
+/// The keys compiled into the program, and no other: what a release is checked against outside a debug build's
+/// override (`timtapper-sign verify` uses these unless it is told another key).
+///
+/// # Errors
+/// [`KeyError`] when a built-in key is malformed (a test checks they never are).
+pub fn built_in_keys() -> Result<Vec<PublicKey>, KeyError> {
     RELEASE_KEYS.iter().map(|k| PublicKey::from_hex(k)).collect()
 }
 

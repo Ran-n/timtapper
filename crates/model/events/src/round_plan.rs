@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:04.839309
-+ Revised: 	2026/12/05 21:44:37.836397
++ Revised: 	2026/12/15 11:36:58.287170
 */
 
 //! What adding or changing a round does to its opponent, kind, best-of and games (`add_round` and `update_round`
@@ -53,9 +53,23 @@ pub fn plan_new_round(new: &NewRound) -> Result<RoundPlan, Refusal> {
 /// one, unless that would drop games already noted; making it a bye drops its opponent and games; making a bye
 /// a played round needs an opponent.
 ///
+/// A change that would drop a game holding a result or a turn order is refused, unless the change says it was
+/// confirmed ([`RoundChange::drop_noted`]): losing a noted game is never a side effect of another edit.
+///
 /// # Errors
-/// [`Refusal::InvalidBestOf`], [`Refusal::ByeHasNoOpponent`] or [`Refusal::OpponentRequired`].
+/// [`Refusal::InvalidBestOf`], [`Refusal::ByeHasNoOpponent`], [`Refusal::OpponentRequired`] or
+/// [`Refusal::NotedGamesWouldBeDropped`].
 pub fn plan_round_change(round: &Round, change: &RoundChange) -> Result<RoundPlan, Refusal> {
+    let plan = change_plan(round, change)?;
+    let drops_noted = plan.games.is_some_and(|kept| round.noted_beyond(kept));
+    if drops_noted && !change.drop_noted {
+        return Err(Refusal::NotedGamesWouldBeDropped);
+    }
+    Ok(plan)
+}
+
+/// The plan for `change` to `round`, whatever games it drops.
+fn change_plan(round: &Round, change: &RoundChange) -> Result<RoundPlan, Refusal> {
     let best_of = change.best_of.map(check_best_of).transpose()?;
     let kind = change.kind.unwrap_or(round.kind);
     let current = round.opponent.as_ref().map(|l| l.code.clone());

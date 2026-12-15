@@ -8,7 +8,7 @@
 
 use std::collections::BTreeSet;
 
-use super::{KEPT_EVENTS, kept_open_rounds, open_rounds_key};
+use crate::open_rounds::{KEPT_EVENTS, kept_open_rounds, open_rounds_key};
 
 #[test]
 fn each_events_opened_rounds_come_back_for_it_alone() {

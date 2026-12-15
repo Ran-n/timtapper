@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.215701
-+ Revised: 	2026/12/02 21:15:25.263858
++ Revised: 	2026/12/15 11:36:57.748736
 */
 
 //! Reading events with their rounds and games: three queries, joined in memory, newest event first.
@@ -59,9 +59,15 @@ fn games_by_round(conn: &Connection, only: Option<i64>) -> rusqlite::Result<Hash
     let mut stmt = conn.prepare(GAMES)?;
     let rows = stmt.query_map([only], |row| {
         let result: Option<String> = row.get(2)?;
+        // no result is NULL; a letter that is no result is a damaged row, which fails the read rather than show
+        // the game as unplayed
+        let result = result
+            .as_deref()
+            .map(|letter| GameResult::from_letter(letter).ok_or_else(|| invalid(2, "game result", letter)))
+            .transpose()?;
         let game = Game {
             game_no: row.get(1)?,
-            result: result.as_deref().and_then(GameResult::from_letter),
+            result,
             went_first: row.get(3)?,
             chose_turn: row.get(4)?,
         };

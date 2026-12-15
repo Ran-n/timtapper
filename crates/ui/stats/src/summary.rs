@@ -11,7 +11,7 @@ use dioxus::prelude::*;
 use timtapper_stats::{Matchup, Summary, percent};
 use timtapper_ui_shared::{
     BigNumber, Caption, Card, LeaderRow, RecordBadges, RowLook, StatTile, leader_of, rate_color, result_color,
-    use_appearance, use_leaders,
+    result_letter, use_appearance, use_leaders,
 };
 
 /// Every tile of `summary`.
@@ -48,7 +48,7 @@ pub fn SummaryTiles(summary: Summary) -> Element {
                     span { "—" }
                 }
                 for (i, result) in summary.recent.iter().enumerate() {
-                    span { key: "{i}", class: "form-chip", background: "{result_color(*result)}", "{result.letter()}" }
+                    span { key: "{i}", class: "form-chip", background: "{result_color(*result)}", {result_letter(&appearance, *result)} }
                 }
             }
         }

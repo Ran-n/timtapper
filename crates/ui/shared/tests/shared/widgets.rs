@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.672214
-+ Revised: 	2026/12/05 23:00:58.196292
++ Revised: 	2026/12/15 11:25:19.832405
 */
 
 //! The shared components render as the screens expect (`tests/ui/test_widgets.py`).
@@ -11,8 +11,8 @@ use timtapper_catalog::Leader;
 use timtapper_events::{GameResult, Record};
 use timtapper_i18n::Lang;
 use timtapper_ui_shared::{
-    ByePortrait, Card, ChooserBadge, DieBadge, EmptyState, EventTypePill, IconView, LeaderRow, RecordBadges,
-    ResultBadge, RowLook, ScoreBadge, TurnBadge, breakable, color_bands, icons, portrait_border,
+    ByePortrait, ChooserBadge, DieBadge, EmptyState, EventTypePill, IconView, LeaderRow, RecordBadges, ResultBadge,
+    RowLook, ScoreBadge, TurnBadge, breakable, color_bands, icons, portrait_border,
     test_support::{Harness, Setup, render, render_with},
 };
 
@@ -37,14 +37,6 @@ fn an_icon_is_its_glyph_hidden_from_screen_readers() {
     assert!(page.contains(icons::ADD.0), "{page}");
     assert!(page.contains("aria-hidden=\"true\""));
     assert!(page.contains("font-size:18px;color:var(--primary);"), "{page}");
-}
-
-#[test]
-fn a_card_is_pressable_only_with_a_handler() {
-    let still = render(|| rsx! { Card { "x" } });
-    let pressable = render(|| rsx! { Card { onclick: |_| {}, "x" } });
-    assert!(!still.contains("pressable"), "{still}");
-    assert!(pressable.contains("card pressable"), "{pressable}");
 }
 
 #[test]
@@ -151,8 +143,8 @@ fn no_games_is_one_muted_dash() {
 
 #[test]
 fn results_read_without_colour() {
-    let win = render(|| rsx! { ResultBadge { result: GameResult::Win } });
-    let open = render(|| rsx! { ResultBadge { result: None } });
+    let win = render(|| rsx! { InHarness { lang: Lang::En, ResultBadge { result: GameResult::Win } } });
+    let open = render(|| rsx! { InHarness { lang: Lang::En, ResultBadge { result: None } } });
     assert!(win.contains(">W<") && win.contains("var(--success)"), "{win}");
     assert!(
         open.contains(">…<") && open.contains("var(--surface-highest)"),

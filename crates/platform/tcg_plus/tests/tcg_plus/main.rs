@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 21:25:56.096273
-+ Revised: 	2026/12/14 19:30:31.051112
++ Revised: 	2026/12/15 11:36:57.569429
 */
 
 //! The read-only TCG+ client against a local server answering as TCG+'s API does (shapes from its website's script):
@@ -166,6 +166,21 @@ async fn an_unreachable_tcg_plus_or_a_bad_proxy_is_a_network_error() {
         through_tor.is_ok(),
         "a SOCKS proxy is taken (nothing is sent until a call)"
     );
+    assert!(
+        matches!(
+            TcgPlus::new(timtapper_tcg_plus::API_BASE, TOKEN, Some("socks5://127.0.0.1:9050")),
+            Err(TcgPlusError::Network(_))
+        ),
+        "a proxy that leaves name lookups here is refused"
+    );
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn an_answer_over_its_cap_is_refused_as_unexpected() {
+    let big = format!(r#"{{"success":"{}"}}"#, "x".repeat((4 << 20) + 1));
+    let (base, _) = serve(HashMap::from([("/api/user/pairing/1", ok(&big))])).await;
+    let tcg = client(&base);
+    assert!(matches!(tcg.pairing(1).await, Err(TcgPlusError::Unexpected(_))));
 }
 #[tokio::test(flavor = "current_thread")]
 async fn an_expired_sign_in_or_a_failing_gateway_without_json_is_still_told_apart() {
@@ -234,6 +249,9 @@ async fn fields_sent_as_null_read_as_missing() {
     assert_eq!(rounds[0].opponent, Opponent::Unknown);
     assert!(tcg.standings(1).await.expect("an answer").is_empty());
     assert!(tcg.my_events(1).await.expect("an answer").is_empty());
+    // a standings answer without its event at all is no standings, not a refusal
+    let (no_event, _) = serve(HashMap::from([("/api/user/event/2/standing", ok(r#"{"success":{}}"#))])).await;
+    assert_eq!(client(&no_event).standings(2).await.expect("an answer"), Vec::new());
 }
 
 #[test]

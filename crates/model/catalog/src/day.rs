@@ -23,7 +23,8 @@ pub fn is_iso_day(text: &str) -> bool {
 /// The ISO text of the day `year`-`month`-`day`, `None` when there is no such day (31 February).
 #[must_use]
 pub fn day_from_parts(year: u32, month: u32, day: u32) -> Option<String> {
-    let valid = (1..=12).contains(&month) && day >= 1 && day <= days_in(year, month);
+    // year 1 onwards, as timtapper_events' dates (there is no year 0)
+    let valid = year >= 1 && (1..=12).contains(&month) && day >= 1 && day <= days_in(year, month);
     valid.then(|| format!("{year:04}-{month:02}-{day:02}"))
 }
 

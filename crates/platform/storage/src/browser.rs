@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:25.943867
-+ Revised: 	2026/12/02 21:15:24.343922
++ Revised: 	2026/12/15 11:36:57.842788
 */
 
 //! The web build's database file, kept where the Python web build kept it: Emscripten's IDBFS record in
@@ -84,17 +84,4 @@ pub async fn save(bytes: &[u8]) -> Result<(), BrowserStoreError> {
     let promise = save_db(Uint8Array::from(bytes)).map_err(|e| js_error(&e))?;
     JsFuture::from(promise).await.map_err(|e| js_error(&e))?;
     Ok(())
-}
-
-/// Saves `store` for the next visit: call it after every write, since on the web the database lives in memory.
-///
-/// # Errors
-/// [`timtapper_events::StoreError::Database`] when the bytes can't be taken or IndexedDB refuses; the change is
-/// still in memory, so the caller tells the person it wasn't saved.
-pub async fn persist(store: &mut crate::SqliteStore) -> Result<(), timtapper_events::StoreError> {
-    let bytes = store.to_bytes()?;
-    save(&bytes).await.map_err(|e| {
-        tracing::error!(%e, "the database was not saved to browser storage");
-        timtapper_events::StoreError::Database(e.to_string())
-    })
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:22.210765
-+ Revised: 	2026/12/05 22:26:55.779727
++ Revised: 	2026/12/15 11:21:00.842486
 */
 
 //! "New event" (`ui/events_view.py`'s `new_event` and `ui/context.py`'s `new_event`): a locals today with the leader
@@ -18,6 +18,9 @@ const NEW_EVENT_TYPE: &str = "locals";
 
 /// Creates the new event in `store` for `today`, worded in the reader's language.
 ///
+/// The set is worked out before anything is written, so a failed read creates nothing. The set is then saved as a
+/// second change; if that fails the event is removed again, so no half-made "Locals #N" is kept.
+///
 /// # Errors
 /// What the store refused or failed with; nothing was created then.
 pub fn create_new_event(store: &mut SharedStore, today: &str, tr: Translate<'_>) -> Result<Event, StoreError> {
@@ -27,21 +30,35 @@ pub fn create_new_event(store: &mut SharedStore, today: &str, tr: Translate<'_>)
     let names: Vec<&str> = names.iter().map(String::as_str).collect();
     let name = suggest_name(&event_name_template(tr, NEW_EVENT_TYPE), &names);
     let leader = store.last_used_leader()?.map(|l| l.code);
+    let played_in = set_for(store, today)?;
     let event = store.create_event(&NewEvent {
         name,
         event_type,
         date: today.to_owned(),
         leader,
     })?;
-    let leaders = store.leaders()?;
-    let Some(played_in) = set_on(today, &set_codes(&leaders), &store.release_dates()?) else {
+    let Some(set_code) = played_in else {
         return Ok(event);
     };
-    store.update_event(
-        event.id,
-        &EventChange {
-            set_code: Some(Some(played_in)),
-            ..EventChange::default()
-        },
-    )
+    let change = EventChange {
+        set_code: Some(Some(set_code)),
+        ..EventChange::default()
+    };
+    store
+        .update_event(event.id, &change)
+        .inspect_err(|_| undo_new_event(store, event.id))
+}
+
+/// The set `today` falls in, read from the catalogue and the release dates.
+fn set_for(store: &SharedStore, today: &str) -> Result<Option<String>, StoreError> {
+    let leaders = store.leaders()?;
+    Ok(set_on(today, &set_codes(&leaders), &store.release_dates()?))
+}
+
+/// Removes the event that a failed change left behind. A failure to remove it is logged; the caller's error is the
+/// answer either way.
+fn undo_new_event(store: &mut SharedStore, id: i64) {
+    if let Err(e) = store.delete_event(id) {
+        tracing::error!(event = id, error = %e, "new event left behind after its set failed to save");
+    }
 }

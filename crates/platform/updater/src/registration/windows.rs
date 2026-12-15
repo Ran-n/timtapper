@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 00:23:11.812068
-+ Revised: 	2026/12/07 00:23:11.812068
++ Revised: 	2026/12/15 11:36:56.951574
 */
 
 //! The installed-app record in the real registry: the per-user and all-users uninstall keys.
@@ -32,16 +32,6 @@ pub fn all_users() -> Option<RegistryRecord> {
         .open(UNINSTALL_KEY)
         .ok()
         .map(RegistryRecord)
-}
-
-/// The all-users record's folder, if there is one (read only: any user may look).
-#[must_use]
-pub fn all_users_folder() -> Option<String> {
-    LOCAL_MACHINE
-        .open(UNINSTALL_KEY)
-        .ok()?
-        .get_string("InstallLocation")
-        .ok()
 }
 
 /// An installed-app record in the registry.

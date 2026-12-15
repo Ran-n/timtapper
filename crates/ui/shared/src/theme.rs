@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.076089
-+ Revised: 	2026/12/06 17:17:19.369154
++ Revised: 	2026/12/15 11:25:18.947110
 */
 
 //! Themes and the colour vocabulary every screen shares, as `ui/theme.py`: a theme is a named pair of hand-picked
@@ -12,6 +12,9 @@
 use timtapper_i18n::Translate;
 
 use crate::{color::mix, legible::MIN_TEXT_CONTRAST, palettes::THEMES};
+
+mod mode;
+pub use mode::Mode;
 
 /// The theme a new install starts with.
 pub const DEFAULT_THEME: &str = "gruvbox";
@@ -70,9 +73,22 @@ impl Scheme {
     /// ([`Scheme::inks`]), and the soft fills made from them.
     #[must_use]
     pub fn css_vars(&self) -> String {
+        let scheme = if self.dark { "dark" } else { "light" };
+        let vars = self
+            .variables()
+            .iter()
+            .map(|(name, value)| format!("--{name}: {value};"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        format!("color-scheme: {scheme}; {vars}")
+    }
+
+    /// Each CSS variable's name and value: the page's colours, the text colours made legible and the soft fills made
+    /// from them.
+    fn variables(&self) -> Vec<(&'static str, String)> {
         let inks = self.inks();
         let tint = |color: &str, amount: f64| mix(color, self.surface, amount);
-        let pairs = [
+        vec![
             ("bg", self.bg.to_owned()),
             ("surface", self.surface.to_owned()),
             ("surface-low", mix(self.surface, self.bg, 0.5)),
@@ -96,15 +112,13 @@ impl Scheme {
             ("error-soft", tint(&inks.error, 0.22)),
             ("success", inks.success.clone()),
             ("success-soft", tint(&inks.success, 0.22)),
+            // the pills' and badges' tints for the other colours they are drawn in (`widgets::soft_fill`): an old
+            // WebView has no colour-mix to make them in the page
+            ("secondary-soft", tint(&inks.secondary, 0.22)),
+            ("tertiary-soft", tint(&inks.tertiary, 0.22)),
+            ("fg-muted-soft", tint(&inks.fg_muted, 0.22)),
             ("on-accent", inks.on_accent),
-        ];
-        let scheme = if self.dark { "dark" } else { "light" };
-        let vars = pairs
-            .iter()
-            .map(|(name, value)| format!("--{name}: {value};"))
-            .collect::<Vec<_>>()
-            .join(" ");
-        format!("color-scheme: {scheme}; {vars}")
+        ]
     }
 }
 
@@ -173,49 +187,6 @@ impl AppTheme {
                     ":root {{ {light} }} @media (prefers-color-scheme: dark) {{ :root {{ {dark} }} }}                      :root[data-system=light] {{ {light} }} :root[data-system=dark] {{ {dark} }}"
                 )
             }
-        }
-    }
-}
-
-/// Which palette shows: the platform's choice, or always light or dark.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Mode {
-    /// Follow the system (the browser on the web).
-    #[default]
-    System,
-    /// Always the light palette.
-    Light,
-    /// Always the dark palette.
-    Dark,
-}
-
-impl Mode {
-    /// Every mode, in the order Settings shows them.
-    pub const ALL: [Self; 3] = [Self::System, Self::Light, Self::Dark];
-
-    /// The stored key.
-    #[must_use]
-    pub fn key(self) -> &'static str {
-        match self {
-            Self::System => "system",
-            Self::Light => "light",
-            Self::Dark => "dark",
-        }
-    }
-
-    /// The mode a stored key names; System for any other (a value from an older release reads as the default).
-    #[must_use]
-    pub fn from_key(key: Option<&str>) -> Self {
-        Self::ALL.into_iter().find(|m| Some(m.key()) == key).unwrap_or_default()
-    }
-
-    /// The palette on screen in this mode when the system is in `system`.
-    #[must_use]
-    pub fn brightness(self, system: Brightness) -> Brightness {
-        match self {
-            Self::System => system,
-            Self::Light => Brightness::Light,
-            Self::Dark => Brightness::Dark,
         }
     }
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.215315
-+ Revised: 	2026/12/05 22:26:54.299101
++ Revised: 	2026/12/15 11:36:58.467275
 */
 
 //! A whole backup file and its events.
@@ -42,11 +42,27 @@ pub struct BackupEvent {
     pub rounds: Vec<BackupRound>,
 }
 
+/// The largest backup file read: a whole career's events run to a few megabytes, so a file this size is no backup.
+pub const MAX_BYTES: usize = 50 << 20;
+
+/// The size check: a file over [`MAX_BYTES`] is not read at all.
+fn check_size(data: &[u8]) -> Result<(), BackupError> {
+    if data.len() > MAX_BYTES {
+        return Err(BackupError::with(
+            "the backup file is larger than {megabytes} MB, so it is not read",
+            &[("megabytes", &(MAX_BYTES >> 20).to_string())],
+        ));
+    }
+    Ok(())
+}
+
 /// Validate a backup file and return its events.
 ///
 /// # Errors
-/// [`BackupError`] saying which event, round or game is wrong, or that the file is no backup this app reads.
+/// [`BackupError`] saying which event, round or game is wrong, that the file is larger than [`MAX_BYTES`], or that
+/// it is no backup this app reads.
 pub fn parse_backup(data: &[u8]) -> Result<Vec<BackupEvent>, BackupError> {
+    check_size(data)?;
     let payload: Value = serde_json::from_slice(data)
         .map_err(|e| BackupError::with("not a JSON file: {error}", &[("error", &e.to_string())]))?;
     let Value::Object(payload) = payload else {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.373087
-+ Revised: 	2026/12/05 22:59:10.369156
++ Revised: 	2026/12/15 11:25:18.765687
 */
 
 //! Soft-tinted labels (`ui/widgets.py`): the plain pill, the event type in its tier's colour with its icon, and a
@@ -25,12 +25,13 @@ pub fn Pill(
     #[props(default)] testid: String,
 ) -> Element {
     let weight = if heavy { " heavy" } else { "" };
+    let fill = soft_fill(&color);
     rsx! {
         span {
             class: "pill{weight}",
             "data-testid": "{testid}",
             color: "{color}",
-            background: "color-mix(in srgb, {color} 22%, var(--surface))",
+            background: "{fill}",
             font_size: "{size}px",
             if let Some(icon) = icon {
                 IconView { icon, size: size + 2.0, color: "{color}" }
@@ -38,6 +39,21 @@ pub fn Pill(
             "{text}"
         }
     }
+}
+
+/// The colour variables a pill or badge is drawn in, each with its soft tint (`--<name>-soft`, made by `theme.rs`).
+const TINTED: [&str; 6] = ["primary", "secondary", "tertiary", "success", "error", "fg-muted"];
+
+/// The soft fill under a colour variable: its tint from the theme, 22 % of the colour over the card. Only the
+/// variables in [`TINTED`] have one; any other reads as the muted tint.
+#[must_use]
+pub fn soft_fill(color: &str) -> String {
+    let name = color
+        .strip_prefix("var(--")
+        .and_then(|rest| rest.strip_suffix(')'))
+        .filter(|name| TINTED.contains(name))
+        .unwrap_or("fg-muted");
+    format!("var(--{name}-soft)")
 }
 
 /// The icon of each event type; with the tier colour, what tells types apart.

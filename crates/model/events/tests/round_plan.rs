@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 16:08:37.926897
-+ Revised: 	2026/12/08 16:08:37.926897
++ Revised: 	2026/12/15 11:36:58.429063
 */
 
 //! What adding or changing a round does to its opponent, kind, best-of and games.
@@ -173,7 +173,13 @@ fn making_a_round_a_bye_drops_its_opponent_and_games() {
         kind: Some(Kind::Bye),
         ..RoundChange::default()
     };
-    let planned = plan_round_change(&round(Kind::TopCut, 3, &[1]), &bye);
+    let noted = round(Kind::TopCut, 3, &[1]);
+    assert_eq!(plan_round_change(&noted, &bye), Err(Refusal::NotedGamesWouldBeDropped));
+    let confirmed = RoundChange {
+        drop_noted: true,
+        ..bye.clone()
+    };
+    let planned = plan_round_change(&noted, &confirmed);
     assert_eq!(planned, Ok(plan(None, Kind::Bye, 1, Some(0))));
     let with_opponent = RoundChange {
         kind: Some(Kind::Bye),
@@ -223,4 +229,47 @@ fn a_bye_made_a_played_round_needs_an_opponent_and_gets_its_games() {
     };
     let planned = plan_round_change(&round(Kind::Bye, 1, &[]), &top_cut);
     assert_eq!(planned, Ok(plan(Some(OPPONENT), Kind::TopCut, 3, Some(3))));
+}
+
+#[test]
+fn a_lower_best_of_that_would_drop_a_noted_game_is_refused_unless_confirmed() {
+    let lower = RoundChange {
+        best_of: Some(1),
+        ..RoundChange::default()
+    };
+    let noted = round(Kind::Swiss, 3, &[2]);
+    assert_eq!(
+        plan_round_change(&noted, &lower),
+        Err(Refusal::NotedGamesWouldBeDropped)
+    );
+    let confirmed = RoundChange {
+        drop_noted: true,
+        ..lower
+    };
+    assert_eq!(
+        plan_round_change(&noted, &confirmed),
+        Ok(plan(Some(OPPONENT), Kind::Swiss, 1, Some(1)))
+    );
+}
+
+#[test]
+fn a_bye_over_noted_games_is_refused_unless_confirmed_and_an_unnoted_drop_is_not() {
+    let bye = RoundChange {
+        kind: Some(Kind::Bye),
+        opponent: Some(None),
+        ..RoundChange::default()
+    };
+    assert_eq!(
+        plan_round_change(&round(Kind::Swiss, 3, &[1]), &bye),
+        Err(Refusal::NotedGamesWouldBeDropped)
+    );
+    assert!(
+        plan_round_change(&round(Kind::Swiss, 3, &[]), &bye).is_ok(),
+        "nothing noted is dropped"
+    );
+    let lower = RoundChange {
+        best_of: Some(1),
+        ..RoundChange::default()
+    };
+    assert!(plan_round_change(&round(Kind::Swiss, 3, &[]), &lower).is_ok());
 }

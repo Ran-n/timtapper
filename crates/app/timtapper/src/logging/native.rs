@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 01:00:00.052310
-+ Revised: 	2026/12/07 14:32:51.600720
++ Revised: 	2026/12/15 11:36:56.475565
 */
 
 //! Windows and Android: the filter and the log file (see the parent module).
@@ -44,11 +44,11 @@ fn file() -> MutexGuard<'static, FileState> {
 pub(super) fn install(level: Level) {
     let filter = Targets::new().with_default(Level::WARN).with_target("timtapper", level);
     let console = tracing_subscriber::fmt::layer()
-        .event_format(PythonFormat)
+        .event_format(PythonFormat::new())
         .with_ansi(false)
         .with_writer(io::stdout);
     let file = tracing_subscriber::fmt::layer()
-        .event_format(PythonFormat)
+        .event_format(PythonFormat::new())
         .with_ansi(false)
         .with_writer(FileLines);
     if let Err(err) = tracing_subscriber::registry()

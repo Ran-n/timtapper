@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.045403
-#+ Revised: 	2026/12/14 01:51:10.332419
+#+ Revised: 	2026/12/15 10:40:36.112641
 # ------------------------------------------------------------------------------
 
 name: ci
@@ -15,8 +15,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2  # pinned: no major tags
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: "0.10.9"  # pinned: an unpinned uv asks the GitHub API, rate-limited on shared runners
           python-version: "3.14"
@@ -31,9 +31,9 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - run: rustup show active-toolchain || rustup toolchain install  # rust-toolchain.toml: compiler, targets
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --features timtapper/desktop -- -D warnings
       - run: cargo clippy -p timtapper --all-targets --features timtapper/desktop,timtapper/test-driver -- -D warnings
@@ -49,7 +49,7 @@ jobs:
           cargo clippy --workspace --exclude timtapper-leaders --exclude timtapper-sign --target x86_64-linux-android --features timtapper/mobile,timtapper/desktop -- -D warnings
           cargo clippy -p timtapper --target x86_64-linux-android --features timtapper/mobile -- -D warnings  # a release's features
           cargo clippy --workspace --exclude timtapper-leaders --exclude timtapper-sign --target wasm32-unknown-unknown --features timtapper/web -- -D warnings
-      - uses: taiki-e/install-action@v2
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02  # v2
         with:
           tool: cargo-llvm-cov@0.9.1,cargo-audit@0.22.2
       # a known vulnerability in any dependency fails; the informational notices (unmaintained crates dioxus 0.7.10

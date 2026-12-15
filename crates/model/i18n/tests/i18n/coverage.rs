@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 13:11:58.415352
-+ Revised: 	2026/12/08 13:11:58.415352
++ Revised: 	2026/12/15 11:25:20.427812
 */
 
 //! Every text the code looks up is in every table: the literals the sources pass to a lookup or mark with
@@ -64,4 +64,54 @@ fn a_missing_text_passed_through_a_variable_is_caught() {
     );
     let (_, by_name) = scan::calls("appearance.tr(title)");
     assert_eq!(scan::unaccounted(&by_name.into_iter().collect()), [&"title".to_owned()]);
+}
+
+/// A text's literal parts: the words between its placeholders, trimmed of punctuation.
+fn literal_parts(key: &str) -> impl Iterator<Item = &str> {
+    key.split(['{', '}'])
+        .step_by(2)
+        .map(|part| part.trim_matches(|c: char| !c.is_alphanumeric()))
+        .filter(|part| !part.is_empty())
+}
+
+/// Texts the backup crate builds from parts (`format!("{what} must be …")`, `"unknown {what} fields"`): its own tests
+/// walk every refusal in every language, and these wordings are not quoted whole anywhere, so the check skips them.
+const BUILT_FROM_PARTS: [&str; 9] = [
+    "chose_turn must be true, false or None",
+    "dropped must be true or false",
+    "kind must be one of {kinds}",
+    "notes must be text",
+    "result must be one of {results} or None",
+    "unknown event fields: {fields}",
+    "unknown game fields: {fields}",
+    "unknown round fields: {fields}",
+    "went_first must be true, false or None",
+];
+
+#[test]
+fn every_text_has_its_wording_in_some_source() {
+    // a text no source quotes, nor carries a literal part of, is dead (a feature gone, a key left behind)
+    let source = scan::quoted_text();
+    let dead: Vec<&str> = Lang::Es
+        .table()
+        .into_iter()
+        .map(|(key, _)| key)
+        .filter(|key| !source.contains(&format!("\"{key}\"")))
+        .filter(|key| !literal_parts(key).any(|part| source.contains(part)))
+        .filter(|key| !BUILT_FROM_PARTS.contains(key))
+        .collect();
+    assert!(
+        dead.is_empty(),
+        "no source carries these texts, so they are dead: {dead:?}"
+    );
+}
+
+#[test]
+fn a_win_and_a_loss_read_in_the_language() {
+    // a result badge shows its letter, translated: "W" is "V" (victoria) and "L" is "D" (derrota) in both
+    assert_eq!(Lang::Es.translate("W"), "V");
+    assert_eq!(Lang::Es.translate("L"), "D");
+    assert_eq!(Lang::Gl.translate("W"), "V");
+    assert_eq!(Lang::Gl.translate("L"), "D");
+    assert_eq!(Lang::En.translate("W"), "W");
 }

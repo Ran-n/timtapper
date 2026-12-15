@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.784322
-+ Revised: 	2026/12/08 13:00:08.817446
++ Revised: 	2026/12/15 11:25:19.679656
 */
 
 //! What every screen shares, as `ui/theme.py` and `ui/widgets.py`: the eight themes in light and dark, the colour
@@ -24,7 +24,9 @@ mod leader_picker;
 mod leaders;
 mod legible;
 mod notifier;
+mod overlay;
 mod palettes;
+mod reporter;
 mod services;
 #[cfg(feature = "test-support")]
 pub mod test_support;
@@ -39,7 +41,7 @@ pub use appearance::{Appearance, AppearanceActions, use_appearance, use_appearan
 pub use color::{contrast, mix};
 pub use confirm::{ConfirmDialog, Confirmer, Question, use_confirmer};
 pub use draft::{Draft, event_path, use_draft};
-pub use errors::{refusal_reason, store_error_sentence};
+pub use errors::{read_error_sentence, refusal_reason, store_error_sentence};
 pub use facts::{AppFacts, Build, use_app_facts};
 pub use filters::{FilterDropdowns, FilterScope, remember_filters, remembered_filters};
 pub use fonts::font_faces;
@@ -49,6 +51,8 @@ pub use leader_picker::{LeaderPickerSheet, MAX_RESULTS, PickRequest, Picker, use
 pub use leaders::{leader_of, provide_leaders, use_leaders};
 pub use legible::{INK_AIM, Inks, MIN_TEXT_CONTRAST};
 pub use notifier::{Notice, NoticeKind, Notices, Notifier, use_notifier};
+pub use overlay::{KeyAction, key_action};
+pub use reporter::{Reporter, remember_setting};
 pub use services::{
     CardPainter, LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, Portraits, Services, SettingsStore,
     StatsCardKind, StatsCardRequest, use_portraits, use_services,

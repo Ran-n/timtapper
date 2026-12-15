@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.430594
-+ Revised: 	2026/12/05 22:59:10.449524
++ Revised: 	2026/12/15 11:25:18.714934
 */
 
 //! The plain building blocks every screen lays out with (`ui/widgets.py`): the card surface, captions, section
@@ -11,20 +11,44 @@ use dioxus::prelude::*;
 
 use crate::{IconView, icons::Icon};
 
-/// The app's surface: a filled, hairline-bordered rounded panel. Pressable when `onclick` is given.
+/// Whether a key presses a control the way a click does: Enter, or Space (a keyboard user expects it to press).
+#[must_use]
+pub fn activates(key: &Key) -> bool {
+    matches!(key, Key::Enter) || matches!(key, Key::Character(c) if c == " ")
+}
+
+/// What a card's press hands its handler: a click and a key press are the same press.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pressed;
+
+/// The app's surface: a filled, hairline-bordered rounded panel. Pressable when `onclick` is given: then it is a
+/// button to the keyboard and to a screen reader too (focusable; Enter or Space presses it).
 #[component]
 pub fn Card(
     children: Element,
     #[props(default)] class: String,
     #[props(default)] testid: String,
-    onclick: Option<EventHandler<MouseEvent>>,
+    onclick: Option<EventHandler<Pressed>>,
 ) -> Element {
-    let pressable = if onclick.is_some() { " pressable" } else { "" };
+    let pressable = onclick.is_some();
+    let press = move || {
+        if let Some(handler) = onclick {
+            handler.call(Pressed);
+        }
+    };
     rsx! {
         div {
-            class: "card{pressable} {class}",
+            class: if pressable { "card pressable {class}" } else { "card {class}" },
+            role: if pressable { "button" },
+            tabindex: if pressable { "0" },
             "data-testid": "{testid}",
-            onclick: move |e| if let Some(handler) = onclick { handler.call(e) },
+            onclick: move |_| press(),
+            onkeydown: move |e| {
+                if pressable && activates(&e.key()) {
+                    e.prevent_default();
+                    press();
+                }
+            },
             {children}
         }
     }

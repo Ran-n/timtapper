@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.918254
-+ Revised: 	2026/12/15 09:45:47.170966
++ Revised: 	2026/12/15 11:20:59.170405
 */
 
 //! The app's routes (`ui/app.py`): four tabs that replace one another, and above them an event's screen and the
@@ -14,7 +14,7 @@ use timtapper_ui_settings::{CreditsPage, SettingsTab};
 use timtapper_ui_shared::use_services;
 use timtapper_ui_simulator::SimulatorTab;
 
-use crate::back::{BackFrom, BackHandler};
+use crate::back::{BackFrom, BackHandler, Trail, back_arrow};
 use crate::driver::DriverState;
 use crate::scroll::ScrollPlace;
 use crate::{event_route::EventRoute, shell::TabShell, stats_route::StatsRoute};
@@ -122,7 +122,10 @@ impl Tab {
 fn Start() -> Element {
     let services = use_services();
     let tab = Tab::from_key(services.settings.get(TAB).as_deref());
-    navigator().replace(tab.route());
+    // a redirect is a navigation, so it runs once after the first render, not on every render
+    use_effect(move || {
+        navigator().replace(tab.route());
+    });
     rsx! {}
 }
 
@@ -153,9 +156,11 @@ fn Event(id: i64) -> Element {
 
 #[component]
 fn Credits() -> Element {
+    let trail = use_context::<Signal<Trail>>();
+    let parent = Route::Settings {};
     rsx! {
-        CreditsPage {}
-        BackHandler { from: BackFrom::Page }
+        CreditsPage { on_back: back_arrow(trail, parent.clone()) }
+        BackHandler { from: BackFrom::Page { parent } }
         ScrollPlace {}
         DriverState {}
     }
@@ -163,7 +168,11 @@ fn Credits() -> Element {
 
 #[component]
 fn Unknown(rest: Vec<String>) -> Element {
-    tracing::warn!(path = %rest.join("/"), "no such screen, showing the events");
-    navigator().replace(Route::Events {});
+    let path = rest.join("/");
+    // a redirect is a navigation: once, after the first render
+    use_effect(move || {
+        tracing::warn!(path = %path, "no such screen, showing the events");
+        navigator().replace(Route::Events {});
+    });
     rsx! {}
 }

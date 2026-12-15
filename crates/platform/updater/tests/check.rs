@@ -139,6 +139,20 @@ fn a_pre_release_is_offered_only_to_a_pre_release() {
 }
 
 #[test]
+fn a_pre_release_on_one_forge_never_hides_the_stable_one_on_the_other() {
+    let mut pre = release("1.7.0-rc.1", 3, "gh");
+    pre.prerelease = true;
+    let status = check(
+        &[fake("GitHub", Ok(pre)), fake("GitLab", Ok(release("1.6.0", 3, "gl")))],
+        &copy("1.5.0"),
+    );
+    let Status::Available(offer) = status else {
+        panic!("{status:?}")
+    };
+    assert_eq!(offer.asset.name, "timtapper-1.6.0-x86_64.apk");
+}
+
+#[test]
 fn one_source_down_either_way_leaves_the_other() {
     let down = || Err(ReleaseError::Status(503));
     for sources in [

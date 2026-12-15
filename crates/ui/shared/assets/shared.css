@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.741561
-+ Revised: 	2026/12/14 01:51:10.220096
++ Revised: 	2026/12/15 11:25:19.736528
 */
 
 /*
@@ -129,6 +129,16 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
            border-top-color: var(--primary); animation: spin 0.9s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ---- keyboard focus ---------------------------------------------------------------------------------------- */
+/* a ring on every control the keyboard reaches (buttons, links, summaries, inputs outside a field). It is its own
+   rule, never grouped: a browser without :focus-visible (Android 11's WebView 83) drops only this one. Fields draw
+   their focus as their border (`.field:focus-within`), so `.field` inputs keep outline 0. */
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* a control kept for the keyboard and screen readers but drawn nowhere (a file input under its button's label) */
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+                   clip: rect(0 0 0 0); border: 0; white-space: nowrap; }
+.outlined-button.import-file:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+
 /* ---- notices and the dialog -------------------------------------------------------------------------------- */
 .notice { position: fixed; left: 16px; right: 16px; bottom: 96px; z-index: 20; max-width: 560px; margin: 0 auto;
           padding: 14px 16px; border-radius: 14px; background: var(--fg); color: var(--bg);
@@ -147,6 +157,8 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 .menu-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; border: 0;
              background: none; cursor: pointer; text-align: left; }
 .menu-item.danger { color: var(--error); }
+/* a full-screen layer under an open menu: a tap on it (outside the menu) closes the menu; below `.menu` (z 10) */
+.menu-scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9; }
 
 /* ---- the leader picker (a bottom sheet) -------------------------------------------------------------------- */
 .sheet-scrim { align-items: flex-end; padding: 0; }

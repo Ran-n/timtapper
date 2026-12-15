@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/15 09:45:46.990395
++ Revised: 	2026/12/15 11:58:56.794868
 -->
 
 # Changelog
@@ -15,6 +15,35 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Changed
 
 - Settings no longer ends with a Thanks section: the credits and third-party licences are on a **Credits** page, opened from a small link in Settings › About; the fan-made notice stays in About
+- The log no longer holds your account name: folders in it start from `~`, your home folder
+- The Spanish and Galician win and loss letters read V and D
+
+### Fixed
+
+- Windows installer: updating Timtapper installed into a folder of your own (Downloads, say) deleted every other file in that folder; an update now removes only the old Python app's own files, and only where that app is installed
+- A first start stopped while the database was being created no longer leaves the app refusing to open on every later start
+- On the web, the back arrow on an event or Credits opened from a link goes to the events list or Settings instead of leaving the site, and a deleted or new event is always saved before the page moves on
+- Android's back closes the leader picker and the delete question instead of leaving them open over the next screen; the event menu closes when you tap outside it
+- Leaving Settings while leaders are updating no longer stops the update
+- A new event whose set couldn't be saved is not left behind half made; a refused round note no longer looks saved
+- A failed read now says it couldn't read the data, not that it couldn't save a change, and a setting that couldn't be remembered says so
+- Lowering a round's best-of never drops games that hold a result unless you confirmed it
+- The leader picker shows the set it is filtering by, and forgets a set that is no longer in the catalogue
+- Picking the same backup file again after cancelling imports it; on Android a picker that won't open says so
+- Every screen works with the keyboard: event tiles, round heads and your leader are buttons, dialogs keep focus inside and close with Escape, and the focused control is outlined
+- Pills and dice keep their colour on older Android phones (Android 11's WebView)
+- A check for updates no longer starts another daily check beside the first, and a prerelease on one site no longer hides a newer stable version on the other
+- An update cut off by closing the app leaves no partial file behind, and the app closes before the updated one starts
+- A settings file that can't be read is kept beside the new one (`settings.unreadable.json`) instead of being lost on the next save
+- The Windows window always appears, even if the page is slow to draw
+- A backup file larger than 50 MB is refused with a clear message, and a database from a Python version before 1.5 says to open it there first
+
+### Security
+
+- An all-users (administrator) update checks the release signature again in its administrator helper, and only ever replaces its own program
+- The signing tool's secret key is readable only by its owner on Windows too; its `verify` trusts only the built-in keys unless told otherwise
+- Card data and TCG+ downloads have size limits and timeouts on every platform; TCG+ takes only `https://` and `socks5h://` proxies
+- The release build's GitHub actions are pinned to exact versions
 
 ## [2.3.1] — 2026-12-15
 
@@ -44,7 +73,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Changed
 
-- Android: an update from the app is installed the way Android provides for an app updating itself, not opened like a downloaded file, and the app allows no unencrypted connections; this may spare you Play Protect's "Harmful app blocked" warning on later updates
+- Android: an update from the app is installed the way Android provides for an app updating itself, not opened like a downloaded file, and the app allowed no unencrypted connections (which left 2.3.0 on a blank screen: 2.3.1 again allows them to the phone itself only, where the app draws its screens); this may spare you Play Protect's "Harmful app blocked" warning on later updates
 - GitLab's release files are the same ones GitHub's build makes (GitLab no longer builds its own); its free build minutes ran out, which had also kept GitLab Pages on the old site
 
 ## [2.2.0] — 2026-12-14

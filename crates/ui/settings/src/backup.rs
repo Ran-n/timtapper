@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.359408
-+ Revised: 	2026/12/06 02:32:20.802098
++ Revised: 	2026/12/15 11:25:20.076111
 */
 
 //! Settings' Backup section (`ui/settings_view.py`): export every event as a JSON backup through the share sheet
 //! (or a save dialog), and restore one picked with the platform's file picker after a yes/no question.
 
+mod import;
 mod pick;
 
 use dioxus::prelude::*;
@@ -18,6 +19,8 @@ use timtapper_ui_shared::{
     Appearance, IconView, Notifier, Question, Section, Services, icons, store_error_sentence, use_appearance,
     use_confirmer, use_notifier, use_services,
 };
+
+use import::ImportButton;
 
 /// The export and import buttons.
 #[component]
@@ -35,30 +38,8 @@ pub fn Backup() -> Element {
         }
     };
     let ask = use_callback(move |bytes: Vec<u8>| {
-        let services = services.clone();
-        let tr = |s: &str| appearance.tr(s);
-        confirmer.ask(Question {
-            title: tr("Restore this backup?"),
-            body: tr("All your current events will be replaced by the ones in the backup."),
-            confirm: tr("Restore"),
-            cancel: tr("Cancel"),
-            on_yes: Callback::new(move |()| restore(&services, &bytes, appearance, notifier)),
-        });
+        confirmer.ask(restore_question(&services, bytes, appearance, notifier));
     });
-    let unreadable = move |why: String| {
-        tracing::warn!(error = %why, "picked file unreadable");
-        notifier.error(appearance.tr("Could not read that file"));
-    };
-    let import = move |e: FormEvent| async move {
-        let Some(file) = e.files().into_iter().next() else {
-            return; // the picker was closed
-        };
-        match file.read_bytes().await {
-            Ok(bytes) if !bytes.is_empty() => ask.call(bytes.to_vec()),
-            Ok(_) => unreadable("empty".into()),
-            Err(err) => unreadable(err.to_string()),
-        }
-    };
     rsx! {
         Section { title: tr("Backup") }
         p { class: "text", {tr("Your data only lives on this device. Export a backup now and then so you never lose it.")} }
@@ -67,28 +48,21 @@ pub fn Backup() -> Element {
                 IconView { icon: icons::UPLOAD_FILE, size: 18.0 }
                 {tr("Export backup")}
             }
-            if cfg!(target_os = "android") {
-                // Dioxus' mobile build answers a file input with no file: Android's own picker instead
-                button { class: "outlined-button", "data-testid": "import",
-                    onclick: move |_| async move {
-                        match pick::pick_backup().await {
-                            Ok(Some(bytes)) if !bytes.is_empty() => ask.call(bytes),
-                            Ok(Some(_)) => unreadable("empty".into()),
-                            Ok(None) => {} // the picker was closed
-                            Err(why) => unreadable(why),
-                        }
-                    },
-                    IconView { icon: icons::DOWNLOAD, size: 18.0 }
-                    {tr("Import backup")}
-                }
-            } else {
-                label { class: "outlined-button", "data-testid": "import",
-                    IconView { icon: icons::DOWNLOAD, size: 18.0 }
-                    {tr("Import backup")}
-                    input { r#type: "file", accept: ".json,application/json", hidden: true, onchange: import }
-                }
-            }
+            ImportButton { on_bytes: ask }
         }
+    }
+}
+
+/// The yes/no question before a restore replaces every event with the backup's.
+fn restore_question(services: &Services, bytes: Vec<u8>, appearance: Appearance, notifier: Notifier) -> Question {
+    let tr = |s: &str| appearance.tr(s);
+    let services = services.clone();
+    Question {
+        title: tr("Restore this backup?"),
+        body: tr("All your current events will be replaced by the ones in the backup."),
+        confirm: tr("Restore"),
+        cancel: tr("Cancel"),
+        on_yes: Callback::new(move |()| restore(&services, &bytes, appearance, notifier)),
     }
 }
 

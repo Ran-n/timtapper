@@ -8,7 +8,7 @@ Link an Android build with the NDK's clang, working around dx 0.7.10 on Windows.
 
 dx hands the linker its arguments as `@file`, one argument per line, with Windows paths. clang reads such a
 file with GNU quoting, where a backslash escapes the next character, so every path arrives without its
-separators and the link fails ("no such file or directory: 'D:Usersanxol...'"). This rewrites the file with
+separators and the link fails ("no such file or directory: 'C:Usersyou...'"). This rewrites the file with
 forward slashes and quotes each argument, then runs clang for the target and API level dx itself would use.
 
 Usage (from the per-target .cmd wrappers that .cargo/config.toml names): ndk_link.py <clang-target> @<args-file>

@@ -19,3 +19,5 @@ dist/
 
 # local tool state (Claude Code): never packed into a release
 .claude/
+# Flet's build cache, left by the Python app's tooling
+.flet/

@@ -1,19 +1,28 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:20.681164
-+ Revised: 	2026/12/05 21:44:41.092170
++ Revised: 	2026/12/15 11:36:57.286353
 */
 
 //! Where the catalogue comes from: [`CatalogSource`], and [`HttpSource`], which asks optcgapi.com and Limitless
-//! TCG over HTTP (reqwest: rustls on native targets, the browser's `fetch` on the web).
+//! TCG over HTTP (reqwest: rustls on native targets, the browser's `fetch` on the web). Every answer is read under a
+//! size cap and every request has a timeout, on both targets.
 
 use std::{collections::BTreeSet, future::Future};
 
 use serde_json::Value;
+use timtapper_bounded_body::{BodyError, read_capped};
 use timtapper_catalog::{
-    CatalogError, LeaderRecord, limitless,
+    CatalogError, LeaderRecord, is_card_code, limitless,
     optcgapi::{self, CARD_LISTS, SOURCE_LISTS},
 };
+
+/// The largest card list answer accepted (the lists run to a few megabytes).
+const LIST_CAP: usize = 64 << 20;
+/// The largest set list page accepted.
+const PAGE_CAP: usize = 8 << 20;
+/// The largest card image accepted.
+const IMAGE_CAP: usize = 8 << 20;
 
 /// Everything a catalogue update downloads.
 pub trait CatalogSource {
@@ -80,13 +89,13 @@ impl HttpSource {
         Ok(Self { client, endpoints })
     }
 
+    /// Asks `url` for an answer, giving up after `timeout_secs` (the browser's `fetch` has no timeout of its own).
     async fn get(&self, url: &str, timeout_secs: u64) -> Result<reqwest::Response, CatalogError> {
         tracing::info!(url, "fetching");
-        let request = self.client.get(url);
-        #[cfg(not(target_arch = "wasm32"))]
-        let request = request.timeout(std::time::Duration::from_secs(timeout_secs));
-        #[cfg(target_arch = "wasm32")]
-        let _ = timeout_secs; // the browser applies its own
+        let request = self
+            .client
+            .get(url)
+            .timeout(std::time::Duration::from_secs(timeout_secs));
         let response = request.send().await.and_then(reqwest::Response::error_for_status);
         response.map_err(|e| {
             tracing::warn!(url, error = %e, "download failed");
@@ -96,12 +105,12 @@ impl HttpSource {
 
     async fn list(&self, endpoint: &str) -> Result<Vec<Value>, CatalogError> {
         let url = format!("{}/{endpoint}/", self.endpoints.api);
-        let payload: Value = self
-            .get(&url, optcgapi::LIST_TIMEOUT_SECS)
-            .await?
-            .json()
+        let response = self.get(&url, optcgapi::LIST_TIMEOUT_SECS).await?;
+        let body = read_capped(response, LIST_CAP)
             .await
-            .map_err(|e| CatalogError::Invalid(format!("{endpoint}: {e}")))?;
+            .map_err(|e| body_error(endpoint, &e))?;
+        let payload: Value =
+            serde_json::from_slice(&body).map_err(|e| CatalogError::Invalid(format!("{endpoint}: {e}")))?;
         match payload {
             Value::Array(items) => Ok(items),
             other => Err(CatalogError::Invalid(format!(
@@ -109,6 +118,14 @@ impl HttpSource {
                 kind(&other)
             ))),
         }
+    }
+}
+
+/// A body that couldn't be read, as the catalogue's error.
+fn body_error(what: &str, error: &BodyError) -> CatalogError {
+    match error {
+        BodyError::TooLarge { .. } => CatalogError::Invalid(format!("{what}: {error}")),
+        BodyError::Read(_) => CatalogError::Network(format!("{what}: {error}")),
     }
 }
 
@@ -151,12 +168,11 @@ impl CatalogSource for HttpSource {
     }
 
     async fn release_dates(&self) -> Result<std::collections::BTreeMap<String, String>, CatalogError> {
-        let html = self
-            .get(&self.endpoints.sets_page, optcgapi::LIST_TIMEOUT_SECS)
-            .await?
-            .text()
+        let response = self.get(&self.endpoints.sets_page, optcgapi::LIST_TIMEOUT_SECS).await?;
+        let body = read_capped(response, PAGE_CAP)
             .await
-            .map_err(|e| CatalogError::Network(e.to_string()))?;
+            .map_err(|e| body_error("the set list", &e))?;
+        let html = String::from_utf8_lossy(&body);
         let releases = limitless::parse_release_dates(&html);
         if releases.is_empty() {
             return Err(CatalogError::Invalid("no release dates found in the set list".into()));
@@ -166,12 +182,12 @@ impl CatalogSource for HttpSource {
     }
 
     async fn card_image(&self, code: &str) -> Result<Vec<u8>, CatalogError> {
+        // the code goes into the URL: only a card code (`OP01-001`) may
+        if !is_card_code(code) {
+            return Err(CatalogError::Invalid(format!("not a card code: {code:?}")));
+        }
         let url = self.endpoints.image.replace("{code}", code);
         let response = self.get(&url, optcgapi::IMAGE_TIMEOUT_SECS).await?;
-        let bytes = response
-            .bytes()
-            .await
-            .map_err(|e| CatalogError::Network(format!("{code}: {e}")))?;
-        Ok(bytes.to_vec())
+        read_capped(response, IMAGE_CAP).await.map_err(|e| body_error(code, &e))
     }
 }

@@ -156,10 +156,14 @@ pub fn python_settings_from(_env: Env) -> Option<PathBuf> {
     )
 }
 
-/// [`python_settings`], reading the environment through `env`.
+/// [`python_settings`], reading the environment through `env`: none when [`OVERRIDE_ENV`] names the data folder (a
+/// test or a portable copy keeps to its own folder, as [`prepare_from`] does).
 #[cfg(not(target_os = "android"))]
 #[must_use]
 pub fn python_settings_from(env: Env) -> Option<PathBuf> {
+    if env(OVERRIDE_ENV).is_some_and(|v| !v.is_empty()) {
+        return None;
+    }
     Some(legacy_dir(env)?.parent()?.join("shared_preferences.json"))
 }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:27.163617
-+ Revised: 	2026/12/02 21:15:27.685943
++ Revised: 	2026/12/15 11:36:58.201715
 */
 
 //! Adding, changing and deleting rounds: numbering, byes, and best-of switching.
@@ -111,7 +111,16 @@ fn a_bye_takes_no_opponent_and_a_played_round_needs_one() {
 fn a_round_turned_into_a_bye_drops_its_opponent_and_games_and_back() {
     let (_dir, mut store) = fresh();
     let ev = sample_event(&mut store);
-    let bye = store.update_round(at(&ev, 1), &change_kind(Kind::Bye)).expect("bye");
+    // the round's noted games go with it, so the person confirms it
+    assert!(matches!(
+        refusal(store.update_round(at(&ev, 1), &change_kind(Kind::Bye))),
+        Refusal::NotedGamesWouldBeDropped
+    ));
+    let confirmed = RoundChange {
+        drop_noted: true,
+        ..change_kind(Kind::Bye)
+    };
+    let bye = store.update_round(at(&ev, 1), &confirmed).expect("bye");
     assert_eq!(
         (bye.opponent.clone(), bye.games.len(), bye.result()),
         (None, 0, Some(GameResult::Win))

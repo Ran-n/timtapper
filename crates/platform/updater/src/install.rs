@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:28.736922
-+ Revised: 	2026/12/06 03:07:36.391085
++ Revised: 	2026/12/15 11:36:56.838017
 */
 
 //! Putting a verified download in place: on the desktop the running program is replaced (a [`Replacer`], so tests
@@ -15,15 +15,14 @@ mod elevated;
 mod swap;
 
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 #[cfg(target_os = "android")]
 pub use android::hand_to_installer;
 #[cfg(windows)]
-pub use elevated::{HELPER_ARG, HelperOutcome, elevate, run_helper};
+pub use elevated::{HELPER_ARG, HelperOutcome, Request, Trust, elevate, replace_checked, run_helper};
 pub use swap::{Replacer, SwapExe, clean_old_copies, needs_elevation};
 
-use crate::download::{PREFIX, WHOLE, remove};
+use crate::download::{PARTIAL, PREFIX, WHOLE};
 
 /// Why the program couldn't be replaced.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -55,21 +54,64 @@ fn cache_folder() -> Result<PathBuf, InstallError> {
     Ok(PathBuf::from(local).join("Timtapper"))
 }
 
-/// Deletes downloads older than 40 minutes (the download limit plus ten) from `folder`; younger ones may be another
-/// window's live download, and other files stay.
+/// Deletes the downloads an earlier run left in `folder`. A partial file (one still being written when its run quit)
+/// is removed unless another run holds its lock, which the download takes while it writes ([`crate::download`]): the
+/// lock ends with its process, so a lock that can be taken is a run that is gone. A finished download, or its
+/// signature, may still await its installer or the elevated helper, so it is removed only once older than any
+/// download can be. Other files stay.
 pub fn clean_leftovers(folder: &Path) {
     let Ok(entries) = std::fs::read_dir(folder) else {
         return;
     };
     for entry in entries.flatten() {
-        let old = entry
-            .metadata()
-            .and_then(|m| m.modified())
-            .ok()
-            .and_then(|t| t.elapsed().ok())
-            .is_some_and(|age| age > WHOLE + Duration::from_mins(10));
-        if entry.file_name().to_string_lossy().starts_with(PREFIX) && old {
-            remove(&entry.path());
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !name.starts_with(PREFIX) {
+            continue;
+        }
+        let stale = if name.ends_with(PARTIAL) {
+            unheld(&path)
+        } else {
+            aged(&path)
+        };
+        if stale {
+            remove_leftover(&path);
+        }
+    }
+}
+
+/// Whether no running download holds the file at `path`: its lock can be taken (and is given back at once).
+fn unheld(path: &Path) -> bool {
+    let Ok(file) = std::fs::File::open(path) else {
+        return false; // gone since it was listed
+    };
+    match file.try_lock() {
+        Ok(()) => true,
+        Err(std::fs::TryLockError::WouldBlock) => false,
+        Err(std::fs::TryLockError::Error(err)) => {
+            tracing::warn!(target: "timtapper::update", %err, path = %path.display(), "a leftover's lock can't be tested");
+            false
+        }
+    }
+}
+
+/// Whether the file at `path` is older than a download can be (the download limit plus ten minutes).
+fn aged(path: &Path) -> bool {
+    use std::time::Duration;
+    std::fs::metadata(path)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.elapsed().ok())
+        .is_some_and(|age| age > WHOLE + Duration::from_mins(10))
+}
+
+/// Deletes one leftover; any failure is logged, and a file already gone is fine.
+fn remove_leftover(path: &Path) {
+    match std::fs::remove_file(path) {
+        Ok(()) => {}
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+        Err(err) => {
+            tracing::warn!(target: "timtapper::update", %err, path = %path.display(), "a leftover wasn't deleted");
         }
     }
 }

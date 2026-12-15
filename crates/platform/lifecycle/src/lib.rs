@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 14:52:13.654366
-+ Revised: 	2026/12/07 14:52:13.654366
++ Revised: 	2026/12/15 11:36:58.582576
 */
 
 //! Stopping cleanly. Work that runs beside the UI (an update's download and install, today) registers here with the
@@ -55,12 +55,6 @@ impl Lifecycle {
         state.next_id += 1;
         state.running.push((id, name, cancel));
         Task { owner: self, id }
-    }
-
-    /// Whether quitting has begun.
-    #[must_use]
-    pub fn stopping(&self) -> bool {
-        self.state().stopping
     }
 
     /// Tells every piece of work to stop and waits up to `limit` for all of it to end; the names of the work still

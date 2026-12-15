@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:47.092932
-+ Revised: 	2026/12/15 09:45:47.260831
++ Revised: 	2026/12/15 11:21:00.008641
 */
 
 //! Routing (`ui/app.py`): each route opens its screen in the shell, `/` reopens the last tab, an unknown path or a
@@ -15,7 +15,7 @@ use timtapper_ui_shared::{
     SettingsStore,
     test_support::{Harness, Setup, render_with},
 };
-use timtapper_ui_workspace::Route;
+use timtapper_ui_workspace::{Route, Trail};
 
 #[derive(Clone, PartialEq)]
 struct At {
@@ -25,6 +25,7 @@ struct At {
 
 #[component]
 fn RoutedAt(path: String) -> Element {
+    use_context_provider(|| Signal::new(Trail::default()));
     use_hook(|| dioxus::history::provide_history_context(Rc::new(MemoryHistory::with_initial_path(path))));
     rsx! { Router::<Route> {} }
 }
@@ -162,4 +163,11 @@ fn an_untouched_new_event_is_dropped_on_leaving_it_and_a_changed_one_kept() {
         );
         assert_eq!(setup.store.event(id).is_ok(), kept, "renamed: {rename}");
     }
+}
+
+#[test]
+fn a_missing_event_shows_the_events_with_its_notice() {
+    let html = page(Setup::new(), "/event/999");
+    assert!(html.contains("<h1>Events</h1>"), "{html}");
+    assert!(html.contains("That event no longer exists"), "{html}");
 }

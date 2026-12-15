@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:25.727379
-+ Revised: 	2026/12/02 21:15:25.727379
++ Revised: 	2026/12/15 11:36:57.701946
 */
 
 //! Writing the leader catalogue: new and changed leaders with their colours, new and renamed sets, set release
@@ -23,13 +23,32 @@ struct Row {
     colors: BTreeSet<i64>,
 }
 
+/// The colour ids of a leader's colour names. A name the colour table doesn't hold is logged and left out: the
+/// catalogue then shows that colour as unknown ([`timtapper_catalog::leader_hues`]) rather than failing the update.
+fn wanted_colors(code: &str, names: &[String], ids: &HashMap<String, i64>) -> Vec<i64> {
+    names
+        .iter()
+        .filter_map(|name| {
+            let id = ids.get(name).copied();
+            if id.is_none() {
+                tracing::warn!(
+                    code,
+                    colour = name,
+                    "a leader's colour isn't in the colour table: not stored"
+                );
+            }
+            id
+        })
+        .collect()
+}
+
 pub(crate) fn upsert(conn: &Connection, records: &[LeaderRecord]) -> Result<Upserted, StoreError> {
     let colors = color_ids(conn)?;
     let mut existing = stored_leaders(conn)?;
     let mut upserted = Upserted::default();
     for rec in records {
         let set_id = ensure_set(conn, rec)?;
-        let wanted: Vec<i64> = rec.colors.iter().filter_map(|c| colors.get(c).copied()).collect();
+        let wanted = wanted_colors(&rec.code, &rec.colors, &colors);
         match existing.get(&rec.code) {
             None => {
                 let id = insert_leader(conn, rec, set_id)?;
@@ -176,4 +195,18 @@ pub(crate) fn set_release(conn: &Connection, code: &str, day: &str) -> Result<us
     };
     conn.execute(sql, [code, day]).map_err(|e| db_error(&e))?;
     Ok(1)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashMap;
+
+    use super::wanted_colors;
+
+    #[test]
+    fn a_colour_the_table_lacks_is_left_out_and_the_known_ones_kept() {
+        let ids = HashMap::from([("Red".to_owned(), 1), ("Green".to_owned(), 2)]);
+        let names = ["Red".to_owned(), "Teal".to_owned(), "Green".to_owned()];
+        assert_eq!(wanted_colors("OP01-001", &names, &ids), [1, 2]);
+    }
 }

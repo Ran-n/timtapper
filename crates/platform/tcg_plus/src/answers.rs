@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 21:25:55.974119
-+ Revised: 	2026/12/14 19:30:31.125216
++ Revised: 	2026/12/15 11:36:57.516926
 */
 
 //! What TCG+ answers, as its website reads it (field names from the site's own script, 2026-12-13; not yet checked
@@ -186,7 +186,9 @@ pub struct Standing {
 
 #[derive(Deserialize)]
 struct StandingAnswer {
-    event: StandingEvent,
+    /// Optional like every field the app doesn't need to tell answers apart: without it there are no standings.
+    #[serde(default)]
+    event: Option<StandingEvent>,
 }
 
 #[derive(Deserialize)]
@@ -208,7 +210,8 @@ impl Standing {
         let answer: StandingAnswer = serde_json::from_value(value)?;
         Ok(answer
             .event
-            .rankings
+            .map(|event| event.rankings)
+            .unwrap_or_default()
             .into_iter()
             .map(|r| Self {
                 rank: r.rank,

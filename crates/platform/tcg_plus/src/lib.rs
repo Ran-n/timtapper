@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 21:25:55.751938
-+ Revised: 	2026/12/14 19:30:31.094573
++ Revised: 	2026/12/15 11:36:57.476507
 */
 
 //! Bandai TCG+ for a signed-in player, read only: their events, an event's current pairing, their rounds and the
@@ -9,20 +9,31 @@
 //! them; Another App, the user's other app, makes the same kind for entries): every call sends the player's session
 //! token in `X-Authentication` and the API version the site asks for (`X-Accept-Version: v1`), and TCG+ answers
 //! `{"success": …}` or `{"error": …}`. The token comes from the player signing in on TCG+'s site (TODO 46); it is
-//! never logged. A client can go through a SOCKS proxy (`socks5h://127.0.0.1:9050` for Tor). Writing results is a
-//! later step (TODO 46).
+//! never logged. The token only ever goes to an `https://` address, and a client can go only through a `socks5h://`
+//! proxy (`socks5h://127.0.0.1:9050` for Tor: the proxy resolves the names, so none leaves from this machine).
+//! Writing results is a later step (TODO 46).
 
 mod answers;
 
-#[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
+
+use timtapper_bounded_body::{BodyError, read_capped};
 
 pub use answers::{EventSummary, HistoryRound, Opponent, Pairing, Standing};
 
 /// Where TCG+'s API answers.
 pub const API_BASE: &str = "https://api.bandai-tcg-plus.com";
-#[cfg(not(target_arch = "wasm32"))]
+/// The longest a call may take, on every target (the browser's `fetch` has no timeout of its own).
 const TIMEOUT: Duration = Duration::from_secs(20);
+/// The largest answer accepted (the answers are JSON of a few kilobytes to a few hundred).
+const BODY_CAP: usize = 4 << 20;
+/// The schemes a base URL may use: `https://` only, plus `http://` in this crate's own tests, which serve it from
+/// localhost.
+const BASE_SCHEMES: &[&str] = if cfg!(feature = "plain-http-tests") {
+    &["https://", "http://"]
+} else {
+    &["https://"]
+};
 
 /// Why a TCG+ call gave no answer.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
@@ -59,18 +70,20 @@ impl std::fmt::Debug for TcgPlus {
 }
 
 impl TcgPlus {
-    /// TCG+ at `base` (normally [`API_BASE`]) for the player whose session token is `token`, through `proxy` when
-    /// given (`socks5h://127.0.0.1:9050`: names resolved by the proxy).
+    /// TCG+ at `base` (normally [`API_BASE`], an `https://` address) for the player whose session token is `token`,
+    /// through `proxy` when given (a `socks5h://` proxy such as `socks5h://127.0.0.1:9050`).
     ///
     /// # Errors
-    /// [`TcgPlusError::Network`] for a proxy URL or client reqwest refuses.
+    /// [`TcgPlusError::Network`] for a base that isn't `https://`, a proxy that isn't `socks5h://`, or a client
+    /// reqwest refuses.
     pub fn new(base: &str, token: &str, proxy: Option<&str>) -> Result<Self, TcgPlusError> {
+        let base = checked_base(base, BASE_SCHEMES)?;
         let client = client(proxy)?
             .build()
             .map_err(|e| TcgPlusError::Network(e.to_string()))?;
         Ok(Self {
             client,
-            base: base.trim_end_matches('/').to_owned(),
+            base,
             token: token.to_owned(),
         })
     }
@@ -123,6 +136,7 @@ impl TcgPlus {
             .get(format!("{}{path}", self.base))
             .header("X-Authentication", &self.token)
             .header("X-Accept-Version", "v1")
+            .timeout(TIMEOUT)
             .send()
             .await
             .map_err(|e| TcgPlusError::Network(e.without_url().to_string()))?;
@@ -130,7 +144,11 @@ impl TcgPlus {
         if status == reqwest::StatusCode::UNAUTHORIZED {
             return Err(TcgPlusError::SignedOut);
         }
-        let body = match response.json::<serde_json::Value>().await {
+        let bytes = read_capped(response, BODY_CAP).await.map_err(|e| match e {
+            BodyError::TooLarge { .. } => TcgPlusError::Unexpected(e.to_string()),
+            BodyError::Read(_) => TcgPlusError::Network(e.to_string()),
+        })?;
+        let body = match serde_json::from_slice::<serde_json::Value>(&bytes) {
             Ok(body) => body,
             Err(e) if status.is_success() => return Err(TcgPlusError::Unexpected(e.to_string())),
             Err(_) => serde_json::Value::Null,
@@ -146,24 +164,80 @@ impl TcgPlus {
     }
 }
 
-/// A client builder with the timeout and, when given, the proxy. It follows no redirect: one would carry the session
-/// token's header to wherever it points, and TCG+'s API answers in place.
+/// The base URL checked: it must start with one of `schemes`.
+fn checked_base(base: &str, schemes: &[&str]) -> Result<String, TcgPlusError> {
+    let trimmed = base.trim_end_matches('/');
+    if schemes.iter().any(|scheme| trimmed.starts_with(scheme)) {
+        return Ok(trimmed.to_owned());
+    }
+    Err(TcgPlusError::Network(format!(
+        "{base:?} isn't an https:// address: the sign-in token is only sent over https"
+    )))
+}
+
+/// The proxy checked: a `socks5h://` URL, which resolves names on the proxy's side (`socks5://` and `http://` leave
+/// the lookups on this machine).
+#[cfg(not(target_arch = "wasm32"))]
+fn checked_proxy(proxy: &str) -> Result<&str, TcgPlusError> {
+    if proxy.starts_with("socks5h://") {
+        return Ok(proxy);
+    }
+    Err(TcgPlusError::Network(format!(
+        "{proxy:?} isn't a socks5h:// proxy: socks5:// and http:// proxies leave name lookups on this machine"
+    )))
+}
+
+/// A client builder with the proxy when given. It follows no redirect: one would carry the session token's header
+/// to wherever it points, and TCG+'s API answers in place.
 #[cfg(not(target_arch = "wasm32"))]
 fn client(proxy: Option<&str>) -> Result<reqwest::ClientBuilder, TcgPlusError> {
-    let builder = reqwest::Client::builder()
-        .timeout(TIMEOUT)
-        .redirect(reqwest::redirect::Policy::none());
+    let builder = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none());
     match proxy {
-        Some(proxy) => Ok(builder.proxy(reqwest::Proxy::all(proxy).map_err(|e| TcgPlusError::Network(e.to_string()))?)),
+        Some(proxy) => {
+            let proxy = reqwest::Proxy::all(checked_proxy(proxy)?).map_err(|e| TcgPlusError::Network(e.to_string()))?;
+            Ok(builder.proxy(proxy))
+        }
         None => Ok(builder),
     }
 }
 
-/// The browser's `fetch` has neither a proxy nor a timeout to set; a proxy asked for is refused rather than ignored.
+/// The browser's `fetch` has no proxy to set; a proxy asked for is refused rather than ignored.
 #[cfg(target_arch = "wasm32")]
 fn client(proxy: Option<&str>) -> Result<reqwest::ClientBuilder, TcgPlusError> {
     match proxy {
         Some(_) => Err(TcgPlusError::Network("a browser can't go through a proxy".into())),
         None => Ok(reqwest::Client::builder()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::checked_base;
+    #[cfg(not(target_arch = "wasm32"))]
+    use super::checked_proxy;
+
+    #[test]
+    fn the_base_is_https_and_plain_http_only_where_allowed() {
+        let https = ["https://"];
+        let both = ["https://", "http://"];
+        assert_eq!(
+            checked_base("https://api.example/", &https).as_deref(),
+            Ok("https://api.example")
+        );
+        assert!(checked_base("http://api.example", &https).is_err());
+        assert!(checked_base("ftp://api.example", &both).is_err());
+        assert_eq!(
+            checked_base("http://127.0.0.1:9", &both).as_deref(),
+            Ok("http://127.0.0.1:9")
+        );
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn the_proxy_is_socks5h_only() {
+        assert!(checked_proxy("socks5h://127.0.0.1:9050").is_ok());
+        assert!(checked_proxy("socks5://127.0.0.1:9050").is_err());
+        assert!(checked_proxy("http://127.0.0.1:8080").is_err());
+        assert!(checked_proxy("not a proxy url").is_err());
     }
 }

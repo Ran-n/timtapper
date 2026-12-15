@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:20:27.037789
-+ Revised: 	2026/12/07 00:54:54.550494
++ Revised: 	2026/12/15 11:21:01.207072
 */
 
 //! The Stats tab (`ui/stats_view.py`): the filters of the Events tab (remembered apart), the summary, the matchups,
@@ -18,8 +18,8 @@ use timtapper_i18n::fill;
 use timtapper_share_sheet::{Delivery, SharedFile, deliver};
 use timtapper_stats::{Filters, matchups, summarize};
 use timtapper_ui_shared::{
-    FilterDropdowns, FilterScope, IconView, Section, StatsCardKind, StatsCardRequest, icons, remember_filters,
-    remembered_filters, store_error_sentence, use_appearance, use_leaders, use_notifier, use_services,
+    FilterDropdowns, FilterScope, IconView, Reporter, Section, StatsCardKind, StatsCardRequest, icons,
+    read_error_sentence, remember_filters, remembered_filters, use_appearance, use_leaders, use_notifier, use_services,
 };
 
 pub use scope::scope_label;
@@ -43,7 +43,7 @@ pub fn StatsTab() -> Element {
         Ok(events) => events,
         Err(e) => {
             tracing::error!(error = %e, "events unreadable");
-            return rsx! { p { class: "text", {appearance.with_tr(|t| store_error_sentence(&e, t))} } };
+            return rsx! { p { class: "text", {appearance.with_tr(|t| read_error_sentence(&e, t))} } };
         }
     };
     let current = filters();
@@ -51,12 +51,14 @@ pub fn StatsTab() -> Element {
     let table = matchups(&events, &current);
     let has_games = summary.record.games() > 0;
     let scope = appearance.with_tr(|t| scope_label(&current, &leaders, t));
+    // taken in the screen's scope, so the filter callback can tell a failure without looking for the shell's contexts
+    let reporter = Reporter::here();
     let apply = {
         let settings = services.settings.clone();
         move |next: Filters| {
             tracing::info!(filters = %next.for_log(), "stats filtered");
-            if let Err(e) = remember_filters(settings.as_ref(), FilterScope::Stats, &next) {
-                tracing::warn!(error = %e, "stats filters not remembered");
+            if let Err(why) = remember_filters(settings.as_ref(), FilterScope::Stats, &next) {
+                reporter.setting_not_saved("stats filters", &why);
             }
             filters.set(next);
         }

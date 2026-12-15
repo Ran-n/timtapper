@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:04.142854
-+ Revised: 	2026/12/05 21:44:37.148746
++ Revised: 	2026/12/15 11:36:58.322879
 */
 
 //! Changes to events, rounds and games, as the screens ask for them (`events/repository.py`'s `create`, `update`,
@@ -77,6 +77,9 @@ pub struct RoundChange {
     pub kind: Option<Kind>,
     /// Free text.
     pub notes: Option<String>,
+    /// The person confirmed that games holding a result or a turn order may go with this change. Without it such a
+    /// change is refused ([`crate::Refusal::NotedGamesWouldBeDropped`]).
+    pub drop_noted: bool,
 }
 
 /// Changes to one game.

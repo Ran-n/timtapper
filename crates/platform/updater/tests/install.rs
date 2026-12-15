@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.792025
-+ Revised: 	2026/12/14 20:48:06.506313
++ Revised: 	2026/12/15 11:36:56.989558
 */
 
 //! Putting an update in place, on scratch files (never the test binary): the swap and its rollback, the start-up
@@ -72,11 +72,14 @@ fn the_start_up_cleanups_take_only_their_own_old_files() {
     assert_eq!(left, ["notes.txt", "timtapper.exe"]);
 
     let downloads = tempfile::tempdir().expect("dir");
-    let young = downloads.path().join("timtapper-update-1-2");
-    write(&young, b"another window's live download");
+    let live = std::fs::File::create(downloads.path().join("timtapper-update-1-2")).expect("created");
+    live.try_lock().expect("locked");
     write(&downloads.path().join("other.bin"), b"not ours");
     clean_leftovers(downloads.path());
-    assert!(young.exists(), "a young download may still be running");
+    assert!(
+        downloads.path().join("timtapper-update-1-2").exists(),
+        "a locked download is left"
+    );
     assert!(downloads.path().join("other.bin").exists());
 }
 
@@ -187,26 +190,38 @@ fn the_record_key_is_the_installers_app_id() {
 }
 
 #[test]
-fn downloads_older_than_forty_minutes_are_cleaned_and_younger_ones_kept() {
+fn a_partial_download_is_removed_unless_a_run_holds_it_and_finished_ones_wait_out_the_limit() {
     let downloads = tempfile::tempdir().expect("dir");
-    let aged = |name: &str, minutes: u64| {
-        let path = downloads.path().join(name);
-        write(&path, b"x");
-        let then = std::time::SystemTime::now() - std::time::Duration::from_mins(minutes);
-        std::fs::File::options()
-            .write(true)
-            .open(&path)
-            .and_then(|f| f.set_modified(then))
-            .expect("dated");
-        path
-    };
-    let stale = aged("timtapper-update-1-1", 41);
-    let recent = aged("timtapper-update-1-2", 30);
-    let foreign = aged("other.bin", 90);
+    let at = |name: &str| downloads.path().join(name);
+    let partial = at("timtapper-update-1-1.part");
+    write(&partial, b"a partial file left by a run that quit");
+    let live = at("timtapper-update-1-2.part");
+    // a live download holds its partial file's lock while it writes it
+    let writing = std::fs::File::create(&live).expect("created");
+    writing.try_lock().expect("locked");
+    let finished = at("timtapper-update-1-3");
+    write(&finished, b"a verified download awaiting its installer");
+    let aged = at("timtapper-update-1-4");
+    write(&aged, b"an old download");
+    let then = std::time::SystemTime::now() - std::time::Duration::from_mins(41);
+    std::fs::File::options()
+        .write(true)
+        .open(&aged)
+        .and_then(|f| f.set_modified(then))
+        .expect("dated");
+    write(&at("other.bin"), b"not ours");
     clean_leftovers(downloads.path());
-    assert!(!stale.exists(), "past the download limit and ten minutes");
-    assert!(recent.exists(), "within them");
-    assert!(foreign.exists(), "not ours");
+    assert!(
+        !partial.exists(),
+        "a partial no run holds is removed at the next start, whatever its age"
+    );
+    assert!(live.exists(), "another run's partial download is kept");
+    assert!(finished.exists(), "a finished download waits out the download limit");
+    assert!(!aged.exists(), "past the limit it is a leftover");
+    assert!(at("other.bin").exists(), "other files stay");
+    drop(writing);
+    clean_leftovers(downloads.path());
+    assert!(!live.exists(), "once its run has ended, the partial is removed");
 }
 
 #[test]

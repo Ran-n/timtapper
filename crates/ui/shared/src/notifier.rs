@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.842180
-+ Revised: 	2026/12/05 21:44:45.842180
++ Revised: 	2026/12/15 11:25:19.332328
 */
 
 //! Short notices at the bottom of the screen (`ui/widgets.py`'s `make_notifier`): a floating bar in the main text
@@ -93,7 +93,9 @@ pub fn Notices() -> Element {
         NoticeKind::Info => "info",
         NoticeKind::Error => "error",
     };
+    // a failure interrupts a screen reader at once (`alert`); a plain note waits (`status`)
+    let role = if kind == "error" { "alert" } else { "status" };
     rsx! {
-        div { key: "{notice.id}", class: "notice {kind}", role: "status", "data-testid": "notice-{kind}", "{notice.text}" }
+        div { key: "{notice.id}", class: "notice {kind}", role: "{role}", "data-testid": "notice-{kind}", "{notice.text}" }
     }
 }

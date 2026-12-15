@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.366145
-+ Revised: 	2026/12/10 21:51:24.055219
++ Revised: 	2026/12/15 11:36:56.374716
 */
 
 //! The in-app updater, wired into the app: it keeps the screens' [`UpdateState`] current and does what Settings
@@ -15,11 +15,15 @@
 
 mod actions;
 mod schedule;
+#[cfg(test)]
+mod tests;
 mod tidy;
 mod work;
 
 use std::cell::{Cell, RefCell};
+use std::fmt::Display;
 use std::rc::Rc;
+use std::str::FromStr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -132,10 +136,7 @@ impl Handle {
         let skipped = if why == Why::NewerData {
             None
         } else {
-            self.0
-                .settings
-                .get(SKIPPED)
-                .and_then(|v| semver::Version::parse(&v).ok())
+            remembered::<semver::Version>(self.0.settings.as_ref(), SKIPPED)
         };
         self.set_state(|s| {
             if !matches!(s.status, UpdateStatus::Available { .. }) {
@@ -235,5 +236,22 @@ pub(crate) fn take_newer_data() -> bool {
 
 /// When the last successful check ran (seconds since the epoch), if it is remembered.
 pub(crate) fn last_check(settings: &dyn SettingsStore) -> Option<i64> {
-    settings.get(LAST_CHECK).and_then(|v| v.parse().ok())
+    remembered(settings, LAST_CHECK)
+}
+
+/// A remembered update setting read as `T`. Nothing saved (or the empty value a cleared setting holds) is `None`
+/// without a word; a value that doesn't parse is logged and read as `None`, so the default applies.
+pub(crate) fn remembered<T>(settings: &dyn SettingsStore, key: &str) -> Option<T>
+where
+    T: FromStr,
+    T::Err: Display,
+{
+    let text = settings.get(key).filter(|text| !text.is_empty())?;
+    match text.parse() {
+        Ok(value) => Some(value),
+        Err(err) => {
+            tracing::warn!(target: "timtapper::update", %err, key, "a remembered update setting isn't readable: ignored");
+            None
+        }
+    }
 }

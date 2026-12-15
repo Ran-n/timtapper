@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.117571
-+ Revised: 	2026/12/05 22:13:57.117571
++ Revised: 	2026/12/15 11:25:20.151267
 */
 
 //! One round as an expandable tile (`ui/event_view.py`'s `_round_tile`, `_round_label`): the round number (with "TC"
@@ -23,14 +23,9 @@ use crate::{
 /// Round `round`'s tile; `open` holds the round numbers the person opened.
 #[component]
 pub fn RoundTile(round: Round, edits: Edits, open: Signal<BTreeSet<u32>>) -> Element {
-    let appearance = use_appearance();
-    let leaders = use_leaders();
-    let tr = |s: &str| appearance.tr(s);
     let round_no = round.round_no;
     let is_open = open.read().contains(&round_no);
-    let is_bye = round.kind == Kind::Bye;
-    let played_bo3 = round.best_of == 3 && !is_bye;
-    let opponent = round.opponent.as_ref().map(|r| leader_of(r, &leaders));
+    let played_bo3 = round.best_of == 3 && round.kind != Kind::Bye;
     let mut open = open;
     let toggle = move |_| {
         let mut opened = open.write();
@@ -38,26 +33,16 @@ pub fn RoundTile(round: Round, edits: Edits, open: Signal<BTreeSet<u32>>) -> Ele
             opened.insert(round_no);
         }
     };
+    // The toggle is a button of its own; the badges beside and below it are siblings, not children, since a button
+    // may hold no other control. The toggle's overlay covers the head, so a tap on a badge's bare area still opens the
+    // round, while each badge button (`.cycler`) sits above the overlay and takes its own tap.
     rsx! {
         div { class: if is_open { "round-tile open" } else { "round-tile" }, "data-testid": "round-{round_no}",
-            div { class: "round-head", role: "button", "aria-expanded": "{is_open}", "data-testid": "round-head", onclick: toggle,
+            div { class: "round-head",
                 div { class: "round-title", "data-testid": "round-title",
-                    RoundLabel { round_no, top_cut: round.kind == Kind::TopCut }
-                    if is_bye {
-                        span { class: "leader-row",
-                            span { class: "color-bar", style: "width: 8px; height: 30px; background: var(--tertiary);" }
-                            ByePortrait { size: 30.0 }
-                            span { class: "leader-texts",
-                                span { class: "bye-name", {tr("Bye")} }
-                                span { class: "caption", {tr("Automatic win")} }
-                            }
-                        }
-                    } else {
-                        LeaderRow {
-                            leader: opponent,
-                            placeholder: tr("Unknown leader"),
-                            look: RowLook { size: 11.0, portrait: Some(30.0), short: true, hide_code: true },
-                        }
+                    button { class: "round-toggle", "aria-expanded": "{is_open}", "data-testid": "round-head", onclick: toggle,
+                        RoundLabel { round_no, top_cut: round.kind == Kind::TopCut }
+                        Opponent { round: round.clone() }
                     }
                     Indicators { round: round.clone(), edits: edits.clone() }
                 }
@@ -71,6 +56,34 @@ pub fn RoundTile(round: Round, edits: Edits, open: Signal<BTreeSet<u32>>) -> Ele
             if is_open {
                 RoundEditors { round, edits }
             }
+        }
+    }
+}
+
+/// The round's opponent's leader, or the bye's automatic win.
+#[component]
+fn Opponent(round: Round) -> Element {
+    let appearance = use_appearance();
+    let leaders = use_leaders();
+    let tr = |s: &str| appearance.tr(s);
+    if round.kind == Kind::Bye {
+        return rsx! {
+            span { class: "leader-row",
+                span { class: "color-bar", style: "width: 8px; height: 30px; background: var(--tertiary);" }
+                ByePortrait { size: 30.0 }
+                span { class: "leader-texts",
+                    span { class: "bye-name", {tr("Bye")} }
+                    span { class: "caption", {tr("Automatic win")} }
+                }
+            }
+        };
+    }
+    let opponent = round.opponent.as_ref().map(|r| leader_of(r, &leaders));
+    rsx! {
+        LeaderRow {
+            leader: opponent,
+            placeholder: tr("Unknown leader"),
+            look: RowLook { size: 11.0, portrait: Some(30.0), short: true, hide_code: true },
         }
     }
 }

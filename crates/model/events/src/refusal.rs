@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:04.693701
-+ Revised: 	2026/12/05 21:44:37.695545
++ Revised: 	2026/12/15 11:36:58.358922
 */
 
 //! Why a change to an event, round or game was turned down. The texts are the Python app's `EventError` sentences
@@ -45,6 +45,9 @@ pub enum Refusal {
     /// A bye was given an opponent.
     #[error("a bye has no opponent")]
     ByeHasNoOpponent,
+    /// The change drops games that hold a result or a turn order, and wasn't confirmed to drop them.
+    #[error("the change drops games that hold a result or a turn order")]
+    NotedGamesWouldBeDropped,
     /// A played round without an opponent.
     #[error("a played round needs an opponent")]
     OpponentRequired,

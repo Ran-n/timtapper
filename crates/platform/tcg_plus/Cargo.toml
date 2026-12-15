@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/13 21:25:55.516595
-#+ Revised: 	2026/12/13 21:25:55.516595
+#+ Revised: 	2026/12/15 11:36:57.428241
 # ------------------------------------------------------------------------------
 
 # Bandai TCG+ for a signed-in player, read only: their events, an event's current pairing, their rounds and the
@@ -17,15 +17,23 @@ authors.workspace = true
 license-file.workspace = true
 publish.workspace = true
 
+[features]
+# This crate's own tests serve TCG+ from localhost over plain HTTP; nothing else may turn it on.
+plain-http-tests = []
+
 [dependencies]
 reqwest.workspace = true
 serde = { workspace = true }
+timtapper-bounded-body.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 reqwest = { workspace = true, features = ["socks"] }
+
+[dev-dependencies]
+timtapper-tcg-plus = { path = ".", features = ["plain-http-tests"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 tokio = { version = "1", features = ["rt", "macros", "net", "io-util"] }

@@ -1,7 +1,7 @@
 ; ------------------------------------------------------------------------------
 ;+ Authors: 	Ran# <ran.hash@proton.me>
 ;+ Created: 	2026/12/06 02:36:27.509659
-;+ Revised: 	2026/12/14 19:42:35.101477
+;+ Revised: 	2026/12/15 10:47:45.403342
 ; ------------------------------------------------------------------------------
 
 ; The Windows installer of the Rust app (Inno Setup 6), built by packaging/windows/build-installer.py, which passes
@@ -52,9 +52,31 @@ WizardStyle=modern
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [InstallDelete]
-; the Python app's files (the folder holds only the program: the data lives in %APPDATA%), only where this app was
-; installed before: a fresh install into a folder of the person's own choosing (Downloads, the Desktop) deletes nothing
-Type: filesandordirs; Name: "{app}\*"; Check: InstalledHereBefore
+; the Python app's own files (the 1.5.0 build's top level, by name), only where that app is installed: its marker
+; serious_python_windows_plugin.dll is there (deleted last). Nothing else is ever deleted, so a folder of the
+; person's choosing (Downloads, the Desktop) keeps every file of theirs, on a first install or any later one (until
+; 2.4.0 an upgrade cleared the whole folder Windows' record named)
+Type: filesandordirs; Name: "{app}\app"; Check: PythonAppHere
+Type: filesandordirs; Name: "{app}\data"; Check: PythonAppHere
+Type: filesandordirs; Name: "{app}\DLLs"; Check: PythonAppHere
+Type: filesandordirs; Name: "{app}\Lib"; Check: PythonAppHere
+Type: filesandordirs; Name: "{app}\site-packages"; Check: PythonAppHere
+Type: files; Name: "{app}\battery_plus_plugin.dll"; Check: PythonAppHere
+Type: files; Name: "{app}\connectivity_plus_plugin.dll"; Check: PythonAppHere
+Type: files; Name: "{app}\dart_bridge.dll"; Check: PythonAppHere
+Type: files; Name: "{app}\dartjni.dll"; Check: PythonAppHere
+Type: files; Name: "{app}\flutter_windows.dll"; Check: PythonAppHere
+Type: files; Name: "{app}\msvcp140.dll"; Check: PythonAppHere
+Type: files; Name: "{app}\pasteboard_plugin.dll"; Check: PythonAppHere
+Type: files; Name: "{app}\python3.dll"; Check: PythonAppHere
+Type: files; Name: "{app}\python314.dll"; Check: PythonAppHere
+Type: files; Name: "{app}\screen_retriever_windows_plugin.dll"; Check: PythonAppHere
+Type: files; Name: "{app}\share_plus_plugin.dll"; Check: PythonAppHere
+Type: files; Name: "{app}\url_launcher_windows_plugin.dll"; Check: PythonAppHere
+Type: files; Name: "{app}\vcruntime140.dll"; Check: PythonAppHere
+Type: files; Name: "{app}\vcruntime140_1.dll"; Check: PythonAppHere
+Type: files; Name: "{app}\window_manager_plugin.dll"; Check: PythonAppHere
+Type: files; Name: "{app}\serious_python_windows_plugin.dll"; Check: PythonAppHere
 
 [UninstallDelete]
 ; what an in-app update leaves when this user couldn't delete it (an all-users install: the old program, moved aside
@@ -63,8 +85,8 @@ Type: files; Name: "{app}\timtapper.exe.old"
 Type: files; Name: "{app}\timtapper.exe.old-*"
 Type: files; Name: "{app}\timtapper.exe.new"
 Type: files; Name: "{app}\timtapper.exe.staged"
-; the folder itself: [InstallDelete] also takes the uninstall log, so after a reinstall the new log never recorded
-; creating the folder and the uninstaller would leave it behind, empty
+; the folder itself, once empty: until 2.4.0 [InstallDelete] took the uninstall log too, so an install upgraded
+; then never recorded creating the folder and the uninstaller would leave it behind
 Type: dirifempty; Name: "{app}"
 
 [Files]
@@ -79,14 +101,9 @@ Name: "{autodesktop}\Timtapper"; Filename: "{app}\timtapper.exe"; IconFilename: 
 Filename: "{app}\timtapper.exe"; Description: "{cm:LaunchProgram,Timtapper}"; Flags: nowait postinstall skipifsilent
 
 [Code]
-// True when Windows' record of this app (its AppId, in the mode being installed) names the folder being installed
-// into: the folder is Timtapper's own, so the files of the version it replaces can go.
-function InstalledHereBefore(): Boolean;
-var
-  Previous: String;
+// True when the Python app is installed in the folder being installed into: its runtime's plugin is there. Inno
+// evaluates each entry's Check as it comes to it, so the marker is the last entry deleted.
+function PythonAppHere(): Boolean;
 begin
-  Result := RegQueryStringValue(HKA,
-    'Software\Microsoft\Windows\CurrentVersion\Uninstall\{C05E84E0-BC94-4C61-91D8-AFDD3726A92E}_is1',
-    'Inno Setup: App Path', Previous)
-    and (CompareText(RemoveBackslashUnlessRoot(Previous), RemoveBackslashUnlessRoot(ExpandConstant('{app}'))) = 0);
+  Result := FileExists(ExpandConstant('{app}\serious_python_windows_plugin.dll'));
 end;

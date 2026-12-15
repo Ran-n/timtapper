@@ -6,8 +6,8 @@
 
 //! When the automatic check runs: a minute after start, then a day after a successful check and an hour after a
 //! failed one; a remembered last check sets the first one (a time in the future, the clock set back, waits at most a
-//! day). A newer generation (the schedule started again) leaves older timers doing nothing. Newer data is looked
-//! for every half second and checks at once.
+//! day). A newer generation (the schedule started again, or a check that set the next one) leaves older timers
+//! doing nothing, so one chain runs. Newer data is looked for every half second and checks at once.
 
 use std::time::Duration;
 
@@ -26,8 +26,7 @@ const NEWER_DATA_POLL: Duration = Duration::from_millis(500);
 
 /// Starts (or starts again) the schedule, and the watch for newer data.
 pub(crate) fn start(handle: &Handle) {
-    let generation = handle.0.generation.get() + 1;
-    handle.0.generation.set(generation);
+    let generation = next_generation(handle);
     if generation == 1 {
         watch_newer_data(handle.clone());
     }
@@ -50,11 +49,21 @@ pub(crate) fn first_wait(since: i64) -> Duration {
     left.max(FIRST)
 }
 
-/// The next automatic check `wait` from now (only if automatic checks are on).
+/// The next automatic check `wait` from now (only if automatic checks are on), in place of any timer already
+/// waiting: every check ends here, the ones asked for or met by newer data too, and each would otherwise leave
+/// another daily chain running beside the first.
 pub(crate) fn after(handle: &Handle, wait: Duration) {
+    let generation = next_generation(handle);
     if handle.0.state.peek().automatic {
-        timer(handle.clone(), handle.0.generation.get(), wait);
+        timer(handle.clone(), generation, wait);
     }
+}
+
+/// A new generation: every timer started before it does nothing when it wakes.
+fn next_generation(handle: &Handle) -> u64 {
+    let generation = handle.0.generation.get() + 1;
+    handle.0.generation.set(generation);
+    generation
 }
 
 fn timer(handle: Handle, generation: u64, wait: Duration) {

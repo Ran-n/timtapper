@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.920703
-+ Revised: 	2026/12/07 00:54:26.302077
++ Revised: 	2026/12/15 11:21:01.003732
 */
 
 //! The events behind a search field whose filter button opens the leader, type and set dropdowns in place
@@ -13,14 +13,11 @@ use timtapper_events::Event;
 use timtapper_i18n::fill;
 use timtapper_stats::{Filters, filter_events};
 use timtapper_ui_shared::{
-    EmptyState, FilterDropdowns, FilterScope, IconView, icons, remember_filters, remembered_filters, use_appearance,
-    use_services,
+    EmptyState, FilterDropdowns, FilterScope, IconView, Reporter, icons, remember_filters, remember_setting,
+    remembered_filters, use_appearance, use_services,
 };
 
 use crate::tile::EventTile;
-
-/// The key the dropdowns' open state is remembered under.
-const FILTERS_OPEN: &str = "events_filters_open";
 
 /// The search, the filters and the matching tiles.
 #[component]
@@ -29,14 +26,17 @@ pub fn EventList(events: Vec<Event>) -> Element {
     let services = use_services();
     let settings = services.settings.clone();
     let mut filters = use_signal(|| remembered_filters(settings.as_ref(), FilterScope::Events));
-    let mut open = use_signal(|| services.settings.get(FILTERS_OPEN).as_deref() == Some("true"));
+    let mut open =
+        use_signal(|| services.settings.get(timtapper_prefs::EVENTS_FILTERS_OPEN).as_deref() == Some("true"));
     let tr = |s: &str| appearance.tr(s);
+    // taken in the screen's scope, so the filter callback can tell a failure without looking for the shell's contexts
+    let reporter = Reporter::here();
     let apply = {
         let settings = services.settings.clone();
         use_callback(move |next: Filters| {
             tracing::info!(filters = %next.for_log(), "events filtered");
-            if let Err(e) = remember_filters(settings.as_ref(), FilterScope::Events, &next) {
-                tracing::warn!(error = %e, "event filters not remembered");
+            if let Err(why) = remember_filters(settings.as_ref(), FilterScope::Events, &next) {
+                reporter.setting_not_saved("events filters", &why);
             }
             filters.set(next);
         })
@@ -49,9 +49,11 @@ pub fn EventList(events: Vec<Event>) -> Element {
         move |_| {
             let next = !open();
             open.set(next);
-            if let Err(e) = settings.set(FILTERS_OPEN, if next { "true" } else { "false" }) {
-                tracing::warn!(error = %e, "filter panel state not remembered");
-            }
+            remember_setting(
+                settings.as_ref(),
+                timtapper_prefs::EVENTS_FILTERS_OPEN,
+                if next { "true" } else { "false" },
+            );
         }
     };
     let shown: Vec<Event> = filter_events(&events, &current).into_iter().cloned().collect();

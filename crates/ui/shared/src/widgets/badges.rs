@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.196871
-+ Revised: 	2026/12/05 22:59:10.311848
++ Revised: 	2026/12/15 11:25:18.820394
 */
 
 //! The square slots a round row lines its facts up in (`ui/widgets.py`): the result, the turn, the die roll, who
@@ -11,9 +11,19 @@ use dioxus::prelude::*;
 use timtapper_events::GameResult;
 use timtapper_share::{CORNER_RADIUS, LOST_PIPS, PIP_DIAMETER, WON_PIPS, pips};
 
-use crate::{IconView, icons};
+use super::pill::soft_fill;
+use crate::{Appearance, IconView, icons, use_appearance};
 
 const MUTED_FILL: &str = "var(--surface-highest)";
+
+/// A decided result's letter as the person reads it: W and L, or V and D in Spanish and Galician.
+#[must_use]
+pub fn result_letter(appearance: &Appearance, result: GameResult) -> String {
+    match result {
+        GameResult::Win => appearance.tr("W"),
+        GameResult::Loss => appearance.tr("L"),
+    }
+}
 
 /// The fill of a decided result.
 #[must_use]
@@ -43,9 +53,10 @@ fn Slot(children: Element, fill: String, width: f64, height: f64, #[props(defaul
 /// W or L on its colour; a muted "…" while the round is being played.
 #[component]
 pub fn ResultBadge(result: Option<GameResult>, #[props(default = 36.0)] size: f64) -> Element {
+    let appearance = use_appearance();
     let (text, fill, ink) = match result {
-        Some(r) => (r.letter(), result_color(r), "var(--on-accent)"),
-        None => ("…", MUTED_FILL, "var(--fg-muted)"),
+        Some(r) => (result_letter(&appearance, r), result_color(r), "var(--on-accent)"),
+        None => ("…".to_owned(), MUTED_FILL, "var(--fg-muted)"),
     };
     rsx! {
         Slot { fill, width: size, height: size, testid: "result-badge",
@@ -120,7 +131,7 @@ pub fn DieBadge(won: Option<bool>, #[props(default = 36.0)] size: f64) -> Elemen
         };
     };
     let color = if won { "var(--success)" } else { "var(--error)" };
-    let fill = format!("color-mix(in srgb, {color} 22%, var(--surface))");
+    let fill = soft_fill(color);
     rsx! {
         Slot { fill, width: size + 8.0, height: size, testid: "die-badge",
             DieFace { pips_shown: if won { WON_PIPS } else { LOST_PIPS }, color, pip_color: "var(--on-accent)", size: size * 0.6 }

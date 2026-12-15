@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.954965
-+ Revised: 	2026/12/10 21:53:38.461531
++ Revised: 	2026/12/15 11:20:57.292867
 */
 
 //! What the app hands every screen (`ui/context.py`'s repositories, preferences and leader updates): the one
@@ -13,11 +13,13 @@
 
 use std::{future::Future, pin::Pin, rc::Rc};
 
-use dioxus::prelude::*;
+use dioxus::{core::spawn_forever, prelude::*};
 use timtapper_events::{Event, StoreError};
 use timtapper_i18n::Lang;
 use timtapper_stats::Filters;
 use timtapper_storage::SharedStore;
+
+use crate::Reporter;
 
 /// Remembered settings: text values by key (`timtapper-prefs` in the app).
 pub trait SettingsStore {
@@ -136,29 +138,26 @@ impl Services {
     }
 
     /// Tells every reader the database changed (after a write made outside [`Services::write`], e.g. a leader
-    /// update) and keeps it.
+    /// update) and keeps it. Called from a screen's own scope, where the failure notice can be found.
     pub fn changed(&self) {
+        self.changed_reporting(Reporter::here());
+    }
+
+    /// [`Services::changed`] for a task that outlives its screen: `reporter` was taken from the screen's scope before
+    /// the task started, since a task in the root scope can't find the shell's contexts.
+    pub fn changed_reporting(&self, reporter: Reporter) {
         let mut revision = self.revision;
         revision += 1;
         let store = self.store.clone();
-        spawn(async move {
+        // spawn_forever, not spawn: a task spawned by a component is dropped when it unmounts, and Delete event
+        // navigates away right after its write, so the save would never run
+        spawn_forever(async move {
             if let Err(e) = store.keep().await {
                 tracing::error!(error = %e, "database not kept");
-                report_not_kept();
+                reporter.tell("Could not save to this browser's storage — export a backup before closing the page");
             }
         });
     }
-}
-
-/// Tells the person the browser didn't keep the change, so they export a backup before leaving.
-fn report_not_kept() {
-    let (Some(notifier), Some(appearance)) = (
-        try_consume_context::<crate::Notifier>(),
-        try_consume_context::<crate::Appearance>(),
-    ) else {
-        return;
-    };
-    notifier.error(appearance.tr("Could not save to this browser's storage — export a backup before closing the page"));
 }
 
 /// The app's [`Services`].

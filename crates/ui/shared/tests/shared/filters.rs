@@ -1,0 +1,53 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/15 12:00:00.000000
++ Revised: 	2026/12/15 12:00:00.000000
+*/
+
+//! The filters each tab remembers: under the keys `timtapper_prefs` names (pinned here as the saved runs have them, so
+//! a saved run still reads), and round-tripped per tab, so one tab's filters never show on the other.
+
+use timtapper_events::EventType;
+use timtapper_prefs::{
+    EVENTS_FILTER_LEADER, EVENTS_FILTER_QUERY, EVENTS_FILTER_SET, EVENTS_FILTER_TYPE, EVENTS_FILTERS_OPEN,
+    STATS_FILTER_LEADER, STATS_FILTER_QUERY, STATS_FILTER_SET, STATS_FILTER_TYPE,
+};
+use timtapper_stats::Filters;
+use timtapper_ui_shared::{FilterScope, SettingsStore, remember_filters, remembered_filters, test_support::Setup};
+
+#[test]
+fn every_remembered_key_keeps_the_name_a_saved_run_has() {
+    let keys = [
+        (EVENTS_FILTERS_OPEN, "events_filters_open"),
+        (EVENTS_FILTER_LEADER, "events_filter_leader"),
+        (EVENTS_FILTER_TYPE, "events_filter_type"),
+        (EVENTS_FILTER_QUERY, "events_filter_query"),
+        (EVENTS_FILTER_SET, "events_filter_set"),
+        (STATS_FILTER_LEADER, "stats_filter_leader"),
+        (STATS_FILTER_TYPE, "stats_filter_type"),
+        (STATS_FILTER_QUERY, "stats_filter_query"),
+        (STATS_FILTER_SET, "stats_filter_set"),
+    ];
+    for (constant, saved) in keys {
+        assert_eq!(constant, saved);
+    }
+}
+
+#[test]
+fn filters_come_back_as_they_were_left_per_tab() {
+    let setup = Setup::new();
+    let left = Filters {
+        query: "treasure".into(),
+        event_type: Some(EventType::from_key("regional").expect("a known type")),
+        ..Filters::default()
+    };
+    remember_filters(&*setup.settings, FilterScope::Events, &left).expect("saved");
+    let back = remembered_filters(&*setup.settings, FilterScope::Events);
+    assert_eq!(back.query, "treasure");
+    assert_eq!(back.event_type, left.event_type);
+    assert_eq!(
+        remembered_filters(&*setup.settings, FilterScope::Stats),
+        Filters::default()
+    );
+    assert_eq!(setup.settings.get("events_filter_query").as_deref(), Some("treasure"));
+}

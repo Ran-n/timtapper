@@ -5,9 +5,10 @@
 */
 
 //! Settings › About (the global About standard): the app's mark, name and line; its version and which build it is;
-//! the author; Breren with its logo, linking breren.com; the `PayBack` License, read in place; and the links to the
-//! source, the releases, the changelog and where to report a problem. What isn't Breren's (the fonts, icons, the
-//! jester, the libraries, the card art and leader data) is credited in Thanks (`thanks.rs`), after it.
+//! the author; Breren with its logo, linking breren.com; the fan-made notice; the `PayBack` License, read in place;
+//! and the links to the source, the releases, the changelog, where to report a problem and Credits. What isn't
+//! Breren's (the fonts, icons, the jester, the libraries, the card art and leader data) is on the Credits page that
+//! link opens (`credits.rs`).
 
 use dioxus::prelude::*;
 use timtapper_i18n::fill;

@@ -28,7 +28,7 @@ fn the_export_is_the_python_apps_byte_for_byte() {
     let (_dir, store) = edited();
     let ours = export_backup(&store.events().expect("reads"), EXPORTED).expect("exports");
     let python = std::fs::read(PYTHON_EXPORT).expect("golden");
-    assert_eq!(String::from_utf8_lossy(&ours), String::from_utf8_lossy(&python));
+    assert!(ours == python, "{}", String::from_utf8_lossy(&ours));
 }
 
 #[test]
