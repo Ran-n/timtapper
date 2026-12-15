@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 14:21:30.341675
-+ Revised: 	2026/12/15 12:49:58.151689
++ Revised: 	2026/12/15 18:57:26.464132
 */
 
 //! Windows and Android: the Python app's line (see the parent module). A line from a bug report's log file is shared,
@@ -16,7 +16,7 @@ use tracing_subscriber::fmt::{FmtContext, FormatEvent, FormatFields};
 use tracing_subscriber::registry::LookupSpan;
 
 /// The Python app's line: `2026-12-02 10:15:00 [INFO    ] timtapper.catalog: message key=value`, with the home
-/// folder ([`home_folder`]) written as `~`.
+/// folder ([`home_folders`]) written as `~`.
 pub(super) struct PythonFormat {
     /// The home folders to hide, longest first ([`home_folders`]).
     pub(super) homes: Vec<String>,

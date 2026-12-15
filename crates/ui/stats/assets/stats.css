@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:20:26.942778
-+ Revised: 	2026/12/15 13:00:50.559005
++ Revised: 	2026/12/15 18:37:02.709589
 */
 
 /* The Stats tab (ui/stats_view.py): the hero card, the split tiles, form chips and matchup cards. */
@@ -16,9 +16,6 @@
 .matchup-line { display: flex; align-items: center; }
 .matchup { display: flex; align-items: center; padding: 10px 12px; border-radius: 14px; }
 .matchup-numbers { display: flex; flex-direction: column; align-items: flex-end; }
-.filled-button.wide { width: 100%; min-height: 52px; }
-.centered { display: flex; justify-content: center; }
-.grow { flex: 1; min-width: 0; }
 
 /* flex spacing without `gap` (Android 11's WebView 83 has none): a margin on each child after the first, as in
    shared.css. The recent form wraps: each chip takes half its gap on every side, and the form takes the other half

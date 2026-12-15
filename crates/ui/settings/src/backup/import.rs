@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:50.866195
-+ Revised: 	2026/12/15 15:46:07.495914
++ Revised: 	2026/12/15 18:37:02.541455
 */
 
 //! The Import backup button: Android's own document picker there (Dioxus' mobile build answers a file input with
@@ -67,7 +67,7 @@ async fn handle_pick(on_bytes: Action<Vec<u8>>, notifier: Notifier, appearance: 
 }
 
 /// The import button elsewhere: a file input, labelled as a button. The input is visually hidden rather than hidden,
-/// so the keyboard reaches it; the label takes its focus ring (`.outlined-button:focus-within`).
+/// so the keyboard reaches it; the label takes its focus ring (`.outlined-button.import-file:focus-within`).
 #[component]
 fn FileImport(on_bytes: Action<Vec<u8>>) -> Element {
     let appearance = use_appearance();

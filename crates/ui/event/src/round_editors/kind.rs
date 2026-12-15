@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 14:06:27.309134
-+ Revised: 	2026/12/15 15:01:53.810531
++ Revised: 	2026/12/15 18:37:02.230376
 */
 
 //! A round's kind and best of, as radio groups: the kind's change (a bye becomes a played round only with an opponent)
@@ -47,10 +47,10 @@ pub(super) fn KindControls(round: Round, edits: Edits) -> Element {
         );
     };
     rsx! {
-        Segmented { choice: Choice::radio(kinds, Some(round.kind.key().to_owned()), "kind"),
+        Segmented { choice: Choice::radio(kinds, Some(round.kind.key().to_owned()), "kind", &tr("Round kind")),
             on_pick: move |v: Option<String>| kind.apply(v.as_deref()) }
         if !is_bye {
-            Segmented { choice: Choice::radio(best_ofs, Some(round.best_of.to_string()), "best-of"), on_pick: set_best_of }
+            Segmented { choice: Choice::radio(best_ofs, Some(round.best_of.to_string()), "best-of", &tr("Best of")), on_pick: set_best_of }
         }
     }
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.738257
-+ Revised: 	2026/12/15 15:45:56.957845
++ Revised: 	2026/12/15 18:40:50.433075
 */
 
 //! The event's header, edited in place (the Python app's (1.5.0) `ui/event_view.py`'s `_header`, `_standing_fields`,
@@ -46,7 +46,7 @@ pub fn Header(event: Event, edits: Edits) -> Element {
             testid: "notes",
             on_save: {
                 let edits = edits.clone();
-                move |notes: String| edits.event(&EventChange { notes: Some(notes), ..EventChange::default() })
+                Callback::new(move |notes: String| edits.event_saved(&EventChange { notes: Some(notes), ..EventChange::default() }))
             },
         }
         ShareButton { event: event.clone() }
@@ -70,11 +70,11 @@ fn NameField(event: Event, edits: Edits) -> Element {
     let saved = use_saved_text(
         event.name.clone(),
         str::trim,
-        EventHandler::new(move |name: String| {
-            edits.event(&EventChange {
+        Callback::new(move |name: String| {
+            edits.event_saved(&EventChange {
                 name: Some(name),
                 ..EventChange::default()
-            });
+            })
         }),
     );
     rsx! {

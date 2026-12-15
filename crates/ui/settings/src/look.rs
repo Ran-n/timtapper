@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.554586
-+ Revised: 	2026/12/15 15:01:55.217838
++ Revised: 	2026/12/15 18:37:02.511949
 */
 
 //! Settings' Appearance section (the Python app's (1.5.0) `ui/settings_view.py`): the language, the theme (a preview of
@@ -10,7 +10,8 @@
 use dioxus::prelude::*;
 use timtapper_i18n::{Lang, to_translate};
 use timtapper_ui_shared::{
-    AppTheme, Caption, Flag, IconView, Mode, Scheme, Section, icons, themes, use_appearance, use_appearance_actions,
+    AppTheme, Caption, Flag, IconView, Mode, Scheme, Section, focus_segment_script, icons, key_target, next_group,
+    segment_id, themes, use_appearance, use_appearance_actions,
 };
 
 /// The language, theme and mode pickers.
@@ -43,16 +44,27 @@ pub fn Look() -> Element {
                 Swatch { key: "{theme.key}", theme }
             }
         }
-        div { class: "segmented", role: "radiogroup", "data-testid": "mode",
-            for mode in Mode::ALL {
-                ModeSegment { key: "{mode.key()}", mode }
+        ModeGroup {}
+    }
+}
+
+/// The mode's radio group: named, one Tab stop on the checked mode, and the arrow keys choose (`radio.rs`).
+#[component]
+fn ModeGroup() -> Element {
+    let appearance = use_appearance();
+    let tr = |s: &str| appearance.tr(s);
+    let group = use_hook(next_group);
+    rsx! {
+        div { class: "segmented", role: "radiogroup", "aria-label": tr("Mode"), "data-testid": "mode",
+            for (index, mode) in Mode::ALL.into_iter().enumerate() {
+                ModeSegment { key: "{mode.key()}", mode, index, group }
             }
         }
     }
 }
 
 #[component]
-fn ModeSegment(mode: Mode) -> Element {
+fn ModeSegment(mode: Mode, index: usize, group: u32) -> Element {
     let appearance = use_appearance();
     let actions = use_appearance_actions();
     let selected = (appearance.mode)() == mode;
@@ -63,11 +75,22 @@ fn ModeSegment(mode: Mode) -> Element {
     };
     rsx! {
         button {
+            id: segment_id(group, index),
             class: if selected { "segment selected" } else { "segment" },
             role: "radio",
             "aria-checked": "{selected}",
+            tabindex: if selected { "0" } else { "-1" },
             "data-testid": "mode-{mode.key()}",
             onclick: move |_| actions.set_mode(mode),
+            onkeydown: move |e| {
+                let key = e.key();
+                if let Some(target) = key_target(&key, index, Mode::ALL.len()) {
+                    e.prevent_default();
+                    // the focus moves with the choice: the segment that is checked is the one the keys reach
+                    document::eval(&focus_segment_script(group, target));
+                    actions.set_mode(Mode::ALL[target]);
+                }
+            },
             IconView { icon: if selected { icons::CHECK } else { icon }, size: 18.0 }
             {appearance.tr(label)}
         }

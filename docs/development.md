@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/15 15:46:58.534016
++ Revised: 	2026/12/15 16:34:40.462312
 -->
 
 # Development guide
@@ -350,7 +350,8 @@ update's download and install (`updates/work.rs`), the update timer (`updates/sc
 (`updates/watch.rs`), which sleep on a `timtapper_lifecycle::Wakeup` until due, rung or quit (nothing polls), and the
 start-up tidy (`updates/tidy.rs`). Quitting raises every flag, wakes every sleeper at once and
 waits up to 1.5 s for the work to end: a cancelled download stops at its next read and may leave a partial file,
-which the next start's tidy removes (an exe swap finishes). Then the app logs `stopped`, or `stopped, with work still
+which the next start's tidy removes (an exe swap runs its two renames to the end; a kill between them is the one gap,
+see [The updater](#releases)). Then the app logs `stopped`, or `stopped, with work still
 running` naming what was cut off. The process is gone within 2 s.
 
 What needs nothing: the database and settings are written on the UI thread, so a write ends before the close is even
@@ -509,6 +510,17 @@ hand-over returns (deleting it made every update fail with "There was a problem 
 start's tidy-up removes it once it is 40 minutes old. An elevated helper that outlasts its 10-minute wait may still be
 copying its download, so that download is kept the same way (`HELPER_TOO_SLOW`, `updates/work.rs`). A download is written as `<name>.part` and renamed once
 verified, so one cut off by a quit is removed at the next start whatever its age.
+
+The helper's failures that it survives (a copy it couldn't delete, a deletion Windows refused for the next restart)
+go into the same `<download>.helper.txt` as its failure, and the app logs them; the helper's error output carries the
+same lines on a console. An elevated update that fails with no report at all is logged as such. Its one step that
+can't be atomic is the program swap (`install/swap.rs`): the program is renamed to `<exe>.old` and the verified copy
+to `<exe>`, two renames, since Windows won't overwrite a running `.exe` in place. A power cut or a killed process
+between them leaves no `timtapper.exe`, with the whole old program in `timtapper.exe.old` and the new one in
+`timtapper.exe.new`; nothing in the app can start from that, so recovery is by hand: rename `timtapper.exe.old` back
+to `timtapper.exe` (the old version), or install the release again (the new one is `timtapper.exe.new`). Before the
+first rename the copy is whole and its hash checked, so a full disk or a failed copy never reaches the program, and
+a failed second rename puts the old program back.
 
 **The whole update, end to end** (opt-in; the first run builds for several minutes into `target/e2e`, apart from the
 rendered suite's builds): a 0.0.1 build finds 0.0.2 on a local release server, downloads and checks it, and restarts

@@ -1,25 +1,32 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 15:46:44.663244
-+ Revised: 	2026/12/15 15:46:44.663244
++ Revised: 	2026/12/15 16:34:38.960086
 */
 
 //! The newer-data watch: data written by a newer version (met by the store) makes the updater check at once. One
 //! thread sleeps on the newer-data wake-up and looks at the flag when it rings; quitting wakes it too, and it ends.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use dioxus::core::spawn_forever;
 use futures_util::StreamExt;
+use timtapper_lifecycle::Wakeup;
 
 use super::{Handle, Why, newer_data_wakeup, take_newer_data};
 
-/// Starts the one thread watching for newer data, once a handle asks for it (not under the test driver).
+/// The generation of the newest watch thread. A start takes the next one; a thread of an older generation (one a
+/// failed restart left asleep, shutdown having timed out before it woke) ends on its next wake, so only one watches.
+static CURRENT: AtomicU64 = AtomicU64::new(0);
+
+/// Starts the one thread watching for newer data, once a handle asks for it (not under the test driver). A second
+/// start makes the older thread stale rather than sharing the wake-up with it.
 pub(super) fn watch_newer_data(handle: Handle) {
     if cfg!(feature = "test-driver") {
         return;
     }
+    let generation = CURRENT.fetch_add(1, Ordering::SeqCst) + 1;
     let (found, mut seen) = futures_channel::mpsc::unbounded::<()>();
     let stop = Arc::new(AtomicBool::new(false));
     let wake = newer_data_wakeup();
@@ -28,13 +35,7 @@ pub(super) fn watch_newer_data(handle: Handle) {
         .name("timtapper-update-watch".into())
         .spawn(move || {
             let _task = task;
-            // the wake-up keeps a ring that came before this thread started, so none is lost
-            while !stop.load(Ordering::SeqCst) {
-                wake.wait();
-                if take_newer_data() && found.unbounded_send(()).is_err() {
-                    return; // the app is closing
-                }
-            }
+            watch_loop(&wake, &stop, generation, &|| found.unbounded_send(()).is_ok());
         });
     if let Err(err) = watching {
         tracing::error!(target: "timtapper::update", %err, "no thread to watch for newer data");
@@ -46,4 +47,100 @@ pub(super) fn watch_newer_data(handle: Handle) {
             handle.check(Why::NewerData);
         }
     });
+}
+
+/// Whether the watch of `generation` may still act: not stopped, and no newer watch started since.
+fn is_current(stop: &AtomicBool, generation: u64) -> bool {
+    !stop.load(Ordering::SeqCst) && CURRENT.load(Ordering::SeqCst) == generation
+}
+
+/// The watch's loop: take the flag when rung and report it through `found` (false: the app is closing). A thread that
+/// wakes stale takes nothing and rings the wake-up once more, so a ring it took is handed to the watch that replaced
+/// it. The wake-up keeps a ring that came before the thread started, so none is lost.
+fn watch_loop(wake: &Wakeup, stop: &AtomicBool, generation: u64, found: &dyn Fn() -> bool) {
+    while is_current(stop, generation) {
+        if take_newer_data() && !found() {
+            return;
+        }
+        wake.wait();
+        if !is_current(stop, generation) {
+            wake.wake();
+            return;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::time::Duration;
+
+    use timtapper_lifecycle::Wakeup;
+
+    use super::{CURRENT, watch_loop};
+    use crate::updates::NEWER_DATA;
+
+    /// The tests share the newer-data flag and the generation, so they run one at a time.
+    static SERIAL: Mutex<()> = Mutex::new(());
+
+    /// Starts a newer watch, as a second start of the watch does.
+    fn newer_start() -> u64 {
+        CURRENT.fetch_add(1, Ordering::SeqCst) + 1
+    }
+
+    #[test]
+    fn a_stale_watch_takes_no_flag_and_leaves_the_ring_for_the_newer_one() {
+        let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let stale = newer_start();
+        newer_start();
+        NEWER_DATA.store(true, Ordering::SeqCst);
+        let wake = Wakeup::new();
+        wake.wake();
+        let stop = AtomicBool::new(false);
+        let found = Cell::new(0_u32);
+        watch_loop(&wake, &stop, stale, &|| {
+            found.set(found.get() + 1);
+            true
+        });
+        assert_eq!(found.get(), 0, "a stale watch reports nothing");
+        assert!(
+            NEWER_DATA.swap(false, Ordering::SeqCst),
+            "the flag stays for the newer watch"
+        );
+        assert!(wake.wait_for(Duration::ZERO), "the ring is still there (not consumed)");
+    }
+
+    #[test]
+    fn a_watch_that_becomes_stale_while_it_handles_a_ring_passes_the_ring_on() {
+        let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let current = newer_start();
+        NEWER_DATA.store(true, Ordering::SeqCst);
+        let wake = Wakeup::new();
+        wake.wake();
+        let stop = AtomicBool::new(false);
+        let found = Cell::new(0_u32);
+        watch_loop(&wake, &stop, current, &|| {
+            found.set(found.get() + 1);
+            newer_start(); // a newer watch starts while this one is reporting
+            true
+        });
+        assert_eq!(found.get(), 1, "the flag taken while current is reported once");
+        assert!(
+            wake.wait_for(Duration::ZERO),
+            "the ring this watch consumed is passed on to the newer watch"
+        );
+    }
+
+    #[test]
+    fn a_stopped_watch_ends_without_taking_the_flag() {
+        let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let current = newer_start();
+        NEWER_DATA.store(true, Ordering::SeqCst);
+        let wake = Wakeup::new();
+        let stop = AtomicBool::new(true); // quitting raised the flag before the watch ran
+        watch_loop(&wake, &stop, current, &|| panic!("a stopped watch reports nothing"));
+        assert!(NEWER_DATA.swap(false, Ordering::SeqCst), "the flag is left as it was");
+    }
 }

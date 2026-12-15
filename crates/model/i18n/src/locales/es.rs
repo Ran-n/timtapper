@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/15 15:01:53.065943
++ Revised: 	2026/12/15 18:37:02.740998
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -37,6 +37,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Back", "Atrás"),
     ("Backup", "Copia de seguridad"),
     ("Best matchup", "Mejor enfrentamiento"),
+    ("Best of", "Al mejor de"),
     ("Best of 1", "Al mejor de 1"),
     ("Best of 3", "Al mejor de 3"),
     ("Black", "Negro"),
@@ -189,6 +190,7 @@ pub static ES: &[(&str, &str)] = &[
         "Iconos Material: Creative Commons Attribution 4.0",
     ),
     ("MiB", "MiB"),
+    ("Mode", "Modo"),
     ("More losses", "Más derrotas"),
     ("More options", "Más opciones"),
     ("More wins", "Más victorias"),
@@ -256,6 +258,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Restore", "Restaurar"),
     ("Restore this backup?", "¿Restaurar esta copia?"),
     ("Result — tap to change", "Resultado — toca para cambiar"),
+    ("Round kind", "Tipo de ronda"),
     ("Round notes", "Notas de la ronda"),
     (
         "Round {n}: the games this change drops hold results or turn orders, which will be removed.",

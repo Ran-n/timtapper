@@ -1,21 +1,21 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.644385
-+ Revised: 	2026/12/15 15:46:03.282842
++ Revised: 	2026/12/15 18:40:50.396278
 */
 
 //! Saving the event screen's changes (the Python app's (1.5.0) `ui/event_view.py`'s `_guard`, `_save_event`,
 //! `_change_type`, `_cut_round` and the Python app's (1.5.0) `ui/context.py`'s `redate`): every change is saved at
-//! once; a refusal or a failed write is told as a translated sentence and nothing of it is kept: the screen redraws its
-//! fields from what's stored (a typed value that was refused would otherwise stay in its field, looking saved). The
-//! date's saving is in `date.rs`.
+//! once; a refusal or a failed write is told as a translated sentence and nothing of it is kept. A typed field's refused
+//! value is put back in place (`show_field`: the field is not redrawn, so the focus stays where the person moved it);
+//! any other failure redraws the header's and the rounds' fields from what's stored. The date's saving is in `date.rs`.
 
 mod date;
 
-use dioxus::prelude::{Signal, WritableExt};
+use dioxus::prelude::{Signal, WritableExt, document};
 use timtapper_events::{
-    Event, EventChange, EventStore, EventType, GameChange, Kind, NewRound, Refusal, Round, RoundAt, RoundChange,
-    StoreError, numbered, suggest_name,
+    Event, EventChange, EventStore, EventType, GameChange, Kind, NewRound, Round, RoundAt, RoundChange, StoreError,
+    numbered, suggest_name,
 };
 use timtapper_i18n::{event_name_template, fill};
 use timtapper_ui_shared::{Action, Appearance, Confirmer, Notifier, Question, Services, store_error_sentence};
@@ -33,8 +33,8 @@ pub struct Edits {
     pub notifier: Notifier,
     /// Asks before destructive changes.
     pub confirmer: Confirmer,
-    /// How many edits were refused or failed: each one redraws the header's and the rounds' fields from what's stored
-    /// (the open rounds stay as they are, since they live on the page).
+    /// How many edits were refused or failed outside a typed field: each one redraws the header's and the rounds' fields
+    /// from what's stored (the open rounds stay as they are, since they live on the page).
     pub refusals: Signal<u32>,
 }
 
@@ -59,13 +59,8 @@ impl Edits {
         }
     }
 
-    /// Refuses a typed value the store never saw (a number too big for any field), as the store refuses.
-    pub fn refuse(&self, refusal: Refusal) {
-        self.refused(&StoreError::Refused(refusal));
-    }
-
     /// Tells the person why `e` kept the change from being saved, and redraws the fields from what's stored.
-    fn refused(&self, e: &StoreError) {
+    pub fn refused(&self, e: &StoreError) {
         tracing::warn!(event = self.id, error = %e, "edit not saved");
         self.notifier
             .error(self.appearance.with_tr(|tr| store_error_sentence(e, tr)));
@@ -82,16 +77,43 @@ impl Edits {
         }
     }
 
-    /// Runs `write` for a change whose failure needs nothing more than the notice [`Edits::guard`] shows.
-    fn save<T>(&self, write: impl FnOnce(&mut timtapper_storage::SharedStore) -> Result<T, StoreError>) {
-        if self.guard(write) {
+    /// Runs `write` for a change whose failure needs nothing more than the notice [`Edits::guard`] shows. Whether it
+    /// was saved.
+    fn save<T>(&self, write: impl FnOnce(&mut timtapper_storage::SharedStore) -> Result<T, StoreError>) -> bool {
+        let saved = self.guard(write);
+        if saved {
             tracing::debug!(event = self.id, "edit saved");
         }
+        saved
     }
 
     /// Saves `change` to the event.
     pub fn event(&self, change: &EventChange) {
-        self.save(|store| store.update_event(self.id, change));
+        let _ = self.event_saved(change);
+    }
+
+    /// Saves `change` to the event. Whether it was saved: a typed field keeps its text only then.
+    #[must_use = "a failure is already told; the result says whether the typed text was kept"]
+    pub fn event_saved(&self, change: &EventChange) -> bool {
+        self.save(|store| store.update_event(self.id, change))
+    }
+
+    /// The event as the store holds it now (what a typed field shows once its value is refused).
+    ///
+    /// # Errors
+    /// When the store can't read the event; the failure is then not told here.
+    pub fn event_now(&self) -> Result<Event, StoreError> {
+        self.services.read(|store| store.event(self.id))
+    }
+
+    /// Shows `text` in the input of the field `testid` again, in place. A text that is not digits and hyphens is not put
+    /// in the page's script: it is logged and the field keeps what it shows.
+    pub fn show_field(&self, testid: &str, text: &str) {
+        if let Some(script) = field_text_script(testid, text) {
+            document::eval(&script);
+        } else {
+            tracing::error!(field = testid, "the stored text is not plain: the field is not reset");
+        }
     }
 
     /// Changes the type; a name still as suggested ("Local #3") follows to the new type's next one ("Regional #2").
@@ -122,7 +144,13 @@ impl Edits {
 
     /// Saves `change` to round `round_no`.
     pub fn round(&self, round_no: u32, change: &RoundChange) {
-        self.save(|store| store.update_round(self.at(round_no), change));
+        let _ = self.round_saved(round_no, change);
+    }
+
+    /// Saves `change` to round `round_no`. Whether it was saved: a typed field keeps its text only then.
+    #[must_use = "a failure is already told; the result says whether the typed text was kept"]
+    pub fn round_saved(&self, round_no: u32, change: &RoundChange) -> bool {
+        self.save(|store| store.update_round(self.at(round_no), change))
     }
 
     /// Saves `change` to game `game_no` of round `round_no`.
@@ -186,5 +214,31 @@ impl Edits {
             event_id: self.id,
             round_no,
         }
+    }
+}
+
+/// The page script that sets the input of the field `testid` to `text`, or `None` when `text` has other characters than
+/// digits and hyphens (a date's, a count's: the script is built from it). An empty `text` clears the input.
+#[must_use]
+pub(crate) fn field_text_script(testid: &str, text: &str) -> Option<String> {
+    let plain = text.chars().all(|c| c.is_ascii_digit() || c == '-');
+    plain.then(|| {
+        format!(
+            "const field = document.querySelector('[data-testid=\\\"{testid}\\\"] input'); if (field) field.value = '{text}';"
+        )
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::field_text_script;
+
+    #[test]
+    fn only_digits_and_hyphens_go_into_the_page_script() {
+        let script = field_text_script("date", "2026-10-05").expect("a date");
+        assert!(script.contains("field.value = '2026-10-05'"), "{script}");
+        assert!(script.contains("[data-testid=\\\"date\\\"] input"), "{script}");
+        assert!(field_text_script("placement", "").is_some_and(|s| s.contains("field.value = ''")));
+        assert!(field_text_script("date", "x'); alert(1); //").is_none());
     }
 }

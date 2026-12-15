@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 15:45:35.654921
-+ Revised: 	2026/12/15 15:47:29.199398
++ Revised: 	2026/12/15 18:37:01.974505
 */
 
 //! The event's date, as the screen saves it: the date moves the event's set with it while the set followed the old
@@ -23,7 +23,7 @@ impl Edits {
         if day.trim().is_empty() {
             tracing::warn!(event = self.id, "a blank date was not saved");
             self.notifier.error(self.appearance.tr("The date is required"));
-            show_stored_date(&event.date);
+            self.show_field("date", &event.date);
             return;
         }
         let mut change = EventChange {
@@ -44,7 +44,7 @@ impl Edits {
                     return;
                 }
             };
-            if event.set_code == was {
+            if follows_old_date(event.set_code.as_deref(), was.as_deref()) {
                 change.set_code = Some(to);
             }
         }
@@ -59,111 +59,12 @@ impl Edits {
     }
 }
 
-/// Shows the stored date `stored` in the date field again. Only a date made of digits and hyphens is put in the page's
-/// script; anything else is logged and the field keeps what it shows.
-fn show_stored_date(stored: &str) {
-    if let Some(script) = date_reset_script(stored) {
-        document::eval(&script);
-    } else {
-        tracing::error!("the stored date is not a date: the field is not reset");
-    }
-}
-
-/// The page script that sets the date field's value to `stored`, or `None` when `stored` has other characters than a
-/// date's digits and hyphens (the script is built from it).
+/// Whether the event's set moves with its date: only when the old date gave a set (`was`, `None` before every set) and
+/// the event is in that set. An event with no set ("Not noted", or dated before every set) keeps it.
 #[must_use]
-fn date_reset_script(stored: &str) -> Option<String> {
-    let plain = !stored.is_empty() && stored.chars().all(|c| c.is_ascii_digit() || c == '-');
-    plain.then(|| {
-        format!(
-            "const field = document.querySelector('[data-testid=\"date\"] input'); if (field) field.value = '{stored}';"
-        )
-    })
+fn follows_old_date(set: Option<&str>, was: Option<&str>) -> bool {
+    was.is_some() && set == was
 }
 
 #[cfg(test)]
-mod tests {
-    use dioxus::prelude::*;
-    use timtapper_events::{EventStore, EventType, NewEvent};
-    use timtapper_ui_shared::{
-        test_support::{Harness, Setup, render_with},
-        use_appearance, use_confirmer, use_notifier, use_services,
-    };
-
-    use super::date_reset_script;
-    use crate::edits::Edits;
-
-    /// The scene a blank date is typed into: the event and the date.
-    #[derive(Clone, PartialEq)]
-    struct Blanking {
-        setup: Setup,
-        id: i64,
-        day: &'static str,
-    }
-
-    /// Enters `day` as the date field does, once on the first render, and shows how many redraws that asked for.
-    #[component]
-    fn Enters(id: i64, day: &'static str) -> Element {
-        let refusals = use_signal(|| 0_u32);
-        let edits = Edits {
-            id,
-            services: use_services(),
-            appearance: use_appearance(),
-            notifier: use_notifier(),
-            confirmer: use_confirmer(),
-            refusals,
-        };
-        use_hook(move || {
-            let event = edits.services.store.event(id).expect("the event");
-            edits.date(&event, day);
-        });
-        let redraws = refusals();
-        rsx! { span { "data-testid": "redraws", "{redraws}" } }
-    }
-
-    fn blanking(scene: Blanking) -> Element {
-        rsx! { Harness { setup: scene.setup, Enters { id: scene.id, day: scene.day } } }
-    }
-
-    fn event_setup() -> (Setup, i64) {
-        let setup = Setup::new();
-        let mut store = setup.store.clone();
-        let event = store
-            .create_event(&NewEvent {
-                name: "Locals".into(),
-                event_type: EventType::from_key("locals").expect("a type"),
-                date: "2026-10-05".into(),
-                leader: None,
-            })
-            .expect("created");
-        (setup, event.id)
-    }
-
-    #[test]
-    fn a_blank_date_is_refused_without_redrawing_the_screen() {
-        let (setup, id) = event_setup();
-        let html = render_with(
-            blanking,
-            Blanking {
-                setup: setup.clone(),
-                id,
-                day: "",
-            },
-        );
-        assert!(
-            html.contains("data-testid=\"redraws\">0<"),
-            "the screen is not redrawn: {html}"
-        );
-        assert!(html.contains("The date is required"), "{html}");
-        assert_eq!(setup.store.event(id).expect("the event").date, "2026-10-05");
-    }
-
-    #[test]
-    fn only_a_date_of_digits_and_hyphens_goes_into_the_page_script() {
-        let script = date_reset_script("2026-10-05").expect("a date");
-        assert!(script.contains("field.value = '2026-10-05'"), "{script}");
-        assert!(script.contains("[data-testid=\"date\"] input"), "{script}");
-        assert!(date_reset_script("").is_none());
-        assert!(date_reset_script("x'); alert(1); //").is_none());
-    }
-}
+mod tests;

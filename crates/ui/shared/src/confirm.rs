@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.915053
-+ Revised: 	2026/12/15 15:46:09.189909
++ Revised: 	2026/12/15 18:37:01.828617
 */
 
 //! The yes/no question before a destructive action (the Python app's (1.5.0) `ui/widgets.py`'s `confirm`): the one
@@ -49,12 +49,6 @@ impl Confirmer {
     /// Asks `question`; its `on_yes` runs only if the person confirms.
     pub fn ask(mut self, question: Question) {
         self.open.set(Some(question));
-    }
-
-    /// Whether a question is open.
-    #[must_use]
-    pub fn is_open(self) -> bool {
-        self.open.try_peek().is_ok_and(|open| open.is_some())
     }
 
     /// Closes the open question without answering it (the screen it was asked on is gone).

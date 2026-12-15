@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 23:26:58.099146
-+ Revised: 	2026/12/15 13:00:49.880104
++ Revised: 	2026/12/15 18:37:02.483757
 */
 
 //! Settings › About (the global About standard): the app's mark, name and line; its version and which build it is;
@@ -56,8 +56,8 @@ pub fn About() -> Element {
             }
             a { class: "about-company", href: "https://breren.com", target: "_blank", rel: "noopener",
                 "data-testid": "about-breren",
-                img { class: "brand-logo on-light", src: LOGO_LIGHT, width: "48", height: "48", alt: "Breren" }
-                img { class: "brand-logo on-dark", src: LOGO_DARK, width: "48", height: "48", alt: "Breren" }
+                img { class: "brand-logo on-light", src: LOGO_LIGHT, width: "48", height: "48", alt: "" }
+                img { class: "brand-logo on-dark", src: LOGO_DARK, width: "48", height: "48", alt: "" }
                 span { {tr("Made by Breren")} }
             }
             p { class: "text", {fill(&tr("Licence: {licence}"), &[("licence", "PayBack License v2.0")])} }

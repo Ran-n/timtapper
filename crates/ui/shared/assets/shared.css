@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.741561
-+ Revised: 	2026/12/15 15:49:47.144632
++ Revised: 	2026/12/15 18:37:01.895088
 */
 
 /*
@@ -105,6 +105,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border-radius: 20px; font-weight: 600; cursor: pointer; border: 0; }
 .filled-button { background: var(--primary); color: var(--on-accent); }
 .filled-button.danger { background: var(--error); color: var(--on-accent); }
+/* a full-width button, a centred row, a box that takes the free space of its row (shared by the screens' stylesheets) */
+.filled-button.wide { width: 100%; min-height: 52px; }
+.centered { display: flex; justify-content: center; }
+.grow { flex: 1; min-width: 0; }
 .tonal-button { background: var(--primary-container); color: var(--fg); }
 .outlined-button { background: none; border: 1px solid var(--outline); color: var(--primary); }
 .text-button { background: none; color: var(--primary); padding: 0 12px; }

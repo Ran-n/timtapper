@@ -1,15 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 14:06:27.371211
-+ Revised: 	2026/12/15 15:46:01.830520
++ Revised: 	2026/12/15 18:37:02.198941
 */
 
 //! The segmented controls of a round's editors: a radio group (a kind, a best of), or a group of toggles (a best of
 //! 1's game: who chose, the turn order, the result), where a tap on the picked segment clears it.
 
-use std::sync::atomic::{AtomicU32, Ordering};
-
 use dioxus::prelude::*;
+use timtapper_ui_shared::{focus_segment_script, key_target, next_group, segment_id};
 
 /// One choice of a segmented control.
 #[derive(Clone, PartialEq)]
@@ -26,23 +25,25 @@ pub(super) enum Mode {
     Toggle,
 }
 
-/// The segments of one control, what is picked and how a tap picks.
+/// The segments of one control, what is picked and how a tap picks. A radio group is named (its accessible name).
 #[derive(Clone, PartialEq)]
 pub(super) struct Choice {
     segments: Vec<Segment>,
     picked: Option<String>,
     testid: String,
     mode: Mode,
+    name: String,
 }
 
 impl Choice {
-    /// A radio group: one segment is always the choice, and the picked one stays picked when tapped again.
-    pub(super) fn radio(segments: Vec<Segment>, picked: Option<String>, testid: &str) -> Self {
+    /// A radio group named `name`: one segment is always the choice, and the picked one stays picked when tapped again.
+    pub(super) fn radio(segments: Vec<Segment>, picked: Option<String>, testid: &str, name: &str) -> Self {
         Self {
             segments,
             picked,
             testid: testid.to_owned(),
             mode: Mode::Choice,
+            name: name.to_owned(),
         }
     }
 
@@ -50,7 +51,7 @@ impl Choice {
     pub(super) fn toggle(segments: Vec<Segment>, picked: Option<String>, testid: &str) -> Self {
         Self {
             mode: Mode::Toggle,
-            ..Self::radio(segments, picked, testid)
+            ..Self::radio(segments, picked, testid, "")
         }
     }
 }
@@ -94,14 +95,6 @@ struct Place {
     mode: Mode,
 }
 
-/// Groups given so far on the screen: each segmented control takes the next, so the ids of their segments never repeat.
-static GROUPS: AtomicU32 = AtomicU32::new(0);
-
-/// A group number no other segmented control has been given.
-fn next_group() -> u32 {
-    GROUPS.fetch_add(1, Ordering::Relaxed)
-}
-
 /// The segments of `choice`, reporting each tap through `on_pick`. A radio group is one Tab stop (its picked segment,
 /// else the first), and its arrow keys, Home and End move the choice and the focus along it, as a radio group does.
 #[component]
@@ -121,6 +114,7 @@ pub(super) fn Segmented(choice: Choice, on_pick: EventHandler<Option<String>>) -
     let count = choice.segments.len();
     rsx! {
         div { class: "segmented", role: if radio { "radiogroup" } else { "group" }, "data-testid": "{choice.testid}",
+            "aria-label": radio.then(|| choice.name.clone()),
             for (index, segment) in choice.segments.iter().cloned().enumerate() {
                 {
                     let place = Place {
@@ -186,33 +180,6 @@ fn tab_stop(choice: &Choice) -> usize {
         .unwrap_or(0)
 }
 
-/// The segment a key moves a radio group's choice to, from segment `current` of `len`: Right and Down go forward,
-/// Left and Up back (both wrapping), Home and End go to the first and the last. Other keys move nothing.
-#[must_use]
-pub(super) fn key_target(key: &Key, current: usize, len: usize) -> Option<usize> {
-    if len == 0 {
-        return None;
-    }
-    match key {
-        Key::ArrowRight | Key::ArrowDown => Some((current + 1) % len),
-        Key::ArrowLeft | Key::ArrowUp => Some((current + len - 1) % len),
-        Key::Home => Some(0),
-        Key::End => Some(len - 1),
-        _ => None,
-    }
-}
-
-/// The element id of segment `index` of group `group`.
-fn segment_id(group: u32, index: usize) -> String {
-    format!("segment-{group}-{index}")
-}
-
-/// Page script that moves the focus to segment `target` of group `group`, named by its id: not relative to whatever
-/// has the focus, which a pick may already have moved into a sheet.
-fn focus_segment_script(group: u32, target: usize) -> String {
-    format!("document.getElementById('{}')?.focus();", segment_id(group, target))
-}
-
 /// Segments from `(value, label)` pairs.
 pub(super) fn segments(pairs: &[(&str, String)]) -> Vec<Segment> {
     pairs
@@ -234,9 +201,7 @@ mod tests {
     use dioxus::prelude::*;
     use timtapper_ui_shared::test_support::render;
 
-    use super::{
-        Choice, Held, Mode, Segmented, Tap, focus_segment_script, key_target, next_group, segments, tab_stop, tap_on,
-    };
+    use super::{Choice, Held, Mode, Segmented, Tap, segments, tab_stop, tap_on};
 
     #[test]
     fn a_radio_tapped_on_its_picked_segment_does_nothing() {
@@ -270,6 +235,7 @@ mod tests {
             segments(&[("1", "Best of 1".into()), ("3", "Best of 3".into())]),
             Some("1".into()),
             "best-of",
+            "Best of",
         );
         rsx! { Segmented { choice, on_pick: |_: Option<String>| {} } }
     }
@@ -287,31 +253,10 @@ mod tests {
     #[test]
     fn the_tab_stop_is_the_picked_segment_else_the_first() {
         let three = segments(&[("1", "a".into()), ("3", "b".into()), ("5", "c".into())]);
-        let picked = |value: Option<&str>| Choice::radio(three.clone(), value.map(str::to_owned), "best-of");
+        let picked = |value: Option<&str>| Choice::radio(three.clone(), value.map(str::to_owned), "best-of", "Best of");
         assert_eq!(tab_stop(&picked(Some("3"))), 1);
         assert_eq!(tab_stop(&picked(None)), 0);
         assert_eq!(tab_stop(&picked(Some("gone"))), 0);
-    }
-
-    #[test]
-    fn arrows_move_the_choice_forward_and_back_and_wrap_at_the_ends() {
-        assert_eq!(key_target(&Key::ArrowRight, 0, 3), Some(1));
-        assert_eq!(key_target(&Key::ArrowDown, 2, 3), Some(0));
-        assert_eq!(key_target(&Key::ArrowLeft, 0, 3), Some(2));
-        assert_eq!(key_target(&Key::ArrowUp, 1, 3), Some(0));
-    }
-
-    #[test]
-    fn home_and_end_go_to_the_first_and_the_last_segment() {
-        assert_eq!(key_target(&Key::Home, 2, 3), Some(0));
-        assert_eq!(key_target(&Key::End, 0, 3), Some(2));
-    }
-
-    #[test]
-    fn keys_that_do_not_move_the_choice_are_left_alone() {
-        assert_eq!(key_target(&Key::Tab, 0, 3), None);
-        assert_eq!(key_target(&Key::Enter, 0, 3), None);
-        assert_eq!(key_target(&Key::ArrowRight, 0, 0), None);
     }
 
     #[test]
@@ -332,6 +277,10 @@ mod tests {
     fn a_choice_is_a_radio_group_with_its_checked_segment_marked() {
         let html = render(|| rsx! { Radio {} });
         assert!(html.contains("role=\"radiogroup\""), "{html}");
+        assert!(
+            html.contains("aria-label=\"Best of\""),
+            "a radio group is named: {html}"
+        );
         assert!(html.contains("role=\"radio\""), "{html}");
         assert!(html.contains("aria-checked=\"true\""), "{html}");
     }
@@ -342,18 +291,6 @@ mod tests {
         assert!(html.contains("role=\"group\""), "{html}");
         assert!(!html.contains("role=\"radio\""), "{html}");
         assert!(html.contains("aria-pressed=\"true\""), "{html}");
-    }
-
-    #[test]
-    fn a_focus_move_names_its_segment_by_id_not_by_what_has_the_focus() {
-        let script = focus_segment_script(4, 2);
-        assert_eq!(script, "document.getElementById('segment-4-2')?.focus();");
-        assert!(!script.contains("activeElement"), "{script}");
-    }
-
-    #[test]
-    fn every_segmented_control_gets_its_own_group_number() {
-        assert_ne!(next_group(), next_group());
     }
 
     #[test]

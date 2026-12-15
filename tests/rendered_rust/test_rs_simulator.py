@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/13 19:49:13.817160
-Revised: 2026/12/13 19:49:13.817160
+Revised: 2026/12/15 18:44:42.560919
 
 The Simulator tab, tapped and typed as a person does (posted input): the field size, the record's steppers and their
 bounds, a tapped row becoming the record, and both remembered after leaving the tab.
@@ -46,19 +46,24 @@ def test_a_tapped_row_becomes_the_record(shown):
     assert shown.page.locator("[data-testid=sim-row-2-2]").get_attribute("aria-current") == "true"
 
 
+def at_limit(app, testid):
+    """A stepper at its limit stays focusable and says so with aria-disabled (it isn't `disabled`)."""
+    return app.page.locator(f"[data-testid={testid}]").get_attribute("aria-disabled") == "true"
+
+
 def test_the_record_never_goes_below_one_round(shown):
     shown.show("/simulator")
     type_players(shown, "8")
     for _ in range(3):
-        if shown.page.locator("[data-testid=sim-losses-fewer]").is_enabled():
+        if not at_limit(shown, "sim-losses-fewer"):
             shown.tap("sim-losses-fewer")
             shown.settle()
     for _ in range(5):
-        if shown.page.locator("[data-testid=sim-wins-fewer]").is_enabled():
+        if not at_limit(shown, "sim-wins-fewer"):
             shown.tap("sim-wins-fewer")
             shown.settle()
     assert (text_of(shown, "sim-wins-value"), text_of(shown, "sim-losses-value")) == ("1", "0")
-    assert shown.page.locator("[data-testid=sim-wins-fewer]").is_disabled()
+    assert at_limit(shown, "sim-wins-fewer")
 
 
 def test_the_field_and_record_are_remembered_after_leaving_the_tab(shown):

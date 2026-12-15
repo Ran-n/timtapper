@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.920703
-+ Revised: 	2026/12/15 15:01:54.581312
++ Revised: 	2026/12/15 18:37:02.335551
 */
 
 //! The events behind a search field whose filter button opens the leader, type and set dropdowns in place (the Python
@@ -131,14 +131,18 @@ fn use_query_saver(stored: String, settings: Rc<dyn SettingsStore>) -> SavedText
     use_saved_text(
         stored,
         verbatim,
-        EventHandler::new(move |query: String| {
+        Callback::new(move |query: String| {
             let scope = FilterScope::Events;
             let next = Filters {
                 query,
                 ..remembered_filters(settings.as_ref(), scope)
             };
-            if let Err(why) = remember_filters(settings.as_ref(), scope, &next) {
-                reporter.setting_not_saved("events filters", &why);
+            match remember_filters(settings.as_ref(), scope, &next) {
+                Ok(()) => true,
+                Err(why) => {
+                    reporter.setting_not_saved("events filters", &why);
+                    false
+                }
             }
         }),
     )

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:50.658228
-+ Revised: 	2026/12/15 15:46:10.955719
++ Revised: 	2026/12/15 18:37:02.635092
 */
 
 //! Android's back button (the Python app's (1.5.0) `ui/app.py`'s `view_pop`): the activity
@@ -208,11 +208,13 @@ mod tests {
         dom.rebuild_in_place();
         let (confirmer, picker, menu) = OPENED.with_borrow(|opened| opened.expect("the screen opened them"));
         dom.in_scope(ScopeId::ROOT, || close_overlays(confirmer, picker, Some(menu)));
-        assert!(!dom.in_scope(ScopeId::ROOT, || confirmer.is_open() || picker.is_open()));
+        assert!(!dom.in_scope(ScopeId::ROOT, || confirmer.asking().is_some()
+            || picker.showing().is_some()));
         assert!(!dom.in_scope(ScopeId::ROOT, || *menu.peek()), "the ⋮ menu closed too");
         dom.in_scope(ScopeId::ROOT, || close_overlays(confirmer, picker, Some(menu)));
         assert!(
-            !dom.in_scope(ScopeId::ROOT, || confirmer.is_open() || picker.is_open()),
+            !dom.in_scope(ScopeId::ROOT, || confirmer.asking().is_some()
+                || picker.showing().is_some()),
             "a second press changes nothing"
         );
     }
