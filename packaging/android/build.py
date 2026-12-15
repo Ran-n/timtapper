@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:05.296947
-Revised: 2026/12/14 18:34:16.663781
+Revised: 2026/12/15 08:22:21.673885
 
 Build every Android release artifact in one command: an APK per ABI, the universal APK and the AAB, each signed
 with the upload key, scanned for build-machine paths, and given a BLAKE3 checksum and a release signature.
@@ -34,7 +34,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import release_env  # packaging/, found through the path above
 import webview_floor
-from activity import install_activity, release_network
+from activity import install_activity
 from release_files import finish
 from signing import UploadKey, sdk, sign_apk, sign_bundle
 
@@ -179,7 +179,6 @@ def main(argv: list[str]) -> None:
     env = build_env()
     build_libraries(env)
     install_activity(GRADLE_PROJECT)
-    release_network(GRADLE_PROJECT)  # no plain HTTP in a release
     DIST.mkdir(exist_ok=True)
     try:
         made = [make(artifact, version, env, key=key) for artifact in ARTIFACTS]

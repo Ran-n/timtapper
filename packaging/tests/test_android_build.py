@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:25.587195
-Revised: 2026/12/14 19:37:43.782713
+Revised: 2026/12/15 08:22:21.702997
 
 packaging/android/build.py, activity.py and launcher_icon.py: version codes, file names, checksums, the manifest's
 FileProvider and the launcher icon, without building anything.
@@ -196,29 +196,11 @@ def test_an_update_is_installed_through_a_package_installer_session():
     assert "UpdateInstaller.showWaiting(this)" in activity_source
 
 
-def test_a_release_speaks_no_plain_http(tmp_path):
-    """dx's config allows plain HTTP to 127.0.0.1 (its developer server); a release allows it nowhere."""
-    project = gradle_project(tmp_path)
-    network = project / activity.NETWORK
-    network.parent.mkdir(parents=True, exist_ok=True)
-    network.write_text(
-        '<network-security-config><domain-config cleartextTrafficPermitted="true">'
-        '<domain includeSubdomains="true">127.0.0.1</domain></domain-config></network-security-config>'
-    )
-    activity.release_network(project)
-    text = network.read_text()
-    assert '<base-config cleartextTrafficPermitted="false" />' in text
-    assert "127.0.0.1" not in text and 'cleartextTrafficPermitted="true"' not in text
-
-
-def test_release_network_refuses_a_project_without_dxs_config(tmp_path):
-    with pytest.raises(SystemExit, match="network_security_config.xml is missing"):
-        activity.release_network(gradle_project(tmp_path))
-
-
-def test_the_release_build_locks_the_network_after_putting_its_parts_in():
-    source = Path(build.__file__).read_text(encoding="utf-8")
-    assert source.index("install_activity(GRADLE_PROJECT)") < source.index("release_network(GRADLE_PROJECT)")
+def test_the_build_keeps_dxs_local_page_channel():
+    """Dioxus sends every page update over ws://127.0.0.1, which dx's network config allows: 2.3.0's release replaced
+    that config with one allowing no plain HTTP and opened on a blank window."""
+    for source in (Path(build.__file__), Path(activity.__file__)):
+        assert "network_security_config" not in source.read_text(encoding="utf-8"), source
 
 
 def test_the_launcher_icon_replaces_dioxus_own(tmp_path):

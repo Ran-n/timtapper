@@ -2,13 +2,14 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/13 23:47:06.054826
-Revised: 2026/12/13 23:01:18.009302
+Revised: 2026/12/15 08:22:21.618262
 
 Drive an Android phone, normally the test emulator, through adb (the Android SDK's platform-tools): boot it when none is
 running, install and start apps, capture the screen between the system bars, and send real touches, keys and drags. Used
 by the Android rendered tests (tests/rendered_rust/) and the Android packaging tests (packaging/tests/). The Android SDK
 is packaging/android/signing.py's (ANDROID_HOME, else ~/Android/sdk). The emulator image is the generic
-`generic_phone_api34` AVD unless TIMTAPPER_AVD names another; ANDROID_SERIAL picks one of several running devices."""
+`generic_phone_api34` AVD unless TIMTAPPER_AVD names another. Only a running emulator is used, never a phone plugged in
+for its log: ANDROID_SERIAL names any other device."""
 
 import io
 import logging
@@ -148,7 +149,10 @@ class Phone:
         wanted = os.environ.get("ANDROID_SERIAL")
         if wanted:
             return wanted if wanted in online else None
-        return online[0] if online else None
+        # only an emulator unless named: the tests uninstall the app and change settings, and a person's own phone
+        # plugged in for its log must never get that
+        emulators = [serial for serial in online if serial.startswith("emulator-")]
+        return emulators[0] if emulators else None
 
     def _boot(self, emulator: Path, avd: str) -> str:
         _log.info("booting emulator %s", avd)
