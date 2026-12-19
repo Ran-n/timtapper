@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 01:38:08.887380
-+ Revised: 	2026/12/15 12:49:59.142955
++ Revised: 	2026/12/19 23:22:41.612085
 */
 
 //! `timtapper-sign`: makes the release keys and signs every release file, in minisign's format, with the code the
@@ -158,7 +158,8 @@ fn statement(asset: &Path, version: &str) -> Result<(Statement, [u8; 64]), Refus
     Ok((statement, digests.blake2b))
 }
 
-/// Signs every asset as release `version`; writes nothing unless every one can be signed.
+/// Signs every asset as release `version`: all in memory first, so nothing is written unless every one can be signed;
+/// a write that then fails removes the signatures already written (see `write_all`).
 ///
 /// # Errors
 /// [`Refusal`] naming the first file that can't be signed or written.
@@ -170,14 +171,63 @@ pub fn sign_all(key: &SecretKey, assets: &[String], version: &str) -> Result<Str
         let text = sign(key, &blake2b, &statement).map_err(|e| refuse(e.to_string()))?;
         signed.push((signature_path(path), text));
     }
-    for (path, text) in &signed {
-        std::fs::write(path, text).map_err(|e| refuse(format!("{}: {e}", path.display())))?;
-    }
+    write_all(&signed)?;
     Ok(signed
         .iter()
         .map(|(path, _)| format!("signed {}", path.display()))
         .collect::<Vec<_>>()
         .join("\n"))
+}
+
+/// Puts each signature file in place: each is written to a temporary name beside its file and renamed over the
+/// file's name, so a file is never half written. A failure removes the signature files this run put in place, so a
+/// release is never left with some of its signatures; one that couldn't be removed is named in the refusal.
+fn write_all(signed: &[(PathBuf, String)]) -> Result<(), Refusal> {
+    let mut placed: Vec<&Path> = Vec::new();
+    for (path, text) in signed {
+        if let Err(failure) = write_one(path, text) {
+            let stuck = undo(&placed);
+            let report = if stuck.is_empty() {
+                failure
+            } else {
+                format!("{failure}; these signatures are left behind: {}", stuck.join(", "))
+            };
+            return Err(refuse(report));
+        }
+        placed.push(path);
+    }
+    Ok(())
+}
+
+/// Writes `text` to `path` through a temporary file beside it, renamed into place. A failure removes the temporary
+/// file; one that can't be removed is named in the message.
+fn write_one(path: &Path, text: &str) -> Result<(), String> {
+    let mut temp = path.as_os_str().to_owned();
+    temp.push(".part");
+    let temp = PathBuf::from(temp);
+    let result = std::fs::write(&temp, text).and_then(|()| std::fs::rename(&temp, path));
+    result.map_err(|e| {
+        let failure = format!("{}: {e}", path.display());
+        if !temp.exists() {
+            return failure;
+        }
+        match std::fs::remove_file(&temp) {
+            Ok(()) => failure,
+            Err(cleanup) => format!("{failure}; {} is left behind: {cleanup}", temp.display()),
+        }
+    })
+}
+
+/// Removes the signature files `placed` (the ones this run wrote); the ones that couldn't be removed, with why.
+fn undo(placed: &[&Path]) -> Vec<String> {
+    placed
+        .iter()
+        .filter_map(|path| {
+            std::fs::remove_file(path)
+                .err()
+                .map(|e| format!("{}: {e}", path.display()))
+        })
+        .collect()
 }
 
 /// Checks every asset's signature against `keys` as release `version`.

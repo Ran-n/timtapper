@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:21.109392
-+ Revised: 	2026/12/14 20:53:28.573321
++ Revised: 	2026/12/19 23:22:41.298265
 */
 
 //! The daily check: not due, current (and asking again for missing release days), updated on a new set, and a
@@ -225,4 +225,49 @@ async fn a_set_still_without_a_day_is_no_new_release_day() {
         }
     );
     assert_eq!(source.release_calls.get(), 1, "asked, but OP02 has no day yet");
+}
+
+#[tokio::test]
+async fn a_pending_resync_syncs_every_leader_though_no_set_is_new() {
+    // the bundled list covers the source's sets, so no set is new; the names a bundled install overwrote come back
+    let dir = tempfile::tempdir().expect("dir");
+    let portraits = DirPortraits::open(dir.path()).expect("folder");
+    let source = FakeSource::new(&["OP01-001"]);
+    let shipped = bundled(&["OP01-001"]);
+    let updater = Updater {
+        source: &source,
+        portraits: &portraits,
+        bundled: &shipped,
+    };
+    let mut store = FakeStore::default();
+    let mut state = CheckState {
+        checked: Some(0),
+        resync: true,
+        ..CheckState::default()
+    };
+    let outcome = updater.run_if_due(&mut store, &mut state, NOW).await;
+    assert!(matches!(outcome, CheckOutcome::Updated(_)), "{outcome:?}");
+    assert!(store.leaders.contains_key("OP01-001"), "the leader was synced");
+    assert!(!state.resync, "the sync clears the pending resync");
+}
+
+#[tokio::test]
+async fn without_a_pending_resync_a_current_list_is_not_synced_again() {
+    let dir = tempfile::tempdir().expect("dir");
+    let portraits = DirPortraits::open(dir.path()).expect("folder");
+    let source = FakeSource::new(&["OP01-001"]);
+    let shipped = bundled(&["OP01-001"]);
+    let updater = Updater {
+        source: &source,
+        portraits: &portraits,
+        bundled: &shipped,
+    };
+    let mut store = FakeStore::default();
+    let mut state = CheckState {
+        checked: Some(0),
+        ..CheckState::default()
+    };
+    let outcome = updater.run_if_due(&mut store, &mut state, NOW).await;
+    assert!(matches!(outcome, CheckOutcome::Current { .. }), "{outcome:?}");
+    assert!(store.leaders.is_empty(), "nothing was fetched");
 }

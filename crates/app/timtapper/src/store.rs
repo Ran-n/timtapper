@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:23.814474
-+ Revised: 	2026/12/16 00:34:30.769461
++ Revised: 	2026/12/19 23:22:40.296747
 */
 
 //! Opening this platform's store: the database file in the shared data folder, or on the web the bytes the
@@ -100,7 +100,7 @@ pub async fn open_shared(settings: Rc<dyn SettingsStore>) -> Result<SharedStore,
 /// The sentence the start screen shows for a database that couldn't be opened, in `lang`.
 #[must_use]
 pub fn start_sentence(error: &StoreError, lang: timtapper_i18n::Lang) -> String {
-    timtapper_ui_shared::store_error_sentence(error, &|english: &str| lang.translate(english))
+    timtapper_ui_shared::open_error_sentence(error, &|english: &str| lang.translate(english))
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -109,6 +109,16 @@ mod tests {
     use timtapper_i18n::Lang;
 
     use super::start_sentence;
+
+    #[test]
+    fn a_database_that_will_not_open_is_not_told_as_a_failed_save() {
+        let open = StoreError::Database("disk gone".into());
+        assert_eq!(
+            start_sentence(&open, Lang::En),
+            "timtapper could not open its database: disk gone"
+        );
+        assert!(!start_sentence(&open, Lang::En).contains("Could not save"));
+    }
 
     #[test]
     fn a_start_failure_is_told_in_the_language_chosen() {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.870429
-+ Revised: 	2026/12/15 21:09:47.466364
++ Revised: 	2026/12/19 23:22:40.524062
 */
 
 //! What the app asks of the storage that keeps its events. The platform layer implements it with `SQLite`.
@@ -11,7 +11,7 @@ use crate::{
 };
 
 /// Why the storage could not answer.
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum StoreError {
     /// The database file is not one this app can open (another app's file, or an older schema).
     #[error("not a timtapper database: {0}")]

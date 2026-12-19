@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.972051
-+ Revised: 	2026/12/15 21:09:46.672695
++ Revised: 	2026/12/19 23:22:43.121341
 */
 
 //! The sentence a person reads when the store refuses or fails: one per [`Refusal`] and [`StoreError`] variant, in
@@ -44,6 +44,20 @@ pub fn store_error_sentence(error: &StoreError, tr: Translate<'_>) -> String {
 pub fn read_error_sentence(error: &StoreError, tr: Translate<'_>) -> String {
     match error {
         StoreError::Database(detail) => fill(&tr("Could not read the data ({error})"), &[("error", detail)]),
+        other => store_error_sentence(other, tr),
+    }
+}
+
+/// What went wrong opening the database, as one translated sentence. A database that couldn't be opened was never a
+/// failed save, so it never reads "Could not save the change"; the other failures read as [`store_error_sentence`]
+/// words them.
+#[must_use]
+pub fn open_error_sentence(error: &StoreError, tr: Translate<'_>) -> String {
+    match error {
+        StoreError::Database(detail) => fill(
+            &tr("timtapper could not open its database: {error}"),
+            &[("error", detail)],
+        ),
         other => store_error_sentence(other, tr),
     }
 }
@@ -112,7 +126,7 @@ fn quoted(text: &str) -> String {
 mod tests {
     use timtapper_events::StoreError;
 
-    use super::{join_sentences, read_error_sentence, store_error_sentence};
+    use super::{join_sentences, open_error_sentence, read_error_sentence, store_error_sentence};
 
     fn english(s: &str) -> String {
         s.to_owned()
@@ -137,6 +151,19 @@ mod tests {
         assert_eq!(
             store_error_sentence(&database, &english),
             "Could not save the change (disk gone)"
+        );
+    }
+
+    #[test]
+    fn a_database_that_will_not_open_is_not_worded_as_a_failed_save() {
+        let database = StoreError::Database("disk gone".into());
+        assert_eq!(
+            open_error_sentence(&database, &english),
+            "timtapper could not open its database: disk gone"
+        );
+        assert_eq!(
+            open_error_sentence(&StoreError::Stale, &english),
+            store_error_sentence(&StoreError::Stale, &english)
         );
     }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.924350
-+ Revised: 	2026/12/15 20:14:29.435610
++ Revised: 	2026/12/19 23:22:42.004613
 */
 
 //! The event's screen (the Python app's (1.5.0) `ui/app.py`'s `/event/<id>` view and the Python app's (1.5.0)
@@ -17,7 +17,7 @@ use dioxus::{prelude::*, router::Navigator};
 use timtapper_events::{Event, EventStore, Refusal, StoreError};
 use timtapper_prefs::OPEN_ROUNDS;
 use timtapper_ui_shared::{
-    Action, BackBar, IconView, Question, ReadError, Services, UpdateBanner, focus_into, handle_key, icons,
+    Action, BackBar, IconView, Question, ReadError, Services, StaleBanner, UpdateBanner, focus_into, handle_key, icons,
     read_error_sentence, remember_setting, restore_focus, use_appearance, use_confirmer, use_notifier, use_services,
 };
 
@@ -64,6 +64,7 @@ pub fn EventPage(id: i64, on_back: Callback<()>, menu: Signal<bool>) -> Element 
         // the update banner and the title stay on top as the screen scrolls
         div { class: "top-area",
             UpdateBanner {}
+            StaleBanner {}
             TopBar { on_back, menu, edits: edits.clone() }
         }
         main { class: "screen",

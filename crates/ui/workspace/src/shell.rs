@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.974327
-+ Revised: 	2026/12/15 21:09:46.848997
++ Revised: 	2026/12/19 23:22:43.482053
 */
 
 //! The frame around the tabs (the Python app's (1.5.0) `ui/app.py`'s `build_view` and `navbar`): the top bar with the
@@ -12,7 +12,8 @@ use dioxus::prelude::*;
 use timtapper_i18n::to_translate;
 use timtapper_prefs::TAB;
 use timtapper_ui_shared::{
-    IconView, Logo, UpdateBanner, icons, remember_setting, use_appearance, use_draft, use_notifier, use_services,
+    IconView, Logo, StaleBanner, UpdateBanner, icons, remember_setting, use_appearance, use_draft, use_notifier,
+    use_services,
 };
 
 use crate::back::{BackFrom, BackHandler};
@@ -44,6 +45,7 @@ pub fn TabShell() -> Element {
         // the update banner and the title stay on top as the screen scrolls
         div { class: "top-area",
             UpdateBanner {}
+            StaleBanner {}
             header { class: "top-bar",
                 if tab == Tab::Events {
                     Logo { size: 32.0 }

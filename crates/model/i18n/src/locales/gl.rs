@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/16 00:34:30.829023
++ Revised: 	2026/12/19 23:22:40.945809
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -69,6 +69,7 @@ pub static GL: &[(&str, &str)] = &[
         "Could not create the file ({error})",
         "Non se puido crear o ficheiro ({error})",
     ),
+    ("Could not create the file.", "Non se puido crear o ficheiro."),
     (
         "Could not download leaders — check your connection and try again",
         "Non se puideron descargar os líderes — revisa a túa conexión e téntao de novo",
@@ -97,13 +98,10 @@ pub static GL: &[(&str, &str)] = &[
     ),
     ("Could not save: {error}", "Non se puido gardar: {error}"),
     (
-        "Could not share or save the file ({error})",
-        "Non se puido compartir nin gardar o ficheiro ({error})",
+        "Could not share or save the file.",
+        "Non se puido compartir nin gardar o ficheiro.",
     ),
-    (
-        "Could not update leaders ({error})",
-        "Non se puideron actualizar os líderes ({error})",
-    ),
+    ("Could not update leaders.", "Non se puideron actualizar os líderes."),
     (
         "Couldn't check for updates: {reasons}",
         "Non se puideron buscar actualizacións: {reasons}",
@@ -252,6 +250,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Release #{n}", "Lanzamento #{n}"),
     ("Release event", "Evento de lanzamento"),
     ("Releases", "Versións publicadas"),
+    ("Reload", "Recargar"),
     ("Remove", "Quitar"),
     ("Remove noted games?", "Quitar partidas anotadas?"),
     ("Report a problem", "Informar dun problema"),
@@ -691,7 +690,6 @@ pub static GL: &[(&str, &str)] = &[
         "unknown event fields: {fields}",
         "campos de evento descoñecidos: {fields}",
     ),
-    ("unknown event type {key!r}", "tipo de evento descoñecido {key!r}"),
     (
         "unknown game fields: {fields}",
         "campos de partida descoñecidos: {fields}",

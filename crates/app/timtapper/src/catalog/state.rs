@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 12:42:13.372367
-+ Revised: 	2026/12/15 12:49:58.090331
++ Revised: 	2026/12/19 23:22:40.222025
 */
 
 //! The daily check's state, remembered in the settings: the time of the last check, the set list it saw and the
 //! portrait retries left. A value that doesn't read counts as never checked, so the next check runs.
 
 use timtapper_catalog_fetch::CheckState;
-use timtapper_prefs::{LEADER_PORTRAIT_RETRIES, LEADER_SOURCES, LEADERS_CHECKED};
+use timtapper_prefs::{LEADER_PORTRAIT_RETRIES, LEADER_SOURCES, LEADERS_CHECKED, LEADERS_RESYNC};
 use timtapper_ui_shared::SettingsStore;
 
 /// The check's state as last remembered; a value that doesn't read is logged and treated as never checked.
@@ -30,10 +30,12 @@ pub(super) fn recall(settings: &dyn SettingsStore) -> CheckState {
             0
         })
     });
+    let resync = settings.get(LEADERS_RESYNC).as_deref() == Some("1");
     CheckState {
         checked,
         sources,
         portrait_retries,
+        resync,
     }
 }
 
@@ -43,7 +45,8 @@ pub(super) fn remember(settings: &dyn SettingsStore, state: &CheckState) -> Resu
     }
     let sources: Vec<&str> = state.sources.iter().map(String::as_str).collect();
     settings.set(LEADER_SOURCES, &sources.join(","))?;
-    settings.set(LEADER_PORTRAIT_RETRIES, &state.portrait_retries.to_string())
+    settings.set(LEADER_PORTRAIT_RETRIES, &state.portrait_retries.to_string())?;
+    settings.set(LEADERS_RESYNC, if state.resync { "1" } else { "0" })
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -76,6 +79,7 @@ mod tests {
             checked: Some(1_800_000_000),
             sources: ["OP-01".to_owned(), "ST-01".to_owned()].into(),
             portrait_retries: 2,
+            resync: true,
         };
         remember(&settings, &state).expect("written");
         assert_eq!(recall(&settings), state);
@@ -86,6 +90,7 @@ mod tests {
         settings
             .set(timtapper_prefs::LEADER_PORTRAIT_RETRIES, "many")
             .expect("written");
+        settings.set(timtapper_prefs::LEADERS_RESYNC, "yes").expect("written");
         assert_eq!(recall(&settings), CheckState::default());
     }
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 13:00:41.391504
-+ Revised: 	2026/12/16 00:34:31.094360
++ Revised: 	2026/12/19 23:22:43.077916
 */
 
 //! Handing a finished file over (`timtapper_share_sheet::deliver`): the share sheet on Android, a save dialog on
@@ -29,11 +29,9 @@ pub async fn hand_over(reporter: Reporter, name: &str, mime: &str, made: Result<
         Ok(Delivery::Saved) => reporter.info("Saved"),
         Ok(Delivery::Shared | Delivery::Cancelled) => {}
         Err(error) => {
+            // logged here once, with the reason; the notice gives none (it is English)
             log_not_handed_over(mime, bytes.len(), &error.reason);
-            reporter.tell_text(&reporter.filled(
-                "Could not share or save the file ({error})",
-                &[("error", &error.reason)],
-            ));
+            reporter.tell("Could not share or save the file.");
         }
     }
 }

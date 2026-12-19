@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.784322
-+ Revised: 	2026/12/16 00:34:31.121581
++ Revised: 	2026/12/19 23:22:43.192806
 */
 
 //! What every screen shares, as the Python app's (1.5.0) `ui/theme.py` and the Python app's (1.5.0) `ui/widgets.py`:
@@ -35,6 +35,7 @@ mod radio;
 mod reporter;
 mod saved_text;
 mod services;
+mod stale;
 #[cfg(feature = "test-support")]
 pub mod test_support;
 mod theme;
@@ -50,7 +51,7 @@ pub use confirm::{ConfirmDialog, Confirmer, Question, use_confirmer};
 pub use count::{CountText, not_whole_count, read_count};
 pub use delivery::hand_over;
 pub use draft::{Draft, event_path, use_draft};
-pub use errors::{join_sentences, read_error_sentence, refusal_reason, store_error_sentence};
+pub use errors::{join_sentences, open_error_sentence, read_error_sentence, refusal_reason, store_error_sentence};
 pub use facts::{AppFacts, Build, use_app_facts};
 pub use filters::{FilterDropdowns, FilterScope, remember_filters, remembered_filters};
 pub use fonts::font_faces;
@@ -70,6 +71,7 @@ pub use services::{
     BackgroundChange, CardPainter, LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, NoticeOnce,
     Portraits, Services, SettingsStore, StatsCardKind, StatsCardRequest, tell_not_kept, use_portraits, use_services,
 };
+pub use stale::StaleBanner;
 pub use theme::{AppTheme, Brightness, DEFAULT_THEME, Mode, Scheme, ThemeName, get_theme, themes};
 pub use updates::{
     Schedule, UpdateActions, UpdateBanner, UpdateError, UpdateState, UpdateStatus, UpdateTask, Updates, error_sentence,

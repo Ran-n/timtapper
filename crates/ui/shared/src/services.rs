@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.954965
-+ Revised: 	2026/12/16 00:34:31.155921
++ Revised: 	2026/12/19 23:22:43.239778
 */
 
 //! What the app hands every screen (the Python app's (1.5.0) `ui/context.py`'s repositories, preferences and leader
@@ -57,9 +57,13 @@ pub struct LeadersUpdated {
 /// Why a leader update failed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LeaderUpdateError {
-    /// The download failed: no connection, or the server refused.
+    /// The download failed: no connection, or the server refused. The text is for the log.
     Network(String),
-    /// Anything else (the data, the database); the text is for the log and the notice's detail.
+    /// The database refused to keep the catalogue: the store's own reason, which the notice says in the person's
+    /// language.
+    Store(StoreError),
+    /// Anything else (the bundled list, the source, the pictures' folder); the text is for the log only, and the notice
+    /// says it in the person's language without it.
     Other(String),
 }
 
@@ -120,6 +124,9 @@ pub struct Services {
     pub revision: Signal<u64>,
     /// Whether the notice that this tab stopped saving has been told; shared by the clones, so the tab says it once.
     pub stale_notice: NoticeOnce,
+    /// Set once this tab has stopped saving because another tab saved first; the stale banner shows while it is set,
+    /// until the page is reloaded.
+    pub tab_stale: Signal<bool>,
 }
 
 /// A notice told once for the whole app, however many places meet the same failure (the clones share it).
@@ -157,6 +164,14 @@ impl Services {
         Ok(out)
     }
 
+    /// Shows the stale banner when `error` is [`StoreError::Stale`]: every path that meets a refused save calls it.
+    pub fn met(&self, error: &StoreError) {
+        if matches!(error, StoreError::Stale) {
+            let mut stale = self.tab_stale;
+            stale.set(true);
+        }
+    }
+
     /// Tells every reader the database changed (after a write made outside [`Services::write`], e.g. a leader
     /// update) and keeps it. Called from a screen's own scope, where the failure notice can be found.
     pub fn changed(&self) {
@@ -170,12 +185,14 @@ impl Services {
         revision += 1;
         let store = self.store.clone();
         let notice = self.stale_notice.clone();
+        let services = self.clone();
         // spawn_forever, not spawn: a task spawned by a component is dropped when it unmounts, and Delete event
         // navigates away right after its write, so the save would never run
         spawn_forever(async move {
             let Err(e) = store.keep().await else {
                 return;
             };
+            services.met(&e);
             if notice.should_tell(&e) {
                 tell_not_kept(reporter, &e);
             } else {

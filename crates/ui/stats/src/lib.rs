@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:20:27.037789
-+ Revised: 	2026/12/15 20:14:29.607954
++ Revised: 	2026/12/19 23:22:43.415338
 */
 
 //! The Stats tab (the Python app's (1.5.0) `ui/stats_view.py`): the filters of the Events tab (remembered apart), the
@@ -111,7 +111,8 @@ fn ShareCard(kind: StatsCardKind, request: Option<StatsCardRequest>) -> Element 
             };
             let made = services.cards.stats_card(request).await.map_err(|why| {
                 tracing::error!(%why, "stats card not drawn");
-                reporter.filled("Could not create the file ({error})", &[("error", &why)])
+                // the reason is English and was logged above: the person is told the file wasn't made, in their language
+                reporter.translate("Could not create the file.")
             });
             hand_over(reporter, name, "image/png", made).await;
         });

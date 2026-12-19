@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/15 21:09:47.587896
++ Revised: 	2026/12/19 23:22:43.568671
 -->
 
 # Development guide
@@ -196,8 +196,10 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   Flet's preferences aren't carried over, so the first Rust start checks once. The state is remembered only after the
   catalogue was kept, so a refused save is checked again at the next start. A build that finds no `bundled_leaders` stamp
   (the first start after an upgrade from 2.3.1 or 1.5.0) installs the bundled list once; 2.3.1 had installed it at every
-  start, so an online list fetched before that start was overwritten by it, and that start also marks the daily check
-  due (its time is set to 0), so the online list is fetched again at once. Later corrections survive as above. Downloaded portraits go to
+  start, so an online list fetched before that start was overwritten by it. Every install of the bundled list also marks
+  the daily check due (its time is set to 0) and sets `leaders_resync`: the next check then syncs every leader, whatever
+  sets are new (the check's `resync` flag, cleared once a sync has run; a check that fails keeps it for the next start),
+  so the online names the install overwrote come back. Later corrections survive as above. Downloaded portraits go to
   `<data folder>/leaders/<code>.webp` (as the Python app kept them; lossless WebP), on the web to local storage.
 - Backups: every format the Python app wrote (versions 1 to 3) restores, and an export is byte for byte what the
   Python app writes (`crates/platform/storage/tests/writes/export.rs` against a Python-made export). The app adds
@@ -242,10 +244,13 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   runs to its end even when the call that made it stops waiting (a screen that closed, a cancelled resource): it is
   `detached` in `shared.rs`, so the revision it wrote is always recorded, and the next save is not refused for it.
   A refused save (`StoreError::Stale`) makes the tab stop writing (`stale` in `shared.rs`): every later keep is refused
-  with `Stale` too, so nothing overwrites the other tab's data. The notice (`tell_not_kept`, `store_error_sentence`,
-  "reload this tab") is told once per tab, by whichever path meets the first `Stale` (a screen's write or the background
-  check; `NoticeOnce` in `services.rs`). A save whose caller stopped waiting and failed is returned by the next keep,
-  so it is told too. The browser tests are in `crates/platform/storage/tests/browser.rs`.
+  with `Stale` too, so nothing overwrites the other tab's data. Every path that meets `Stale` (a screen's write, the
+  background check, Settings' leader update) sets `tab_stale` in `Services` (`Services::met`), which shows the stale
+  banner (`crates/ui/shared/src/stale.rs`) in the top area until the page is reloaded; its Reload button reloads the
+  page. The toast ("reload this tab", `tell_not_kept`) is told once per tab (`NoticeOnce` in `services.rs`). A save whose
+  caller stopped waiting and failed is logged by the next keep, which fails only when its own save fails too (`settle`
+  in `shared.rs`: a later save that wrote every byte makes the earlier failure moot). The browser tests are in
+  `crates/platform/storage/tests/browser.rs`.
 
 The UI (`crates/ui/*`) follows Dioxus's one-way flow. The app (`crates/app/timtapper/src/app.rs`) opens the database
 once and provides `timtapper_ui_shared::Services`: the `SharedStore`, the settings, leader pictures, the leader update
@@ -586,7 +591,8 @@ publishes it (`gh release edit vX.Y.Z --draft=false --latest`); then makes the G
 so `.gitlab-ci.yml` keeps only the half-minute Linux check. A pipeline schedule on the `pages` branch (GitLab ›
 Build › Pipeline schedules, 06:00 UTC on the 1st of each month) redeploys GitLab Pages after the minutes reset, in
 case a publish found them used up; until then GitLab's copy of the site may show the previous release. Codeberg
-mirrors the code only (no CI there: its runners stop at 10 minutes).
+mirrors the code and serves the site from its `pages` branch, which `packaging/web/publish.py` pushes with each
+release; it has no CI (its runners stop at 10 minutes) and no releases.
 
 If Play Protect blocks a release as harmful (2.2.0's APK showed "Harmful app blocked" on 2026-12-14, same key, file
 and permissions as 2.1.0), appeal it with "File a Play Protect appeal" on

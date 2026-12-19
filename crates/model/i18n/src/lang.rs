@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.090804
-+ Revised: 	2026/12/05 22:26:54.443059
++ Revised: 	2026/12/19 23:22:40.661624
 */
 
 //! The languages and how one is chosen: the one saved in Settings, else the system's, else English.
@@ -86,10 +86,52 @@ pub fn pick(saved: Option<&str>, system: Option<&str>) -> Lang {
         .unwrap_or_default()
 }
 
-/// `text` with each `{name}` replaced by its value.
+/// `text` with each `{name}` replaced by its value, in one pass: a value is never searched for placeholders, so a
+/// value that holds `{name}` stays as it is, and a placeholder no value names stays as it is too.
 #[must_use]
 pub fn fill(text: &str, values: &[(&str, &str)]) -> String {
-    values.iter().fold(text.to_owned(), |text, (name, value)| {
-        text.replace(&format!("{{{name}}}"), value)
-    })
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(open) = rest.find('{') {
+        out.push_str(&rest[..open]);
+        let after = &rest[open..];
+        if let Some((name, value)) = values.iter().find(|(name, _)| is_placeholder(after, name)) {
+            out.push_str(value);
+            rest = &after[name.len() + 2..];
+        } else {
+            out.push('{');
+            rest = &after[1..];
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Whether `text` starts with the placeholder `{name}`.
+fn is_placeholder(text: &str, name: &str) -> bool {
+    text.strip_prefix('{')
+        .and_then(|inner| inner.strip_prefix(name))
+        .is_some_and(|inner| inner.starts_with('}'))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fill;
+
+    #[test]
+    fn each_placeholder_is_replaced() {
+        assert_eq!(fill("{a} and {b}", &[("a", "1"), ("b", "2")]), "1 and 2");
+        assert_eq!(fill("{code!r}", &[("code!r", "'x'")]), "'x'");
+    }
+
+    #[test]
+    fn a_value_holding_a_placeholder_is_not_filled_again() {
+        assert_eq!(fill("{a} {b}", &[("a", "{b}"), ("b", "x")]), "{b} x");
+    }
+
+    #[test]
+    fn a_placeholder_no_value_names_stays() {
+        assert_eq!(fill("{c} {a", &[("a", "1")]), "{c} {a");
+        assert_eq!(fill("{{a}}", &[("a", "1")]), "{1}");
+    }
 }

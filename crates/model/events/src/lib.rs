@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.756448
-+ Revised: 	2026/12/15 13:51:15.026050
++ Revised: 	2026/12/19 23:22:40.343264
 */
 
 //! timtapper's events domain: an event holds rounds, a round holds games, and a round's result and an event's
@@ -10,6 +10,7 @@
 mod changes;
 mod checks;
 mod event;
+mod fold;
 mod game;
 mod limits;
 mod naming;
@@ -25,6 +26,7 @@ pub use checks::{
     check_best_of, check_game, check_place_in_field, check_placement, check_players, checked_date, checked_name,
 };
 pub use event::{Event, EventType, LeaderRef};
+pub use fold::fold;
 pub use game::{Game, GameResult};
 pub use limits::{COUNT_MAX, EVENT_NAME_MAX, ROUNDS_MAX, is_count, is_iso_date};
 pub use naming::{numbered, suggest_name};

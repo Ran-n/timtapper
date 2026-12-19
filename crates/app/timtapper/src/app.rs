@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:32.945049
-+ Revised: 	2026/12/16 00:34:30.707383
++ Revised: 	2026/12/19 23:22:40.076243
 */
 
 //! The root component: on the web, first checks that this tab is the one allowed to open the database (another tab
@@ -179,6 +179,7 @@ fn Ready(store: Shared, settings: Settings, opening: Opening) -> Element {
             cards: Rc::new(AppCards { store: store.0.clone() }),
             revision: Signal::new(0),
             stale_notice: NoticeOnce::default(),
+            tab_stale: Signal::new(false),
         }
     });
     use_context_provider(|| services.clone());

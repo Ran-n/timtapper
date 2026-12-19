@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:26.993127
-+ Revised: 	2026/12/07 14:21:30.431259
++ Revised: 	2026/12/19 23:22:41.117250
 */
 
 //! Event filters: leader, type, set and the name search.
@@ -134,4 +134,17 @@ fn the_log_names_what_is_picked_but_never_the_search_text() {
     };
     assert_eq!(picked.for_log(), "leader=OP01-001 type=locals set=- search=yes");
     assert_eq!(Filters::default().for_log(), "leader=- type=- set=- search=no");
+}
+
+#[test]
+fn the_name_search_ignores_accents_and_the_dot_of_a_capital_i() {
+    let query = |q: &str| Filters {
+        query: q.into(),
+        ..Filters::default()
+    };
+    assert!(query("izmir").matches(&named(1, "İzmir Locals")), "a dotted capital I");
+    assert!(query("dvorak").matches(&named(1, "Dvořák Cup")), "a caron");
+    assert!(query("sabado").matches(&named(1, "Sábado")), "an acute");
+    assert!(query("nguyen").matches(&named(1, "Nguyễn Open")), "a Vietnamese vowel");
+    assert!(!query("dvorok").matches(&named(1, "Dvořák Cup")));
 }
