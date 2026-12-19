@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.942497
-Revised: 2026/12/15 09:45:47.346591
+Revised: 2026/12/19 22:40:25.370362
 
 Every screen as rendered, against reviewed baselines (rs_checks.py), in light and dark, at the narrowest window and in
 the longest locales (Spanish and Galician); and every text on each at a 4.5:1 contrast or better.
@@ -176,7 +176,7 @@ def test_every_licence_opens_in_place(shown):
     for route, testid, words in [
         ("/settings", "licence-app", "PayBack"),
         ("/credits", "licence-poppins", "SIL OPEN FONT LICENSE"),
-        ("/credits", "licence-icons", "Attribution 4.0 International"),
+        ("/credits", "licence-icons", "Copyright Google LLC"),
         ("/credits", "licence-jester", "MIT License"),
         ("/credits", "licence-crates", "Apache License"),
     ]:

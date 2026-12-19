@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.811293
-+ Revised: 	2026/12/05 21:44:37.760471
++ Revised: 	2026/12/19 23:22:40.407288
 */
 
 //! A round: a best of 1 or 3 won by whoever first wins most of its games, or a bye won without games. Ported
@@ -117,9 +117,15 @@ impl Round {
     /// Whether you chose the turn order in `game_no`: as noted, else by the rules (the previous game's loser chose).
     #[must_use]
     pub fn chose_turn(&self, game_no: u8) -> Option<bool> {
-        let noted = self.game(game_no).chose_turn;
-        if noted.is_some() || game_no <= 1 {
-            return noted;
+        self.game(game_no).chose_turn.or_else(|| self.rule_chose_turn(game_no))
+    }
+
+    /// Whether you chose the turn order in `game_no` by the rules alone (the previous game's loser chose), whatever is
+    /// noted: `None` for game 1, or when the previous game has no result.
+    #[must_use]
+    pub fn rule_chose_turn(&self, game_no: u8) -> Option<bool> {
+        if game_no <= 1 {
+            return None;
         }
         self.game(game_no - 1).result.map(|r| r == GameResult::Loss)
     }

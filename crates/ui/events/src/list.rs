@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.920703
-+ Revised: 	2026/12/15 18:37:02.335551
++ Revised: 	2026/12/19 23:22:42.260484
 */
 
 //! The events behind a search field whose filter button opens the leader, type and set dropdowns in place (the Python
@@ -110,14 +110,16 @@ fn SearchRow(filters: Signal<Filters>, open: Signal<bool>, apply: Callback<Filte
                     onchange: move |e| saved.keep(&e.value()),
                 }
             }
+            // at the limit while a filter is picked, like the other buttons that can't act: aria-disabled and dimmed, not
+            // `disabled`, which would drop the focus; a tap then does nothing
             button {
-                class: if picked { "icon-button picked" } else { "icon-button" },
+                class: if picked { "icon-button picked at-limit" } else { "icon-button" },
                 title: tr("Filters"),
                 "aria-label": tr("Filters"),
                 "aria-expanded": "{expanded}",
-                disabled: picked,
+                "aria-disabled": "{picked}",
                 "data-testid": "event-filter-toggle",
-                onclick: move |_| toggle.call(()),
+                onclick: move |_| if !picked { toggle.call(()) },
                 IconView { icon: if expanded { icons::FILTER_LIST_OFF } else { icons::FILTER_LIST } }
             }
         }
@@ -181,11 +183,13 @@ mod tests {
     use dioxus::prelude::*;
     use timtapper_ui_shared::{
         FilterScope, remembered_filters,
-        test_support::{Harness, Setup},
+        test_support::{Harness, Setup, render},
         use_services,
     };
 
-    use super::use_query_saver;
+    use timtapper_stats::Filters;
+
+    use super::{SearchRow, use_apply, use_query_saver};
 
     /// A search typed and never left: the screen goes away with the text in the field.
     #[component]
@@ -198,6 +202,27 @@ mod tests {
 
     fn typing_page(setup: Setup) -> Element {
         rsx! { Harness { setup, Typing {} } }
+    }
+
+    /// The search row with a filter picked.
+    #[component]
+    fn PickedRow() -> Element {
+        let filters = use_signal(|| Filters {
+            own_leader: Some("OP01-001".into()),
+            ..Filters::default()
+        });
+        let open = use_signal(|| false);
+        let apply = use_apply(filters);
+        rsx! { SearchRow { filters, open, apply } }
+    }
+
+    #[test]
+    fn a_picked_filter_holds_the_toggle_at_its_limit_without_disabling_it() {
+        let html = render(|| rsx! { Harness { setup: Setup::new(), PickedRow {} } });
+        assert!(html.contains("data-testid=\"event-filter-toggle\""), "{html}");
+        assert!(!html.contains(" disabled"), "{html}");
+        assert!(html.contains("aria-disabled=\"true\""), "{html}");
+        assert!(html.contains("icon-button picked at-limit"), "{html}");
     }
 
     #[test]

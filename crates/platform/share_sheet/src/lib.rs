@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:25.908398
-+ Revised: 	2026/12/07 00:55:35.718865
++ Revised: 	2026/12/19 23:22:41.437233
 */
 
 //! Handing a file to the person, as the Python app's `share/deliver.py` does: Android's share sheet; on Windows a
@@ -61,10 +61,9 @@ pub async fn deliver(file: SharedFile<'_>) -> Result<Delivery, ShareError> {
     } else {
         platform_deliver(&file).await
     };
-    match &delivered {
-        // the file's name comes from the event's: never logged
-        Ok(how) => tracing::info!(mime = file.mime, bytes = file.bytes.len(), ?how, "file delivered"),
-        Err(err) => tracing::error!(mime = file.mime, reason = %err.reason, "file not delivered"),
+    // a failure is returned, and the caller logs it once (the file's name comes from the event's: never logged)
+    if let Ok(how) = &delivered {
+        tracing::info!(mime = file.mime, bytes = file.bytes.len(), ?how, "file delivered");
     }
     delivered
 }

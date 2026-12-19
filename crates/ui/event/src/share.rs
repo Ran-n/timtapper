@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.208348
-+ Revised: 	2026/12/16 00:34:31.017949
++ Revised: 	2026/12/19 23:22:42.133606
 */
 
 //! "Share result" (the Python app's (1.5.0) `ui/event_view.py`'s `_share`): the event's card, drawn by the app's
@@ -9,7 +9,7 @@
 //! Windows, a download on the web).
 
 use dioxus::{core::spawn_forever, prelude::*};
-use timtapper_events::Event;
+use timtapper_events::{Event, fold};
 use timtapper_ui_shared::{IconView, InFlight, Reporter, hand_over, icons, use_appearance, use_services};
 
 /// The full-width share button. A tap while a card is being drawn or handed over does nothing.
@@ -33,7 +33,8 @@ pub fn ShareButton(event: Event) -> Element {
             let name = format!("timtapper-{}.png", slug(&event.name));
             let made = services.cards.event_card(event, lang).await.map_err(|why| {
                 tracing::error!(%why, "card not drawn");
-                reporter.filled("Could not create the file ({error})", &[("error", &why)])
+                // the reason is English and was logged above: the person is told the file wasn't made, in their language
+                reporter.translate("Could not create the file.")
             });
             hand_over(reporter, &name, "image/png", made).await;
         });
@@ -47,20 +48,15 @@ pub fn ShareButton(event: Event) -> Element {
 }
 
 /// A file-name-safe form of an event name: lowercase ASCII letters and digits joined by dashes. A letter with a mark
-/// keeps its base letter ("Sábado" is "sabado", "Şanlıurfa" is "sanliurfa", "İzmir" is "izmir"); a combining mark
-/// adds nothing. Only non-letters separate words: a letter with no ASCII form (東) is dropped, so a name that is all
-/// such letters is "event".
+/// keeps its base letter ("Sábado" is "sabado", "Dvořák" is "dvorak", "Şanlıurfa" is "sanliurfa", "İzmir" is "izmir"),
+/// as the search folds it (`timtapper_events::fold`). Only non-letters separate words: a letter with no ASCII form (東)
+/// is dropped, so a name that is all such letters is "event".
 #[must_use]
 pub fn slug(name: &str) -> String {
     let mut text = String::new();
-    for c in name.chars().flat_map(char::to_lowercase) {
-        if is_combining_mark(c) {
-            continue;
-        }
+    for c in fold(name).chars() {
         if c.is_ascii_alphanumeric() {
             text.push(c);
-        } else if let Some(letters) = ascii_letters(c) {
-            text.push_str(letters);
         } else if !c.is_alphabetic() {
             text.push(' ');
         }
@@ -71,40 +67,6 @@ pub fn slug(name: &str) -> String {
     } else {
         words.join("-")
     }
-}
-
-/// Whether `c` is a combining mark (the accent of a decomposed letter), which adds nothing to a name.
-#[must_use]
-const fn is_combining_mark(c: char) -> bool {
-    matches!(c, '\u{300}'..='\u{36f}')
-}
-
-/// The ASCII letters a lowercase Latin letter with a mark (or a ligature, or a letter that has no accent of its own)
-/// stands for, `None` for any other character.
-#[must_use]
-fn ascii_letters(c: char) -> Option<&'static str> {
-    let letters = match c {
-        'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' | 'ā' | 'ă' | 'ą' => "a",
-        'ç' | 'ć' | 'č' => "c",
-        'ď' | 'đ' | 'ð' => "d",
-        'è' | 'é' | 'ê' | 'ë' | 'ē' | 'ę' | 'ě' => "e",
-        'ğ' => "g",
-        'ì' | 'í' | 'î' | 'ï' | 'ī' | 'į' | 'ı' => "i",
-        'ł' => "l",
-        'ñ' | 'ń' | 'ň' => "n",
-        'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ø' | 'ō' | 'ő' => "o",
-        'ś' | 'š' | 'ş' | 'ș' => "s",
-        'ť' | 'ţ' | 'ț' => "t",
-        'þ' => "th",
-        'ù' | 'ú' | 'û' | 'ü' | 'ū' | 'ů' | 'ű' => "u",
-        'ý' | 'ÿ' => "y",
-        'ź' | 'ż' | 'ž' => "z",
-        'æ' => "ae",
-        'œ' => "oe",
-        'ß' => "ss",
-        _ => return None,
-    };
-    Some(letters)
 }
 
 #[cfg(test)]
@@ -126,6 +88,9 @@ mod tests {
         assert_eq!(slug("Fútbol & Crème Brûlée"), "futbol-creme-brulee");
         assert_eq!(slug("Straße Æther Œuvre"), "strasse-aether-oeuvre");
         assert_eq!(slug("Año Nuevo"), "ano-nuevo");
+        assert_eq!(slug("Dvořák Ľubomír"), "dvorak-lubomir");
+        assert_eq!(slug("Nguyễn Đức"), "nguyen-duc");
+        assert_eq!(slug("İzmir"), "izmir");
     }
 
     #[test]

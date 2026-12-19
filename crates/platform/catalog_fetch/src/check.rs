@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:20.281481
-+ Revised: 	2026/12/14 20:57:35.293924
++ Revised: 	2026/12/19 23:22:41.226348
 */
 
 //! The daily background check (`ui/leader_updates.py`'s `run_if_due`): ask for the set ids, update only when one is
@@ -22,6 +22,9 @@ pub struct CheckState {
     pub sources: BTreeSet<String>,
     /// How many daily checks in a row synced again for portraits that didn't download.
     pub portrait_retries: u32,
+    /// A full sync is due whatever sets are new: the bundled list was installed over the database, so the online
+    /// names it overwrote are fetched again. Cleared once a sync has run.
+    pub resync: bool,
 }
 
 impl CheckState {
@@ -30,6 +33,7 @@ impl CheckState {
     /// [`PORTRAIT_RETRIES`] days in a row.
     fn synced(&mut self, result: &SyncResult, now: i64) {
         self.checked = Some(now);
+        self.resync = false;
         if result.failed_portraits > 0 && self.portrait_retries < PORTRAIT_RETRIES {
             tracing::warn!(
                 failed = result.failed_portraits,
@@ -90,13 +94,17 @@ impl<So: CatalogSource, P: PortraitFolder> Updater<'_, So, P> {
         };
         let known: BTreeSet<String> = state.sources.iter().chain(&self.bundled.sources).cloned().collect();
         let fresh = new_sources(&known, &remote);
-        if fresh.is_empty() {
+        if fresh.is_empty() && !state.resync {
             tracing::info!(sets = remote.len(), "leader catalogue is current");
             let new_release_days = self.date_undated_sets(store).await;
             state.checked = Some(now);
             return CheckOutcome::Current { new_release_days };
         }
-        tracing::info!(new = %fresh.join(", "), "new sets out, updating leaders");
+        if fresh.is_empty() {
+            tracing::info!("bundled leaders reinstalled: syncing every leader once");
+        } else {
+            tracing::info!(new = %fresh.join(", "), "new sets out, updating leaders");
+        }
         match self.sync(store).await {
             Ok(result) => {
                 state.synced(&result, now);

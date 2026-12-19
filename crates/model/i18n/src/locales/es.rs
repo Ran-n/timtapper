@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/16 00:34:30.800591
++ Revised: 	2026/12/19 23:22:40.837250
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -69,6 +69,7 @@ pub static ES: &[(&str, &str)] = &[
         "Could not create the file ({error})",
         "No se pudo crear el archivo ({error})",
     ),
+    ("Could not create the file.", "No se pudo crear el archivo."),
     (
         "Could not download leaders — check your connection and try again",
         "No se pudieron descargar los líderes — revisa tu conexión e inténtalo de nuevo",
@@ -97,13 +98,10 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("Could not save: {error}", "No se pudo guardar: {error}"),
     (
-        "Could not share or save the file ({error})",
-        "No se pudo compartir ni guardar el archivo ({error})",
+        "Could not share or save the file.",
+        "No se pudo compartir ni guardar el archivo.",
     ),
-    (
-        "Could not update leaders ({error})",
-        "No se pudieron actualizar los líderes ({error})",
-    ),
+    ("Could not update leaders.", "No se pudieron actualizar los líderes."),
     (
         "Couldn't check for updates: {reasons}",
         "No se pudo buscar actualizaciones: {reasons}",
@@ -252,6 +250,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Release #{n}", "Lanzamiento #{n}"),
     ("Release event", "Evento de lanzamiento"),
     ("Releases", "Versiones publicadas"),
+    ("Reload", "Recargar"),
     ("Remove", "Quitar"),
     ("Remove noted games?", "¿Quitar partidas anotadas?"),
     ("Report a problem", "Informar de un problema"),
@@ -691,7 +690,6 @@ pub static ES: &[(&str, &str)] = &[
         "unknown event fields: {fields}",
         "campos de evento desconocidos: {fields}",
     ),
-    ("unknown event type {key!r}", "tipo de evento desconocido {key!r}"),
     (
         "unknown game fields: {fields}",
         "campos de partida desconocidos: {fields}",

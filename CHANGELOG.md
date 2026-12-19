@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/15 21:09:47.616464
++ Revised: 	2026/12/19 23:22:40.013469
 -->
 
 # Changelog
@@ -23,9 +23,15 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Fixed
 
+- On the web, a tab that stopped saving because another tab saved first keeps a banner at the top, with a Reload button, until the page is reloaded (the toast used to fade after four seconds, and later changes were lost unseen)
+- Searching and the names of shared files fold more accents: Czech, Slovak and Romanian letters (Dvořák is "dvorak" in a file name), Vietnamese vowels, and "İzmir" is found by "izmir"
+- The first tap on a turn-order badge that the rules fill in (after a lost game 1, say) changes what it shows; before, it showed the same choice again
+- After the bundled leader list is installed again, the first leader check fetches every leader, so online corrections it overwrote come back
+- The leader update's failure notice and the share notices no longer show English reasons inside the translated sentence; a database refusal reads as the database's own sentence
+- The Filters button stays in place, dimmed and focusable (not disabled), while a filter is picked
 - After an upgrade from 2.3.1 or 1.5.0, the online leader list is fetched again at once: the first start had reinstalled the bundled list over it, and the daily check now runs at that start instead of the next day
-- On the web, a tab another tab has saved past says so once, whichever of its saves meets it first (a change or the background leader check), and no longer fails silently in the background; a save that failed after its screen closed is told at the next save
-- A database that couldn't be opened at start is told in the language chosen, not in English
+- On the web, a tab another tab has saved past says so once, whichever of its saves meets it first (a change or the background leader check), and no longer fails silently in the background; a save that failed after its screen closed is logged at the next save, which is told only if it fails too
+- A database that couldn't be opened at start is told as "timtapper could not open its database", in the language chosen, not as a failed save
 - A leftover update report from an earlier failed update no longer blocks the report of the next one
 - The log's share lines hold a file's type and size, never its name
 - The updater keeps no failure notes beyond the elevated helper's run (they had piled up for the whole session)

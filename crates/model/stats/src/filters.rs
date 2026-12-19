@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:26.624171
-+ Revised: 	2026/12/07 00:53:35.648535
++ Revised: 	2026/12/19 23:22:41.044076
 */
 
 //! Which events the stats and the events list count: by own leader, event type, set and a name search.
 
-use timtapper_events::{Event, EventType};
+use timtapper_events::{Event, EventType, fold};
 
 /// What to keep; every field that is set must match. The default keeps everything.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -62,12 +62,4 @@ impl Filters {
 #[must_use]
 pub fn filter_events<'a>(events: &'a [Event], filters: &Filters) -> Vec<&'a Event> {
     events.iter().filter(|ev| filters.matches(ev)).collect()
-}
-
-/// Case folding for the search, as Python's `str.casefold` does for the letters names hold.
-fn fold(s: &str) -> String {
-    s.chars()
-        .flat_map(char::to_lowercase)
-        .collect::<String>()
-        .replace('ß', "ss")
 }

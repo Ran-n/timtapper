@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.014930
-+ Revised: 	2026/12/16 00:34:31.200031
++ Revised: 	2026/12/19 23:22:43.365150
 */
 
 //! Stand-ins for the services the app wires (feature `test-support`, for the UI crates' tests only): a real SQLite
@@ -158,6 +158,7 @@ pub fn Harness(setup: Setup, children: Element) -> Element {
         cards: Rc::new(FixedCards),
         revision: Signal::new(0),
         stale_notice: NoticeOnce::default(),
+        tab_stale: Signal::new(false),
     });
     use_context_provider(|| Appearance {
         lang: Signal::new(setup.lang),

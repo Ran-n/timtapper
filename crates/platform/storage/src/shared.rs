@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:26.653703
-+ Revised: 	2026/12/16 00:34:30.856410
++ Revised: 	2026/12/19 23:22:41.505717
 */
 
 //! One database for the whole app, shared by every screen and the background leader check. Each call borrows the
@@ -120,12 +120,13 @@ impl SharedStore {
     /// database lives in memory and its bytes go to the browser's storage. Call it after every write. Saves run one
     /// at a time: a call made during a save is kept by one follow-up save of the bytes as they are then. A save runs to
     /// its end even when the caller stops waiting (see `detached`), so the revision it wrote is always recorded; a
-    /// failure of such a save is returned by the next `keep` instead, so it is still told.
+    /// failure of such a save is logged by the next `keep`, which fails only when its own save fails too (see `settle`).
     ///
     /// # Errors
     /// [`StoreError::Database`] when the browser refuses the bytes; the change stays in memory for this visit.
     /// [`StoreError::Stale`] on every keep once another tab saved first: this tab then stops saving (see
-    /// `save_to_browser`), and each keep says so.
+    /// `save_to_browser`), and each keep answers `Stale` too: the UI tells the person (once, then a banner while the tab
+    /// stays stale).
     pub async fn keep(&self) -> Result<(), StoreError> {
         let store = self.clone();
         let saved = detached(
@@ -134,15 +135,7 @@ impl SharedStore {
         )
         .await;
         let lost = self.parked.borrow_mut().take();
-        match (saved, lost) {
-            (Ok(()), Some(lost)) => Err(lost),
-            (saved, lost) => {
-                if let Some(lost) = lost {
-                    tracing::error!(error = %lost, "a save its caller stopped waiting for failed");
-                }
-                saved
-            }
-        }
+        settle(saved, lost)
     }
 
     /// Saves the bytes now, on the web, against the revision the last save left.
@@ -158,8 +151,9 @@ impl SharedStore {
     /// Saves the bytes now: to the browser's storage, if no other tab saved since this one loaded (or last saved) it.
     /// A refused save records nothing, so the revision stays what the browser holds. A save another tab beat is
     /// refused ([`StoreError::Stale`]) and latches this tab: nothing it changes later is written, so no save overwrites
-    /// the other tab's data; every later save is refused with `Stale` too, so each caller can tell the person (the
-    /// notice is shown once, by the caller that tells).
+    /// the other tab's data; every later save is refused with `Stale` too. Each refusal reaches its caller (the
+    /// `Services` latch the stale banner on it; the toast is told once per tab, see `NoticeOnce`), so no save is
+    /// silently dropped.
     ///
     /// # Errors
     /// [`StoreError::Database`] when the browser refuses the bytes; [`StoreError::Stale`] when another tab saved first,
@@ -185,6 +179,28 @@ impl SharedStore {
                 tracing::error!(%e, "the database was not saved to browser storage");
                 Err(StoreError::Database(e.to_string()))
             }
+        }
+    }
+}
+
+/// The answer of a `keep`: its own save's outcome, and the failure a save nobody waited for left behind (`parked`). A
+/// save that wrote every byte makes that earlier failure moot, so it is logged and dropped; a failing save is what the
+/// caller is told, and an earlier lost failure is only logged beside it.
+fn settle(saved: Result<(), StoreError>, lost: Option<StoreError>) -> Result<(), StoreError> {
+    match (saved, lost) {
+        (Ok(()), Some(lost)) => {
+            tracing::warn!(
+                error = %lost,
+                "an earlier save its caller stopped waiting for failed; a later save wrote every byte"
+            );
+            Ok(())
+        }
+        (Ok(()), None) => Ok(()),
+        (Err(e), lost) => {
+            if let Some(lost) = lost {
+                tracing::error!(error = %lost, "a save its caller stopped waiting for failed");
+            }
+            Err(e)
         }
     }
 }
@@ -287,5 +303,33 @@ impl LeaderStore for SharedStore {
         #[cfg(feature = "test-probes")]
         self.leader_reads.note();
         self.store.borrow().leaders()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use timtapper_events::StoreError;
+
+    use super::settle;
+
+    #[test]
+    fn a_later_save_that_wrote_every_byte_makes_an_earlier_lost_failure_moot() {
+        let lost = Some(StoreError::Database("the browser refused".into()));
+        assert_eq!(settle(Ok(()), lost), Ok(()));
+    }
+
+    #[test]
+    fn a_later_save_that_failed_is_the_one_reported() {
+        let lost = Some(StoreError::Database("the first".into()));
+        assert_eq!(
+            settle(Err(StoreError::Database("the second".into())), lost),
+            Err(StoreError::Database("the second".into()))
+        );
+    }
+
+    #[test]
+    fn a_save_without_a_lost_failure_is_reported_as_it_is() {
+        assert_eq!(settle(Ok(()), None), Ok(()));
+        assert_eq!(settle(Err(StoreError::Stale), None), Err(StoreError::Stale));
     }
 }

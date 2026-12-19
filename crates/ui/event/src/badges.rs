@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.542269
-+ Revised: 	2026/12/15 15:01:53.237448
++ Revised: 	2026/12/19 23:22:41.697782
 */
 
 //! A game's badges on a round row (the Python app's (1.5.0) `ui/event_view.py`'s `_game_badges`, `_cycler`,
@@ -40,6 +40,22 @@ fn Cycler(children: Element, tip: String, testid: String, on_tap: EventHandler<(
     }
 }
 
+/// The turn-order choice a tap saves for `game_no`: the next value after the noted one whose shown value differs from
+/// the one shown now. With no note the rules' answer is shown, so a step to "no note" that shows the same is passed
+/// over: a tap always changes what the badge shows.
+fn next_chooser(round: &Round, game_no: u8) -> Option<bool> {
+    let shown = round.chose_turn(game_no);
+    let rule = round.rule_chose_turn(game_no);
+    let mut next = round.game(game_no).chose_turn;
+    for _ in TRISTATE_CYCLE {
+        next = next_in(next, &TRISTATE_CYCLE);
+        if next.or(rule) != shown {
+            break;
+        }
+    }
+    next
+}
+
 /// Game `game_no`'s three badges, read left to right.
 #[component]
 pub fn GameBadges(round: Round, game_no: u8, edits: Edits, #[props(default)] tag: String) -> Element {
@@ -51,7 +67,7 @@ pub fn GameBadges(round: Round, game_no: u8, edits: Edits, #[props(default)] tag
         edits.game(round_no, game_no, &change);
     };
     let (e1, e2, e3) = (edits.clone(), edits.clone(), edits);
-    let chose = next_in(game.chose_turn, &TRISTATE_CYCLE);
+    let chose = next_chooser(&round, game_no);
     let went = next_in(game.went_first, &TRISTATE_CYCLE);
     let result = next_in(game.result, &RESULT_CYCLE);
     let chooser_tip = if round.chose_by_rule(game_no) {
@@ -114,5 +130,58 @@ pub fn GameLines(round: Round, edits: Edits) -> Element {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use timtapper_events::{Game, GameResult, Kind, Round};
+
+    use super::next_chooser;
+
+    /// A Swiss round whose game 1 has `result` and whose game 2 has the note `chose` (none when `None`).
+    fn after_game_one(result: Option<GameResult>, chose: Option<bool>) -> Round {
+        Round {
+            round_no: 1,
+            kind: Kind::Swiss,
+            opponent: None,
+            best_of: 3,
+            notes: String::new(),
+            games: vec![
+                Game {
+                    game_no: 1,
+                    result,
+                    ..Game::default()
+                },
+                Game {
+                    game_no: 2,
+                    chose_turn: chose,
+                    ..Game::default()
+                },
+            ],
+        }
+    }
+
+    #[test]
+    fn a_tap_after_a_lost_game_one_changes_the_shown_chooser() {
+        // the rule shows "you" (you lost game 1, so you chose game 2); the tap shows "them"
+        assert_eq!(
+            next_chooser(&after_game_one(Some(GameResult::Loss), None), 2),
+            Some(false)
+        );
+    }
+
+    #[test]
+    fn a_tap_after_a_won_game_one_changes_the_shown_chooser() {
+        // the rule shows "them" and a note of "them" shows the same: the tap skips "no note" and shows "you"
+        assert_eq!(
+            next_chooser(&after_game_one(Some(GameResult::Win), Some(false)), 2),
+            Some(true)
+        );
+    }
+
+    #[test]
+    fn a_game_with_no_rule_steps_from_unknown_to_you() {
+        assert_eq!(next_chooser(&after_game_one(None, None), 2), Some(true));
     }
 }

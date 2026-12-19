@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.426142
-+ Revised: 	2026/12/15 21:09:46.997613
++ Revised: 	2026/12/19 23:22:42.388806
 */
 
 //! Settings' Leaders section (the Python app's (1.5.0) `ui/settings_view.py`): how many leaders the catalogue has, and
@@ -12,7 +12,7 @@ use timtapper_catalog::LeaderStore;
 use timtapper_i18n::{Translate, fill};
 use timtapper_ui_shared::{
     Appearance, IconView, InFlight, LeaderUpdateError, LeadersUpdated, NoticeKind, Notifier, Reporter, Section, icons,
-    read_error_sentence, use_appearance, use_notifier, use_services,
+    read_error_sentence, store_error_sentence, use_appearance, use_notifier, use_services,
 };
 
 /// Whether a leader update is running. It is app-wide, not the screen's: the download outlives the screen that
@@ -67,6 +67,9 @@ fn UpdateButton() -> Element {
         spawn_forever(async move {
             let _claim = claim;
             let outcome = services.leader_updates.run(services.store.clone()).await;
+            if let Err(LeaderUpdateError::Store(error)) = &outcome {
+                services.met(error);
+            }
             if outcome.is_ok() {
                 services.changed_reporting(reporter);
             }
@@ -91,8 +94,11 @@ fn UpdateButton() -> Element {
 
 /// Tells the person what the update did.
 fn report(outcome: &Result<LeadersUpdated, LeaderUpdateError>, appearance: Appearance, notifier: Notifier) {
-    if let Err(LeaderUpdateError::Network(why) | LeaderUpdateError::Other(why)) = outcome {
-        tracing::warn!(%why, "leader update failed");
+    match outcome {
+        Err(LeaderUpdateError::Network(why) | LeaderUpdateError::Other(why)) => {
+            tracing::warn!(%why, "leader update failed");
+        }
+        Err(LeaderUpdateError::Store(_)) | Ok(_) => {}
     }
     let (text, kind) = appearance.with_tr(|tr| update_notice(outcome, tr));
     match kind {
@@ -127,10 +133,8 @@ fn update_notice(outcome: &Result<LeadersUpdated, LeaderUpdateError>, tr: Transl
             tr("Could not download leaders — check your connection and try again"),
             NoticeKind::Error,
         ),
-        Err(LeaderUpdateError::Other(why)) => (
-            fill(&tr("Could not update leaders ({error})"), &[("error", why)]),
-            NoticeKind::Error,
-        ),
+        Err(LeaderUpdateError::Store(error)) => (store_error_sentence(error, tr), NoticeKind::Error),
+        Err(LeaderUpdateError::Other(_)) => (tr("Could not update leaders."), NoticeKind::Error),
     }
 }
 
@@ -206,9 +210,18 @@ mod tests {
     }
 
     #[test]
-    fn another_failure_names_it_in_every_language() {
+    fn another_failure_is_told_in_every_language_without_its_english_reason() {
         let failed = Err(LeaderUpdateError::Other("bad JSON".into()));
         let (text, _) = update_notice(&failed, &|s: &str| timtapper_i18n::Lang::Gl.translate(s));
-        assert!(text.contains("bad JSON") && !text.starts_with("Could not"), "{text}");
+        assert_eq!(text, "Non se puideron actualizar os líderes.");
+        assert!(!text.contains("bad JSON"), "{text}");
+    }
+
+    #[test]
+    fn a_store_failure_is_told_as_the_store_words_it() {
+        let stale = Err(LeaderUpdateError::Store(timtapper_events::StoreError::Stale));
+        let (text, kind) = update_notice(&stale, &english);
+        assert!(text.starts_with("Your data changed in another tab"), "{text}");
+        assert_eq!(kind, NoticeKind::Error);
     }
 }
