@@ -1,23 +1,19 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.918254
-+ Revised: 	2026/12/15 15:01:57.873406
++ Revised: 	2026/12/20 17:52:58.208396
 */
 
 //! The app's routes (the Python app's (1.5.0) `ui/app.py`): four tabs that replace one another, and above them an
-//! event's screen and the Credits page (so Android's back button and the browser's return to the tab). `/` opens the
-//! tab shown last.
+//! event's screen (so Android's back button and the browser's return to the tab). `/` opens the tab shown last.
 
 use dioxus::prelude::*;
 use timtapper_prefs::TAB;
 use timtapper_ui_events::EventsTab;
-use timtapper_ui_settings::{CreditsPage, SettingsTab};
+use timtapper_ui_settings::SettingsTab;
 use timtapper_ui_shared::use_services;
 use timtapper_ui_simulator::SimulatorTab;
 
-use crate::back::{BackFrom, BackHandler, Trail, back_arrow};
-use crate::driver::DriverState;
-use crate::scroll::ScrollPlace;
 use crate::watch::RouteWatch;
 use crate::{event_route::EventRoute, shell::TabShell, stats_route::StatsRoute};
 
@@ -50,9 +46,6 @@ pub enum Route {
         /// The event's id.
         id: i64,
     },
-    /// What the app uses that isn't Breren's, opened from Settings › About.
-    #[route("/credits")]
-    Credits {},
     #[end_layout]
     /// Anything else: the events list (it redirects, so it needs no record).
     #[route("/:..rest")]
@@ -157,18 +150,6 @@ fn Settings() -> Element {
 #[component]
 fn Event(id: i64) -> Element {
     rsx! { EventRoute { id } }
-}
-
-#[component]
-fn Credits() -> Element {
-    let trail = use_context::<Signal<Trail>>();
-    let parent = Route::Settings {};
-    rsx! {
-        CreditsPage { on_back: back_arrow(trail, parent.clone()) }
-        BackHandler { from: BackFrom::Page { parent } }
-        ScrollPlace {}
-        DriverState {}
-    }
 }
 
 #[component]

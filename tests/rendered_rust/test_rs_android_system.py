@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 18:08:55.348068
-Revised: 2026/12/20 17:15:21.990733
+Revised: 2026/12/20 17:53:00.296067
 
 Android's own parts of the shell, on the phone: the back key, the phone's dark mode switched with the app open, the
 log file, and the app removed from Recents.
@@ -66,17 +66,6 @@ def test_androids_back_key_closes_a_question_or_the_picker_and_stays(shown, open
     shown.page.locator(overlay).wait_for(state="detached")
     assert shown.state()["screen"] == f"/event/{newest}", "back closed it and stayed on the event"
     assert any(e["id"] == newest for e in shown.state()["events"]), "closing the question deleted nothing"
-
-
-def test_androids_back_key_returns_from_the_credits_to_settings(shown):
-    if shown.name != "android":
-        pytest.skip("Android's back key")
-    shown.show("/settings")
-    shown.page.locator("[data-testid=about-credits]").scroll_into_view_if_needed()
-    shown.tap("about-credits")
-    shown.wait_state(lambda s: s["screen"] == "/credits")
-    shown.press_back()
-    shown.wait_state(lambda s: s["screen"] == "/settings")
 
 
 def test_switching_androids_dark_mode_keeps_the_app_running_and_followed(shown):

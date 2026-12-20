@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:47.092932
-+ Revised: 	2026/12/15 15:01:58.020301
++ Revised: 	2026/12/20 17:52:58.874590
 */
 
 //! Routing (the Python app's (1.5.0) `ui/app.py`): each route opens its screen in the shell, `/` reopens the last tab,
@@ -224,19 +224,6 @@ fn a_missing_event_says_so_and_shows_the_list() {
 #[test]
 fn screens_open_events_by_the_routes_own_path() {
     assert_eq!(Route::Event { id: 42 }.to_string(), timtapper_ui_shared::event_path(42));
-    assert_eq!(Route::Credits {}.to_string(), timtapper_ui_settings::CREDITS_PATH);
-}
-
-#[test]
-fn the_credits_page_stands_above_the_tabs_with_a_way_back() {
-    let html = page(Setup::new(), "/credits");
-    assert!(html.contains("<h1>Credits</h1>"), "{html}");
-    assert!(html.contains("data-testid=\"back\""), "{html}");
-    assert!(html.contains("Poppins font"), "{html}");
-    assert!(
-        !html.contains("data-testid=\"nav-settings\""),
-        "no tab bar above the tabs: {html}"
-    );
 }
 
 #[derive(Clone, PartialEq)]
@@ -351,7 +338,7 @@ fn a_browser_back_is_recorded_though_the_router_was_not_asked_to_go_back() {
 fn leaving_a_screen_closes_its_open_question_and_its_sheet() {
     let session = Session::at("/events");
     let mut dom = hosted(session.clone());
-    session.browser.push("/credits".into());
+    session.browser.push("/settings".into());
     settle(&mut dom);
     let (confirmer, picker) = session.overlays();
     dom.in_scope(ScopeId::ROOT, || {

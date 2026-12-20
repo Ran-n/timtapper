@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 20:42:42.394771
-+ Revised: 	2026/12/15 21:09:46.937518
++ Revised: 	2026/12/20 17:52:56.439659
 */
 
-//! A licence's text, read in place: About's own licence and every one the Credits page names. Each text is an asset
+//! A licence's text, read in place: About's own licence and the third-party ones under it (`third_party.rs`). Each text is an asset
 //! fetched when its section first opens (`packaging/licences.py` writes them), so none weighs on the start.
 
 use dioxus::{core::spawn_forever, prelude::*};
@@ -18,11 +18,34 @@ pub enum LicenceBody {
     Html,
 }
 
+/// What [`LicenceText`] shows.
+#[derive(Props, Clone, PartialEq)]
+pub struct LicenceTextProps {
+    /// The section's summary.
+    title: String,
+    /// The text's asset.
+    url: String,
+    #[props(default)]
+    body: LicenceBody,
+    testid: String,
+    /// What follows the text.
+    #[props(default)]
+    children: Element,
+}
+
 /// A licence's text, read in place: fetched the first time its section opens. Opening it again while the fetch runs
 /// starts no second one, and a text already read is shown as it was. A failed fetch is shown with a Try again button,
 /// which fetches the text again and keeps the focus on the section (the button is gone while the text is fetched).
+/// `children` follow the text, inside the section.
 #[component]
-pub fn LicenceText(title: String, url: String, #[props(default)] body: LicenceBody, testid: String) -> Element {
+pub fn LicenceText(props: LicenceTextProps) -> Element {
+    let LicenceTextProps {
+        title,
+        url,
+        body,
+        testid,
+        children,
+    } = props;
     let appearance = use_appearance();
     let text = use_signal(|| None::<Result<String, String>>);
     let busy = InFlight::new(use_signal(|| false));
@@ -51,6 +74,7 @@ pub fn LicenceText(title: String, url: String, #[props(default)] body: LicenceBo
                 Some(Ok(shown)) => rsx! { LicenceShown { title: title.clone(), shown, body } },
                 Some(Err(_)) => rsx! { LicenceError { retry } },
             }
+            {children}
         }
     }
 }

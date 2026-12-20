@@ -1,20 +1,20 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 23:26:58.099146
-+ Revised: 	2026/12/20 12:27:08.114409
++ Revised: 	2026/12/20 17:52:55.754227
 */
 
 //! Settings › About (the global About standard), the app and its author first: the app's mark and name, its version and
 //! which build it is, the author and what the app does; Breren with its logo, linking breren.com; the `PayBack`
-//! License, read in place; the links to the source, the releases, the changelog, where to report a problem and
-//! Credits; and, last and small, the fan-made notice. The card fits the window without scrolling. What isn't Breren's (the fonts, icons, the jester, the libraries, the card art and leader data) is on the Credits page that
-//! link opens (`credits.rs`).
+//! License, read in place, with the licences of what isn't Breren's under its text (`third_party.rs`); the links to the
+//! source, the releases, the changelog and where to report a problem; and, last and small, the fan-made notice. The card
+//! fits the window without scrolling.
 
 use dioxus::prelude::*;
 use timtapper_i18n::fill;
 use timtapper_ui_shared::{Build, Logo, Section, use_app_facts, use_appearance};
 
-use crate::licence_text::LicenceText;
+use crate::{licence_text::LicenceText, third_party::ThirdParty};
 
 /// Breren's logo, as the company ships it (colours by the system's scheme), kept for the byte-for-byte check.
 pub const BREREN_LOGO_ORIGINAL: &str = include_str!("../assets/breren-logo.svg");
@@ -58,7 +58,7 @@ pub fn About() -> Element {
                 span { {tr("Made by Breren")} }
             }
             p { class: "text", {fill(&tr("Licence: {licence}"), &[("licence", "PayBack License v2.0")])} }
-            LicenceText { title: tr("Read the licence"), url: PAYBACK.to_string(), testid: "licence-app" }
+            LicenceText { title: tr("Read the licence"), url: PAYBACK.to_string(), testid: "licence-app", ThirdParty {} }
             AboutLinks {}
             p { class: "text about-notice", "data-testid": "about-fan-made",
                 {tr("Fan-made tracker. Not affiliated with or endorsed by Bandai, Eiichiro Oda or Shueisha.")}
@@ -67,7 +67,7 @@ pub fn About() -> Element {
     }
 }
 
-/// The project's links, and Credits (what isn't Breren's, on its own page in the app: credits.rs).
+/// The project's links.
 #[component]
 fn AboutLinks() -> Element {
     let appearance = use_appearance();
@@ -79,11 +79,6 @@ fn AboutLinks() -> Element {
             a { href: "{REPOSITORY}/blob/main/CHANGELOG.md", target: "_blank", rel: "noopener", {tr("Changelog")} }
             a { href: "{REPOSITORY}/blob/main/CONTRIBUTING.md#reporting-bugs", target: "_blank", rel: "noopener",
                 {tr("Report a problem")} }
-            // what isn't Breren's, on its own page (credits.rs), as apps keep it off their settings
-            button { class: "link-button", "data-testid": "about-credits",
-                onclick: move |_| { navigator().push(crate::CREDITS_PATH); },
-                {tr("Credits")}
-            }
         }
     }
 }

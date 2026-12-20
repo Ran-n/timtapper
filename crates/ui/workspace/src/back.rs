@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:50.658228
-+ Revised: 	2026/12/15 21:09:46.790907
++ Revised: 	2026/12/20 17:52:57.925771
 */
 
 //! Android's back button (the Python app's (1.5.0) `ui/app.py`'s `view_pop`): the activity
 //! (packaging/android/MainActivity.kt) asks the page through `window.timtapperBack()`, which answers at once. On a
-//! screen above the tabs (an event, Credits) back returns to the screen before it; on a tab a first press says "Press
+//! screen above the tabs (an event) back returns to the screen before it; on a tab a first press says "Press
 //! back again to exit" and a second within two seconds answers `exit`, which moves the app to the background. Other
 //! platforms never call it (their back is the browser's or none). The same rule serves the Back arrows of those screens
 //! (see [`back_to`]). An overlay that is open (the confirm dialog, the leader sheet, the event's ⋮ menu) takes the
@@ -55,7 +55,7 @@ impl Trail {
 pub enum BackFrom {
     /// One of the tabs: the app's first screen.
     Tab,
-    /// A screen above the tabs (an event, or the Credits page), whose parent is the screen a page opened from its
+    /// A screen above the tabs (an event), whose parent is the screen a page opened from its
     /// address goes back to.
     Page {
         /// The screen that is one level up.

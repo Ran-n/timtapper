@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/20 17:15:09.884055
++ Revised: 	2026/12/20 17:52:51.442187
 -->
 
 # Changelog
@@ -24,10 +24,10 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Changed
 
 - New logo: a smiling card with a crown, on a blue background as the app's icon everywhere, and on its own inside the app and on share images
-- Settings no longer ends with a Thanks section: the credits and third-party licences are on a **Credits** page, opened from a small link in Settings › About; About starts with the app, its version and its author, and ends with the fan-made notice in small print
+- Settings no longer ends with a Thanks section: the third-party licences are inside **Read the licence** in Settings › About, out of sight until you open it; About starts with the app, its version and its author, and ends with the fan-made notice in small print
 - The log no longer holds your account name: folders in it start from `~`, your home folder
 - The Spanish and Galician win and loss letters read V and D
-- Credits name the Material Icons' licence as Apache License 2.0 (it was wrongly given as Creative Commons Attribution 4.0), and its bundled text is Apache 2.0 with Google's copyright line
+- The licences name the Material Icons' licence as Apache License 2.0 (it was wrongly given as Creative Commons Attribution 4.0), and its bundled text is Apache 2.0 with Google's copyright line
 - The Simulator refuses a player count above 100,000 with the event's own sentence, and a count with a sign such as `+4`, as the event does
 - The log's share lines hold a file's type and size, never its name
 - Android: the universal APK installs over the smaller APK of the same version too (Android refused it, and uninstalling to get past that deletes the events)
@@ -68,7 +68,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
   - every screen works with the keyboard: event tiles, round heads and your leader are buttons, dialogs keep focus inside and close with Escape, the focused control is outlined, and round type, best-of and the Look's mode move with the arrow keys
   - screen readers name each group of choices
   - Android's back closes an open menu, question or leader picker before it leaves the screen; the event menu also closes when you tap outside it
-  - on the web, the back arrow on an event or Credits opened from a link goes to the events list or Settings instead of leaving the site
+  - on the web, the back arrow on an event opened from a link goes to the events list instead of leaving the site
   - the leader picker shows the set it is filtering by, and forgets a set that is no longer in the catalogue
   - pills, dice and the Settings switch keep their colours on older Android phones (Android 11's WebView)
   - a licence text that failed to load has a Try again button

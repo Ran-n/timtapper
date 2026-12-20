@@ -1,18 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 23:29:58.190556
-+ Revised: 	2026/12/20 12:27:08.217672
++ Revised: 	2026/12/20 17:52:57.233835
 */
 
-//! Settings › About and the Credits page rendered to HTML (dioxus-ssr): About's version and build, author, Breren,
-//! licence, fan-made notice and links, Credits among them; the credits and their licences, in each language; and
-//! the logo files beside it.
+//! Settings › About rendered to HTML (dioxus-ssr): its version and build, author, Breren, licence, fan-made notice and
+//! links; the third-party licences inside the licence's section only; both in each language; and the logo files beside
+//! it.
 
 use std::path::Path;
 
 use dioxus::prelude::*;
 use timtapper_i18n::Lang;
-use timtapper_ui_settings::{BREREN_LOGO_ORIGINAL, Credits, SettingsTab, build_line};
+use timtapper_ui_settings::{BREREN_LOGO_ORIGINAL, SettingsTab, build_line};
 use timtapper_ui_shared::{
     AppFacts, Build,
     test_support::{Harness, Setup, render_with},
@@ -20,10 +20,6 @@ use timtapper_ui_shared::{
 
 fn settings_page(setup: Setup) -> String {
     render_with(|setup: Setup| rsx! { Harness { setup, SettingsTab {} } }, setup)
-}
-
-fn credits_page(setup: Setup) -> String {
-    render_with(|setup: Setup| rsx! { Harness { setup, Credits {} } }, setup)
 }
 
 fn built(build: Build) -> Setup {
@@ -83,22 +79,8 @@ fn about_names_the_author_breren_its_licence_and_the_links_only() {
         "CHANGELOG.md",
         "CONTRIBUTING.md#reporting-bugs",
         "Not affiliated with or endorsed by Bandai, Eiichiro Oda or Shueisha.",
-        "data-testid=\"about-credits\"",
     ] {
         assert!(about.contains(text), "{text} missing from About: {about}");
-    }
-    for elsewhere in [
-        "Poppins",
-        "Material Icons",
-        "Fluent Emoji",
-        "Rust libraries",
-        "card art",
-        "optcgapi",
-    ] {
-        assert!(
-            !about.contains(elsewhere),
-            "{elsewhere} belongs in Credits, not About: {about}"
-        );
     }
     // both palettes of the logo are on the page; the stylesheet shows the one for the brightness on screen
     assert!(
@@ -124,9 +106,13 @@ fn about_puts_the_app_and_its_author_first_and_the_notice_last() {
 }
 
 #[test]
-fn credits_name_everything_that_is_not_breren_s() {
-    let credits = credits_page(Setup::new());
+fn what_is_not_breren_s_is_only_inside_the_licence_s_section() {
+    let page = settings_page(Setup::new());
+    let start = page.find("data-testid=\"licence-app\"").expect("the licence");
+    let end = start + page[start..].find("class=\"about-links\"").expect("the links after it");
+    let (inside, outside) = (&page[start..end], format!("{}{}", &page[..start], &page[end..]));
     for text in [
+        "Third-party licences",
         "Poppins font: SIL Open Font License 1.1",
         "Material Icons: Apache License 2.0",
         "Bye jester: Microsoft&#39;s Fluent Emoji, MIT License",
@@ -134,31 +120,24 @@ fn credits_name_everything_that_is_not_breren_s() {
         "small crops of the official card art",
         "Leader data from optcgapi.com.",
     ] {
-        assert!(credits.contains(text), "{text} missing from Credits: {credits}");
+        assert!(inside.contains(text), "{text} missing from the licence: {inside}");
+        assert!(!outside.contains(text), "{text} shown outside the licence: {outside}");
     }
+    assert!(!page.contains("Credits"), "{page}");
     // no licence text is fetched until its section opens
-    assert_eq!(credits.matches("Opening…").count(), 4, "{credits}");
-}
-
-#[test]
-fn the_settings_tab_keeps_only_a_link_to_the_credits() {
-    let page = settings_page(Setup::new());
-    assert!(
-        !page.contains("data-testid=\"credits\"") && !page.contains("Poppins"),
-        "{page}"
-    );
-    assert_eq!(
-        page.matches("Opening…").count(),
-        1,
-        "only the app's own licence: {page}"
-    );
+    assert_eq!(inside.matches("Opening…").count(), 5, "{inside}");
 }
 
 #[test]
 fn about_speaks_every_language() {
     for lang in [Lang::Es, Lang::Gl] {
         let page = settings_page(Setup::new().speaking(lang));
-        for text in ["Made by Breren", "Credits", "Report a problem", "Built from source"] {
+        for text in [
+            "Made by Breren",
+            "Third-party licences",
+            "Report a problem",
+            "Built from source",
+        ] {
             let said = lang.translate(text);
             assert_ne!(said, text, "{} has no {text}", lang.code());
             assert!(page.contains(&said), "{said} missing: {page}");

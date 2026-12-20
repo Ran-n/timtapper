@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:20.802091
-+ Revised: 	2026/12/20 17:15:18.574377
++ Revised: 	2026/12/20 17:52:55.293518
 */
 
 //! Bringing the catalogue up to date (`catalog/sync.py` and `ui/leader_updates.py`): leaders, the portraits new
@@ -96,8 +96,9 @@ impl<So: CatalogSource, P: PortraitFolder> Updater<'_, So, P> {
         }))
     }
 
-    /// A full update: leaders (the card lists', and timtapper's own list's that those lack), missing portraits, set ids, release days. A failure after the leaders are stored
-    /// (portraits, set list, release days) is logged and counted, never fatal.
+    /// A full update: leaders (the card lists', and timtapper's own list's that those lack), missing portraits, set ids,
+    /// release days. A failure after the leaders are stored (portraits, set list, release days) is logged and counted,
+    /// never fatal.
     ///
     /// # Errors
     /// [`SyncError`] when the leaders can't be downloaded or stored; nothing is changed then.

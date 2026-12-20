@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/20 17:15:17.610114
++ Revised: 	2026/12/20 17:52:54.609470
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -108,7 +108,6 @@ pub static ES: &[(&str, &str)] = &[
         "Couldn't move your data to {to} ({reason}): using {from} until the next start",
         "No se pudieron mover tus datos a {to} ({reason}): se usa {from} hasta el próximo inicio",
     ),
-    ("Credits", "Créditos"),
     ("Dark", "Oscuro"),
     ("Date", "Fecha"),
     ("Delete", "Borrar"),
@@ -335,6 +334,7 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("Theme", "Tema"),
     ("They chose turn", "Eligió el rival"),
+    ("Third-party licences", "Licencias de terceros"),
     (
         "This copy was built from source. Update it with git pull and a new build.",
         "Esta copia se compiló desde el código fuente. Actualízala con git pull y una nueva compilación.",

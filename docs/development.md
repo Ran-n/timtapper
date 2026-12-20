@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/20 17:15:20.662933
++ Revised: 	2026/12/20 17:52:59.557170
 -->
 
 # Development guide
@@ -370,11 +370,10 @@ Settings › About (`crates/ui/settings/src/about.rs`) follows the global About 
 `Version X · <platform> release` or `Built from source` (`AppFacts`, provided by the app from the updater's
 `release_target`, or `TIMTAPPER_RELEASE_TARGET` compiled in on the web), the author, Breren's logo linking
 breren.com, the app's licence, the fan-made notice (not affiliated with Bandai), and links to the source, the
-releases, the changelog, CONTRIBUTING's "Reporting Bugs" and Credits. Everything that isn't Breren's is on the Credits
-page that link opens (`credits.rs`, route `/credits`, above the tabs like an event, so the back arrow and Android's
-back return to Settings): the Poppins, Material Icons, Fluent Emoji and Rust crates licences, the card-art notice and
-the leader data's source. It is kept off the Settings tab as apps do (Android's "Open source licenses", iOS's
-Acknowledgements); until 2.3.1 it was a Thanks section after About. Each licence opens in place (`licence_text.rs`). External links open in the system browser (Dioxus's navigation handler on Windows
+releases, the changelog and CONTRIBUTING's "Reporting Bugs". What isn't Breren's is at the bottom of "Read the licence",
+seen only once that is opened (`third_party.rs`): the Poppins, Material Icons, Fluent Emoji and Rust crates licences,
+whose texts have to ship with the app, the card-art notice and the leader data's source. It was a Thanks section after
+About until 2.3.1, and the user wanted it out of sight. Each licence opens in place (`licence_text.rs`). External links open in the system browser (Dioxus's navigation handler on Windows
 and Android, `target=_blank` on the web).
 
 - **Logo:** `assets/breren-logo.svg` is the company's file unchanged (the About test compares it when the `breren`
@@ -796,7 +795,7 @@ activities" itself couldn't be switched from adb on the API 34 emulator (2026-12
 always_finish_activities 1`, Home left the activity alive, and the Developer options page opened as disabled.
 
 The update and stale banners sit in each screen's sticky top area with the title bar (`.top-area`: the tabs' shell,
-the event page, an event that can't be read and the Credits page), so they stay in view as the page scrolls.
+the event page and an event that can't be read), so they stay in view as the page scrolls.
 
 Start-up, from launch to the events list, medians of five: Python 1.5.0 measured 2026-12-02 on Python-era data, the
 first Rust slice the same day, and the 2.0.0 release builds on 2026-12-11 (Android on the `generic_phone_api34`
