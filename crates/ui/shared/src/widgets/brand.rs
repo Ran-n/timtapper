@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.253760
-+ Revised: 	2026/12/15 15:01:56.418926
++ Revised: 	2026/12/20 00:33:27.356765
 */
 
 //! The app's own pictures: its mark and each language's flag (the Python app's (1.5.0) `ui/widgets.py`'s `logo` and
@@ -15,7 +15,7 @@ const FLAG_GB: Asset = asset!("/assets/flags/gb.svg");
 const FLAG_ES: Asset = asset!("/assets/flags/es.svg");
 const FLAG_GL: Asset = asset!("/assets/flags/gl.svg");
 
-/// The app's mark (a tapped card and its motion arc), square and transparent.
+/// The app's logo (a crowned card), square with round corners, as `packaging/icons/draw_logo.py` draws it.
 #[component]
 pub fn Logo(#[props(default = 32.0)] size: f64) -> Element {
     rsx! { img { class: "logo", src: LOGO_MARK, width: "{size}", height: "{size}", alt: "", "data-testid": "logo" } }

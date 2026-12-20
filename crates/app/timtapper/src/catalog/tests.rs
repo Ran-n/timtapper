@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/16 09:00:00.000000
-+ Revised: 	2026/12/19 23:22:43.746172
++ Revised: 	2026/12/20 00:02:00.350914
 */
 
 //! The app's leader catalogue: installing the bundled list, the daily check's state and a manual update.
@@ -17,7 +17,9 @@ use timtapper_ui_shared::SettingsStore;
 
 use timtapper_catalog_fetch::{CheckOutcome, CheckState, SyncResult};
 
-use super::{Finished, bundled, finish, install_due, install_if_due, remember_if_kept};
+use super::{
+    Finished, background, bundled, changed, finish, install_due, install_if_due, remember_if_kept, restore_stamp,
+};
 
 fn updated() -> CheckOutcome {
     CheckOutcome::Updated(SyncResult {
@@ -229,4 +231,115 @@ fn an_install_over_the_database_asks_for_a_full_sync_once() {
         !super::state::recall(&settings).resync,
         "a start that installs nothing does not ask again"
     );
+}
+
+/// Settings in memory that refuse every write of one key, as a browser with a full quota does.
+struct Refusing {
+    inner: Memory,
+    key: &'static str,
+}
+
+impl SettingsStore for Refusing {
+    fn get(&self, key: &str) -> Option<String> {
+        self.inner.get(key)
+    }
+
+    fn set(&self, key: &str, value: &str) -> Result<(), String> {
+        if key == self.key {
+            return Err("quota full".into());
+        }
+        self.inner.set(key, value)
+    }
+}
+
+#[test]
+fn a_stamp_that_cannot_be_remembered_installs_nothing_this_start() {
+    let mut store = SharedStore::new(SqliteStore::create_in_memory().expect("a fresh database"));
+    install_if_due(&mut store, &Memory::default())
+        .now_or_never()
+        .expect("ready")
+        .expect("installed");
+    let first = bundled().expect("parses").leaders.remove(0);
+    store
+        .upsert_leaders(std::slice::from_ref(&LeaderRecord {
+            name: "Corrected online".into(),
+            ..first.clone()
+        }))
+        .expect("corrected");
+    let refusing = Refusing {
+        inner: Memory::default(),
+        key: timtapper_prefs::BUNDLED_LEADERS,
+    };
+    install_if_due(&mut store, &refusing)
+        .now_or_never()
+        .expect("ready")
+        .expect("the start goes on");
+    let kept = store
+        .leaders()
+        .expect("reads")
+        .into_iter()
+        .find(|l| l.code == first.code);
+    assert_eq!(
+        kept.map(|l| l.name).as_deref(),
+        Some("Corrected online"),
+        "the list is not installed over the online correction while its stamp can't be remembered"
+    );
+}
+
+#[test]
+fn a_refused_resync_mark_leaves_the_check_as_it_was() {
+    let mut store = SharedStore::new(SqliteStore::create_in_memory().expect("a fresh database"));
+    let refusing = Refusing {
+        inner: Memory::default(),
+        key: timtapper_prefs::LEADERS_RESYNC,
+    };
+    refusing
+        .set(timtapper_prefs::LEADERS_CHECKED, "1800000000")
+        .expect("remembered");
+    install_if_due(&mut store, &refusing)
+        .now_or_never()
+        .expect("ready")
+        .expect("the start goes on");
+    assert_eq!(
+        refusing.get(timtapper_prefs::LEADERS_CHECKED).as_deref(),
+        Some("1800000000"),
+        "the check is not made due without its pending full sync"
+    );
+    assert_ne!(
+        refusing.get(timtapper_prefs::BUNDLED_LEADERS),
+        bundled().expect("parses").generated,
+        "the stamp is put back, so the next start installs again"
+    );
+}
+
+#[test]
+fn a_put_back_stamp_is_the_one_saved_or_none() {
+    let settings = Memory::default();
+    restore_stamp(&settings, Some("2026-11-30"));
+    assert_eq!(
+        settings.get(timtapper_prefs::BUNDLED_LEADERS).as_deref(),
+        Some("2026-11-30")
+    );
+    restore_stamp(&settings, None);
+    assert_eq!(settings.get(timtapper_prefs::BUNDLED_LEADERS).as_deref(), Some(""));
+    assert!(install_due("2026-12-01", Some(""), 5), "an empty stamp reads as older");
+}
+
+#[test]
+fn a_refused_keep_of_written_release_days_is_not_kept_and_shows_the_stale_banner() {
+    let refused = finish(CheckOutcome::Current { written: true }, Err(StoreError::Stale));
+    let background = background(refused);
+    assert!(background.changed, "the change shows in memory");
+    assert!(
+        matches!(background.not_kept, Some(StoreError::Stale)),
+        "the refusal reaches the shell, which shows the stale banner"
+    );
+}
+
+#[test]
+fn only_an_update_or_written_release_days_change_the_store() {
+    assert!(changed(&updated()));
+    assert!(changed(&CheckOutcome::Current { written: true }));
+    assert!(!changed(&CheckOutcome::Current { written: false }));
+    assert!(!changed(&CheckOutcome::NotDue));
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.954965
-+ Revised: 	2026/12/19 23:22:43.239778
++ Revised: 	2026/12/20 00:16:57.536896
 */
 
 //! What the app hands every screen (the Python app's (1.5.0) `ui/context.py`'s repositories, preferences and leader
@@ -20,7 +20,7 @@ use timtapper_i18n::Lang;
 use timtapper_stats::Filters;
 use timtapper_storage::SharedStore;
 
-use crate::{Reporter, store_error_sentence};
+use crate::{NoticeOnce, Reporter, tell_not_kept};
 
 /// Remembered settings: text values by key (`timtapper-prefs` in the app).
 pub trait SettingsStore {
@@ -129,22 +129,6 @@ pub struct Services {
     pub tab_stale: Signal<bool>,
 }
 
-/// A notice told once for the whole app, however many places meet the same failure (the clones share it).
-#[derive(Clone, Default)]
-pub struct NoticeOnce(Rc<std::cell::Cell<bool>>);
-
-impl NoticeOnce {
-    /// Whether `error` should be told now: a [`StoreError::Stale`] is told only the first time it is met, anything
-    /// else every time.
-    #[must_use]
-    pub fn should_tell(&self, error: &StoreError) -> bool {
-        match error {
-            StoreError::Stale => !self.0.replace(true),
-            _ => true,
-        }
-    }
-}
-
 impl Services {
     /// Reads from the database, subscribing the calling component to later writes.
     pub fn read<T>(&self, read: impl FnOnce(&SharedStore) -> T) -> T {
@@ -193,22 +177,8 @@ impl Services {
                 return;
             };
             services.met(&e);
-            if notice.should_tell(&e) {
-                tell_not_kept(reporter, &e);
-            } else {
-                tracing::warn!(error = %e, "database not kept: the notice was told already");
-            }
+            tell_not_kept(reporter, &notice, &e);
         });
-    }
-}
-
-/// Tells the person that the database could not be kept (logged with why, and told as a notice in the scope that
-/// `reporter` was taken from).
-pub fn tell_not_kept(reporter: Reporter, error: &StoreError) {
-    tracing::error!(error = %error, "database not kept");
-    match error {
-        StoreError::Stale => reporter.tell_text(&reporter.with_tr(|tr| store_error_sentence(error, tr))),
-        _ => reporter.tell("Could not save to this browser's storage — export a backup before closing the page"),
     }
 }
 
@@ -230,49 +200,4 @@ pub fn use_services() -> Services {
 #[must_use]
 pub fn use_portraits() -> Rc<dyn Portraits> {
     use_services().portraits
-}
-
-#[cfg(test)]
-mod tests {
-    use timtapper_events::{Refusal, StoreError};
-
-    use super::NoticeOnce;
-
-    #[test]
-    fn a_stale_tab_is_told_once_whichever_path_meets_it_first() {
-        // the screen's write path and the background path share the one notice of the tab (its clones)
-        let screen = NoticeOnce::default();
-        let background = screen.clone();
-        assert!(
-            screen.should_tell(&StoreError::Stale),
-            "the first meeting, from the screen, tells"
-        );
-        assert!(
-            !background.should_tell(&StoreError::Stale),
-            "the background's later meeting does not"
-        );
-        assert!(!screen.should_tell(&StoreError::Stale), "nor any later one");
-    }
-
-    #[test]
-    fn a_stale_tab_told_first_by_the_background_is_not_told_again() {
-        let background = NoticeOnce::default();
-        let screen = background.clone();
-        assert!(background.should_tell(&StoreError::Stale));
-        assert!(!screen.should_tell(&StoreError::Stale));
-    }
-
-    #[test]
-    fn other_failures_are_told_every_time() {
-        let notice = NoticeOnce::default();
-        let database = StoreError::Database("disk".into());
-        assert!(notice.should_tell(&database));
-        assert!(notice.should_tell(&database));
-        assert!(notice.should_tell(&StoreError::Refused(Refusal::InvalidPlayers)));
-        assert!(
-            notice.should_tell(&StoreError::Stale),
-            "the stale notice is still told once"
-        );
-        assert!(!notice.should_tell(&StoreError::Stale));
-    }
 }

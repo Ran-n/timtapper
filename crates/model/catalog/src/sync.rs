@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:09.040552
-+ Revised: 	2026/12/05 21:44:35.454936
++ Revised: 	2026/12/20 00:05:11.042787
 */
 
 //! When to look for new leaders and what is new (`catalog/sync.py`), and the store the catalogue is kept in.
@@ -75,8 +75,9 @@ pub trait LeaderStore {
     fn leaders(&self) -> Result<Vec<Leader>, Self::Error>;
 }
 
-/// Brings the catalogue up to the list shipped with the app: its leaders and its sets' release days. Runs on every
-/// start, so an app update brings new leaders without a download.
+/// Brings the catalogue up to the list shipped with the app: its leaders and its sets' release days. The app calls it
+/// only when that list is due (a newer one than the last installed, or an empty catalogue), so an app update brings
+/// new leaders without a download and an online correction survives later starts.
 ///
 /// # Errors
 /// The store's error when a write fails.

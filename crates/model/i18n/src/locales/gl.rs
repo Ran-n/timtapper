@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/19 23:22:40.945809
++ Revised: 	2026/12/20 01:07:59.273494
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -80,14 +80,8 @@ pub static GL: &[(&str, &str)] = &[
     ),
     ("Could not open this text", "Non se puido abrir este texto"),
     ("Could not read that file", "Non se puido ler ese ficheiro"),
-    (
-        "Could not read the data ({error})",
-        "Non se puideron ler os datos ({error})",
-    ),
-    (
-        "Could not save the change ({error})",
-        "Non se puido gardar o cambio ({error})",
-    ),
+    ("Could not read the data.", "Non se puideron ler os datos."),
+    ("Could not save the change.", "Non se puido gardar o cambio."),
     (
         "Could not save this setting — it applies until the app restarts",
         "Non se puido gardar este axuste — aplicarase ata que reinicies a app",
@@ -683,8 +677,8 @@ pub static GL: &[(&str, &str)] = &[
     ),
     ("timtapper backup", "Copia de timtapper"),
     (
-        "timtapper could not open its database: {error}",
-        "timtapper non puido abrir a súa base de datos: {error}",
+        "timtapper could not open its database.",
+        "timtapper non puido abrir a súa base de datos.",
     ),
     (
         "unknown event fields: {fields}",

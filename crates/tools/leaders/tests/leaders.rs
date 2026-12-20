@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:24.103538
-+ Revised: 	2026/12/08 16:26:45.336932
++ Revised: 	2026/12/20 00:05:04.294137
 */
 
 //! The catalogue builder: only through a socks5h proxy, the shipped placements read, and a build from a fake source
@@ -14,6 +14,7 @@ use std::{
 };
 
 use image::{ImageFormat, Rgb, RgbImage};
+use timtapper_catalog::portrait::filename;
 use timtapper_catalog::{Bundled, CatalogError, LeaderRecord};
 use timtapper_catalog_fetch::CatalogSource;
 use timtapper_leaders::{
@@ -191,4 +192,38 @@ fn the_workspace_paths_are_the_bundled_catalogue_portraits_and_data() {
     assert!(paths.catalogue.is_file(), "{}", paths.catalogue.display());
     assert!(paths.portraits.is_dir(), "{}", paths.portraits.display());
     assert_eq!(paths.data, std::path::Path::new(DATA));
+}
+
+#[tokio::test]
+async fn a_failed_portrait_leaves_the_catalogue_unwritten_so_no_code_lacks_its_file() {
+    let dir = tempfile::tempdir().expect("dir");
+    let paths = Paths {
+        catalogue: dir.path().join("leaders.json"),
+        portraits: dir.path().join("leaders"),
+        data: DATA.into(),
+    };
+    let source = Fake {
+        leaders: Some(vec![record("OP01-999"), record("OP01-060")]),
+    };
+    let report = run(&source, &paths, Force::No, 0).await.expect("builds");
+    assert_eq!(report.failed, vec!["OP01-999".to_owned()]);
+    assert!(
+        !paths.catalogue.exists(),
+        "the list names OP01-999, which has no portrait"
+    );
+}
+
+#[test]
+fn every_bundled_leader_has_its_portrait_file() {
+    let paths = Paths::workspace();
+    let bundled = Bundled::parse(&std::fs::read_to_string(&paths.catalogue).expect("json")).expect("parses");
+    let missing: Vec<String> = bundled
+        .leaders
+        .iter()
+        .filter_map(|leader| {
+            let file = paths.portraits.join(filename(&leader.code).expect("a card code"));
+            (!file.is_file()).then(|| leader.code.clone())
+        })
+        .collect();
+    assert_eq!(missing, Vec::<String>::new(), "bundled leaders without a portrait file");
 }

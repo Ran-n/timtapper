@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 20:42:42.368595
-+ Revised: 	2026/12/16 00:34:31.044006
++ Revised: 	2026/12/20 00:16:58.897690
 */
 
 //! The Credits page (the global About standard's credits, kept off the Settings tab as apps do: Android's "Open
@@ -11,7 +11,7 @@
 //! optcgapi.com. The fan-made notice stays in About, where it is seen.
 
 use dioxus::prelude::*;
-use timtapper_ui_shared::{BackBar, UpdateBanner, use_appearance};
+use timtapper_ui_shared::{BackBar, StaleBanner, UpdateBanner, use_appearance};
 
 use crate::{
     SETTINGS_CSS,
@@ -36,6 +36,7 @@ pub fn CreditsPage(on_back: Callback<()>) -> Element {
         // the update banner and the title stay on top as the page scrolls, as on every screen
         div { class: "top-area",
             UpdateBanner {}
+            StaleBanner {}
             BackBar { title: appearance.tr("Credits"), on_back, children: rsx! {} }
         }
         main { class: "screen", Credits {} }
@@ -56,5 +57,31 @@ pub fn Credits() -> Element {
             p { class: "text muted", {tr("Leader portraits are small crops of the official card art, which belongs to its owners.")} }
             p { class: "text muted", {tr("Leader data from optcgapi.com.")} }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use dioxus::prelude::*;
+    use timtapper_events::StoreError;
+    use timtapper_ui_shared::{
+        test_support::{Harness, Setup, render},
+        use_services,
+    };
+
+    use super::CreditsPage;
+
+    /// The Credits page of a tab that has just stopped saving.
+    #[component]
+    fn StaleCredits() -> Element {
+        let services = use_services();
+        use_hook(move || services.met(&StoreError::Stale));
+        rsx! { CreditsPage { on_back: Callback::new(|()| {}) } }
+    }
+
+    #[test]
+    fn a_stale_tab_on_the_credits_page_shows_the_stale_banner() {
+        let html = render(|| rsx! { Harness { setup: Setup::new(), StaleCredits {} } });
+        assert!(html.contains("data-testid=\"stale-banner\""), "{html}");
     }
 }

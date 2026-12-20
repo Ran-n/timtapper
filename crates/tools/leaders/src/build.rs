@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:23.206413
-+ Revised: 	2026/12/05 22:26:55.205261
++ Revised: 	2026/12/20 00:19:19.583433
 */
 
-//! The build itself: fetch the leaders, set ids and release days, write `assets/data/leaders.json`, then the
-//! bundled portraits that are missing (or all, with `--force`), cropped at their placed faces with the watermark
-//! lifted, as lossy WebP like the ones already bundled.
+//! The build itself: fetch the leaders, set ids and release days, then the bundled portraits that are missing (or all,
+//! with `--force`), cropped at their placed faces with the watermark lifted, as lossy WebP like the ones already
+//! bundled; last `assets/data/leaders.json`, once every portrait it lists is there.
 
 use std::path::{Path, PathBuf};
 
@@ -56,31 +56,15 @@ pub struct Report {
     pub failed: Vec<String>,
 }
 
-/// Builds the catalogue from `source` into `paths`, every portrait again when `force`.
+/// Builds the catalogue from `source` into `paths`, every portrait again when `force`. The catalogue is written last,
+/// and only when every portrait it lists is there: a code bundled without its file is never downloaded by the app.
 ///
 /// # Errors
-/// The leaders, set ids or release days can't be fetched, or a file can't be read or written.
+/// The leaders, set ids or release days can't be fetched, the placements can't be read, or a file can't be written.
 pub async fn run(source: &impl CatalogSource, paths: &Paths, force: Force, today_secs: i64) -> Result<Report, String> {
-    let fetch = |e: CatalogError| format!("could not build the leader list: {e}");
-    let leaders = source.leaders().await.map_err(fetch)?;
-    let sources = source.sources().await.map_err(fetch)?;
-    let releases = source.release_dates().await.map_err(fetch)?;
-    let bundled = Bundled {
-        generated: Some(day_from_unix(today_secs)),
-        sources: sources.into_iter().collect(),
-        releases,
-        leaders,
-    };
-    write(
-        &paths.catalogue,
-        bundled.to_json().map_err(|e| e.to_string())?.as_bytes(),
-    )?;
-    tracing::info!(count = bundled.leaders.len(), path = %paths.catalogue.display(), "wrote the leader list");
+    let bundled = fetch_catalogue(source, today_secs).await?;
     let crops = Crops::load(&paths.data)?;
-    let mut report = Report {
-        leaders: bundled.leaders.len(),
-        ..Report::default()
-    };
+    let mut report = Report::default();
     for leader in &bundled.leaders {
         let target = paths.portraits.join(filename(&leader.code).map_err(|e| e.to_string())?);
         if force == Force::No && target.is_file() {
@@ -97,7 +81,35 @@ pub async fn run(source: &impl CatalogSource, paths: &Paths, force: Force, today
             }
         }
     }
+    if !report.failed.is_empty() {
+        tracing::error!(
+            failed = report.failed.len(),
+            path = %paths.catalogue.display(),
+            "leader list not written: a portrait failed, so the list would name a leader without its file; run again"
+        );
+        return Ok(report);
+    }
+    write(
+        &paths.catalogue,
+        bundled.to_json().map_err(|e| e.to_string())?.as_bytes(),
+    )?;
+    tracing::info!(count = bundled.leaders.len(), path = %paths.catalogue.display(), "wrote the leader list");
+    report.leaders = bundled.leaders.len();
     Ok(report)
+}
+
+/// The catalogue as the source gives it today: leaders, set ids and release days.
+async fn fetch_catalogue(source: &impl CatalogSource, today_secs: i64) -> Result<Bundled, String> {
+    let fetch = |e: CatalogError| format!("could not build the leader list: {e}");
+    let leaders = source.leaders().await.map_err(fetch)?;
+    let sources = source.sources().await.map_err(fetch)?;
+    let releases = source.release_dates().await.map_err(fetch)?;
+    Ok(Bundled {
+        generated: Some(day_from_unix(today_secs)),
+        sources: sources.into_iter().collect(),
+        releases,
+        leaders,
+    })
 }
 
 /// Whether portraits already bundled are made again.

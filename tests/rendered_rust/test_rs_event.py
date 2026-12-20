@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.888813
-Revised: 2026/12/15 16:15:55.458128
+Revised: 2026/12/19 23:55:57.253798
 
 The event screen, tapped and typed as a person does (posted input), checked on screen and in the database: the
 cases of the Python app's tests/rendered/test_rendered_event.py and tests/ui/test_event_view.py. The demo's newest
@@ -52,6 +52,8 @@ def segment(app, n, group, *, value_label):
 def test_tapping_turn_and_result_cycles_them_on_screen_and_in_the_database(shown):
     newest = shown.show("/event/{newest}")
     before = shown.event(newest)["rounds"][0]["games"][0]
+    badges = [round_box(shown, 1).locator(f"[data-testid={name}-cycle]") for name in ("result", "turn", "die")]
+    looked = [badge.inner_html() for badge in badges]
     round_box(shown, 1).locator("[data-testid=result-cycle]").click()
     round_box(shown, 1).locator("[data-testid=turn-cycle]").click()
     round_box(shown, 1).locator("[data-testid=die-cycle]").click()
@@ -63,6 +65,8 @@ def test_tapping_turn_and_result_cycles_them_on_screen_and_in_the_database(shown
         before["chose_turn"],
     )
     assert after["result"] != before["result"] and after["went_first"] != before["went_first"]
+    for badge, was in zip(badges, looked, strict=True):
+        assert badge.inner_html() != was, "each tap shows on its badge"
 
 
 def test_tapping_a_round_opens_its_editors(shown):

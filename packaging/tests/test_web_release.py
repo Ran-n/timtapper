@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:39:45.657496
-Revised: 2026/12/15 20:38:34.179197
+Revised: 2026/12/19 23:55:57.293358
 
 The web release as a visitor meets it, in headless Edge against the built site (target/web-site, from
 packaging/web/build.py): a first visit at 18 Mbit/s is ready no slower than the Rust slice's 1.47 s (medians of
@@ -285,6 +285,28 @@ def add_event(page, name: str) -> None:
     page.locator("[data-testid=name] input").fill(name)
     page.locator("[data-testid=back]").click()
     page.locator(".event-tile", has_text=name).wait_for()
+
+
+def test_without_tab_locks_the_tab_left_behind_says_it_stopped_saving_and_reloads(browser, server):
+    """A browser with no Web Locks can't keep the second tab out: the tab whose data another tab saved past must say
+    so for as long as it is open, and its Reload button shows the other tab's data."""
+    context = local_context(browser, server)
+    context.add_init_script("Object.defineProperty(Navigator.prototype, 'locks', { get: () => undefined });")
+    try:
+        behind = open_ready(context, server.url)
+        ahead = open_ready(context, server.url)
+        add_event(ahead, "Saved by the other tab")
+        add_event(behind, "Made in the tab behind")
+        banner = behind.locator("[data-testid=stale-banner]")
+        banner.wait_for()
+        behind.wait_for_timeout(5_000)  # longer than a notice stays
+        assert banner.is_visible(), "the banner stays, unlike a notice"
+        behind.locator("[data-testid=stale-reload]").click()
+        behind.wait_for_selector(READY)
+        behind.locator(".event-tile", has_text="Saved by the other tab").wait_for()
+        assert behind.locator("[data-testid=stale-banner]").count() == 0
+    finally:
+        context.close()
 
 
 def test_a_new_release_takes_over_on_the_next_visit_and_keeps_the_data(browser, server, tmp_path):

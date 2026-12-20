@@ -1,0 +1,19 @@
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/20 00:34:26.847208
++ Revised: 	2026/12/20 00:34:26.847208
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The app's logo, the source of every icon: draw_logo.py draws the files from it. -->
+  <rect id="background" width="512" height="512" fill="#2f9bff"/>
+  <g id="champion">
+    <g id="limbs" fill="none" stroke="#14213d" stroke-width="24" stroke-linecap="round"><path d="M140 300L62 214M372 300L450 214M212 420V472M300 420V472"/></g>
+    <rect x="130" y="140" width="252" height="300" rx="44" fill="#fffaf0"/>
+    <rect x="154" y="164" width="204" height="252" rx="26" fill="#ff5a5f"/>
+    <path d="M146 152L132 44L202 98L256 28L310 98L380 44L366 152z" fill="#ffd23f"/>
+    <circle cx="212" cy="256" r="22" fill="#14213d"/>
+    <circle cx="300" cy="256" r="22" fill="#14213d"/>
+    <path d="M200 314H312Q304 378 256 378T200 314z" fill="#14213d"/>
+  </g>
+</svg>

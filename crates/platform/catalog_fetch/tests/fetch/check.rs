@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:21.109392
-+ Revised: 	2026/12/19 23:22:41.298265
++ Revised: 	2026/12/20 00:00:25.598632
 */
 
 //! The daily check: not due, current (and asking again for missing release days), updated on a new set, and a
@@ -53,7 +53,7 @@ async fn no_new_set_is_current_and_asks_again_only_for_undated_main_sets() {
     let mut state = CheckState::default();
     assert_eq!(
         updater.run_if_due(&mut store, &mut state, NOW).await,
-        CheckOutcome::Current { new_release_days: true },
+        CheckOutcome::Current { written: true },
         "OP01's day was found: the screens redraw"
     );
     assert_eq!(
@@ -65,9 +65,7 @@ async fn no_new_set_is_current_and_asks_again_only_for_undated_main_sets() {
         updater
             .run_if_due(&mut store, &mut state, NOW + CHECK_INTERVAL_SECS)
             .await,
-        CheckOutcome::Current {
-            new_release_days: false
-        }
+        CheckOutcome::Current { written: false }
     );
     assert_eq!(source.release_calls.get(), 1, "dated now: not asked again");
 }
@@ -217,13 +215,9 @@ async fn a_set_still_without_a_day_is_no_new_release_day() {
     };
     let mut store = FakeStore::default();
     store.leaders.insert("OP02-001".into(), record("OP02-001"));
+    store.releases.insert("OP01".into(), "2022-12-02".into());
     let outcome = updater.run_if_due(&mut store, &mut CheckState::default(), NOW).await;
-    assert_eq!(
-        outcome,
-        CheckOutcome::Current {
-            new_release_days: false
-        }
-    );
+    assert_eq!(outcome, CheckOutcome::Current { written: false });
     assert_eq!(source.release_calls.get(), 1, "asked, but OP02 has no day yet");
 }
 
@@ -270,4 +264,64 @@ async fn without_a_pending_resync_a_current_list_is_not_synced_again() {
     let outcome = updater.run_if_due(&mut store, &mut state, NOW).await;
     assert!(matches!(outcome, CheckOutcome::Current { .. }), "{outcome:?}");
     assert!(store.leaders.is_empty(), "nothing was fetched");
+}
+
+#[tokio::test]
+async fn a_resync_that_left_a_portrait_out_syncs_again_at_the_next_check() {
+    let dir = tempfile::tempdir().expect("dir");
+    let portraits = DirPortraits::open(dir.path()).expect("folder");
+    let mut source = FakeSource::new(&["OP01-001", "OP01-002"]);
+    source.broken_images = vec!["OP01-002".into()];
+    let shipped = bundled(&[]);
+    let updater = Updater {
+        source: &source,
+        portraits: &portraits,
+        bundled: &shipped,
+    };
+    let (mut store, mut state) = (
+        FakeStore::default(),
+        CheckState {
+            checked: Some(0),
+            resync: true,
+            ..CheckState::default()
+        },
+    );
+    let first = updater.run_if_due(&mut store, &mut state, NOW).await;
+    assert!(
+        matches!(first, CheckOutcome::Updated(ref r) if r.failed_portraits == 1),
+        "{first:?}"
+    );
+    assert!(
+        state.resync,
+        "a portrait that didn't download keeps the resync for the next check"
+    );
+    let next = updater
+        .run_if_due(&mut store, &mut state, NOW + CHECK_INTERVAL_SECS)
+        .await;
+    assert!(
+        matches!(next, CheckOutcome::Updated(_)),
+        "no new set, but the missing portrait is asked for again: {next:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_release_day_corrected_in_the_store_is_a_written_store() {
+    let dir = tempfile::tempdir().expect("dir");
+    let portraits = DirPortraits::open(dir.path()).expect("folder");
+    let source = FakeSource::new(&[]);
+    let shipped = bundled(&[]);
+    let updater = Updater {
+        source: &source,
+        portraits: &portraits,
+        bundled: &shipped,
+    };
+    let mut store = FakeStore::default();
+    store.leaders.insert("OP02-001".into(), record("OP02-001"));
+    store.releases.insert("OP01".into(), "2020-01-01".into());
+    let outcome = updater.run_if_due(&mut store, &mut CheckState::default(), NOW).await;
+    assert_eq!(
+        outcome,
+        CheckOutcome::Current { written: true },
+        "OP01's day changed in the store, so the store must be kept"
+    );
 }

@@ -1,13 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.972051
-+ Revised: 	2026/12/19 23:22:43.121341
++ Revised: 	2026/12/20 00:16:57.890639
 */
 
 //! The sentence a person reads when the store refuses or fails: one per [`Refusal`] and [`StoreError`] variant, in
 //! their language, worded as the Python app's `EventError` texts (the Python app's (1.5.0) `events/repository.py`)
 //! inside its "Could not …" lines. Screens show these, never an error's own `Display` text, which is English and meant
-//! for the log.
+//! for the log. A database failure's detail (SQLite's or the OS's English) is in no sentence: the code that meets the
+//! error logs it, once, with its `error` field.
 
 use timtapper_events::{COUNT_MAX, EVENT_NAME_MAX, Refusal, StoreError};
 use timtapper_i18n::{Translate, fill};
@@ -20,11 +21,8 @@ pub fn store_error_sentence(error: &StoreError, tr: Translate<'_>) -> String {
             &tr("Could not save: {error}"),
             &[("error", &refusal_reason(refusal, tr))],
         ),
-        StoreError::Database(detail) => fill(&tr("Could not save the change ({error})"), &[("error", detail)]),
-        StoreError::Incompatible(detail) => fill(
-            &tr("timtapper could not open its database: {error}"),
-            &[("error", detail)],
-        ),
+        StoreError::Database(_) => tr("Could not save the change."),
+        StoreError::Incompatible(_) => tr("timtapper could not open its database."),
         StoreError::Newer(_) => tr("Your data was saved by a newer version of timtapper. Update timtapper to open it."),
         StoreError::Stale => tr(
             "Your data changed in another tab, so this tab stopped saving. Reload this tab to see it; changes made here since are not kept.",
@@ -43,7 +41,7 @@ pub fn store_error_sentence(error: &StoreError, tr: Translate<'_>) -> String {
 #[must_use]
 pub fn read_error_sentence(error: &StoreError, tr: Translate<'_>) -> String {
     match error {
-        StoreError::Database(detail) => fill(&tr("Could not read the data ({error})"), &[("error", detail)]),
+        StoreError::Database(_) => tr("Could not read the data."),
         other => store_error_sentence(other, tr),
     }
 }
@@ -54,10 +52,7 @@ pub fn read_error_sentence(error: &StoreError, tr: Translate<'_>) -> String {
 #[must_use]
 pub fn open_error_sentence(error: &StoreError, tr: Translate<'_>) -> String {
     match error {
-        StoreError::Database(detail) => fill(
-            &tr("timtapper could not open its database: {error}"),
-            &[("error", detail)],
-        ),
+        StoreError::Database(_) => tr("timtapper could not open its database."),
         other => store_error_sentence(other, tr),
     }
 }
@@ -135,8 +130,8 @@ mod tests {
     #[test]
     fn two_sentences_are_joined_with_a_full_stop_unless_the_first_has_one() {
         assert_eq!(
-            join_sentences("Could not read the data (names gone)", "The name stays as it is."),
-            "Could not read the data (names gone). The name stays as it is."
+            join_sentences("Could not read the data.", "The name stays as it is."),
+            "Could not read the data. The name stays as it is."
         );
         assert_eq!(join_sentences("Done.", "Next."), "Done. Next.");
     }
@@ -144,14 +139,8 @@ mod tests {
     #[test]
     fn a_failed_read_is_not_worded_as_a_failed_save() {
         let database = StoreError::Database("disk gone".into());
-        assert_eq!(
-            read_error_sentence(&database, &english),
-            "Could not read the data (disk gone)"
-        );
-        assert_eq!(
-            store_error_sentence(&database, &english),
-            "Could not save the change (disk gone)"
-        );
+        assert_eq!(read_error_sentence(&database, &english), "Could not read the data.");
+        assert_eq!(store_error_sentence(&database, &english), "Could not save the change.");
     }
 
     #[test]
@@ -159,7 +148,7 @@ mod tests {
         let database = StoreError::Database("disk gone".into());
         assert_eq!(
             open_error_sentence(&database, &english),
-            "timtapper could not open its database: disk gone"
+            "timtapper could not open its database."
         );
         assert_eq!(
             open_error_sentence(&StoreError::Stale, &english),

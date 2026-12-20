@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/19 23:22:40.013469
++ Revised: 	2026/12/20 01:07:59.580767
 -->
 
 # Changelog
@@ -14,6 +14,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Changed
 
+- New logo: a smiling card with a crown, in the app, on its icon everywhere, on share images and on the website
 - Settings no longer ends with a Thanks section: the credits and third-party licences are on a **Credits** page, opened from a small link in Settings › About; the fan-made notice stays in About
 - The log no longer holds your account name: folders in it start from `~`, your home folder
 - The Spanish and Galician win and loss letters read V and D
@@ -23,11 +24,18 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Fixed
 
+- A leader list the browser couldn't remember (storage full) is no longer reinstalled over your online corrections at every start: the list waits until a start can save it
+- On the web, release days the daily leader check finds are kept, so they survive a reload
+- A leader check the browser refused to keep shows the stale-tab banner, as other saves do (it only wrote a log line before)
+- A leader sync that left a portrait out is retried at the next daily check, even when no new set came out
+- Windows "Save as" writes through a temporary file: a save that fails (a full disk, say) leaves the file you chose to replace as it was
+- On the web, a share whose download has started is no longer reported as failed when a step after it fails
 - On the web, a tab that stopped saving because another tab saved first keeps a banner at the top, with a Reload button, until the page is reloaded (the toast used to fade after four seconds, and later changes were lost unseen)
 - Searching and the names of shared files fold more accents: Czech, Slovak and Romanian letters (Dvořák is "dvorak" in a file name), Vietnamese vowels, and "İzmir" is found by "izmir"
 - The first tap on a turn-order badge that the rules fill in (after a lost game 1, say) changes what it shows; before, it showed the same choice again
 - After the bundled leader list is installed again, the first leader check fetches every leader, so online corrections it overwrote come back
-- The leader update's failure notice and the share notices no longer show English reasons inside the translated sentence; a database refusal reads as the database's own sentence
+- The leader update's failure notice and the share notices no longer show English reasons inside the translated sentence; a database error is one full sentence in your language, and its English detail goes only to the log
+- A stale tab says so once, in its banner, with no toast repeating it; the Credits page and an event that can't be read show the banner too
 - The Filters button stays in place, dimmed and focusable (not disabled), while a filter is picked
 - After an upgrade from 2.3.1 or 1.5.0, the online leader list is fetched again at once: the first start had reinstalled the bundled list over it, and the daily check now runs at that start instead of the next day
 - On the web, a tab another tab has saved past says so once, whichever of its saves meets it first (a change or the background leader check), and no longer fails silently in the background; a save that failed after its screen closed is logged at the next save, which is told only if it fails too

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.426142
-+ Revised: 	2026/12/19 23:22:42.388806
++ Revised: 	2026/12/20 00:35:08.402730
 */
 
 //! Settings' Leaders section (the Python app's (1.5.0) `ui/settings_view.py`): how many leaders the catalogue has, and
@@ -11,8 +11,8 @@ use dioxus::{core::spawn_forever, prelude::*};
 use timtapper_catalog::LeaderStore;
 use timtapper_i18n::{Translate, fill};
 use timtapper_ui_shared::{
-    Appearance, IconView, InFlight, LeaderUpdateError, LeadersUpdated, NoticeKind, Notifier, Reporter, Section, icons,
-    read_error_sentence, store_error_sentence, use_appearance, use_notifier, use_services,
+    Appearance, IconView, InFlight, LeaderUpdateError, LeadersUpdated, NoticeKind, NoticeOnce, Notifier, Reporter,
+    Section, icons, notice_due, read_error_sentence, store_error_sentence, use_appearance, use_notifier, use_services,
 };
 
 /// Whether a leader update is running. It is app-wide, not the screen's: the download outlives the screen that
@@ -62,6 +62,7 @@ fn UpdateButton() -> Element {
             return;
         };
         let services = services.clone();
+        let notice = services.stale_notice.clone();
         // spawn_forever, not spawn: a task spawned here is dropped when Settings is left, which would cancel the
         // download and skip the change it makes
         spawn_forever(async move {
@@ -73,7 +74,7 @@ fn UpdateButton() -> Element {
             if outcome.is_ok() {
                 services.changed_reporting(reporter);
             }
-            report(&outcome, appearance, notifier);
+            report(&outcome, appearance, notifier, &notice);
         });
     };
     rsx! {
@@ -92,13 +93,25 @@ fn UpdateButton() -> Element {
     }
 }
 
-/// Tells the person what the update did.
-fn report(outcome: &Result<LeadersUpdated, LeaderUpdateError>, appearance: Appearance, notifier: Notifier) {
+/// Tells the person what the update did. A store refusal is logged every time, but its notice is left out when the
+/// stale notice rule (`notice_due`) says it was told already or the stale banner says it.
+fn report(
+    outcome: &Result<LeadersUpdated, LeaderUpdateError>,
+    appearance: Appearance,
+    notifier: Notifier,
+    stale_notice: &NoticeOnce,
+) {
     match outcome {
         Err(LeaderUpdateError::Network(why) | LeaderUpdateError::Other(why)) => {
             tracing::warn!(%why, "leader update failed");
         }
-        Err(LeaderUpdateError::Store(_)) | Ok(_) => {}
+        Err(LeaderUpdateError::Store(error)) => {
+            tracing::error!(error = %error, "leader update not kept");
+            if !notice_due(stale_notice, error) {
+                return;
+            }
+        }
+        Ok(_) => {}
     }
     let (text, kind) = appearance.with_tr(|tr| update_notice(outcome, tr));
     match kind {
@@ -139,89 +152,4 @@ fn update_notice(outcome: &Result<LeadersUpdated, LeaderUpdateError>, tr: Transl
 }
 
 #[cfg(test)]
-mod tests {
-    use dioxus::prelude::*;
-    use timtapper_ui_shared::{
-        LeaderUpdateError, LeadersUpdated, NoticeKind,
-        test_support::{Harness, Setup, render},
-    };
-
-    use super::{UPDATING, UpdateButton, update_notice};
-
-    /// The update button while an update is running.
-    #[component]
-    fn Busy() -> Element {
-        use_hook(|| *UPDATING.write() = true);
-        rsx! { UpdateButton {} }
-    }
-
-    #[test]
-    fn a_running_update_leaves_its_button_focusable_and_dimmed() {
-        let html = render(|| rsx! { Harness { setup: Setup::new(), Busy {} } });
-        let at = html
-            .find("data-testid=\"update-leaders\"")
-            .expect("the button is rendered");
-        let tag = &html[html[..at].rfind("<button").expect("the button opens a tag")..at];
-        assert!(tag.contains("aria-disabled=\"true\""), "{tag}");
-        assert!(tag.contains("at-limit"), "{tag}");
-        assert!(
-            !tag.contains(" disabled"),
-            "a disabled button would drop the focus: {tag}"
-        );
-    }
-
-    fn english(s: &str) -> String {
-        s.to_owned()
-    }
-
-    #[test]
-    fn a_clean_update_counts_what_changed() {
-        let done = Ok(LeadersUpdated {
-            added: 3,
-            updated: 1,
-            failed_portraits: 0,
-        });
-        assert_eq!(
-            update_notice(&done, &english),
-            ("Leaders updated: 3 new, 1 changed".into(), NoticeKind::Info)
-        );
-    }
-
-    #[test]
-    fn missing_pictures_make_it_an_error_that_counts_them() {
-        let done = Ok(LeadersUpdated {
-            added: 2,
-            updated: 0,
-            failed_portraits: 2,
-        });
-        let (text, kind) = update_notice(&done, &english);
-        assert_eq!(
-            text,
-            "Leaders updated: 2 new, 0 changed · 2 pictures could not be downloaded"
-        );
-        assert_eq!(kind, NoticeKind::Error);
-    }
-
-    #[test]
-    fn a_network_failure_asks_to_check_the_connection() {
-        let (text, kind) = update_notice(&Err(LeaderUpdateError::Network("timeout".into())), &english);
-        assert!(text.starts_with("Could not download leaders"), "{text}");
-        assert_eq!(kind, NoticeKind::Error);
-    }
-
-    #[test]
-    fn another_failure_is_told_in_every_language_without_its_english_reason() {
-        let failed = Err(LeaderUpdateError::Other("bad JSON".into()));
-        let (text, _) = update_notice(&failed, &|s: &str| timtapper_i18n::Lang::Gl.translate(s));
-        assert_eq!(text, "Non se puideron actualizar os líderes.");
-        assert!(!text.contains("bad JSON"), "{text}");
-    }
-
-    #[test]
-    fn a_store_failure_is_told_as_the_store_words_it() {
-        let stale = Err(LeaderUpdateError::Store(timtapper_events::StoreError::Stale));
-        let (text, kind) = update_notice(&stale, &english);
-        assert!(text.starts_with("Your data changed in another tab"), "{text}");
-        assert_eq!(kind, NoticeKind::Error);
-    }
-}
+mod tests;

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.784322
-+ Revised: 	2026/12/19 23:22:43.192806
++ Revised: 	2026/12/20 00:16:57.795791
 */
 
 //! What every screen shares, as the Python app's (1.5.0) `ui/theme.py` and the Python app's (1.5.0) `ui/widgets.py`:
@@ -33,6 +33,7 @@ mod overlay;
 mod palettes;
 mod radio;
 mod reporter;
+mod save_notice;
 mod saved_text;
 mod services;
 mod stale;
@@ -66,10 +67,11 @@ pub use notifier::{Notice, NoticeKind, Notices, Notifier, use_notifier};
 pub use overlay::{Action, KeyAction, focus_into, focus_test_id, handle_key, key_action, restore_focus};
 pub use radio::{RadioSegment, move_choice, next_group, segment_id};
 pub use reporter::{Reporter, remember_setting};
+pub use save_notice::{NoticeOnce, notice_due, tell_not_kept};
 pub use saved_text::{SavedText, use_saved_text, verbatim};
 pub use services::{
-    BackgroundChange, CardPainter, LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, NoticeOnce,
-    Portraits, Services, SettingsStore, StatsCardKind, StatsCardRequest, tell_not_kept, use_portraits, use_services,
+    BackgroundChange, CardPainter, LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, Portraits, Services,
+    SettingsStore, StatsCardKind, StatsCardRequest, use_portraits, use_services,
 };
 pub use stale::StaleBanner;
 pub use theme::{AppTheme, Brightness, DEFAULT_THEME, Mode, Scheme, ThemeName, get_theme, themes};
