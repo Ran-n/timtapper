@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.862392
-+ Revised: 	2026/12/15 15:01:54.326876
++ Revised: 	2026/12/20 17:15:19.878158
 */
 
 //! The leader picker (the Python app's (1.5.0) `tests/ui/test_leader_picker.py`): opened from a screen, it lists the
@@ -9,7 +9,7 @@
 //! and dot taps narrow through `timtapper_catalog::filter_leaders`, whose cases the catalog crate's tests cover; here
 //! the sheet itself.
 
-use timtapper_catalog::Leader;
+use timtapper_catalog::{Leader, LeaderStore};
 use timtapper_i18n::Lang;
 use timtapper_ui_shared::{Action, PickRequest};
 
@@ -113,4 +113,41 @@ fn the_most_played_opponent_comes_first() {
     let kid = html.find("pick-OP05-001").expect("listed");
     let zoro = html.find("pick-OP01-001").expect("listed");
     assert!(kid < zoro, "a leader you played against comes before the rest");
+}
+
+/// The catalogue with the stand-in installed, as the app has it.
+fn with_stand_in(lang: Lang) -> (timtapper_ui_shared::test_support::Setup, i64) {
+    let (mut setup, id) = with_event("Locals");
+    setup.lang = lang;
+    setup
+        .store
+        .clone()
+        .upsert_leaders(&[timtapper_catalog::stand_in()])
+        .expect("installs");
+    (setup, id)
+}
+
+#[test]
+fn the_stand_in_is_under_the_list_without_its_code_or_a_set_of_its_own() {
+    let (setup, id) = with_stand_in(Lang::En);
+    let html = after(&setup, id, |h| open(h, |_| {}));
+    let at = html.find("stand-in-leader").expect("offered");
+    assert!(
+        html.rfind("data-testid=\"pick-").expect("leaders") < at,
+        "after every leader"
+    );
+    assert!(
+        html.contains("Other leader") && html.contains("Not listed yet?"),
+        "{html}"
+    );
+    assert!(!html.contains("OTHER"), "{html}");
+}
+
+#[test]
+fn the_stand_in_is_offered_in_the_persons_language() {
+    for (lang, name) in [(Lang::Es, "Otro líder"), (Lang::Gl, "Outro líder")] {
+        let (setup, id) = with_stand_in(lang);
+        let html = after(&setup, id, |h| open(h, |_| {}));
+        assert!(html.contains(name) && !html.contains("Other leader"), "{html}");
+    }
 }

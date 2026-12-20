@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:19.336992
-+ Revised: 	2026/12/15 19:31:02.034734
++ Revised: 	2026/12/20 17:15:16.700317
 */
 
 //! Reading optcgapi.com's card and set lists.
@@ -56,6 +56,21 @@ fn the_base_print_wins_over_an_earlier_alternate_art() {
         (leaders[0].name.as_str(), leaders[0].colors.as_slice()),
         ("Roronoa Zoro", &["Green".to_owned()][..])
     );
+}
+
+/// EB05's reprint of OP13-100 has the base picture's id and its own set's name.
+#[test]
+fn a_later_sets_reprint_doesnt_replace_the_first_base_print() {
+    let cards = [
+        card_with(
+            "OP13-100",
+            "Jewelry Bonney (100) (Alternate Art)",
+            "Carrying On His Will",
+        ),
+        card_with("OP13-100", "Jewelry Bonney (100) (Heroine Leader)", "Extra Booster"),
+    ];
+    let leaders = parse_leaders(&cards);
+    assert_eq!(leaders[0].set_name.as_deref(), Some("Carrying On His Will"));
 }
 
 #[test]

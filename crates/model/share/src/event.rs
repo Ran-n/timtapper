@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:26:21.585773
-+ Revised: 	2026/12/05 22:26:54.611598
++ Revised: 	2026/12/20 17:15:18.013493
 */
 
 //! The event card: the event's name, type and date, the leader you played with your record, where you finished,
@@ -66,7 +66,8 @@ fn playing_panel(canvas: &mut Canvas, y: f32, event: &Event, ctx: &Context<'_>) 
         side: 96.0,
     };
     let name = leader_line(canvas, (PAD + 40.0, y + 130.0), &line, ctx);
-    if let Some(own) = own {
+    // the stand-in's code means nothing to a reader
+    if let Some(own) = own.filter(|l| l.code != timtapper_events::STAND_IN_CODE) {
         let code_y = (y + 176.0).max(name.bottom + 6.0);
         canvas.text(
             (name.x, code_y),

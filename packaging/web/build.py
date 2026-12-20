@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:36:35.614171
-Revised: 2026/12/20 12:27:09.009943
+Revised: 2026/12/20 17:15:21.426613
 
 Build the web release: `dx build` for the web with the release environment (packaging/release_env.py), the asset
 paths Dioxus keeps scrubbed, the app's icon for the tab and the home screen, a service worker that keeps the build
@@ -96,18 +96,24 @@ def build_id(site: Path, files: list[str]) -> str:
 
 
 def add_worker(site: Path, version: str, base: str = BASE) -> None:
-    """index.html says its version, names its icons (app_icon.py), preloads the wasm, and registers sw.js, which lists
-    the build's files; 404.html is the same page."""
+    """index.html says its version, names its icons (app_icon.py), preloads the wasm and the icon font, and registers
+    sw.js, which lists the build's files; 404.html is the same page."""
     add_web_icons(site)
     index = site / "index.html"
     page = index.read_text(encoding="utf-8")
     wasm = next(name for name in site_files(site) if name.endswith(".wasm"))
+    # the icon font too: the page asks for it only once the app has drawn, and shows boxes when it takes over 3 s
+    icons = "".join(
+        f'<link rel="preload" as="font" type="font/woff2" href="{base}{name}" crossorigin>\n'
+        for name in site_files(site)
+        if name.endswith(".woff2")
+    )
     head = (
         f'<meta name="timtapper-version" content="{version}">\n'
         f"<style>{HIDE_UNTIL_STYLED}</style>\n"
         f'<link rel="icon" href="{base}favicon.ico" sizes="any">\n'
         f'<link rel="apple-touch-icon" href="{base}apple-touch-icon.png">\n'
-        f'<link rel="preload" as="fetch" type="application/wasm" href="{base}{wasm}" crossorigin>\n'
+        f'<link rel="preload" as="fetch" type="application/wasm" href="{base}{wasm}" crossorigin>\n' + icons
     )
     register = (HERE / "register.js").read_text(encoding="utf-8")
     body = f'<script data-sw="{base}sw.js">\n{register}</script>\n'

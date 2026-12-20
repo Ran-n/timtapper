@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/13 23:47:06.054826
-Revised: 2026/12/20 12:27:09.048113
+Revised: 2026/12/20 17:15:21.715570
 
 Drive an Android phone, normally the test emulator, through adb (the Android SDK's platform-tools): boot it when none is
 running, install and start apps, capture the screen between the system bars, and send real touches, keys and drags. Used
@@ -93,6 +93,8 @@ class Phone:
         # a screen that sleeps locks again, and the lock screen takes the touches: kept on until close()
         self._stay_on = self.shell("settings", "get", "global", STAY_ON).strip()
         self.shell("settings", "put", "global", STAY_ON, "7")
+        if self.emulator is not None:  # a size left by a run that was killed survives the boot
+            self.shell("wm", "size", "reset")
         self.unlock()
         self.density = int(re.search(r"(\d+)", self.shell("wm", "density")).group(1))
         self.insets = self._settled_bars()  # a size reset by an earlier session may still be taking effect

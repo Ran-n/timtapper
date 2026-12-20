@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.832787
-Revised: 2026/12/20 12:27:09.120531
+Revised: 2026/12/20 17:15:21.895996
 
 The Rust app on each platform it ships to, behind one interface, so every rendered case runs on all of them:
 
@@ -153,6 +153,8 @@ class Target:
                     l.addEventListener('load', done, {once: true});
                     l.addEventListener('error', done, {once: true});
                 })));
+                // each face asked for: `fonts.ready` alone answers before a font the next layout needs is requested
+                await Promise.all([...document.fonts].map(f => f.load()));
                 await document.fonts.ready;
                 await Promise.all([...document.images].map(i => i.decode().catch(() => {})));
                 await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));

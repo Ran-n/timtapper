@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:21.109392
-+ Revised: 	2026/12/20 00:00:25.598632
++ Revised: 	2026/12/20 17:15:18.674760
 */
 
 //! The daily check: not due, current (and asking again for missing release days), updated on a new set, and a
@@ -324,4 +324,57 @@ async fn a_release_day_corrected_in_the_store_is_a_written_store() {
         CheckOutcome::Current { written: true },
         "OP01's day changed in the store, so the store must be kept"
     );
+}
+
+/// The daily check on an install that has every set the card lists know.
+async fn check_with_own_list(source: &FakeSource, store: &mut FakeStore, state: &mut CheckState) -> CheckOutcome {
+    let dir = tempfile::tempdir().expect("dir");
+    let portraits = DirPortraits::open(dir.path()).expect("folder");
+    let shipped = bundled(&[]);
+    let updater = Updater {
+        source,
+        portraits: &portraits,
+        bundled: &shipped,
+    };
+    updater.run_if_due(store, state, NOW).await
+}
+
+#[tokio::test]
+async fn a_leader_added_to_timtappers_own_list_arrives_though_no_set_is_new() {
+    let mut source = FakeSource::new(&[]);
+    source.official = Some(vec![record("ST37-001")]);
+    let (mut store, mut state) = (FakeStore::default(), CheckState::default());
+    let outcome = check_with_own_list(&source, &mut store, &mut state).await;
+    assert!(
+        matches!(outcome, CheckOutcome::Updated(ref r) if r.added == 1),
+        "{outcome:?}"
+    );
+    assert!(store.leaders.contains_key("ST37-001") && !state.resync);
+    assert_eq!(state.checked, Some(NOW));
+    state.checked = None;
+    let again = check_with_own_list(&source, &mut store, &mut state).await;
+    assert!(matches!(again, CheckOutcome::Current { .. }), "{again:?}");
+    assert_eq!(source.official_asked.borrow().len(), 1, "nothing is asked for twice");
+}
+
+#[tokio::test]
+async fn an_own_leader_whose_portrait_failed_makes_the_next_check_a_full_sync() {
+    let mut source = FakeSource::new(&[]);
+    source.official = Some(vec![record("ST37-001")]);
+    source.broken_images = vec!["ST37-001".into()];
+    let (mut store, mut state) = (FakeStore::default(), CheckState::default());
+    check_with_own_list(&source, &mut store, &mut state).await;
+    assert!(state.resync && store.leaders.contains_key("ST37-001"));
+}
+
+#[tokio::test]
+async fn a_store_that_refuses_the_own_list_leaves_the_check_current() {
+    let mut source = FakeSource::new(&[]);
+    source.official = Some(vec![record("ST37-001")]);
+    let mut store = FakeStore {
+        refuse: true,
+        ..FakeStore::default()
+    };
+    let outcome = check_with_own_list(&source, &mut store, &mut CheckState::default()).await;
+    assert_eq!(outcome, CheckOutcome::Current { written: false });
 }

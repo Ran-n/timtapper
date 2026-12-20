@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/20 12:43:16.929663
++ Revised: 	2026/12/20 17:15:17.610114
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -209,6 +209,10 @@ pub static ES: &[(&str, &str)] = &[
     ("Not a valid backup: {error}", "No es una copia válida: {error}"),
     ("Not checked yet", "Aún sin comprobar"),
     ("Not enough games", "No hay partidas suficientes"),
+    (
+        "Not listed yet? Pick this one and change it later.",
+        "¿Aún no está en la lista? Elige este y cámbialo más tarde.",
+    ),
     ("Not noted", "Sin anotar"),
     (
         "Not saved: type a whole number from 1 up, or leave the field empty",
@@ -226,6 +230,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Opponent", "Rival"),
     ("Opponent's leader", "Líder rival"),
     ("Other", "Otro"),
+    ("Other leader", "Otro líder"),
     ("Outside the top {n}", "Fuera del top {n}"),
     ("Overall record", "Récord total"),
     ("Pirates Party", "Pirates Party"),

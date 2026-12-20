@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:27.232295
-+ Revised: 	2026/12/08 16:10:52.872455
++ Revised: 	2026/12/20 17:15:19.279555
 */
 
 //! The leader catalogue's tables: installing the bundled list, updating it, release days, and the picker's order.
@@ -29,11 +29,17 @@ fn days(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
 }
 
 #[test]
-fn installing_the_bundled_list_over_the_python_database_changes_nothing() {
+fn installing_the_bundled_list_over_the_python_database_adds_only_the_leaders_released_since() {
     let (_dir, mut store) = fresh();
     let bundled = Bundled::parse(BUNDLED).expect("parses");
+    let added = bundled.leaders.len() - store.leaders().expect("reads").len();
+    assert!(added > 0, "ST37 and ST38 at least");
     assert_eq!(
         install_bundled(&mut store, &bundled).expect("installs"),
+        Upserted { added, updated: 0 }
+    );
+    assert_eq!(
+        install_bundled(&mut store, &bundled).expect("again"),
         Upserted::default()
     );
     assert_eq!(store.leaders().expect("reads").len(), bundled.leaders.len());

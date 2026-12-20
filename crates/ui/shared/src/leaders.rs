@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.009970
-+ Revised: 	2026/12/20 02:24:05.071011
++ Revised: 	2026/12/20 17:15:20.368617
 */
 
 //! The leader catalogue as screens use it: every leader by card code, read from the shared database once per change
@@ -12,12 +12,13 @@ use std::{collections::BTreeMap, rc::Rc};
 
 use dioxus::prelude::*;
 
-use timtapper_catalog::{Leader, LeaderStore};
+use timtapper_catalog::{Leader, LeaderStore, STAND_IN_NAME};
 use timtapper_events::LeaderRef;
 
-use crate::{FailureOnce, use_services};
+use crate::{Appearance, FailureOnce, use_appearance, use_services};
 
-/// The catalogue every screen shares: read again only when the store changes (a write bumps its revision).
+/// The catalogue every screen shares: read again only when the store changes (a write bumps its revision) or the
+/// language does (the stand-in's name is translated).
 #[derive(Clone, Copy)]
 struct Catalogue(Memo<Rc<BTreeMap<String, Leader>>>);
 
@@ -25,6 +26,7 @@ struct Catalogue(Memo<Rc<BTreeMap<String, Leader>>>);
 /// read on every change of the store, so a failure that stays is logged once ([`FailureOnce`]).
 pub fn provide_leaders() {
     let services = use_services();
+    let appearance = use_appearance();
     let failures: Rc<FailureOnce> = use_hook(Rc::default);
     let memo = use_memo(move || {
         let read = services.read(LeaderStore::leaders);
@@ -35,11 +37,20 @@ pub fn provide_leaders() {
         Rc::new(
             leaders
                 .into_iter()
-                .map(|l| (l.code.clone(), l))
+                .map(|l| (l.code.clone(), in_words(l, &appearance)))
                 .collect::<BTreeMap<_, _>>(),
         )
     });
     use_context_provider(|| Catalogue(memo));
+}
+
+/// `leader` as the person reads it: the stand-in's name is translated.
+pub(crate) fn in_words(leader: Leader, appearance: &Appearance) -> Leader {
+    if leader.is_stand_in() {
+        let name = appearance.tr(STAND_IN_NAME);
+        return Leader { name, ..leader };
+    }
+    leader
 }
 
 /// Every leader in the catalogue by card code; empty (and logged) when the database can't be read. Subscribes the

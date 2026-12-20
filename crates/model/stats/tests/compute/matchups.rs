@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:27.093754
-+ Revised: 	2026/12/20 12:27:07.609336
++ Revised: 	2026/12/20 17:15:18.291135
 */
 
 //! Matchups and the best and worst of them.
@@ -52,6 +52,17 @@ fn best_and_worst_need_enough_matches() {
         "only one eligible: no separate worst"
     );
     assert_eq!(best_and_worst(&ms, 10), (None, None));
+}
+
+/// The stand-in can be several leaders, so its record is nobody's best or worst.
+#[test]
+fn the_stand_in_is_never_the_best_or_the_worst_matchup() {
+    let mut ms = matchups(&[ev(1, results(5, 1, "WWW"))], &Filters::default());
+    ms[0].opponent = Some(timtapper_events::LeaderRef {
+        code: timtapper_events::STAND_IN_CODE.into(),
+        name: "Other leader".into(),
+    });
+    assert_eq!(best_and_worst(&ms, MIN_MATCHUP_GAMES), (None, None));
 }
 
 #[test]

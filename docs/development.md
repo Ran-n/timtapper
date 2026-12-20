@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/20 12:43:17.019240
++ Revised: 	2026/12/20 17:15:20.662933
 -->
 
 # Development guide
@@ -264,7 +264,9 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   is then only in memory). Saves run one at a time (`crates/platform/storage/src/keep.rs`): a call made during a save is
   kept by one follow-up save of the bytes as they are then, so a save never names a revision another save of the page
   is replacing (two quick writes in one tab both land; `two_quick_saves_in_one_tab_both_land`). Only the tab holding the Web Locks lock `timtapper-database` opens the database (`browser::claim_writer`);
-  another tab shows "Timtapper is open in another tab. Close it, then reload this one." and opens nothing. The save names
+  another tab shows "Timtapper is open in another tab. Close it, then reload this one." and opens nothing. A tab waits
+  two seconds for the lock before it says so, since a page just reloaded can ask before its old self has let go; when a
+  new release reloads every open tab at once, the one that had the lock asks first (`was_writer`). The save names
   the revision it loaded at (`revision` on the IndexedDB record, absent = 0) and is refused when another tab has saved
   since, so two tabs never overwrite each other. Without Web Locks the revision check alone guards the saves. A save
   runs to its end even when the call that made it stops waiting (a screen that closed, a cancelled resource): it is
@@ -587,6 +589,7 @@ the run.
 
 ```sh
 uv run pytest packaging/tests/test_self_update.py -m rust_windows                                          # Windows
+uv run pytest packaging/tests/test_self_update_all_users.py -m windows_admin   # all users: answer Yes three times
 uv run pytest packaging/tests/test_self_update_android.py -m rust_android                                 # Android
 ```
 
@@ -773,7 +776,8 @@ WebView's anti-aliasing (checked by eye).
 
 Android destroys and recreates an activity for every configuration change it doesn't declare, and tao can't survive
 that either: dx declares only rotation and the keyboard, so a SIM or network change, a new language, dark mode or the
-font size aborted the app (seen at start on a freshly booted emulator, when the SIM's MCC/MNC arrive).
+font size aborted the app (seen at start on a freshly booted emulator, when the SIM's MCC/MNC arrive), and so did a
+theme overlay (`assetsPaths`: new wallpaper colours, the navigation style, or Android's own just after a boot).
 `packaging/android/activity.py` declares them all (`CONFIG_CHANGES`). Dark mode then needs telling: the WebView takes
 `prefers-color-scheme` from the app's light theme, never the phone, so the page root's `data-system` carries the
 phone's setting (the activity's `systemDark`, read at start by `crates/platform/android/src/system.rs`, and set again
@@ -883,8 +887,9 @@ timed out on shields.io); only the version badge loads live. To change one, fetc
 ### App icon
 
 The logo is the Champion, a crowned card that won its match. `packaging/icons/logo.svg` is its source;
-`uv run python packaging/icons/draw_logo.py` draws every file that shows it (the app's and share images' mark, the
-README's logo and the two icon files) and is run again after a change to it. Icons up to 32 px leave out the arms and
+`uv run python packaging/icons/draw_logo.py` draws every file that shows it (the app's and share images' mark, which is
+the champion alone, with no background and blue limbs that read on light and dark; the README's logo and the two icon
+files) and is run again after a change to it. Icons up to 32 px leave out the arms and
 legs, which only blur there. The icon files are `packaging/icon.png` (1024 px, the logo on its blue background, small
 enough for Android's adaptive-icon safe circle) and `packaging/windows/timtapper.ico` (16 to 256 px). dx gives
 every build Dioxus' own icon unless told otherwise, so each target takes ours its own way
@@ -978,6 +983,20 @@ cargo run -p timtapper-leaders -- --proxy socks5h://127.0.0.1:9050          # on
 cargo run -p timtapper-leaders -- --proxy socks5h://127.0.0.1:9050 --force  # re-crop every portrait
 ```
 
+The stand-in, "Other leader" (`timtapper_catalog::stand_in`, code `OTHER-0`), isn't in `leaders.json`: the app adds it to
+the bundled list (`catalog::bundled`), so every install gets it with the list. Its name is translated where the shared
+catalogue is read (`crates/ui/shared/src/leaders.rs`) and on share cards; its picture is drawn by hand
+(`assets/leaders/OTHER-0.webp` in the app crate).
+
+optcgapi.com can lag a release by days (ST37 and ST38, out on 2026-12-18, weren't there two days later). Check the newest
+sets on Bandai's English card list (through the proxy too), and write a leader it lacks by hand into
+`crates/tools/leaders/data/official_leaders.json`: the next build bundles it with its picture from that site, and
+installed apps (2.4.0 on) read the list and the finished portrait from GitHub's `main` branch
+(`timtapper_catalog::official`), in the daily check and in "Update leaders". So a new leader needs no release: build the
+portrait, commit it with the list, push to `main`. Never move or rename either file: every install asks for those
+addresses. Once the API lists a leader its record wins, and the log says to take the entry out. Don't add its set id to `sources`: installed
+apps then still sync the set when the API gets it.
+
 It fetches only through a `socks5h://` proxy (Tor's, for one; `TIMTAPPER_PROXY` instead of `--proxy`), never from
 this machine's own address, and refuses to run without one: `socks5h` also leaves the name lookups to the proxy.
 `crates/platform/catalog_fetch/tests/fetch/proxy.rs` proves it with a stub SOCKS5 proxy: every request reaches it with
@@ -993,7 +1012,7 @@ no placed face gets the default crop and a warning: add it to `portrait_crops.js
 
 **Face positions.** Each portrait is cropped around the face position set for that card in
 `crates/tools/leaders/data/portrait_crops.json`: `{"OP01-001": [cx, cy, side]}`, as fractions of the card width.
-Automatic face detection found only 6 of 138 faces in One Piece card art, so positions are set by eye. A card with
+Automatic face detection found only 6 of the first 138 faces in One Piece card art, so positions are set by eye. A card with
 two characters (e.g. ST22-001 Ace & Newgate) takes a list of boxes, and each face fills one vertical strip. A new
 leader without an entry gets the default upper-middle crop and a warning: add an entry and rerun with `--force`.
 

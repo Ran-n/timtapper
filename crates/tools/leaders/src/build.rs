@@ -1,18 +1,21 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:23.206413
-+ Revised: 	2026/12/20 02:24:03.619440
++ Revised: 	2026/12/20 17:15:19.382339
 */
 
 //! The build itself: fetch the leaders, set ids and release days, then the bundled portraits that are missing (or all,
 //! with `--force`), cropped at their placed faces with the watermark lifted, as lossy WebP like the ones already
 //! bundled; last `assets/data/leaders.json`, once every portrait it lists is there.
 
-use std::path::{Path, PathBuf};
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+};
 
 use image::GrayImage;
 use timtapper_catalog::{
-    Bundled, CatalogError,
+    Bundled, CatalogError, official,
     portrait::{DEFAULT_FACE, Face, SIZE, crop_image, filename},
     stamp_from_unix,
 };
@@ -46,6 +49,25 @@ impl Paths {
     }
 }
 
+/// Where a build fetches from.
+pub struct Sources<'a, S> {
+    /// The card API: leaders, set ids, release days and pictures.
+    pub api: &'a S,
+    /// The official card list, for the pictures of [`official`]'s leaders.
+    pub official: &'a S,
+}
+
+impl<'a, S> Sources<'a, S> {
+    /// Where leader `code`'s picture is: the official list for one of the `unlisted`, else the card API.
+    fn pictures(&self, code: &str, unlisted: &BTreeSet<String>) -> &'a S {
+        if unlisted.contains(code) {
+            self.official
+        } else {
+            self.api
+        }
+    }
+}
+
 /// What a build did.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Report {
@@ -57,13 +79,18 @@ pub struct Report {
     pub failed: Vec<String>,
 }
 
-/// Builds the catalogue from `source` into `paths`, every portrait again when `force`. The catalogue is written last,
+/// Builds the catalogue from `sources` into `paths`, every portrait again when `force`. The catalogue is written last,
 /// and only when every portrait it lists is there: a code bundled without its file is never downloaded by the app.
 ///
 /// # Errors
 /// The leaders, set ids or release days can't be fetched, the placements can't be read, or a file can't be written.
-pub async fn run(source: &impl CatalogSource, paths: &Paths, force: Force, today_secs: i64) -> Result<Report, String> {
-    let bundled = fetch_catalogue(source, today_secs).await?;
+pub async fn run<S: CatalogSource>(
+    sources: Sources<'_, S>,
+    paths: &Paths,
+    force: Force,
+    today_secs: i64,
+) -> Result<Report, String> {
+    let (bundled, unlisted) = fetch_catalogue(sources.api, &paths.data, today_secs).await?;
     let crops = Crops::load(&paths.data)?;
     let mut report = Report::default();
     for leader in &bundled.leaders {
@@ -71,7 +98,7 @@ pub async fn run(source: &impl CatalogSource, paths: &Paths, force: Force, today
         if force == Force::No && target.is_file() {
             continue;
         }
-        match portrait(source, &crops, &leader.code)
+        match portrait(sources.pictures(&leader.code, &unlisted), &crops, &leader.code)
             .await
             .and_then(|webp| write(&target, &webp))
         {
@@ -99,18 +126,26 @@ pub async fn run(source: &impl CatalogSource, paths: &Paths, force: Force, today
     Ok(report)
 }
 
-/// The catalogue as the source gives it today: leaders, set ids and release days.
-async fn fetch_catalogue(source: &impl CatalogSource, today_secs: i64) -> Result<Bundled, String> {
+/// The catalogue as the card API gives it today (leaders, set ids and release days) with the official leaders it
+/// lacks, and those leaders' codes.
+async fn fetch_catalogue(
+    source: &impl CatalogSource,
+    data: &Path,
+    today_secs: i64,
+) -> Result<(Bundled, BTreeSet<String>), String> {
+    let official = official::parse(&read(data, "official_leaders.json")?)?;
     let fetch = |e: CatalogError| format!("could not build the leader list: {e}");
     let leaders = source.leaders().await.map_err(fetch)?;
     let sources = source.sources().await.map_err(fetch)?;
     let releases = source.release_dates().await.map_err(fetch)?;
-    Ok(Bundled {
+    let (leaders, unlisted) = official::merge(leaders, official);
+    let bundled = Bundled {
         generated: Some(stamp_from_unix(today_secs)),
         sources: sources.into_iter().collect(),
         releases,
         leaders,
-    })
+    };
+    Ok((bundled, unlisted))
 }
 
 /// Whether portraits already bundled are made again.
@@ -122,6 +157,10 @@ pub enum Force {
     Yes,
 }
 
+fn read(data: &Path, name: &str) -> Result<String, String> {
+    std::fs::read_to_string(data.join(name)).map_err(|e| format!("{name}: {e}"))
+}
+
 /// The placements and glyph mask.
 struct Crops {
     faces: std::collections::BTreeMap<String, Vec<Face>>,
@@ -131,9 +170,8 @@ struct Crops {
 
 impl Crops {
     fn load(data: &Path) -> Result<Self, String> {
-        let read = |name: &str| std::fs::read_to_string(data.join(name)).map_err(|e| format!("{name}: {e}"));
-        let faces = placements::parse_faces(&read("portrait_crops.json")?)?;
-        let overlays = placements::parse_overlays(&read("portrait_overlays.json")?)?;
+        let faces = placements::parse_faces(&read(data, "portrait_crops.json")?)?;
+        let overlays = placements::parse_overlays(&read(data, "portrait_overlays.json")?)?;
         let glyphs = image::open(data.join("watermark.png")).map_err(|e| format!("watermark.png: {e}"))?;
         Ok(Self {
             faces,

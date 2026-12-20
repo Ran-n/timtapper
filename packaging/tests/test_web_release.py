@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:39:45.657496
-Revised: 2026/12/19 23:55:57.293358
+Revised: 2026/12/20 17:15:21.229251
 
 The web release as a visitor meets it, in headless Edge against the built site (target/web-site, from
 packaging/web/build.py): a first visit at 18 Mbit/s is ready no slower than the Rust slice's 1.47 s (medians of
@@ -132,7 +132,7 @@ def server():
 def local_context(browser, server: PagesServer):
     """A new browser profile, which reaches only the test's own server (LOCAL_ONLY): checked, since the app's daily
     leader check would otherwise ask optcgapi.com and Limitless TCG from this machine's address."""
-    context = browser.new_context()
+    context = browser.new_context(locale="en-US")
     page = context.new_page()
     page.goto(server.url + "sw.js")
     # no-cors: any answer, even a refusal of the page's origin, counts as reached; only a failed connection does not
@@ -305,6 +305,21 @@ def test_without_tab_locks_the_tab_left_behind_says_it_stopped_saving_and_reload
         behind.wait_for_selector(READY)
         behind.locator(".event-tile", has_text="Saved by the other tab").wait_for()
         assert behind.locator("[data-testid=stale-banner]").count() == 0
+    finally:
+        context.close()
+
+
+def test_a_reloaded_page_never_takes_itself_for_another_tab(browser, server):
+    """The reloaded page can ask for the data before its old self has let go of it: it said the app was open in
+    another tab, with no other tab there."""
+    context = local_context(browser, server)
+    try:
+        page = open_ready(context, server.url)
+        controlled(page)  # the hosts answer /timtapper/events with 404.html; here only the worker does
+        for _ in range(8):
+            page.reload(wait_until="commit")
+            page.wait_for_selector(f"{READY}, {SECOND_TAB}")
+            assert page.locator(SECOND_TAB).count() == 0, "a page reloaded alone found itself in another tab"
     finally:
         context.close()
 

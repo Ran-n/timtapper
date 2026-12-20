@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 11:02:26.035041
-#+ Revised: 	2026/12/05 21:44:34.204892
+#+ Revised: 	2026/12/20 17:15:14.178367
 # ------------------------------------------------------------------------------
 
 # The leader catalogue: leaders, sets and the card colours leaders are drawn in.
@@ -16,6 +16,7 @@ license-file.workspace = true
 publish.workspace = true
 
 [dependencies]
+timtapper-events.workspace = true
 image.workspace = true
 serde.workspace = true
 serde_json.workspace = true

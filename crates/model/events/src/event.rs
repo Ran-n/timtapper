@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.634479
-+ Revised: 	2026/12/20 12:27:07.417138
++ Revised: 	2026/12/20 17:15:17.379712
 */
 
 //! An event, its tier, and the record derived from its rounds.
@@ -47,6 +47,10 @@ impl EventType {
     }
 }
 
+/// The stand-in leader's code: "Other leader", picked while the real one isn't in the list yet. Shaped like a card code,
+/// so backups and older versions take it, and of no real set.
+pub const STAND_IN_CODE: &str = "OTHER-0";
+
 /// A leader as the event list shows it: its card code and name.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct LeaderRef {
@@ -54,6 +58,14 @@ pub struct LeaderRef {
     pub code: String,
     /// The card name.
     pub name: String,
+}
+
+impl LeaderRef {
+    /// Whether this is the stand-in ([`STAND_IN_CODE`]), not a real leader.
+    #[must_use]
+    pub fn is_stand_in(&self) -> bool {
+        self.code == STAND_IN_CODE
+    }
 }
 
 /// One event you played: a tournament, a locals night, or testing.

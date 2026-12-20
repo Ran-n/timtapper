@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/08 01:41:14.172733
-Revised: 2026/12/13 20:17:57.883031
+Revised: 2026/12/20 17:19:17.866869
 
 The README's screenshots: one SVG per screen in `assets/screenshots/`, embedding the light and the dark capture of the
 reviewed Android baselines (`tests/rendered_rust/baselines/android/`) and showing the one the reader's colour scheme
@@ -44,17 +44,13 @@ class Shot:
 
 
 SHOTS = (
-    Shot("event", "event-light-narrow", "event-dark", "An event: its leader, record and rounds"),
+    Shot("event", "event-light", "event-dark", "An event: its leader, record and rounds"),
     Shot("events", "events-light", "events-dark", "The events list with each event's record and win rate"),
-    Shot("stats", "stats-light-narrow", "stats-dark", "Stats: win rate, going first or second, matchups"),
-    Shot(
-        "simulator", "simulator-light-narrow-en", "simulator-dark-en", "Simulator: where a record finishes in a field"
-    ),
+    Shot("stats", "stats-light", "stats-dark", "Stats: win rate, going first or second, matchups"),
+    Shot("simulator", "simulator-light-en", "simulator-dark-en", "Simulator: where a record finishes in a field"),
     Shot("picker", "picker-light-narrow", "picker-dark-narrow", "The leader picker filtered by colour and set"),
     Shot("round", "round-top-cut-light", "round-top-cut-dark", "Rounds: Swiss, a best-of-3 top cut and a bye"),
-    Shot(
-        "settings", "settings-light-narrow", "settings-dark", "Settings: eight themes, light and dark, three languages"
-    ),
+    Shot("settings", "settings-light", "settings-dark", "Settings: eight themes, light and dark, three languages"),
 )
 
 

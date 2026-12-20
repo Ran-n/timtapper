@@ -1,17 +1,36 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:06.365209
-+ Revised: 	2026/12/05 21:44:35.019246
++ Revised: 	2026/12/20 17:15:14.984222
 */
 
 //! A leader as the app shows it, and searching and filtering the catalogue (`catalog/repository.py`'s `search` and
-//! `filter_leaders`).
+//! `filter_leaders`), and the stand-in picked while a leader isn't in the catalogue yet.
+
+use timtapper_events::STAND_IN_CODE;
+
+use crate::LeaderRecord;
 
 /// The names players call these leaders: the full ones crowd a round row.
 const SHORT_NAMES: [(&str, &str); 2] = [
     ("Donquixote Doflamingo", "Doflamingo"),
     ("Eustass\"Captain\"Kid", "Kid"),
 ];
+
+/// The stand-in's name, as the translation tables key it.
+pub const STAND_IN_NAME: &str = "Other leader";
+
+/// The stand-in leader as the app installs it beside the bundled ones: of no colour, under a set no filter lists.
+#[must_use]
+pub fn stand_in() -> LeaderRecord {
+    LeaderRecord {
+        code: STAND_IN_CODE.to_owned(),
+        name: STAND_IN_NAME.to_owned(),
+        set_code: "OTHER".to_owned(),
+        set_name: None,
+        colors: Vec::new(),
+    }
+}
 
 /// A leader card in the catalogue.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,9 +48,18 @@ pub struct Leader {
 }
 
 impl Leader {
-    /// `"Name · CODE"`, for pickers.
+    /// Whether this is the stand-in ([`stand_in`]), not a real leader.
+    #[must_use]
+    pub fn is_stand_in(&self) -> bool {
+        self.code == STAND_IN_CODE
+    }
+
+    /// `"Name · CODE"`, for pickers; the stand-in's name alone, since its code means nothing to a person.
     #[must_use]
     pub fn label(&self) -> String {
+        if self.is_stand_in() {
+            return self.name.clone();
+        }
         format!("{} · {}", self.name, self.code)
     }
 

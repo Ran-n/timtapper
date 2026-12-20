@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:19.739899
-+ Revised: 	2026/12/09 11:03:13.923246
++ Revised: 	2026/12/20 17:15:17.255209
 */
 
 //! Searching and filtering leaders, set order, main sets and the set an event was played in.
@@ -183,4 +183,20 @@ fn of_two_main_sets_out_the_same_day_the_newer_one_is_taken() {
     let codes = owned(&["OP02", "OP03"]);
     let releases = dates(&[("OP02", "2023-03-10"), ("OP03", "2023-03-10")]);
     assert_eq!(set_on("2023-04-01", &codes, &releases).as_deref(), Some("OP03"));
+}
+
+#[test]
+fn the_stand_in_has_a_card_code_but_no_set_to_filter_by_and_a_label_without_its_code() {
+    let record = timtapper_catalog::stand_in();
+    assert!(timtapper_catalog::is_card_code(&record.code), "backups take it");
+    let mut all = catalogue();
+    all.push(timtapper_catalog::Leader {
+        id: 99,
+        code: record.code,
+        name: record.name,
+        set_code: Some(record.set_code),
+        colors: record.colors,
+    });
+    assert_eq!(set_codes(&all), ["OP01", "EB01", "ST10"]);
+    assert_eq!(all.pop().expect("pushed").label(), "Other leader");
 }

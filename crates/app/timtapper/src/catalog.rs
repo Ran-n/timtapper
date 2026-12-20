@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:33.071367
-+ Revised: 	2026/12/20 03:06:45.567000
++ Revised: 	2026/12/20 17:15:12.705758
 */
 
 //! The leader catalogue in the app: the bundled list is installed into the database when it is newer than the one
@@ -20,7 +20,7 @@ mod endpoints;
 mod install;
 mod state;
 
-use timtapper_catalog::{Bundled, CatalogError};
+use timtapper_catalog::{Bundled, CatalogError, stand_in};
 use timtapper_catalog_fetch::{CheckOutcome, CheckState, SyncError, SyncResult, Updater};
 use timtapper_events::StoreError;
 use timtapper_storage::SharedStore;
@@ -31,12 +31,14 @@ pub use install::{Unsaved, install_if_due};
 /// The catalogue shipped with this build.
 const BUNDLED: &str = include_str!("../../../../assets/data/leaders.json");
 
-/// The bundled catalogue.
+/// The bundled catalogue, with the stand-in leader (its picture is bundled like the others').
 ///
 /// # Errors
 /// The shipped file doesn't parse (a broken build; a test guards it).
 pub fn bundled() -> Result<Bundled, String> {
-    Bundled::parse(BUNDLED).map_err(|e| format!("the bundled leader list is broken: {e}"))
+    let mut bundled = Bundled::parse(BUNDLED).map_err(|e| format!("the bundled leader list is broken: {e}"))?;
+    bundled.leaders.push(stand_in());
+    Ok(bundled)
 }
 
 /// What a background check ended with: its outcome, or a change made in memory that the browser refused to keep (the

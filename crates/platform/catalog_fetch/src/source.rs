@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:20.681164
-+ Revised: 	2026/12/15 14:43:26.447258
++ Revised: 	2026/12/20 17:15:18.485348
 */
 
 //! Where the catalogue comes from: [`CatalogSource`], and [`HttpSource`], which asks optcgapi.com and Limitless
@@ -13,7 +13,7 @@ use std::{collections::BTreeSet, future::Future};
 use serde_json::Value;
 use timtapper_bounded_body::{BodyError, read_capped};
 use timtapper_catalog::{
-    CatalogError, LeaderRecord, is_card_code, limitless,
+    CatalogError, LeaderRecord, is_card_code, limitless, official,
     optcgapi::{self, CARD_LISTS, SOURCE_LISTS},
 };
 
@@ -35,6 +35,10 @@ pub trait CatalogSource {
     fn sources(&self) -> impl Future<Output = Result<BTreeSet<String>, CatalogError>>;
     /// Set code to English release day. Fails when the page can't be fetched or dates none.
     fn release_dates(&self) -> impl Future<Output = Result<std::collections::BTreeMap<String, String>, CatalogError>>;
+    /// Timtapper's own list of released leaders the card lists may lack ([`timtapper_catalog::official`]).
+    fn official(&self) -> impl Future<Output = Result<Vec<LeaderRecord>, CatalogError>>;
+    /// The finished portrait (WebP) of `code`, a leader of [`Self::official`].
+    fn official_portrait(&self, code: &str) -> impl Future<Output = Result<Vec<u8>, CatalogError>>;
     /// Card `code`'s image bytes.
     fn card_image(&self, code: &str) -> impl Future<Output = Result<Vec<u8>, CatalogError>>;
 }
@@ -48,6 +52,10 @@ pub struct Endpoints {
     pub sets_page: String,
     /// Card image URL with `{code}` for the card code.
     pub image: String,
+    /// Timtapper's own leader list.
+    pub official: String,
+    /// The portrait of a leader in it, with `{code}` for the card code.
+    pub official_portrait: String,
 }
 
 impl Default for Endpoints {
@@ -56,6 +64,8 @@ impl Default for Endpoints {
             api: optcgapi::BASE_URL.to_owned(),
             sets_page: limitless::SETS_URL.to_owned(),
             image: optcgapi::image_url("{code}"),
+            official: official::LIST_URL.to_owned(),
+            official_portrait: official::PORTRAIT_URL.to_owned(),
         }
     }
 }
@@ -115,6 +125,17 @@ impl HttpSource {
             tracing::warn!(url, error = %e, "download failed");
             CatalogError::Network(e.to_string())
         })
+    }
+
+    /// The picture at `template` with `code` in it.
+    async fn picture(&self, template: &str, code: &str) -> Result<Vec<u8>, CatalogError> {
+        // the code goes into the URL: only a card code (`OP01-001`) may
+        if !is_card_code(code) {
+            return Err(CatalogError::Invalid(format!("not a card code: {code:?}")));
+        }
+        let url = template.replace("{code}", code);
+        let response = self.get(&url, optcgapi::IMAGE_TIMEOUT_SECS).await?;
+        read_capped(response, IMAGE_CAP).await.map_err(|e| body_error(code, &e))
     }
 
     async fn list(&self, endpoint: &str) -> Result<Vec<Value>, CatalogError> {
@@ -221,13 +242,19 @@ impl CatalogSource for HttpSource {
         Ok(releases)
     }
 
+    async fn official(&self) -> Result<Vec<LeaderRecord>, CatalogError> {
+        let response = self.get(&self.endpoints.official, optcgapi::LIST_TIMEOUT_SECS).await?;
+        let body = read_capped(response, PAGE_CAP)
+            .await
+            .map_err(|e| body_error("the official leaders", &e))?;
+        official::parse(&String::from_utf8_lossy(&body)).map_err(CatalogError::Invalid)
+    }
+
+    async fn official_portrait(&self, code: &str) -> Result<Vec<u8>, CatalogError> {
+        self.picture(&self.endpoints.official_portrait, code).await
+    }
+
     async fn card_image(&self, code: &str) -> Result<Vec<u8>, CatalogError> {
-        // the code goes into the URL: only a card code (`OP01-001`) may
-        if !is_card_code(code) {
-            return Err(CatalogError::Invalid(format!("not a card code: {code:?}")));
-        }
-        let url = self.endpoints.image.replace("{code}", code);
-        let response = self.get(&url, optcgapi::IMAGE_TIMEOUT_SECS).await?;
-        read_capped(response, IMAGE_CAP).await.map_err(|e| body_error(code, &e))
+        self.picture(&self.endpoints.image, code).await
     }
 }

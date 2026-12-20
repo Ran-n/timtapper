@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.888813
-Revised: 2026/12/20 12:58:59.915963
+Revised: 2026/12/20 17:15:22.089246
 
 The event screen, tapped and typed as a person does (posted input), checked on screen and in the database: the
 cases of the Python app's tests/rendered/test_rendered_event.py and tests/ui/test_event_view.py. The demo's newest
@@ -213,6 +213,17 @@ def test_a_date_picked_in_the_calendar_is_saved_without_leaving_the_field(shown)
     """Android's date dialog leaves the focus in the field: a date saved only on leaving it was lost when the app was
     closed right after the pick. A calendar's pick reaches the page as one change, no key pressed, as `fill` does."""
     newest = shown.show("/event/{newest}")
+    field(shown, "date").fill("2026-10-01")
+    shown.settle()
+    assert shown.event(newest)["date"] == "2026-10-01"
+
+
+def test_a_date_picked_after_a_key_in_the_field_is_saved_at_once_too(shown):
+    """A key pressed in the field (Tab from the day to the month) left the next pick waiting as a typed date does."""
+    newest = shown.show("/event/{newest}")
+    field(shown, "date").focus()
+    shown.page.keyboard.press("ArrowRight")
+    field(shown, "date").dispatch_event("pointerdown")
     field(shown, "date").fill("2026-10-01")
     shown.settle()
     assert shown.event(newest)["date"] == "2026-10-01"

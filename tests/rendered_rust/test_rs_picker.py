@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:12:03.681427
-Revised: 2026/12/14 20:31:24.242751
+Revised: 2026/12/20 17:15:22.179922
 
 The leader picker, tapped and typed as a person does: its colour dots, set and search narrow the list together and
 stay as they were left (saved settings, so across restarts too). The cases of the Python app's
@@ -91,7 +91,32 @@ def test_filters_and_text_combine(picker):
 
 def test_no_match_shows_a_message(picker):
     search(picker, "zzzz-no-such-leader")
-    assert picker.page.locator("[data-testid=leader-results]").inner_text().strip() == "No leader matches"
+    text = picker.page.locator("[data-testid=leader-results]").inner_text()
+    assert text.strip().startswith("No leader matches"), text
+
+
+def test_the_stand_in_is_picked_when_nothing_matches_and_changed_to_the_real_leader_later(picker):
+    newest = picker.state()["events"][0]["id"]
+    search(picker, "zzzz-no-such-leader")
+    stand_in = picker.page.locator("[data-testid=stand-in-leader]")
+    expect(stand_in).to_have_text("Other leader")
+    face = stand_in.locator("img")
+    expect(face).to_have_count(1)
+    assert face.evaluate("img => img.decode().then(() => img.naturalWidth)") == 160, "its own picture"
+    stand_in.click()
+    picker.settle()
+    added = picker.event(newest)["rounds"][-1]
+    assert added["opponent"] == "OTHER-0"
+    box = picker.page.locator(f"[data-testid=round-{added['round']}]")
+    expect(box).to_contain_text("Other leader")
+    if not box.locator("[data-testid=change-opponent]").count():
+        box.locator("[data-testid=round-head]").click(position={"x": 14, "y": 14})
+    box.locator("[data-testid=change-opponent]").click()
+    picker.page.wait_for_selector("[data-testid=leader-picker]")
+    search(picker, "ST38")
+    picker.page.locator("[data-testid=pick-ST38-001]").click()
+    picker.settle()
+    assert picker.event(newest)["rounds"][-1]["opponent"] == "ST38-001"
 
 
 def test_dots_and_search_reset_independently(picker):

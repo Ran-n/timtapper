@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:08.824321
-+ Revised: 	2026/12/05 21:44:35.393020
++ Revised: 	2026/12/20 17:15:15.938731
 */
 
 //! Set codes in display order, main sets, and the set an event on a given day was played in
@@ -58,10 +58,15 @@ pub fn sort_set_codes<'a>(codes: impl IntoIterator<Item = &'a str>) -> Vec<Strin
     keyed.into_iter().map(|(_, c)| c.to_owned()).collect()
 }
 
-/// The sets `leaders` come from, in [`sort_set_codes`] order.
+/// The sets `leaders` come from, in [`sort_set_codes`] order (the stand-in has none).
 #[must_use]
 pub fn set_codes(leaders: &[Leader]) -> Vec<String> {
-    sort_set_codes(leaders.iter().filter_map(|l| l.set_code.as_deref()))
+    sort_set_codes(
+        leaders
+            .iter()
+            .filter(|l| !l.is_stand_in())
+            .filter_map(|l| l.set_code.as_deref()),
+    )
 }
 
 /// A main booster (`OP01`, `OP16`…): the sets formats are named after.

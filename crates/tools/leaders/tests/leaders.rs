@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:24.103538
-+ Revised: 	2026/12/20 02:24:03.696655
++ Revised: 	2026/12/20 17:15:19.673562
 */
 
 //! The catalogue builder: only through a socks5h proxy, the shipped placements read, and a build from a fake source
@@ -15,10 +15,10 @@ use std::{
 
 use image::{ImageFormat, Rgb, RgbImage};
 use timtapper_catalog::portrait::filename;
-use timtapper_catalog::{Bundled, CatalogError, LeaderRecord};
+use timtapper_catalog::{Bundled, CatalogError, LeaderRecord, official};
 use timtapper_catalog_fetch::CatalogSource;
 use timtapper_leaders::{
-    build::{Force, Paths, run},
+    build::{Force, Paths, Report, Sources},
     placements::{parse_faces, parse_overlays},
     proxy::checked,
 };
@@ -77,6 +77,26 @@ fn the_shipped_placements_read_and_every_overlay_card_has_faces() {
     }
 }
 
+/// The builder's data with no official leaders, so a test's catalogue holds only its own.
+fn data_without_official(dir: &Path) -> std::path::PathBuf {
+    let data = dir.join("builder-data");
+    std::fs::create_dir_all(&data).expect("folder");
+    for name in ["portrait_crops.json", "portrait_overlays.json", "watermark.png"] {
+        std::fs::copy(format!("{DATA}/{name}"), data.join(name)).expect("copied");
+    }
+    std::fs::write(data.join("official_leaders.json"), "[]").expect("written");
+    data
+}
+
+/// A build with `source` as both the card API and the official list.
+async fn run(source: &Fake, paths: &Paths, force: Force, today_secs: i64) -> Result<Report, String> {
+    let sources = Sources {
+        api: source,
+        official: source,
+    };
+    timtapper_leaders::build::run(sources, paths, force, today_secs).await
+}
+
 struct Fake {
     leaders: Option<Vec<LeaderRecord>>,
 }
@@ -101,13 +121,22 @@ impl CatalogSource for Fake {
     async fn release_dates(&self) -> Result<BTreeMap<String, String>, CatalogError> {
         Ok([("OP01".to_owned(), "2022-12-02".to_owned())].into())
     }
-    /// A card picture; the made-up `OP01-999` answers bytes that aren't one.
+    async fn official(&self) -> Result<Vec<LeaderRecord>, CatalogError> {
+        Ok(Vec::new())
+    }
+    async fn official_portrait(&self, code: &str) -> Result<Vec<u8>, CatalogError> {
+        Err(CatalogError::Network(code.into()))
+    }
+    /// A card picture; the made-up `OP01-999` answers bytes that aren't one, and so does `OP01-998` from a source
+    /// that lists leaders (the card API), not from one that lists none (the official pictures).
     async fn card_image(&self, code: &str) -> Result<Vec<u8>, CatalogError> {
-        Ok(if code == "OP01-999" {
-            b"not an image".to_vec()
-        } else {
-            png()
-        })
+        Ok(
+            if code == "OP01-999" || (code == "OP01-998" && self.leaders.is_some()) {
+                b"not an image".to_vec()
+            } else {
+                png()
+            },
+        )
     }
 }
 
@@ -127,7 +156,7 @@ async fn a_build_writes_the_catalogue_and_only_missing_portraits_unless_forced()
     let paths = Paths {
         catalogue: dir.path().join("data/leaders.json"),
         portraits: dir.path().join("leaders"),
-        data: DATA.into(),
+        data: data_without_official(dir.path()),
     };
     std::fs::create_dir_all(&paths.portraits).expect("folder");
     std::fs::write(paths.portraits.join("OP01-001.webp"), b"kept").expect("existing");
@@ -158,7 +187,7 @@ async fn a_build_without_leaders_writes_nothing() {
     let paths = Paths {
         catalogue: dir.path().join("leaders.json"),
         portraits: dir.path().join("leaders"),
-        data: DATA.into(),
+        data: data_without_official(dir.path()),
     };
     let err = run(&Fake { leaders: None }, &paths, Force::No, 0)
         .await
@@ -173,7 +202,7 @@ async fn a_card_that_isnt_a_picture_is_reported_and_the_others_still_made() {
     let paths = Paths {
         catalogue: dir.path().join("leaders.json"),
         portraits: dir.path().join("leaders"),
-        data: DATA.into(),
+        data: data_without_official(dir.path()),
     };
     let source = Fake {
         leaders: Some(vec![record("OP01-999"), record("OP01-060")]),
@@ -200,7 +229,7 @@ async fn a_failed_portrait_leaves_the_catalogue_unwritten_so_no_code_lacks_its_f
     let paths = Paths {
         catalogue: dir.path().join("leaders.json"),
         portraits: dir.path().join("leaders"),
-        data: DATA.into(),
+        data: data_without_official(dir.path()),
     };
     let source = Fake {
         leaders: Some(vec![record("OP01-999"), record("OP01-060")]),
@@ -226,4 +255,73 @@ fn every_bundled_leader_has_its_portrait_file() {
         })
         .collect();
     assert_eq!(missing, Vec::<String>::new(), "bundled leaders without a portrait file");
+}
+
+/// A leader as `official_leaders.json` gives it.
+fn official_record(code: &str, name: &str) -> LeaderRecord {
+    LeaderRecord {
+        name: name.into(),
+        set_code: code[..4].into(),
+        ..record(code)
+    }
+}
+
+#[tokio::test]
+async fn a_released_leader_the_card_api_lacks_is_added_with_its_official_picture() {
+    let dir = tempfile::tempdir().expect("dir");
+    let paths = Paths {
+        catalogue: dir.path().join("leaders.json"),
+        portraits: dir.path().join("leaders"),
+        data: data_without_official(dir.path()),
+    };
+    let extra = [
+        official_record("OP01-998", "Luffy"),
+        official_record("OP01-060", "Not this"),
+    ];
+    let json = serde_json::to_string(&extra).expect("json");
+    std::fs::write(paths.data.join("official_leaders.json"), json).expect("written");
+    let api = Fake {
+        leaders: Some(vec![record("ST01-001"), record("OP01-060")]),
+    };
+    let sources = Sources {
+        api: &api,
+        official: &Fake { leaders: None },
+    };
+    let report = timtapper_leaders::build::run(sources, &paths, Force::No, 0)
+        .await
+        .expect("builds");
+    assert_eq!((report.leaders, report.written, report.failed.len()), (3, 3, 0));
+    assert!(paths.portraits.join("OP01-998.webp").is_file());
+
+    let (leaders, added) = official::merge(api.leaders.clone().expect("leaders"), extra.to_vec());
+    let names: Vec<_> = leaders.iter().map(|l| (l.code.as_str(), l.name.as_str())).collect();
+    assert_eq!(
+        names,
+        [("OP01-060", "Zoro"), ("OP01-998", "Luffy"), ("ST01-001", "Zoro")]
+    );
+    assert_eq!(added, ["OP01-998".to_owned()].into());
+}
+
+#[test]
+fn an_official_leader_must_be_complete_and_of_its_set() {
+    let shipped = std::fs::read_to_string(format!("{DATA}/official_leaders.json")).expect("file");
+    assert!(official::parse(&shipped).is_ok());
+    let right = official_record("ST37-001", "Luffy");
+    let no_name = LeaderRecord {
+        name: " ".into(),
+        ..right.clone()
+    };
+    let no_colour = LeaderRecord {
+        colors: vec![],
+        ..right.clone()
+    };
+    let other_set = LeaderRecord {
+        set_code: "ST38".into(),
+        ..right.clone()
+    };
+    for wrong in [no_name, no_colour, other_set] {
+        let json = serde_json::to_string(&[&right, &wrong]).expect("json");
+        assert!(official::parse(&json).is_err(), "{wrong:?}");
+    }
+    assert!(official::parse("{").is_err());
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.741561
-+ Revised: 	2026/12/20 12:27:08.250647
++ Revised: 	2026/12/20 17:15:20.073262
 */
 
 /*
@@ -116,7 +116,8 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 /* a control at its limit stays focusable (aria-disabled), and looks disabled */
 .at-limit { opacity: 0.38; cursor: default; }
 .buttons { display: flex; flex-wrap: wrap; align-items: center; }
-.field { display: flex; align-items: center; width: 100%; min-height: 56px; padding: 0 12px;
+/* min-width 0: beside a button it must shrink below its input's natural width, which on Android is most of a phone */
+.field { display: flex; align-items: center; width: 100%; min-width: 0; min-height: 56px; padding: 0 12px;
          border: 1px solid var(--outline); border-radius: 6px; background: transparent; position: relative; }
 .field:focus-within { border: 2px solid var(--primary); padding: 0 11px; }
 /* the notch takes its surface's colour: each surface that holds fields sets --field-bg (default: the page's) */
@@ -199,6 +200,8 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 /* inside the scrolling list (overflow clips an outside ring): the ring is drawn within the option */
 .leader-option:focus { outline-offset: -2px; }
 .more-leaders { padding: 8px 12px; }
+.stand-in { border-top: 1px solid var(--outline-variant); margin-top: 8px; padding-top: 8px; }
+.stand-in .caption { padding: 0 12px 4px; }
 
 /* the update banner, in every screen's top area and on the start screen (crates/ui/shared/src/updates/banner.rs) */
 .update-banner { display: flex; flex-wrap: wrap; align-items: center; padding: 6px 4px 6px 12px;

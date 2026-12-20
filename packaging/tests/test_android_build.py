@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:25.587195
-Revised: 2026/12/20 12:27:08.874886
+Revised: 2026/12/20 17:15:21.012341
 
 packaging/android/build.py, activity.py and launcher_icon.py: version codes, file names, checksums, the manifest's
 FileProvider and the launcher icon, without building anything.
@@ -297,7 +297,17 @@ def test_the_activity_takes_every_configuration_change_in_place(tmp_path):
     manifest = (project / activity.MANIFEST).read_text()
     assert manifest.count("android:configChanges=") == 1
     declared = re.search(r'android:configChanges="([^"]*)"', manifest).group(1).split("|")
-    for change in ["uiMode", "mcc", "mnc", "locale", "layoutDirection", "fontScale", "density", "orientation"]:
+    for change in [
+        "uiMode",
+        "mcc",
+        "mnc",
+        "locale",
+        "layoutDirection",
+        "fontScale",
+        "density",
+        "orientation",
+        "assetsPaths",
+    ]:
         assert change in declared, change
     assert 'android:name="dev.dioxus.main.MainActivity"' in manifest and 'android:exported="true"' in manifest
 

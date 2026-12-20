@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:18.681012
-+ Revised: 	2026/12/08 16:14:39.614293
++ Revised: 	2026/12/20 17:15:16.278522
 */
 
 //! Card codes, set codes and clean names.
@@ -19,6 +19,9 @@ fn clean_name_drops_every_print_suffix() {
         ("Trafalgar Law - OP14-001 (Alternate Art)", "Trafalgar Law"),
         ("Roronoa Zoro (001) (Parallel)", "Roronoa Zoro"),
         ("Ace & Newgate", "Ace & Newgate"),
+        ("Mr.0(Crocodile)", "Mr.0(Crocodile)"),
+        ("Mr.3(Galdino) (056) (Alternate Art)", "Mr.3(Galdino)"),
+        ("Mr.3(Galdino) - OP09-056 (Reprint)", "Mr.3(Galdino)"),
     ];
     for (raw, clean) in cases {
         assert_eq!(clean_name(raw), clean, "{raw:?}");

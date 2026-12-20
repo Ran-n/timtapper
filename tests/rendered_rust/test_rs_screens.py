@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.942497
-Revised: 2026/12/19 22:40:25.370362
+Revised: 2026/12/20 17:19:17.953015
 
 Every screen as rendered, against reviewed baselines (rs_checks.py), in light and dark, at the narrowest window and in
 the longest locales (Spanish and Galician); and every text on each at a 4.5:1 contrast or better.
@@ -18,6 +18,10 @@ pytestmark = pytest.mark.snapshot
 STATES = {
     "events-dark": ("/events", "dark", 0, "en"),
     "events-light": ("/events", "light", 0, "en"),
+    # the README's light halves (packaging/screenshots.py)
+    "event-light": ("/event/{newest}", "light", 0, "en"),
+    "stats-light": ("/stats", "light", 0, "en"),
+    "settings-light": ("/settings", "light", 0, "en"),
     "events-dark-narrow": ("/events", "dark", 360, "en"),
     "event-dark": ("/event/{newest}", "dark", 0, "en"),
     "event-light-narrow": ("/event/{newest}", "light", 360, "en"),
@@ -37,13 +41,25 @@ STATES = {
 }
 
 # the simulator with a field typed in: (mode, window width, language)
-SIMULATOR = [("dark", 0, "en"), ("light", 360, "en"), ("dark", 360, "es"), ("light", 360, "gl")]
+SIMULATOR = [("dark", 0, "en"), ("light", 0, "en"), ("light", 360, "en"), ("dark", 360, "es"), ("light", 360, "gl")]
 
 MODES = ["light", "dark"]
 
 
+def off_the_edge(page) -> list[str]:
+    """The controls that reach past the left or right edge of the page (a filter button did on 360 dp phones)."""
+    return page.evaluate(
+        """() => [...document.querySelectorAll('button, input, select, textarea, a')]
+            .map(e => [e, e.getBoundingClientRect()])
+            .filter(([, r]) => r.width > 0 && (r.left < -1 || r.right > document.documentElement.clientWidth + 1))
+            .map(([e, r]) => `${e.dataset.testid || e.tagName} ${Math.round(r.left)}..${Math.round(r.right)}`)"""
+    )
+
+
 def check(app, name, tmp_path):
     problems = low_contrast(app.page)
+    outside = off_the_edge(app.page)
+    assert not outside, f"{name}: cut off at the side of the screen: {outside}"
     matches_baseline(app.name, name, app.capture(), out=tmp_path)
     assert not problems, f"{name}: text below 4.5:1: {problems}"
 

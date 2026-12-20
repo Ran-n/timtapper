@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:05.581334
-+ Revised: 	2026/12/05 21:44:34.760250
++ Revised: 	2026/12/20 17:15:14.641686
 */
 
 //! Card and set codes, and the bare character name a card list gives with print suffixes. Hand-written matchers for
@@ -29,7 +29,8 @@ pub fn set_code_of(card: &str) -> Option<&str> {
 }
 
 /// The bare character name: `"Monkey.D.Luffy (003)"`, `"Sanji (PRB01-001)"`, `"Trafalgar Law - OP14-001"` and
-/// `"… (Parallel)"` all lose their suffixes, as many as there are.
+/// `"… (Parallel)"` all lose their suffixes, as many as there are. A bracket right after a word is part of the name:
+/// `"Mr.0(Crocodile)"`.
 #[must_use]
 pub fn clean_name(raw: &str) -> String {
     let mut name = raw.trim();
@@ -39,11 +40,12 @@ pub fn clean_name(raw: &str) -> String {
     name.trim().to_owned()
 }
 
-/// `name` without a final `(…)` that holds no `)`, and the spaces before it.
+/// `name` without a final `(…)` that holds no `)`, and the spaces before it. One right after a word is the name's own.
 fn without_bracket(name: &str) -> Option<&str> {
     let inner = name.strip_suffix(')')?;
-    let open = inner.rfind('(')?;
-    (!inner[open + 1..].contains(')')).then(|| inner[..open].trim_end())
+    let (before, inside) = inner.rsplit_once('(')?;
+    let own = before.ends_with(|c: char| !c.is_whitespace() && c != ')');
+    (!own && !inside.contains(')')).then(|| before.trim_end())
 }
 
 /// `name` without a final ` - <card code>`: spaces, a dash, spaces, the code.

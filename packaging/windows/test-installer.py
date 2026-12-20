@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 02:41:31.076937
-Revised: 2026/12/15 14:29:49.499078
+Revised: 2026/12/20 17:15:21.523343
 
 Test the Windows installer end to end: install fresh into a folder already holding other files, then upgrade it, and
 check they are kept, then install silently into a scratch folder (desktop shortcut on), check the program, the
@@ -230,9 +230,10 @@ def place_their_files(chosen: Path) -> list[Path]:
 
 def check_upgrade_keeps_others(setup: Path, older: Path, chosen: Path) -> None:
     """An older release installed into a folder of the person's own, then this one over it (2.3.0 and 2.3.1 deleted
-    such folders on update): their files stay, through the uninstall too."""
-    theirs = place_their_files(chosen)
+    such folders on update): their files stay, through the uninstall too. The files come after the older install:
+    2.2.0's own installer deleted whatever the folder held."""
     install(older, chosen)
+    theirs = place_their_files(chosen)
     install(setup, chosen)
     assert all(p.is_file() for p in theirs), f"upgrading {older.name} deleted files it didn't put there"
     assert (chosen / "timtapper.exe").is_file(), f"no program after upgrading {older.name}"
