@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:20.281481
-+ Revised: 	2026/12/19 23:22:41.226348
++ Revised: 	2026/12/20 00:01:34.765136
 */
 
 //! The daily background check (`ui/leader_updates.py`'s `run_if_due`): ask for the set ids, update only when one is
@@ -23,7 +23,8 @@ pub struct CheckState {
     /// How many daily checks in a row synced again for portraits that didn't download.
     pub portrait_retries: u32,
     /// A full sync is due whatever sets are new: the bundled list was installed over the database, so the online
-    /// names it overwrote are fetched again. Cleared once a sync has run.
+    /// names it overwrote are fetched again. Cleared once a sync has run with every portrait; a sync that left portraits
+    /// out keeps it, so the next check syncs again.
     pub resync: bool,
 }
 
@@ -33,8 +34,8 @@ impl CheckState {
     /// [`PORTRAIT_RETRIES`] days in a row.
     fn synced(&mut self, result: &SyncResult, now: i64) {
         self.checked = Some(now);
-        self.resync = false;
         if result.failed_portraits > 0 && self.portrait_retries < PORTRAIT_RETRIES {
+            // the resync flag stays as it was, so a check that would find nothing new still syncs and retries
             tracing::warn!(
                 failed = result.failed_portraits,
                 "portraits missing: fetched again at the next check"
@@ -42,6 +43,7 @@ impl CheckState {
             self.portrait_retries += 1;
             return;
         }
+        self.resync = false;
         if result.failed_portraits > 0 {
             tracing::warn!(
                 failed = result.failed_portraits,
@@ -64,11 +66,11 @@ pub const PORTRAIT_RETRIES: u32 = 7;
 pub enum CheckOutcome {
     /// Checked less than a day ago.
     NotDue,
-    /// No new set; release days were asked again for main sets without one, and `new_release_days` says whether
-    /// that dated any (the screens then show the new days at once).
+    /// No new set; release days were asked again for main sets without one, and `written` says whether the store
+    /// changed (a release day was added or corrected: the store is kept and the screens show it at once).
     Current {
-        /// A main set without a release day has one now.
-        new_release_days: bool,
+        /// The store was written.
+        written: bool,
     },
     /// New sets were out and the catalogue was updated.
     Updated(SyncResult),
@@ -96,9 +98,9 @@ impl<So: CatalogSource, P: PortraitFolder> Updater<'_, So, P> {
         let fresh = new_sources(&known, &remote);
         if fresh.is_empty() && !state.resync {
             tracing::info!(sets = remote.len(), "leader catalogue is current");
-            let new_release_days = self.date_undated_sets(store).await;
+            let written = self.date_undated_sets(store).await;
             state.checked = Some(now);
-            return CheckOutcome::Current { new_release_days };
+            return CheckOutcome::Current { written };
         }
         if fresh.is_empty() {
             tracing::info!("bundled leaders reinstalled: syncing every leader once");
@@ -114,8 +116,8 @@ impl<So: CatalogSource, P: PortraitFolder> Updater<'_, So, P> {
         }
     }
 
-    /// Asks again for main sets synced before Limitless TCG dated them; whether one has a day now. Never fails: a
-    /// failure is logged.
+    /// Asks again for release days of the main sets synced before Limitless TCG dated them; whether the store was
+    /// written. Never fails: a failure is logged.
     async fn date_undated_sets<St: LeaderStore>(&self, store: &mut St) -> bool
     where
         St::Error: std::fmt::Display,
@@ -125,11 +127,13 @@ impl<So: CatalogSource, P: PortraitFolder> Updater<'_, So, P> {
             return false;
         }
         tracing::info!(sets = %before.join(", "), "no release date yet, asking again");
-        if let Err(e) = self.refresh_release_dates(store).await {
-            tracing::warn!(error = %e, "set release dates not refreshed");
-            return false;
+        match self.refresh_release_dates(store).await {
+            Ok(changed) => changed > 0,
+            Err(e) => {
+                tracing::warn!(error = %e, "set release dates not refreshed");
+                false
+            }
         }
-        undated(store).is_some_and(|still| still.len() < before.len())
     }
 }
 

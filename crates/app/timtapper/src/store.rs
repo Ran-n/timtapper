@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:23.814474
-+ Revised: 	2026/12/19 23:22:40.296747
++ Revised: 	2026/12/20 01:07:59.087009
 */
 
 //! Opening this platform's store: the database file in the shared data folder, or on the web the bytes the
@@ -68,6 +68,7 @@ pub async fn claim_tab() -> Result<bool, String> {
 pub async fn claim_tab() -> Result<bool, String> {
     let claim = timtapper_storage::browser::claim_writer()
         .await
+        .inspect_err(|e| tracing::error!(error = %e, "tab not claimed"))
         .map_err(|e| e.to_string())?;
     Ok(claim != timtapper_storage::browser::Claim::Refused)
 }
@@ -115,7 +116,7 @@ mod tests {
         let open = StoreError::Database("disk gone".into());
         assert_eq!(
             start_sentence(&open, Lang::En),
-            "timtapper could not open its database: disk gone"
+            "timtapper could not open its database."
         );
         assert!(!start_sentence(&open, Lang::En).contains("Could not save"));
     }

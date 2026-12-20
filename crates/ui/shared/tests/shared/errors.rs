@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.487685
-+ Revised: 	2026/12/15 14:04:37.664752
++ Revised: 	2026/12/20 00:16:59.742979
 */
 
 //! Every refusal and store failure reads as a translated sentence, never the raw English error.
@@ -119,4 +119,52 @@ fn an_unknown_update_reason_points_to_the_log_instead_of_leaking() {
     assert_eq!(text, "this device reported an error (the details are in the log)");
     let saved = reason_text("the file couldn't be saved (os error 5)", &|s: &str| s.to_owned());
     assert_eq!(saved, "the file couldn't be saved");
+}
+
+/// A store failure's detail is the database's own English (SQLite's or the OS's); no sentence a person reads may carry
+/// it, in any language.
+#[test]
+fn a_store_failure_never_shows_its_english_detail() {
+    use timtapper_ui_shared::{open_error_sentence, read_error_sentence};
+
+    let failures = [
+        StoreError::Database("disk gone".into()),
+        StoreError::Incompatible("file is not a database".into()),
+    ];
+    for failure in &failures {
+        for lang in [Lang::Es, Lang::Gl] {
+            let tr = |s: &str| lang.translate(s);
+            for text in [
+                store_error_sentence(failure, &tr),
+                read_error_sentence(failure, &tr),
+                open_error_sentence(failure, &tr),
+            ] {
+                assert!(!text.contains("disk gone"), "{lang:?}: {text}");
+                assert!(!text.contains("not a database"), "{lang:?}: {text}");
+                assert!(!text.contains('{'), "{lang:?}: {text}");
+            }
+        }
+    }
+}
+
+/// A failed read, save or open says what failed in the person's language, without the English detail.
+#[test]
+fn a_store_failure_is_one_complete_translated_sentence() {
+    use timtapper_ui_shared::{open_error_sentence, read_error_sentence};
+
+    let database = StoreError::Database("disk gone".into());
+    let es = |s: &str| Lang::Es.translate(s);
+    assert_eq!(store_error_sentence(&database, &es), "No se pudo guardar el cambio.");
+    assert_eq!(read_error_sentence(&database, &es), "No se pudieron leer los datos.");
+    assert_eq!(
+        open_error_sentence(&database, &es),
+        "timtapper no pudo abrir su base de datos."
+    );
+    let gl = |s: &str| Lang::Gl.translate(s);
+    assert_eq!(store_error_sentence(&database, &gl), "Non se puido gardar o cambio.");
+    assert_eq!(read_error_sentence(&database, &gl), "Non se puideron ler os datos.");
+    assert_eq!(
+        open_error_sentence(&database, &gl),
+        "timtapper non puido abrir a súa base de datos."
+    );
 }

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/19 23:22:43.568671
++ Revised: 	2026/12/20 01:07:59.544136
 -->
 
 # Development guide
@@ -198,8 +198,13 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   (the first start after an upgrade from 2.3.1 or 1.5.0) installs the bundled list once; 2.3.1 had installed it at every
   start, so an online list fetched before that start was overwritten by it. Every install of the bundled list also marks
   the daily check due (its time is set to 0) and sets `leaders_resync`: the next check then syncs every leader, whatever
-  sets are new (the check's `resync` flag, cleared once a sync has run; a check that fails keeps it for the next start),
-  so the online names the install overwrote come back. Later corrections survive as above. Downloaded portraits go to
+  sets are new (the check's `resync` flag, cleared once a sync has run with every portrait; a check that fails, or a
+  sync that left a portrait out, keeps it for the next check), so the online names the install overwrote come back.
+  Later corrections survive as above. The marks are written before the install: the stamp, then the resync and the
+  check's time. A mark that can't be written is logged and puts the stamp back, so the list is not installed this
+  start (an empty catalogue is installed anyway); an install whose save fails puts the stamp back too, so the next
+  start installs again. The daily check keeps the store whenever it wrote to it (an update, or a release day added or
+  corrected), and a refused keep shows the stale banner. Downloaded portraits go to
   `<data folder>/leaders/<code>.webp` (as the Python app kept them; lossless WebP), on the web to local storage.
 - Backups: every format the Python app wrote (versions 1 to 3) restores, and an export is byte for byte what the
   Python app writes (`crates/platform/storage/tests/writes/export.rs` against a Python-made export). The app adds
@@ -247,7 +252,9 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   with `Stale` too, so nothing overwrites the other tab's data. Every path that meets `Stale` (a screen's write, the
   background check, Settings' leader update) sets `tab_stale` in `Services` (`Services::met`), which shows the stale
   banner (`crates/ui/shared/src/stale.rs`) in the top area until the page is reloaded; its Reload button reloads the
-  page. The toast ("reload this tab", `tell_not_kept`) is told once per tab (`NoticeOnce` in `services.rs`). A save whose
+  page. The toast ("reload this tab", `tell_not_kept` in
+  `save_notice.rs`) is left out while that banner is on screen (`stale_banner_mounted`); with none there it is told once
+  per tab (`notice_due`). A store failure's English detail is logged, never shown. A save whose
   caller stopped waiting and failed is logged by the next keep, which fails only when its own save fails too (`settle`
   in `shared.rs`: a later save that wrote every byte makes the earlier failure moot). The browser tests are in
   `crates/platform/storage/tests/browser.rs`.
@@ -592,7 +599,8 @@ so `.gitlab-ci.yml` keeps only the half-minute Linux check. A pipeline schedule 
 Build › Pipeline schedules, 06:00 UTC on the 1st of each month) redeploys GitLab Pages after the minutes reset, in
 case a publish found them used up; until then GitLab's copy of the site may show the previous release. Codeberg
 mirrors the code and serves the site from its `pages` branch, which `packaging/web/publish.py` pushes with each
-release; it has no CI (its runners stop at 10 minutes) and no releases.
+release; it has no CI (its runners stop at 10 minutes) and no releases since 1.5.0, so the README doesn't send anyone
+there for a download.
 
 If Play Protect blocks a release as harmful (2.2.0's APK showed "Harmful app blocked" on 2026-12-14, same key, file
 and permissions as 2.1.0), appeal it with "File a Play Protect appeal" on
@@ -733,8 +741,8 @@ log, the process gone with none of its lines in `logcat -b crash`, and the app r
 activities" itself couldn't be switched from adb on the API 34 emulator (2026-12-08): after `settings put global
 always_finish_activities 1`, Home left the activity alive, and the Developer options page opened as disabled.
 
-The update banner sits in each screen's sticky top area with the title bar (`.top-area`: the tabs' shell and the
-event page), so it stays in view as the page scrolls.
+The update and stale banners sit in each screen's sticky top area with the title bar (`.top-area`: the tabs' shell,
+the event page, an event that can't be read and the Credits page), so they stay in view as the page scrolls.
 
 Start-up, from launch to the events list, medians of five: Python 1.5.0 measured 2026-12-02 on Python-era data, the
 first Rust slice the same day, and the 2.0.0 release builds on 2026-12-11 (Android on the `generic_phone_api34`
@@ -824,8 +832,11 @@ timed out on shields.io); only the version badge loads live. To change one, fetc
 
 ### App icon
 
-The app's icon is the Python app's, kept as two files: `packaging/icon.png` (1024 px, the mark on its dark frame,
-shrunk into Android's adaptive-icon safe circle) and `packaging/windows/timtapper.ico` (16 to 256 px). dx gives
+The logo is the Champion, a crowned card that won its match. `packaging/icons/logo.svg` is its source;
+`uv run python packaging/icons/draw_logo.py` draws every file that shows it (the app's and share images' mark, the
+README's logo and the two icon files) and is run again after a change to it. Icons up to 32 px leave out the arms and
+legs, which only blur there. The icon files are `packaging/icon.png` (1024 px, the logo on its blue background, small
+enough for Android's adaptive-icon safe circle) and `packaging/windows/timtapper.ico` (16 to 256 px). dx gives
 every build Dioxus' own icon unless told otherwise, so each target takes ours its own way
 (`packaging/app_icon.py`):
 
@@ -834,7 +845,7 @@ every build Dioxus' own icon unless told otherwise, so each target takes ours it
 - **Android**: dx 0.7.10 writes its icon into the Gradle project on every build and reads no setting for it, so
   `packaging/android/launcher_icon.py` (called by `activity.py`) swaps in `ic_launcher.webp` per density (dx's own name,
   so dx overwrites it rather than leaving a duplicate) and an
-  adaptive icon (`icon.png` as the foreground, on `#1D2021`).
+  adaptive icon (`icon.png` as the foreground, on `#2F9BFF`).
 - **Web**: `packaging/web/build.py` adds `favicon.ico` (the .ico) and a 180 px `apple-touch-icon.png`, linked from the
   page and kept by the service worker.
 
@@ -923,7 +934,9 @@ this machine's own address, and refuses to run without one: `socks5h` also leave
 the host's name (a `.test` name that never resolves here), never an address, and with the proxy down the fetch fails
 as a network error while the site, up on this machine, is never reached. It
 writes `assets/data/leaders.json` (laid out byte for byte as the Python builder did) and
-`crates/app/timtapper/assets/leaders/<code>.webp` (inside the app crate, the only place `asset!` bundles from)
+`crates/app/timtapper/assets/leaders/<code>.webp` (inside the app crate, the only place `asset!` bundles from; the list
+is written last, and only when every portrait it lists is there, so a failed portrait leaves the list as it was and a
+rerun fetches only the missing ones)
 (quality 82, as before), cropping each card at its face in `crates/tools/leaders/data/portrait_crops.json` and
 lifting the "SAMPLE" watermark placed in `portrait_overlays.json` (`watermark.png` is the word's mask). A card with
 no placed face gets the default crop and a warning: add it to `portrait_crops.json` and run with `--force`.

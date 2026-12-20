@@ -1,12 +1,12 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.910831
-+ Revised: 	2026/12/15 11:58:56.925788
++ Revised: 	2026/12/20 00:33:27.129380
 -->
 
 <div align="center">
 
-<img src="docs/logo.png" alt="The timtapper logo: the word timtapper in bold orange letters" width="420">
+<img src="docs/logo.png" alt="The timtapper logo: a smiling card with a crown, beside the word timtapper" width="420">
 
 # Timtapper
 
@@ -20,7 +20,6 @@ account and no server.
 
 <a href="https://github.com/Ran-n/timtapper/releases"><img src="assets/badges/github-releases.svg" alt="GitHub releases"></a>
 <a href="https://gitlab.com/Ran-n/timtapper/-/releases"><img src="assets/badges/gitlab-releases.svg" alt="GitLab releases"></a>
-<a href="https://codeberg.org/ran-n/timtapper/releases"><img src="assets/badges/codeberg-releases.svg" alt="Codeberg releases"></a>
 <a href="https://timtapper.breren.com/"><img src="assets/badges/open-in-browser.svg" alt="Open Timtapper in your browser"></a>
 
 <a href="https://github.com/Ran-n/timtapper/releases/latest"><img src="https://img.shields.io/github/v/release/Ran-n/timtapper?label=version" alt="Latest version"></a>
@@ -101,7 +100,7 @@ computer: on Windows its window opens phone-shaped and resizes freely.
 ## Download and install
 
 Get the newest version from the [latest release](https://github.com/Ran-n/timtapper/releases/latest), also on
-[GitLab](https://gitlab.com/Ran-n/timtapper/-/releases) and [Codeberg](https://codeberg.org/ran-n/timtapper/releases).
+[GitLab](https://gitlab.com/Ran-n/timtapper/-/releases).
 
 | System   | File                                              | What it is                                                                                                         |
 |----------|---------------------------------------------------|--------------------------------------------------------------------------------------------------------------------|

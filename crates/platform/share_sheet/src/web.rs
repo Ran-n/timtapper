@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:25.967756
-+ Revised: 	2026/12/15 11:36:58.686098
++ Revised: 	2026/12/20 00:05:37.439286
 */
 
 //! The web: the browser downloads the bytes through a temporary blob link.
@@ -32,8 +32,13 @@ pub fn download(file: &SharedFile<'_>) -> Result<Delivery, ShareError> {
     // a browser follows a link only while it is in the page: attached, clicked, then taken out again
     body.append_child(&link).map_err(fail)?;
     link.click();
-    body.remove_child(&link).map_err(fail)?;
-    revoke_later(&url).map_err(fail)?;
+    // the download has started at the click: a step that fails after it is logged, not reported as a failed share
+    if let Err(error) = body.remove_child(&link) {
+        tracing::warn!(?error, "a download's link wasn't removed from the page");
+    }
+    if let Err(error) = revoke_later(&url) {
+        tracing::warn!(?error, "a download's address isn't released");
+    }
     Ok(Delivery::Saved)
 }
 

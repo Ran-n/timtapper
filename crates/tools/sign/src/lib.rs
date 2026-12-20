@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 01:38:08.887380
-+ Revised: 	2026/12/19 23:22:41.612085
++ Revised: 	2026/12/20 00:05:05.110931
 */
 
 //! `timtapper-sign`: makes the release keys and signs every release file, in minisign's format, with the code the
@@ -180,32 +180,49 @@ pub fn sign_all(key: &SecretKey, assets: &[String], version: &str) -> Result<Str
 }
 
 /// Puts each signature file in place: each is written to a temporary name beside its file and renamed over the
-/// file's name, so a file is never half written. A failure removes the signature files this run put in place, so a
-/// release is never left with some of its signatures; one that couldn't be removed is named in the refusal.
+/// file's name, so a file is never half written. A failure puts back the bytes each file had before this run (or
+/// removes the file when it had none), so a release never ends up with fewer signatures than it started with; one that
+/// couldn't be put back is named in the refusal.
 fn write_all(signed: &[(PathBuf, String)]) -> Result<(), Refusal> {
-    let mut placed: Vec<&Path> = Vec::new();
+    let mut placed: Vec<(&Path, Option<Vec<u8>>)> = Vec::new();
     for (path, text) in signed {
-        if let Err(failure) = write_one(path, text) {
-            let stuck = undo(&placed);
-            let report = if stuck.is_empty() {
-                failure
-            } else {
-                format!("{failure}; these signatures are left behind: {}", stuck.join(", "))
-            };
-            return Err(refuse(report));
+        let written = snapshot(path).and_then(|before| write_one(path, text.as_bytes()).map(|()| before));
+        match written {
+            Ok(before) => placed.push((path, before)),
+            Err(failure) => {
+                let stuck = undo(&placed);
+                let report = if stuck.is_empty() {
+                    failure
+                } else {
+                    format!(
+                        "{failure}; these signatures could not be put back: {}",
+                        stuck.join(", ")
+                    )
+                };
+                return Err(refuse(report));
+            }
         }
-        placed.push(path);
     }
     Ok(())
 }
 
-/// Writes `text` to `path` through a temporary file beside it, renamed into place. A failure removes the temporary
+/// The bytes `path` holds now, or `None` when there is no file; a file that can't be read is a failure, since its bytes
+/// could not be put back.
+fn snapshot(path: &Path) -> Result<Option<Vec<u8>>, String> {
+    match std::fs::read(path) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(format!("{}: {e}", path.display())),
+    }
+}
+
+/// Writes `bytes` to `path` through a temporary file beside it, renamed into place. A failure removes the temporary
 /// file; one that can't be removed is named in the message.
-fn write_one(path: &Path, text: &str) -> Result<(), String> {
+fn write_one(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let mut temp = path.as_os_str().to_owned();
     temp.push(".part");
     let temp = PathBuf::from(temp);
-    let result = std::fs::write(&temp, text).and_then(|()| std::fs::rename(&temp, path));
+    let result = std::fs::write(&temp, bytes).and_then(|()| std::fs::rename(&temp, path));
     result.map_err(|e| {
         let failure = format!("{}: {e}", path.display());
         if !temp.exists() {
@@ -218,14 +235,17 @@ fn write_one(path: &Path, text: &str) -> Result<(), String> {
     })
 }
 
-/// Removes the signature files `placed` (the ones this run wrote); the ones that couldn't be removed, with why.
-fn undo(placed: &[&Path]) -> Vec<String> {
+/// Puts back what each of `placed` held before this run (its bytes, or nothing: the file is removed); the ones that
+/// couldn't be, with why.
+fn undo(placed: &[(&Path, Option<Vec<u8>>)]) -> Vec<String> {
     placed
         .iter()
-        .filter_map(|path| {
-            std::fs::remove_file(path)
-                .err()
-                .map(|e| format!("{}: {e}", path.display()))
+        .filter_map(|(path, before)| {
+            let put_back = match before {
+                Some(bytes) => write_one(path, bytes),
+                None => std::fs::remove_file(path).map_err(|e| format!("{}: {e}", path.display())),
+            };
+            put_back.err()
         })
         .collect()
 }

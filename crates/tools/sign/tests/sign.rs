@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:33:13.609066
-+ Revised: 	2026/12/19 23:22:41.660783
++ Revised: 	2026/12/20 00:01:34.653262
 */
 
 //! `timtapper-sign` end to end: a generated key signs a release file that the updater's check and an independent
@@ -92,6 +92,31 @@ fn a_file_of_another_release_is_refused_and_nothing_written() {
     assert!(
         !signature_path(&good).exists(),
         "nothing is written unless every file can be signed"
+    );
+}
+
+#[test]
+fn a_failed_signing_puts_back_the_signatures_it_replaced() {
+    let dir = tempfile::tempdir().expect("dir");
+    let (file, _) = key_file(dir.path());
+    let secret = SecretKey::from_hex(&std::fs::read_to_string(&file).expect("read")).expect("secret");
+    let first = dir.path().join(format!("timtapper-{VERSION}-x86_64.apk"));
+    let second = dir.path().join(format!("timtapper-{VERSION}-web.zip"));
+    for path in [&first, &second] {
+        std::fs::write(path, b"bytes").expect("write");
+    }
+    std::fs::write(signature_path(&first), b"an earlier signature").expect("write");
+    // a folder where the second signature goes: the first is replaced, then the run fails
+    std::fs::create_dir(signature_path(&second)).expect("folder");
+    let assets = [first.display().to_string(), second.display().to_string()];
+    assert!(
+        sign_all(&secret, &assets, VERSION).is_err(),
+        "the second can't be written"
+    );
+    assert_eq!(
+        std::fs::read(signature_path(&first)).expect("still there"),
+        b"an earlier signature",
+        "the earlier signature is put back, not removed"
     );
 }
 

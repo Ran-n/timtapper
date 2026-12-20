@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 19:10:00.000000
-+ Revised: 	2026/12/15 21:09:47.174186
++ Revised: 	2026/12/20 00:16:59.147072
 */
 
 //! The typed text fields' saves (the name, the event's notes, a round's notes), rendered by the harness: a refused save
@@ -139,7 +139,7 @@ fn a_refused_notes_save_is_told_and_the_screen_is_not_redrawn() {
         .store
         .fail_next(Write::UpdateEvent, StoreError::Database("disk gone".into()));
     let html = after(&setup, id, Attempt::Notes);
-    assert!(html.contains("Could not save the change (disk gone)"), "{html}");
+    assert!(html.contains("Could not save the change."), "{html}");
     assert!(
         html.contains("data-testid=\"redraws\">0<"),
         "no redraw, so the focus stays: {html}"
@@ -155,7 +155,7 @@ fn a_refused_round_notes_save_is_told_and_the_screen_is_not_redrawn() {
         .store
         .fail_next(Write::UpdateRound, StoreError::Database("disk gone".into()));
     let html = after(&setup, id, Attempt::RoundNotes);
-    assert!(html.contains("Could not save the change (disk gone)"), "{html}");
+    assert!(html.contains("Could not save the change."), "{html}");
     assert!(
         html.contains("data-testid=\"redraws\">0<"),
         "no redraw, so the focus stays: {html}"
@@ -171,7 +171,7 @@ fn a_refused_save_whose_stored_text_cannot_be_read_tells_both_reasons() {
         .fail_next(Write::UpdateEvent, StoreError::Database("disk gone".into()));
     let missing = 9_999;
     let html = after(&setup, missing, Attempt::Notes);
-    assert!(html.contains("Could not save the change (disk gone)"), "{html}");
+    assert!(html.contains("Could not save the change."), "{html}");
     assert!(html.contains("event 9999 not found"), "{html}");
     assert!(
         html.contains("data-testid=\"redraws\">1<"),
@@ -209,7 +209,7 @@ fn an_unreadable_name_keeps_the_name_and_tells_why() {
     );
     assert!(html.contains("data-testid=\"kept\">None<"), "{html}");
     assert!(
-        html.contains("Could not read the data (names gone). The name stays as it is."),
+        html.contains("Could not read the data. The name stays as it is."),
         "{html}"
     );
 }

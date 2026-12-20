@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:32.945049
-+ Revised: 	2026/12/19 23:22:40.076243
++ Revised: 	2026/12/20 01:07:59.047577
 */
 
 //! The root component: on the web, first checks that this tab is the one allowed to open the database (another tab
@@ -12,7 +12,6 @@
 use std::rc::Rc;
 
 use dioxus::prelude::*;
-use timtapper_i18n::fill;
 use timtapper_storage::SharedStore;
 use timtapper_ui_shared::{
     AppFacts, Appearance, BackgroundChange, Build, NoticeOnce, SHARED_CSS, Services, SettingsStore, UpdateBanner,
@@ -41,11 +40,8 @@ pub fn App() -> Element {
         None => rsx! {
             StartLine { opening, text: opening.lang.translate("Opening…") }
         },
-        Some(Err(err)) => rsx! {
-            StartLine {
-                opening,
-                text: fill(&opening.lang.translate("timtapper could not open its database: {error}"), &[("error", &err)]),
-            }
+        Some(Err(_)) => rsx! {
+            StartLine { opening, text: opening.lang.translate("timtapper could not open its database.") }
         },
         // another tab has the database: this one doesn't open it, so its saves can't overwrite that tab's
         Some(Ok(false)) => rsx! {
@@ -68,6 +64,7 @@ fn Opened(settings: Settings, opening: Opening) -> Element {
         async move {
             crate::store::open_shared(settings)
                 .await
+                .inspect_err(|e| tracing::error!(error = %e, "database not opened"))
                 .map_err(|e| crate::store::start_sentence(&e, lang))
         }
     });
@@ -104,7 +101,7 @@ fn start_problem(lang: timtapper_i18n::Lang) -> Option<&'static str> {
         // the workspace wants a `'static` text; it is built once per run, not once per mount of the app
         static PROBLEM: std::sync::OnceLock<String> = std::sync::OnceLock::new();
         let text = PROBLEM.get_or_init(|| {
-            fill(
+            timtapper_i18n::fill(
                 &lang.translate("Couldn't move your data to {to} ({reason}): using {from} until the next start"),
                 &[
                     ("to", &err.to.display().to_string()),
@@ -192,7 +189,12 @@ fn Ready(store: Shared, settings: Settings, opening: Opening) -> Element {
         let mut changes = background.0;
         spawn(async move {
             tracing::info!("ready");
-            if crate::catalog::check_in_background(services.store.clone(), Rc::clone(&services.settings)).await {
+            let background =
+                crate::catalog::check_in_background(services.store.clone(), Rc::clone(&services.settings)).await;
+            if let Some(why) = &background.not_kept {
+                services.met(why);
+            }
+            if background.changed {
                 // the shell tells the readers from its own scope (a root task can't reach its notifier)
                 changes += 1;
             }

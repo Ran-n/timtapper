@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 12:37:39.613793
-+ Revised: 	2026/12/15 11:21:01.074424
++ Revised: 	2026/12/20 00:16:59.491065
 */
 
 //! A new event the database refuses: the person reads why in their language, and the list stays as stored.
@@ -9,7 +9,7 @@
 use dioxus::prelude::*;
 use timtapper_catalog::{LeaderRecord, LeaderStore};
 use timtapper_events::{EventStore, StoreError};
-use timtapper_i18n::{Lang, fill};
+use timtapper_i18n::Lang;
 use timtapper_storage::Write;
 use timtapper_ui_events::{EventsTab, make_new_event};
 use timtapper_ui_shared::{
@@ -43,10 +43,7 @@ fn a_failed_new_event_is_told_and_nothing_is_made() {
             .store
             .fail_next(Write::CreateEvent, StoreError::Database("disk full".into()));
         let html = pressed(setup.clone());
-        let told = fill(
-            &lang.translate("Could not save the change ({error})"),
-            &[("error", "disk full")],
-        );
+        let told = lang.translate("Could not save the change.");
         assert!(html.contains(&told), "{lang:?}: {html}");
         assert!(
             html.contains(&lang.translate("No events yet")),
@@ -72,7 +69,8 @@ fn a_new_event_whose_set_fails_to_save_is_removed_again() {
         .store
         .fail_next(Write::UpdateEvent, StoreError::Database("disk full".into()));
     let html = pressed(setup.clone());
-    assert!(html.contains("Could not save the change (disk full)"), "{html}");
+    assert!(html.contains("Could not save the change."), "{html}");
+    assert!(!html.contains("disk full"), "{html}");
     assert!(
         setup.store.events().expect("readable").is_empty(),
         "no half-made event is kept"

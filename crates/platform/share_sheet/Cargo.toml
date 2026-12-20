@@ -39,6 +39,7 @@ web-sys = { workspace = true, features = ["Window", "Document", "Element", "Html
 workspace = true
 
 [dev-dependencies]
+tempfile = "3"
 # its own tests record instead of opening the dialog (a `cargo build` never turns this on: dev-dependencies' features
 # reach only what tests build)
 timtapper-share-sheet = { path = ".", features = ["test-driver"] }

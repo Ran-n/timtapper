@@ -2,12 +2,12 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/13 08:25:43.371617
-Revised: 2026/12/13 12:21:14.445069
+Revised: 2026/12/20 00:33:27.040907
 
 timtapper's launcher icon in the Gradle project dx generated, in place of Dioxus' own (dx 0.7.10 writes its icon on
 every build and reads no icon setting for Android): `ic_launcher.webp` per density for launchers before Android 8,
 and an adaptive icon for the rest, the same picture as its foreground (packaging/icon.png keeps the mark inside the
-safe circle) on the frame's colour.
+safe circle) on its background's colour.
 
 Used by activity.py's install_activity, so the release artifacts and the driven test build both carry it.
 """

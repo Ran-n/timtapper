@@ -36,6 +36,7 @@ timtapper-android.workspace = true
 [dev-dependencies]
 dioxus-ssr.workspace = true
 timtapper-ui-shared = { workspace = true, features = ["test-support"] }
+tracing-subscriber.workspace = true
 
 [lints]
 workspace = true

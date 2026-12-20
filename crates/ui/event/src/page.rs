@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.924350
-+ Revised: 	2026/12/19 23:22:42.004613
++ Revised: 	2026/12/20 00:16:58.991373
 */
 
 //! The event's screen (the Python app's (1.5.0) `ui/app.py`'s `/event/<id>` view and the Python app's (1.5.0)
@@ -55,6 +55,7 @@ pub fn EventPage(id: i64, on_back: Callback<()>, menu: Signal<bool>) -> Element 
         Ok(event) => event,
         Err(error) if is_missing(&error) => return rsx! {},
         Err(error) => {
+            tracing::error!(event = id, error = %error, "event unreadable");
             let sentence = edits.appearance.with_tr(|t| read_error_sentence(&error, t));
             return rsx! { ReadFailure { sentence, on_back, attempt } };
         }
@@ -106,7 +107,12 @@ fn ReadFailure(sentence: String, on_back: Callback<()>, attempt: Signal<u32>) ->
     let appearance = use_appearance();
     let tr = |s: &str| appearance.tr(s);
     rsx! {
-        BackBar { title: tr("Event"), on_back, children: rsx! {} }
+        // the banners stay on top here too, as on every screen with a title bar
+        div { class: "top-area",
+            UpdateBanner {}
+            StaleBanner {}
+            BackBar { title: tr("Event"), on_back, children: rsx! {} }
+        }
         main { class: "screen",
             ReadError { sentence }
             button { class: "outlined-button", "data-testid": "retry",

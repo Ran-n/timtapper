@@ -6087,6 +6087,7 @@ dependencies = [
  "jni 0.21.1",
  "js-sys",
  "rfd 0.18.0",
+ "tempfile",
  "thiserror 2.0.21",
  "timtapper-android",
  "timtapper-share-sheet",
@@ -6203,6 +6204,7 @@ dependencies = [
  "timtapper-storage",
  "timtapper-ui-shared",
  "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]
