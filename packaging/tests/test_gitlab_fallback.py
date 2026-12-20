@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/20 22:45:55.839206
-Revised: 2026/12/20 22:48:55.770112
+Revised: 2026/12/20 22:50:28.106492
 
 packaging/web/gitlab_fallback.py: GitHub publishes GitLab Pages only when GitLab dropped the job for want of compute
 minutes; a pages pipeline that passed, runs or was never made needs nothing, and any other failure is an error. And
@@ -59,7 +59,10 @@ def test_any_other_failure_is_an_error_for_a_person():
 
 def jobs() -> dict[str, str]:
     """publish.py's CI file as job name -> its lines (blocks are separated by a blank line; no YAML parser needed)."""
-    blocks = [block for block in publish.GITLAB_CI.split("\n\n") if not block.startswith("#")]
+    blocks = [
+        "\n".join(line for line in block.splitlines() if not line.startswith("#"))
+        for block in publish.GITLAB_CI.split("\n\n")
+    ]
     return {block.split(":", 1)[0]: block for block in blocks}
 
 
