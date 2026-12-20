@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.294859
-+ Revised: 	2026/12/15 21:09:47.027517
++ Revised: 	2026/12/20 12:27:08.184563
 */
 
 //! Settings › Updates: the running version, the last check's line, the daily check (remembered), "Check now",
@@ -9,7 +9,7 @@
 //! update it, and no controls; the web build (no updater) shows nothing.
 
 use dioxus::prelude::*;
-use timtapper_i18n::fill;
+use timtapper_i18n::{Translate, fill};
 use timtapper_ui_shared::{
     Schedule, Section, UpdateState, UpdateStatus, UpdateTask, error_sentence, progress_text, status_line,
     use_appearance, use_updates,
@@ -24,7 +24,7 @@ pub fn Updates() -> Element {
     let appearance = use_appearance();
     let tr = |s: &str| appearance.tr(s);
     let state = (updates.state)();
-    let line = appearance.with_tr(|tr| status_line(&state.status, tr));
+    let line = appearance.with_tr(|tr| shown_line(&state, tr));
     let error = state
         .error
         .as_ref()
@@ -33,7 +33,9 @@ pub fn Updates() -> Element {
     rsx! {
         Section { title: tr("Updates") }
         p { class: "text", "data-testid": "update-version", {fill(&tr("Version {version}"), &[("version", &state.version)])} }
-        p { class: "text", "data-testid": "update-status", "{line}" }
+        if let Some(line) = line {
+            p { class: "text", "data-testid": "update-status", "{line}" }
+        }
         if !source_build {
             p { class: "text muted",
                 {tr("Timtapper asks GitHub and GitLab once a day whether a new version is out, sending nothing about you, and installs one only after checking its signature.")}
@@ -43,6 +45,19 @@ pub fn Updates() -> Element {
             }
             UpdateControls { state: state.clone() }
         }
+    }
+}
+
+/// The line under the version: the last check's, but not "is available" once that update is installed. Then it says the
+/// app is restarting, or nothing when the restart failed (the error below says the update is installed).
+fn shown_line(state: &UpdateState, tr: Translate<'_>) -> Option<String> {
+    match &state.task {
+        UpdateTask::Installed { .. } if state.error.is_some() => None,
+        UpdateTask::Installed { version } => Some(fill(
+            &tr("Timtapper {version} is installed. Restarting…"),
+            &[("version", version)],
+        )),
+        _ => Some(status_line(&state.status, tr)),
     }
 }
 
@@ -83,7 +98,8 @@ fn UpdateControls(state: UpdateState) -> Element {
     }
 }
 
-/// What the running task offers: cancel a download, try the installer again, or install an offer.
+/// What the running task offers: cancel a download, restart into an installed update, try the installer again, or
+/// install an offer.
 #[component]
 fn TaskControl(state: UpdateState) -> Element {
     let Some(updates) = use_updates() else {
@@ -97,6 +113,10 @@ fn TaskControl(state: UpdateState) -> Element {
             span { class: "text", "{progress_text(*done, *total, &tr)}" }
             button { class: "text-button", onclick: { let a = actions.clone(); move |_| a.cancel() }, {tr("Cancel")} }
         },
+        UpdateTask::Installed { .. } => rsx! {
+            button { class: "filled-button", "data-testid": "update-restart-settings",
+                onclick: { let a = actions.clone(); move |_| a.restart_now() }, {tr("Restart now")} }
+        },
         UpdateTask::HandedOver { .. } => rsx! {
             button { class: "text-button", "data-testid": "update-retry-settings",
                 onclick: { let a = actions.clone(); move |_| a.install() }, {tr("Try again")} }
@@ -105,7 +125,10 @@ fn TaskControl(state: UpdateState) -> Element {
             button { class: "filled-button", "data-testid": "update-install-settings",
                 onclick: { let a = actions.clone(); move |_| a.install() }, {tr("Update and restart")} }
         },
-        _ => rsx! {},
+        UpdateTask::Installing { version } => rsx! {
+            span { class: "text", {fill(&tr("Installing Timtapper {version}…"), &[("version", version)])} }
+        },
+        UpdateTask::Idle => rsx! {},
     }
 }
 
@@ -115,11 +138,11 @@ mod tests {
 
     use dioxus::prelude::*;
     use timtapper_ui_shared::{
-        Schedule, UpdateActions, UpdateState, UpdateStatus, UpdateTask, Updates,
+        Schedule, UpdateActions, UpdateError, UpdateState, UpdateStatus, UpdateTask, Updates,
         test_support::{Harness, Setup, render},
     };
 
-    use super::Updates as UpdatesSection;
+    use super::{Updates as UpdatesSection, shown_line};
 
     /// Updater actions that do nothing: the test only looks at the page.
     struct Quiet;
@@ -180,6 +203,33 @@ mod tests {
             !tag.contains(" disabled"),
             "a disabled button would drop the focus: {tag}"
         );
+    }
+
+    #[test]
+    fn an_installed_update_is_no_longer_called_available() {
+        let mut state = UpdateState {
+            version: "2.0.0".into(),
+            status: UpdateStatus::Available {
+                version: "2.0.1".into(),
+                at: "10:00".into(),
+            },
+            task: UpdateTask::Installed {
+                version: "2.0.1".into(),
+            },
+            automatic: true,
+            hidden: None,
+            error: None,
+        };
+        let english = |text: &str| text.to_owned();
+        assert_eq!(
+            shown_line(&state, &english).as_deref(),
+            Some("Timtapper 2.0.1 is installed. Restarting…")
+        );
+        state.error = Some(UpdateError::Restart {
+            version: "2.0.1".into(),
+            reason: "it didn't start".into(),
+        });
+        assert_eq!(shown_line(&state, &english), None, "the error says it");
     }
 
     /// The opening tag of the button with test id `testid`.

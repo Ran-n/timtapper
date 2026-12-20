@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:32.945049
-+ Revised: 	2026/12/20 10:30:42.489791
++ Revised: 	2026/12/20 12:43:16.860060
 */
 
 //! The root component: on the web, first checks that this tab is the one allowed to open the database (another tab
@@ -46,7 +46,7 @@ pub fn App() -> Element {
             StartLine { opening, text: opening.lang.translate("Opening…") }
         },
         Some(Err(_)) => rsx! {
-            StartLine { opening, text: opening.lang.translate("timtapper could not open its database.") }
+            StartLine { opening, text: open_failed_text(opening.lang) }
         },
         // another tab has the database: this one doesn't open it, so its saves can't overwrite that tab's
         Some(Ok(false)) => rsx! {
@@ -145,24 +145,65 @@ fn opening_for(settings: &dyn SettingsStore) -> Opening {
 
 /// What went wrong before the UI ran, in `lang`, kept for the run (the workspace shows it once).
 fn start_problem(lang: timtapper_i18n::Lang) -> Option<&'static str> {
-    #[cfg(not(target_arch = "wasm32"))]
-    if let Some(err) = crate::data_folder::problem() {
-        // the workspace wants a `'static` text; it is built once per run, not once per mount of the app
-        static PROBLEM: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-        let text = PROBLEM.get_or_init(|| {
-            timtapper_i18n::fill(
-                &lang.translate("Couldn't move your data to {to} ({reason}): using {from} until the next start"),
-                &[
-                    ("to", &err.to.display().to_string()),
-                    ("reason", &err.reason),
-                    ("from", &err.from.display().to_string()),
-                ],
-            )
-        });
-        return Some(text.as_str());
+    // the workspace wants a `'static` text; it is built once per run, not once per mount of the app
+    static PROBLEM: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    PROBLEM.get_or_init(|| problems_text(lang)).as_deref()
+}
+
+/// Every problem the start met, in `lang`, joined into one notice; none when there was none.
+fn problems_text(lang: timtapper_i18n::Lang) -> Option<String> {
+    let folder = data_folder_text(lang);
+    let settings = settings_text(lang);
+    match (folder, settings) {
+        (Some(folder), Some(settings)) => Some(join_sentences(&folder, &settings)),
+        (one, other) => one.or(other),
     }
-    let _ = lang;
+}
+
+/// The notice for a data folder that couldn't be moved, if that happened.
+#[cfg(not(target_arch = "wasm32"))]
+fn data_folder_text(lang: timtapper_i18n::Lang) -> Option<String> {
+    let err = crate::data_folder::problem()?;
+    Some(timtapper_i18n::fill(
+        &lang.translate("Couldn't move your data to {to} ({reason}): using {from} until the next start"),
+        &[
+            ("to", &err.to.display().to_string()),
+            ("reason", &err.reason),
+            ("from", &err.from.display().to_string()),
+        ],
+    ))
+}
+
+/// The notice for a settings file that was moved aside (naming it) or can't be read, if that happened.
+#[cfg(not(target_arch = "wasm32"))]
+fn settings_text(lang: timtapper_i18n::Lang) -> Option<String> {
+    match crate::settings::start_problem()? {
+        crate::settings::SettingsProblem::Kept(file) => Some(timtapper_i18n::fill(
+            &lang.translate(
+                "Your settings file couldn't be read, so Timtapper started with the default settings. The unreadable file is kept as {file}.",
+            ),
+            &[("file", &file.display().to_string())],
+        )),
+        crate::settings::SettingsProblem::Unreadable => Some(lang.translate(
+            "Timtapper couldn't read its settings file, so it started with the default settings. Close any other copy of Timtapper, then start it again.",
+        )),
+    }
+}
+
+/// The start's notices are none on the web: it has no data folder or settings file of its own to move.
+#[cfg(target_arch = "wasm32")]
+fn data_folder_text(_lang: timtapper_i18n::Lang) -> Option<String> {
     None
+}
+
+#[cfg(target_arch = "wasm32")]
+fn settings_text(_lang: timtapper_i18n::Lang) -> Option<String> {
+    None
+}
+
+/// The start screen's line for a database that won't open, in `lang`.
+fn open_failed_text(lang: timtapper_i18n::Lang) -> String {
+    timtapper_ui_shared::open_failed_sentence(&|english: &str| lang.translate(english))
 }
 
 /// A line on its own before the workspace runs (opening, or why the database can't be opened), in the theme and

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.543277
-+ Revised: 	2026/12/02 21:15:25.575607
++ Revised: 	2026/12/20 12:27:07.874175
 */
 
 //! Adding, changing and deleting events, as `EventRepository.create`, `update` and `delete` do in the Python app.
@@ -20,7 +20,7 @@ pub(crate) fn create(conn: &Connection, new: &NewEvent) -> Result<i64, StoreErro
     let name = checked_name(&new.name)?;
     let date = checked_date(&new.date)?;
     let leader_id = optional_leader_id(conn, new.leader.as_deref())?;
-    let type_id = event_type_id(conn, new.event_type)?;
+    let type_id = event_type_id(conn, new.event_type).map_err(|e| db_error(&e))?;
     conn.execute(
         "INSERT INTO event (name, event_type_id, date, leader_id) VALUES (?1, ?2, ?3, ?4)",
         params![name, type_id, date, leader_id],
@@ -84,7 +84,10 @@ fn own_fields(change: &EventChange) -> Result<Vec<Set>, StoreError> {
 fn linked_fields(conn: &Connection, change: &EventChange) -> Result<Vec<Set>, StoreError> {
     let mut sets: Vec<Set> = Vec::new();
     if let Some(event_type) = change.event_type {
-        sets.push(("event_type_id", Box::new(event_type_id(conn, event_type)?)));
+        sets.push((
+            "event_type_id",
+            Box::new(event_type_id(conn, event_type).map_err(|e| db_error(&e))?),
+        ));
     }
     if let Some(leader) = &change.leader {
         sets.push(("leader_id", Box::new(optional_leader_id(conn, leader.as_deref())?)));

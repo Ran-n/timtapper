@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.324644
-+ Revised: 	2026/12/20 02:24:05.320995
++ Revised: 	2026/12/20 12:27:08.350061
 */
 
 //! The in-app updater as the screens see it: its state (a signal the app's updater keeps current), the actions
@@ -75,7 +75,13 @@ pub enum UpdateTask {
         /// The size, when the server said it.
         total: Option<u64>,
     },
-    /// In place; it starts when the app restarts.
+    /// Downloaded and verified; it goes into place (an all-users install waits here for Windows' question). It can't be
+    /// cancelled any more.
+    Installing {
+        /// The version.
+        version: String,
+    },
+    /// In place; the program is restarting into it. If the restart fails, the error says so and the task stays here.
     Installed {
         /// The version.
         version: String,
@@ -108,6 +114,13 @@ pub enum UpdateError {
         reason: String,
         /// The release page, to download it by hand.
         page: String,
+    },
+    /// The update is in place, but the program couldn't be started again: close Timtapper and start it by hand.
+    Restart {
+        /// The version now installed.
+        version: String,
+        /// Why it didn't start (a short reason).
+        reason: String,
     },
     /// The download failed.
     Download {
@@ -155,7 +168,7 @@ pub struct UpdateState {
 pub trait UpdateActions {
     /// Checks now, showing a failure.
     fn check_now(&self);
-    /// Downloads, verifies and installs the offer, then restarts (or waits, see [`UpdateTask::Installed`]).
+    /// Downloads, verifies and installs the offer, then restarts into it (see [`UpdateTask::Installed`]).
     fn install(&self);
     /// Stops a download; nothing is left behind.
     fn cancel(&self);

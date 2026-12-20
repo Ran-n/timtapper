@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:26.755893
-+ Revised: 	2026/12/05 21:44:40.063541
++ Revised: 	2026/12/20 12:27:07.578392
 */
 
 //! How you do against each opposing leader, and your best and worst matchups.
@@ -77,11 +77,14 @@ fn by_rate(a: Record, b: Record) -> Ordering {
 }
 
 /// The highest and lowest win-rate matchups with at least `min_games` matches (at least 1). No worst when it would
-/// win as often as the best: two matchups at the same rate aren't a best and a worst. On equal rates both prefer
-/// the matchup with more matches, then the earlier one in `ms`.
+/// win as often as the best: two matchups at the same rate aren't a best and a worst. A matchup without a noted
+/// opponent is never a best or a worst (it stays in the list). On equal rates both prefer the matchup with more
+/// matches, then the earlier one in `ms`.
 #[must_use]
 pub fn best_and_worst(ms: &[Matchup], min_games: usize) -> (Option<&Matchup>, Option<&Matchup>) {
-    let eligible = ms.iter().filter(|m| m.record.games() >= min_games.max(1));
+    let eligible = ms
+        .iter()
+        .filter(|m| m.opponent.is_some() && m.record.games() >= min_games.max(1));
     let best = eligible.clone().reduce(|best, m| {
         let key = by_rate(m.record, best.record).then(m.record.games().cmp(&best.record.games()));
         if key == Ordering::Greater { m } else { best }

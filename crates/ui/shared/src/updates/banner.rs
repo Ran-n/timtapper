@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.390177
-+ Revised: 	2026/12/15 14:06:32.713904
++ Revised: 	2026/12/20 12:27:08.378641
 */
 
 //! The update banner, in every screen's top area (the tabs' shell and the event page, where it stays on top as the
 //! screen scrolls) and on the start and database-failure screens, so a copy that can't open newer data can still
 //! update: the offer with "Update and restart", "Skip this version" and ×; the download's
-//! progress with Cancel; the installed update waiting for a restart; a failure.
+//! progress with Cancel; the installed update restarting (or, if that failed, why and what to do); a failure.
 
 use std::rc::Rc;
 
@@ -37,11 +37,11 @@ pub fn UpdateBanner(#[props(default = Lang::En)] fallback: Lang) -> Element {
             p { class: "text", "{message}" }
             div { class: "buttons",
                 {task_buttons(&state, &actions, tr)}
-                if hideable(&state) {
-                    button { class: "icon-button", "aria-label": tr("Hide"), "data-testid": "update-hide",
-                        onclick: { let a = actions.clone(); move |_| a.hide_banner() },
-                        IconView { icon: icons::CLOSE, size: 20.0 }
-                    }
+            }
+            if hideable(&state) {
+                button { class: "icon-button", "aria-label": tr("Hide"), "data-testid": "update-hide",
+                    onclick: { let a = actions.clone(); move |_| a.hide_banner() },
+                    IconView { icon: icons::CLOSE, size: 20.0 }
                 }
             }
         }
@@ -55,10 +55,16 @@ fn message(state: &UpdateState, tr: impl Fn(&str) -> String + Copy) -> Option<St
             &tr("Downloading Timtapper {version}… {progress}"),
             &[("version", version), ("progress", &progress_text(*done, *total, &tr))],
         )),
-        UpdateTask::Installed { version } => Some(fill(
-            &tr("Timtapper {version} is installed. It starts when you close Timtapper."),
-            &[("version", version)],
-        )),
+        UpdateTask::Installing { version } => {
+            Some(fill(&tr("Installing Timtapper {version}…"), &[("version", version)]))
+        }
+        UpdateTask::Installed { version } => Some(match &state.error {
+            Some(error) => error_sentence(error, &tr),
+            None => fill(
+                &tr("Timtapper {version} is installed. Restarting…"),
+                &[("version", version)],
+            ),
+        }),
         UpdateTask::HandedOver { version } => Some(fill(
             &tr("Timtapper {version} was handed to Android's installer."),
             &[("version", version)],
@@ -78,7 +84,7 @@ fn message(state: &UpdateState, tr: impl Fn(&str) -> String + Copy) -> Option<St
 }
 
 /// Whether the banner's × can hide it: only when no task is running. While one is (a download, an installed update
-/// waiting for a restart, a handed-over installer), the banner stays until the task ends, since hiding it would
+/// restarting into it, a handed-over installer), the banner stays until the task ends, since hiding it would
 /// leave the task with no button of its own to act on.
 fn hideable(state: &UpdateState) -> bool {
     matches!(state.task, UpdateTask::Idle)
@@ -107,14 +113,14 @@ fn task_buttons(state: &UpdateState, actions: &Rc<dyn UpdateActions>, tr: impl F
             button { class: "text-button", "data-testid": "update-skip",
                 onclick: { let a = actions.clone(); move |_| a.skip() }, {tr("Skip this version")} }
         },
-        UpdateTask::Idle => rsx! {},
+        UpdateTask::Installing { .. } | UpdateTask::Idle => rsx! {},
     }
 }
 
 /// The banner's ARIA role: a failure is announced at once (`alert`), while the banner is showing it (idle, as
 /// [`message`] shows it); anything else waits its turn (`status`).
 fn banner_role(state: &UpdateState) -> &'static str {
-    if matches!(state.task, UpdateTask::Idle) && state.error.is_some() {
+    if matches!(state.task, UpdateTask::Idle | UpdateTask::Installed { .. }) && state.error.is_some() {
         "alert"
     } else {
         "status"
@@ -170,6 +176,36 @@ mod tests {
     }
 
     #[test]
+    fn an_installed_update_that_will_not_start_says_why_and_what_to_do() {
+        let failed = UpdateError::Restart {
+            version: "2.3.2".into(),
+            reason: "the connection failed".into(),
+        };
+        let html = shown(state(
+            UpdateTask::Installed {
+                version: "2.3.2".into(),
+            },
+            Some(failed),
+        ));
+        assert!(html.contains("is installed, but it"), "{html}");
+        assert!(html.contains("the connection failed"), "{html}");
+        assert!(html.contains("Close Timtapper, then start it yourself."), "{html}");
+        assert!(html.contains("role=\"alert\""), "{html}");
+    }
+
+    #[test]
+    fn an_installed_update_never_promises_a_start_on_close() {
+        let html = shown(state(
+            UpdateTask::Installed {
+                version: "2.3.2".into(),
+            },
+            None,
+        ));
+        assert!(!html.contains("when you close"), "{html}");
+        assert!(html.contains("Restarting"), "{html}");
+    }
+
+    #[test]
     fn the_hide_button_is_drawn_only_while_no_task_runs() {
         // an idle failure can be hidden
         let failed = UpdateError::Checksum {
@@ -185,6 +221,13 @@ mod tests {
         let html = shown(state(downloading, None));
         assert!(html.contains("data-testid=\"update-cancel\""), "{html}");
         assert!(!html.contains("data-testid=\"update-hide\""), "{html}");
+        // going into place: nothing to press
+        let installing = UpdateTask::Installing {
+            version: "2.0.1".into(),
+        };
+        let html = shown(state(installing, None));
+        assert!(html.contains("Installing Timtapper 2.0.1…"), "{html}");
+        assert!(!html.contains("<button"), "{html}");
         let installed = UpdateTask::Installed {
             version: "2.0.1".into(),
         };

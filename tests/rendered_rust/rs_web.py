@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.778359
-Revised: 2026/12/15 12:49:59.245470
+Revised: 2026/12/20 12:27:09.162258
 
 The driven web build, served from this machine under /timtapper (as the published site), in headless Edge.
 """
@@ -36,7 +36,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 class WebTarget(Target):
     name = "web"
-    scale_factor = 1
 
     def __init__(self, playwright) -> None:
         if not (PUBLIC / "index.html").exists():

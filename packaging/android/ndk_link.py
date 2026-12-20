@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/02 08:35:26.659075
-Revised: 2026/12/05 21:44:47.249785
+Revised: 2026/12/20 12:27:08.727201
 
 Link an Android build with the NDK's clang, working around dx 0.7.10 on Windows.
 
@@ -20,16 +20,13 @@ import subprocess
 import sys
 from pathlib import Path
 
+from signing import newest_ndk  # packaging/android/, the script's own folder
+
 
 def ndk_clang() -> Path:
     ndk = os.environ.get("NDK_HOME") or os.environ.get("ANDROID_NDK_HOME")
-    if not ndk:
-        sdk = Path(os.environ["ANDROID_HOME"])
-        versions = sorted((sdk / "ndk").iterdir())
-        if not versions:
-            raise SystemExit("no NDK under ANDROID_HOME/ndk: set NDK_HOME")
-        ndk = str(versions[-1])
-    return Path(ndk) / "toolchains" / "llvm" / "prebuilt" / "windows-x86_64" / "bin" / "clang.exe"
+    root = Path(ndk) if ndk else newest_ndk()
+    return root / "toolchains" / "llvm" / "prebuilt" / "windows-x86_64" / "bin" / "clang.exe"
 
 
 def rewritten(args_file: Path) -> Path:
@@ -42,8 +39,19 @@ def rewritten(args_file: Path) -> Path:
 
 def main() -> int:
     target, *rest = sys.argv[1:]
-    args = [f"@{rewritten(Path(a[1:]))}" if a.startswith("@") else a.replace("\\", "/") for a in rest]
-    return subprocess.run([str(ndk_clang()), f"--target={target}", *args], check=False).returncode
+    fixed: list[Path] = []  # the rewritten args files, removed once the link is over
+    try:
+        args = []
+        for arg in rest:
+            if arg.startswith("@"):
+                fixed.append(rewritten(Path(arg[1:])))
+                args.append(f"@{fixed[-1]}")
+            else:
+                args.append(arg.replace("\\", "/"))
+        return subprocess.run([str(ndk_clang()), f"--target={target}", *args], check=False).returncode
+    finally:
+        for path in fixed:
+            path.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

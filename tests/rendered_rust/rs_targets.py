@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.832787
-Revised: 2026/12/15 12:49:59.209721
+Revised: 2026/12/20 12:27:09.120531
 
 The Rust app on each platform it ships to, behind one interface, so every rendered case runs on all of them:
 
@@ -73,7 +73,6 @@ class Target:
 
     name = ""
     page = None
-    scale_factor = 0  # device pixels per dp the page is pinned to; 0 keeps the device's own
 
     # ---- the driver ---------------------------------------------------------------
     def wait_ready(self) -> None:
@@ -139,19 +138,11 @@ class Target:
         self.wait_state(lambda s: s["screen"] == route)
 
     def resize(self, window_width: int) -> None:
-        cdp = self.page.context.new_cdp_session(self.page)
-        try:
-            cdp.send(
-                "Emulation.setDeviceMetricsOverride",
-                {
-                    "width": client_width(window_width),
-                    "height": CLIENT_HEIGHT,
-                    "deviceScaleFactor": self.scale_factor,
-                    "mobile": False,
-                },
-            )
-        finally:
-            cdp.detach()
+        """The page as a window `window_width` wide gives it, checked: an override sent through a DevTools session of
+        its own ended with that session, so the "narrow" captures were the default width up to 2.3.1."""
+        width = client_width(window_width)
+        self.page.set_viewport_size({"width": width, "height": CLIENT_HEIGHT})
+        self.page.wait_for_function("width => window.innerWidth === width", arg=width)
 
     def settle(self) -> None:
         """Stylesheets and fonts loaded, pictures decoded and two frames drawn."""

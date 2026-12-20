@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.083729
-+ Revised: 	2026/12/08 16:11:29.230122
++ Revised: 	2026/12/20 12:27:07.780590
 */
 
 //! Restoring a backup: every event is replaced by the backup's, in one transaction, as `import_backup` in the
@@ -12,6 +12,7 @@ use timtapper_backup::{BackupError, BackupEvent, BackupRound, parse_backup};
 use timtapper_events::{GameResult, Kind, StoreError};
 
 use crate::SqliteStore;
+use crate::lookup::event_type_id;
 
 /// Why a backup wasn't restored; nothing was changed either way.
 #[derive(Debug, thiserror::Error)]
@@ -53,11 +54,7 @@ fn replace_events(tx: &Transaction, events: &[BackupEvent]) -> rusqlite::Result<
 }
 
 fn insert_event(tx: &Transaction, ev: &BackupEvent) -> rusqlite::Result<i64> {
-    let type_id: i64 = tx.query_row(
-        "SELECT id FROM event_type WHERE \"key\" = ?1",
-        [ev.event_type.key()],
-        |r| r.get(0),
-    )?;
+    let type_id = event_type_id(tx, ev.event_type)?;
     let leader_id = ev.leader.as_deref().map(|code| leader_id(tx, code)).transpose()?;
     let set_id = ev.set.as_deref().map(|code| set_id(tx, code)).transpose()?;
     tx.execute(

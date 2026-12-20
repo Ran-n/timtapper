@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/20 02:44:18.343521
++ Revised: 	2026/12/20 12:27:08.624283
 -->
 
 # User guide
@@ -16,9 +16,10 @@ What every screen does and why it behaves the way it does. New to Timtapper? The
 
 ## Events
 
-Every official One Piece TCG event type is available: Pirates Party, locals, release events, sealed, Heroines Battle,
-team battles, Store Championship, Treasure Cup, Flagship Battle, Extra Grand Battle, regional, national and World
-Championship, plus your own testing sessions and "other".
+Every official One Piece TCG event type is available: Pirates Party, locals, release events, sealed, Heroines
+Battle, team battles, Store Championship, Store Treasure Cup (a cup your store runs), Treasure Cup (the
+regional-level one), Flagship Battle, Extra Grand Battle, regional, national and World Championship, plus your own
+testing sessions and "other".
 
 Each event has a name, date, your leader, notes, the set it was played in, where you finished and how many played.
 Standings read the way players say them ("Top 4 · #3 of 32", "1st place", "Dropped"); testing sessions have none.
@@ -192,6 +193,9 @@ your home folder, so your account name isn't in it. Set `LOG_LEVEL=debug` before
 | "Timtapper … was handed to Android's installer" but nothing was installed | Android's confirmation was cancelled or closed: tap **Try again**. |
 | An update failed and "this device reported an error (the details are in the log)" | The details are in the app's log (see [Logs](#logs)); include it when you report it. |
 | "Your data was saved by a newer version of timtapper. Update timtapper to open it." | You went back to an older version. Install the newest one (the update banner offers it) to open the data. |
+| "Timtapper … is installed, but it couldn't start: …" | The update is already in place. Close Timtapper, then start it yourself. |
+| "timtapper could not open its database." | Another copy of Timtapper (the installed and the portable one, say) may hold your data: close it, then start Timtapper again. In the browser, reload the page. |
+| "Your settings file couldn't be read …" or "Timtapper couldn't read its settings file …" | Timtapper started with the default settings. A file it couldn't read is kept beside the settings (its name is in the message); your choices of language, theme and mode may need making again. If the message says the file couldn't be read, close any other copy of Timtapper and start it again. |
 | In the browser, your events are gone | The browser's site data was cleared, or it was a private window. Import your last backup (**Settings › Import backup**). |
 | In the browser, "Timtapper is open in another tab" | Only one tab opens your data, so two can't overwrite each other: close the other tab (or window) with Timtapper, then reload this one. |
 | In the browser, "Could not save to this browser's storage" | The browser's storage is full or refused the write. Export a backup at once, then free some space. |

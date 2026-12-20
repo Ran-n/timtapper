@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.972051
-+ Revised: 	2026/12/20 02:24:05.004613
++ Revised: 	2026/12/20 12:27:08.281541
 */
 
 //! The sentence a person reads when the store refuses or fails: one per [`Refusal`] and [`StoreError`] variant, in
@@ -54,9 +54,46 @@ pub fn read_error_sentence(error: &StoreError, tr: Translate<'_>) -> String {
 #[must_use]
 pub fn open_error_sentence(error: &StoreError, tr: Translate<'_>) -> String {
     match error {
-        StoreError::Database(_) => tr("timtapper could not open its database."),
+        StoreError::Database(_) => open_failed_with(OpenNextStep::for_target(), tr),
         other => store_error_sentence(other, tr),
     }
+}
+
+/// The sentence for a database that won't open, with the step the person can take next.
+#[must_use]
+pub fn open_failed_sentence(tr: Translate<'_>) -> String {
+    open_failed_with(OpenNextStep::for_target(), tr)
+}
+
+/// What a person can do when the database won't open.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OpenNextStep {
+    /// Windows and Android: another copy of the app may hold the data.
+    CloseOtherCopy,
+    /// The web: the page is the thing to start again.
+    ReloadPage,
+}
+
+impl OpenNextStep {
+    /// The step for the platform this build runs on.
+    #[must_use]
+    pub fn for_target() -> Self {
+        if cfg!(target_arch = "wasm32") {
+            Self::ReloadPage
+        } else {
+            Self::CloseOtherCopy
+        }
+    }
+}
+
+/// "timtapper could not open its database." and the next step, as one notice.
+fn open_failed_with(next: OpenNextStep, tr: Translate<'_>) -> String {
+    let failed = tr("timtapper could not open its database.");
+    let step = match next {
+        OpenNextStep::CloseOtherCopy => tr("Close any other copy of Timtapper, then start it again."),
+        OpenNextStep::ReloadPage => tr("Reload the page to try again."),
+    };
+    join_sentences(&failed, &step)
 }
 
 /// Two sentences told as one notice: the first gets a full stop when its wording has none (the error sentences don't
@@ -123,7 +160,10 @@ fn quoted(text: &str) -> String {
 mod tests {
     use timtapper_events::StoreError;
 
-    use super::{join_sentences, open_error_sentence, read_error_sentence, store_error_sentence};
+    use super::{
+        OpenNextStep, join_sentences, open_error_sentence, open_failed_sentence, open_failed_with, read_error_sentence,
+        store_error_sentence,
+    };
 
     fn english(s: &str) -> String {
         s.to_owned()
@@ -150,12 +190,26 @@ mod tests {
         let database = StoreError::Database("disk gone".into());
         assert_eq!(
             open_error_sentence(&database, &english),
-            "timtapper could not open its database."
+            open_failed_with(OpenNextStep::CloseOtherCopy, &english)
         );
         assert_eq!(
             open_error_sentence(&StoreError::Stale, &english),
             store_error_sentence(&StoreError::Stale, &english)
         );
+    }
+
+    #[test]
+    fn a_database_that_will_not_open_says_the_next_step() {
+        assert_eq!(
+            open_failed_with(OpenNextStep::CloseOtherCopy, &english),
+            "timtapper could not open its database. Close any other copy of Timtapper, then start it again."
+        );
+        assert_eq!(
+            open_failed_with(OpenNextStep::ReloadPage, &english),
+            "timtapper could not open its database. Reload the page to try again."
+        );
+        let database = StoreError::Database("disk gone".into());
+        assert_eq!(open_error_sentence(&database, &english), open_failed_sentence(&english));
     }
 
     #[test]

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.888813
-Revised: 2026/12/19 23:55:57.253798
+Revised: 2026/12/20 12:58:59.915963
 
 The event screen, tapped and typed as a person does (posted input), checked on screen and in the database: the
 cases of the Python app's tests/rendered/test_rendered_event.py and tests/ui/test_event_view.py. The demo's newest
@@ -34,7 +34,7 @@ def type_into(app, testid, text):
     """Replaces the field's text and leaves it (a change is saved when the field loses focus)."""
     box = field(app, testid)
     box.fill(text)
-    box.press("Tab")
+    box.blur()  # not Tab: in a date field that goes from the day to the month, still inside the field
     app.settle()
 
 
@@ -209,6 +209,40 @@ def test_changing_the_type_from_its_dropdown(shown):
     assert shown.event(newest)["type"] == "locals"
 
 
+def test_a_date_picked_in_the_calendar_is_saved_without_leaving_the_field(shown):
+    """Android's date dialog leaves the focus in the field: a date saved only on leaving it was lost when the app was
+    closed right after the pick. A calendar's pick reaches the page as one change, no key pressed, as `fill` does."""
+    newest = shown.show("/event/{newest}")
+    field(shown, "date").fill("2026-10-01")
+    shown.settle()
+    assert shown.event(newest)["date"] == "2026-10-01"
+
+
+def test_a_date_typed_with_keys_waits_until_the_field_is_left(shown):
+    if shown.name == "android":
+        pytest.skip("Android's date field opens a dialog: nobody types in it")
+    newest = shown.show("/event/{newest}")
+    before = shown.event(newest)["date"]
+    field(shown, "date").focus()
+    shown.page.keyboard.type("0")
+    shown.page.keyboard.type("1")
+    shown.settle()
+    assert shown.event(newest)["date"] == before, "not saved part-way"
+    field(shown, "date").blur()
+    shown.settle()
+    assert shown.event(newest)["date"] != before
+
+
+def test_a_store_treasure_cup_is_a_type_apart_from_the_treasure_cup(shown):
+    newest = shown.show("/event/{newest}")
+    field(shown, "type").select_option(label="Store Treasure Cup")
+    shown.settle()
+    assert shown.event(newest)["type"] == "store_treasure_cup"
+    shown.go("/events")
+    pills = shown.page.locator("[data-testid=event-type]").all_inner_texts()
+    assert sum("Store Treasure Cup" in pill for pill in pills) == 1, pills
+
+
 def test_a_cleared_date_is_refused_and_the_stored_one_comes_back(shown):
     """The date is required: clearing it used to leave a blank field while the store kept the old date."""
     newest = shown.show("/event/{newest}")
@@ -230,8 +264,8 @@ def test_delete_event_from_the_menu_after_confirming(shown):
     shown.tap("event-menu")
     shown.tap("delete-event")
     shown.tap("confirm-yes")
-    state = shown.wait_state(lambda s: s["screen"] == "/events")
-    assert newest not in [e["id"] for e in state["events"]]
+    # the list is read again a redraw after the screen changes
+    shown.wait_state(lambda s: s["screen"] == "/events" and newest not in [e["id"] for e in s["events"]])
     assert notice(shown) == "Event deleted"
 
 

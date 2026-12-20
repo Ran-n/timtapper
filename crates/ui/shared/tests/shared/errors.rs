@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.487685
-+ Revised: 	2026/12/20 00:16:59.742979
++ Revised: 	2026/12/20 12:27:08.491561
 */
 
 //! Every refusal and store failure reads as a translated sentence, never the raw English error.
@@ -85,7 +85,6 @@ fn every_store_failure_is_a_sentence_in_every_language() {
 const UPDATE_REASONS: &[&str] = &[
     "the check crashed",
     "the download stopped",
-    "the download was cancelled",
     "no permission",
     "the update failed with administrator rights",
     "the update with administrator rights took too long, and may still finish on its own: restart timtapper later",
@@ -158,13 +157,13 @@ fn a_store_failure_is_one_complete_translated_sentence() {
     assert_eq!(read_error_sentence(&database, &es), "No se pudieron leer los datos.");
     assert_eq!(
         open_error_sentence(&database, &es),
-        "timtapper no pudo abrir su base de datos."
+        "timtapper no pudo abrir su base de datos. Cierra cualquier otra copia de Timtapper y luego vuelve a abrirlo."
     );
     let gl = |s: &str| Lang::Gl.translate(s);
     assert_eq!(store_error_sentence(&database, &gl), "Non se puido gardar o cambio.");
     assert_eq!(read_error_sentence(&database, &gl), "Non se puideron ler os datos.");
     assert_eq!(
         open_error_sentence(&database, &gl),
-        "timtapper non puido abrir a súa base de datos."
+        "timtapper non puido abrir a súa base de datos. Pecha calquera outra copia de Timtapper e despois ábreo de novo."
     );
 }

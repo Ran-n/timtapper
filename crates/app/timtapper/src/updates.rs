@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.366145
-+ Revised: 	2026/12/15 15:46:57.724245
++ Revised: 	2026/12/20 12:27:07.240018
 */
 
 //! The in-app updater, wired into the app: it keeps the screens' [`UpdateState`] current and does what Settings
@@ -229,16 +229,21 @@ impl Handle {
         }
     }
 
-    fn installed(&self, outcome: Result<Installed, UpdateError>, version: String) {
+    fn installed(&self, outcome: Result<Option<Installed>, UpdateError>, version: String) {
         *self.0.cancel.borrow_mut() = None;
         match outcome {
-            Ok(Installed::Replaced(exe)) => {
+            Ok(None) => {
+                // cancelled by the person: back to the offer, with nothing to say
+                tracing::info!(target: "timtapper::update", version, "update download cancelled");
+                self.set_state(|s| s.task = UpdateTask::Idle);
+            }
+            Ok(Some(Installed::Replaced(exe))) => {
                 tracing::info!(target: "timtapper::update", version, "update installed");
                 *self.0.exe.borrow_mut() = Some(exe);
                 self.set_state(|s| s.task = UpdateTask::Installed { version });
                 self.restart_now(); // nothing in the app is ever mid-way: edits are saved as they are made
             }
-            Ok(Installed::HandedOver) => self.set_state(|s| s.task = UpdateTask::HandedOver { version }),
+            Ok(Some(Installed::HandedOver)) => self.set_state(|s| s.task = UpdateTask::HandedOver { version }),
             Err(error) => {
                 tracing::error!(target: "timtapper::update", ?error, "update not installed");
                 self.set_state(|s| {

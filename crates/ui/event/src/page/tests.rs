@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/14 19:24:16.612740
-+ Revised: 	2026/12/20 02:24:04.468482
++ Revised: 	2026/12/20 12:27:08.039877
 */
 
 //! The opened rounds kept per event, the latest shown first; the event screen's failures and its menu.
@@ -9,7 +9,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 
-use dioxus::prelude::*;
+use dioxus::{dioxus_core::NoOpMutations, prelude::*};
 use timtapper_events::{EventStore, EventType, Kind, NewEvent, ROUNDS_MAX, Refusal, StoreError};
 use timtapper_ui_shared::{
     Confirmer, Services,
@@ -133,11 +133,13 @@ thread_local! {
     static ASKED_ID: Cell<i64> = const { Cell::new(0) };
 }
 
-/// A router with one screen, which asks the delete question the way the event's ⋮ menu does.
+/// A router with the list and a screen that asks the delete question the way the event's ⋮ menu does.
 #[derive(Routable, Clone, PartialEq, Debug)]
 enum Probe {
     #[route("/")]
     Asking {},
+    #[route("/events")]
+    List {},
 }
 
 /// The probe's screen: it asks the question on mount and keeps the confirmer for the test.
@@ -149,6 +151,12 @@ fn Asking() -> Element {
     use_hook(move || ask_delete(&edits, ASKED_ID.with(Cell::get), navigator()));
     ASKED.with_borrow_mut(|asked| *asked = Some(confirmer));
     rsx! {}
+}
+
+/// Where a deleted event leaves for.
+#[component]
+fn List() -> Element {
+    rsx! { p { "the events list" } }
 }
 
 /// The confirm dialog is a sibling of the router, as in the shell.
@@ -179,4 +187,7 @@ fn a_delete_answered_outside_the_router_deletes_and_leaves_for_the_list() {
         setup.store.events().expect("readable").is_empty(),
         "the event was deleted"
     );
+    dom.render_immediate(&mut NoOpMutations);
+    let html = dioxus_ssr::render(&dom);
+    assert!(html.contains("the events list"), "{html}");
 }

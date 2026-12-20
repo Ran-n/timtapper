@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.240194
-+ Revised: 	2026/12/20 02:24:03.007607
++ Revised: 	2026/12/20 12:27:07.678345
 */
 
 //! Small remembered values (the leader check's state now; every setting later): text by key, kept in
@@ -15,7 +15,7 @@ mod native;
 mod web;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use native::Prefs;
+pub use native::{OpenError, Prefs, keep_aside};
 #[cfg(target_arch = "wasm32")]
 pub use web::Prefs;
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 15:46:45.008596
-+ Revised: 	2026/12/20 02:24:02.358234
++ Revised: 	2026/12/20 12:27:07.294960
 */
 
 //! Putting a verified download in place (the program replaced, or Android's installer handed the APK), and deciding
@@ -23,6 +23,11 @@ pub(super) fn discard(download: &std::path::Path, placed: &Result<Installed, Upd
         tracing::info!(target: "timtapper::update", "the downloaded update is kept: it may still be in use");
         return;
     }
+    delete(download);
+}
+
+/// Deletes the download; one already gone is fine.
+pub(super) fn delete(download: &std::path::Path) {
     if let Err(err) = std::fs::remove_file(download)
         && err.kind() != std::io::ErrorKind::NotFound
     {

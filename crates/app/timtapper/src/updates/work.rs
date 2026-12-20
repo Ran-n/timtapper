@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.556446
-+ Revised: 	2026/12/20 02:24:02.536505
++ Revised: 	2026/12/20 12:27:07.356566
 */
 
 //! The updater's work off the UI thread: the check (thread `timtapper-update`) and the download and install
@@ -10,7 +10,7 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use dioxus::prelude::*;
 use futures_util::StreamExt;
@@ -23,7 +23,19 @@ use timtapper_updater::signature::trusted_keys;
 use timtapper_updater::source::HttpSource;
 use timtapper_updater::target::{Target, VERSION};
 
-use super::place::{discard, place};
+use super::place::{delete, discard, place};
+
+/// What the download's thread tells the UI.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Step {
+    /// The bytes so far, and the size when the server said it.
+    Bytes(u64, Option<u64>),
+    /// The file is verified and goes into place: it can't be cancelled any more.
+    Installing,
+}
+
+/// Where the download's thread sends its steps.
+type Steps = futures_channel::mpsc::UnboundedSender<Step>;
 
 /// Where an installed update went.
 pub(crate) enum Installed {
@@ -83,11 +95,15 @@ pub(crate) async fn check(target: Target, skipped: Option<semver::Version>) -> S
         .unwrap_or_else(|| Status::Failed(vec![("timtapper".into(), "the check crashed".into())]))
 }
 
-/// Shows the download's progress in `state`. The signal belongs to the app's root, so a write fails only while the app
+/// Shows `step` of the update to `version` in `state`. The signal belongs to the app's root, so a write fails only while the app
 /// is closing: that is logged, not a panic in a task still finishing.
-fn show_progress(mut state: Signal<UpdateState>, version: String, done: u64, total: Option<u64>) {
+fn show_step(mut state: Signal<UpdateState>, version: String, step: Step) {
+    let task = match step {
+        Step::Bytes(done, total) => UpdateTask::Downloading { version, done, total },
+        Step::Installing => UpdateTask::Installing { version },
+    };
     match state.try_write() {
-        Ok(mut current) => current.task = UpdateTask::Downloading { version, done, total },
+        Ok(mut current) => current.task = task,
         Err(err) => tracing::warn!(target: "timtapper::update", %err, "the download's progress isn't shown"),
     }
 }
@@ -97,13 +113,13 @@ pub(crate) async fn download_and_install(
     offer: Offer,
     cancel: Arc<AtomicBool>,
     state: Signal<UpdateState>,
-) -> Result<Installed, UpdateError> {
-    let (progress, mut updates) = futures_channel::mpsc::unbounded::<(u64, Option<u64>)>();
+) -> Result<Option<Installed>, UpdateError> {
+    let (progress, mut updates) = futures_channel::mpsc::unbounded::<Step>();
     let shown = spawn(async move {
-        while let Some((done, total)) = updates.next().await {
+        while let Some(step) = updates.next().await {
             let downloading = state.peek().task.clone();
             if let UpdateTask::Downloading { version, .. } = downloading {
-                show_progress(state, version, done, total);
+                show_step(state, version, step);
             }
         }
     });
@@ -111,8 +127,8 @@ pub(crate) async fn download_and_install(
     let version = offer.release.version.to_string();
     // Quitting raises the flag and waits up to 1.5 s for this task. The download checks the flag between reads, so a
     // read in progress can outlast that wait and the process exits with a partial file; the next start's tidy_up
-    // removes it (a file another run still holds locked is kept). The swap doesn't check the flag: a plain one takes
-    // a few milliseconds, and shutdown waits for it. An elevated update's helper is a separate process, which runs on
+    // removes it (a file another run still holds locked is kept). The flag is checked once more before the swap, and
+    // the swap itself doesn't check it: a plain one takes a few milliseconds, and shutdown waits for it. An elevated update's helper is a separate process, which runs on
     // after the app exits.
     let task = timtapper_lifecycle::global().register("update download", Arc::clone(&cancel));
     let job = move || {
@@ -133,23 +149,35 @@ pub(crate) async fn download_and_install(
 fn install_verified(
     offer: &Offer,
     cancel: Arc<AtomicBool>,
-    progress: &futures_channel::mpsc::UnboundedSender<(u64, Option<u64>)>,
-) -> Result<Installed, UpdateError> {
+    progress: &Steps,
+) -> Result<Option<Installed>, UpdateError> {
     let version = offer.release.version.to_string();
     let page = offer.release.page.clone();
-    let verified = fetch_verified(offer, cancel, progress)?;
+    let stop = Arc::clone(&cancel);
+    let Some(verified) = fetch_verified(offer, cancel, progress)? else {
+        return Ok(None);
+    };
     tracing::info!(target: "timtapper::update", version, "update downloaded and verified");
+    if !goes_into_place(&stop, progress) {
+        delete(&verified.path);
+        return Ok(None);
+    }
     let placed = place(&verified, &version, &page);
     discard(&verified.path, &placed);
-    placed
+    placed.map(Some)
+}
+
+/// Whether a verified download is installed: not when it was cancelled as it finished. From here Cancel is not offered.
+fn goes_into_place(cancel: &AtomicBool, progress: &Steps) -> bool {
+    if cancel.load(Ordering::SeqCst) {
+        return false;
+    }
+    let _ = progress.unbounded_send(Step::Installing); // the UI may have gone: nobody to tell
+    true
 }
 
 /// Downloads `offer` into the download folder and checks it; the failure says what went wrong, for this version.
-fn fetch_verified(
-    offer: &Offer,
-    cancel: Arc<AtomicBool>,
-    progress: &futures_channel::mpsc::UnboundedSender<(u64, Option<u64>)>,
-) -> Result<Verified, UpdateError> {
+fn fetch_verified(offer: &Offer, cancel: Arc<AtomicBool>, progress: &Steps) -> Result<Option<Verified>, UpdateError> {
     let version = offer.release.version.to_string();
     let page = offer.release.page.clone();
     let failed = |reason: String| UpdateError::Download {
@@ -168,31 +196,48 @@ fn fetch_verified(
         limits: Limits::RELEASE,
     };
     let mut report = progress_reporter(progress);
-    download.run(offer, &mut report).map_err(|e| match e {
+    settle(download.run(offer, &mut report), &version, &page)
+}
+
+/// What a download that ended says: the verified file, or `None` when the person cancelled it (no error to show), or
+/// the failure for this version.
+fn settle(result: Result<Verified, DownloadError>, version: &str, page: &str) -> Result<Option<Verified>, UpdateError> {
+    match result {
+        Ok(verified) => Ok(Some(verified)),
+        Err(DownloadError::Cancelled) => Ok(None),
+        Err(e) => Err(failure_of(e, version, page)),
+    }
+}
+
+/// The failure a download's error stands for, as the person reads it.
+fn failure_of(error: DownloadError, version: &str, page: &str) -> UpdateError {
+    match error {
         DownloadError::Mismatch => UpdateError::Checksum {
-            version: version.clone(),
+            version: version.to_owned(),
         },
         unsigned @ (DownloadError::Signature(_) | DownloadError::Key(_)) => {
             // the message only says it isn't signed; which check refused it goes to the log
             tracing::warn!(target: "timtapper::update", error = %unsigned, "signature refused");
             UpdateError::Signature {
-                version: version.clone(),
+                version: version.to_owned(),
             }
         }
-        other => failed(other.to_string()),
-    })
+        other => UpdateError::Download {
+            version: version.to_owned(),
+            reason: other.to_string(),
+            page: page.to_owned(),
+        },
+    }
 }
 
 /// The download's progress callback: sends the bytes to the UI once per whole percent (or per MiB without a size).
-fn progress_reporter(
-    progress: &futures_channel::mpsc::UnboundedSender<(u64, Option<u64>)>,
-) -> impl FnMut(u64, Option<u64>) + use<'_> {
+fn progress_reporter(progress: &Steps) -> impl FnMut(u64, Option<u64>) + use<'_> {
     let mut shown = (0u64, 0u64);
     move |done: u64, total: Option<u64>| {
         let step = total.map_or(done >> 20, |t| done.saturating_mul(100) / t.max(1));
         if step != shown.1 || shown.0 == 0 {
             shown = (done, step);
-            let _ = progress.unbounded_send((done, total));
+            let _ = progress.unbounded_send(Step::Bytes(done, total));
         }
     }
 }

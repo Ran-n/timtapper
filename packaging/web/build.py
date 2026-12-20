@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:36:35.614171
-Revised: 2026/12/20 02:24:06.173907
+Revised: 2026/12/20 12:27:09.009943
 
 Build the web release: `dx build` for the web with the release environment (packaging/release_env.py), the asset
 paths Dioxus keeps scrubbed, the app's icon for the tab and the home screen, a service worker that keeps the build
@@ -22,8 +22,8 @@ Usage: python packaging/web/build.py [--version X.Y.Z] [--out DIR] [--unsigned] 
   --unsigned  a local test build: no .minisig (the release key isn't needed)
   --root      the copy for the domain root (GitHub Pages) instead of /timtapper/
 Needs dx 0.7.10, Node (its zlib makes the brotli copies) and the NDK's clang for SQLite's C code (ANDROID_NDK_HOME,
-else ~/Android/sdk's newest NDK). The built site is also left in target/web-site for the tests, and dx's output as
-it came in target/web-site-dx (target/web-site-root-dx for --root).
+else the newest NDK of the SDK at ANDROID_HOME or ~/Android/sdk). The built site is also left in target/web-site
+for the tests, and dx's output as it came in target/web-site-dx (target/web-site-root-dx for --root).
 """
 
 import argparse
@@ -41,11 +41,13 @@ import blake3
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "packaging"))
+sys.path.append(str(ROOT / "packaging" / "android"))
 
 import release_env  # noqa: E402
 import release_files  # noqa: E402
 from app_icon import add_web_icons  # noqa: E402
 from release_notes import workspace_version  # noqa: E402
+from signing import newest_ndk  # noqa: E402
 
 APP = ROOT / "crates" / "app" / "timtapper"
 OUTPUT = ROOT / "target" / "dx" / "timtapper" / "release" / "web"
@@ -60,11 +62,6 @@ PAGES = {"index.html", "404.html"}  # the page, which the worker keeps as "./"
 HIDE_UNTIL_STYLED = "body{visibility:hidden;animation:tt-show 0s 2s forwards}@keyframes tt-show{to{visibility:visible}}"
 COMPRESSIBLE = {".html", ".js", ".wasm", ".css", ".svg", ".json", ".ttf"}  # PNG and WOFF2 are compressed already
 DX = ["dx", "build", "--release", "--platform", "web", "--debug-symbols", "false", "--profile", "web-release"]
-
-
-def newest_ndk() -> Path:
-    versions = (Path.home() / "Android" / "sdk" / "ndk").iterdir()
-    return max(versions, key=lambda p: [int(x) for x in re.findall(r"\d+", p.name)])
 
 
 def wasm_compiler(env: dict[str, str]) -> dict[str, str]:

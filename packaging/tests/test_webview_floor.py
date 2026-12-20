@@ -2,12 +2,13 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/14 02:11:37.839571
-Revised: 2026/12/15 16:15:55.343390
+Revised: 2026/12/20 12:27:08.971840
 
 packaging/android/webview_floor.py and the workspace's .browserslistrc: a built APK's stylesheets keep to what
 Android 11's stock WebView (Chrome 83) knows, without building anything.
 """
 
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -58,8 +59,57 @@ def test_the_minifier_targets_android_11s_webview():
     assert "android >= 83" in targets
 
 
-def test_the_build_checks_every_package_and_empties_the_old_assets_first():
-    source = Path(build.__file__).read_text(encoding="utf-8")
-    assert "webview_floor.check(unsigned)" in source
-    assert "shutil.rmtree(ASSETS, ignore_errors=True)" in source
-    assert build.ASSETS == build.GRADLE_PROJECT / "app" / "src" / "main" / "assets"
+def test_the_build_checks_each_package_before_it_is_signed(tmp_path, monkeypatch):
+    """Behaviour, not text: a comment that names the check doesn't make the build run it."""
+    unsigned = tmp_path / "app.apk"
+    events: list[tuple] = []
+    monkeypatch.setattr(build, "use_abis", lambda abis: None)
+    monkeypatch.setattr(build, "set_version", lambda code, version: None)
+    monkeypatch.setattr(build, "gradle", lambda task, env: unsigned)
+    monkeypatch.setattr(build.release_env, "check", lambda path: events.append(("release_env", path)))
+    monkeypatch.setattr(build.webview_floor, "check", lambda path: events.append(("floor", path)))
+    monkeypatch.setattr(build, "sign_apk", lambda source, out, key: events.append(("sign", source)))
+
+    build.make(build.ARTIFACTS[0], "1.6.0", {}, key=None)
+
+    assert events == [("release_env", unsigned), ("floor", unsigned), ("sign", unsigned)]
+
+
+def test_a_stylesheet_that_fails_the_check_is_never_signed(tmp_path, monkeypatch):
+    signed: list[Path] = []
+    monkeypatch.setattr(build, "use_abis", lambda abis: None)
+    monkeypatch.setattr(build, "set_version", lambda code, version: None)
+    monkeypatch.setattr(build, "gradle", lambda task, env: tmp_path / "app.apk")
+    monkeypatch.setattr(build.release_env, "check", lambda path: None)
+
+    def too_new(path):
+        raise SystemExit("newer than Chrome 83")
+
+    monkeypatch.setattr(build.webview_floor, "check", too_new)
+    monkeypatch.setattr(build, "sign_apk", lambda source, out, key: signed.append(source))
+
+    with pytest.raises(SystemExit, match="newer than Chrome 83"):
+        build.make(build.ARTIFACTS[0], "1.6.0", {}, key=None)
+    assert signed == []
+
+
+def test_the_old_assets_are_gone_before_the_first_library_build(tmp_path, monkeypatch):
+    """dx adds each build's files beside the last one's, so the project's assets are emptied before the first dx."""
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    (assets / "old-dxh1.css").write_text("body{}", encoding="utf-8")
+    seen_by_dx: list[bool] = []
+
+    def dx(command, **kwargs):
+        if command[0] == "dx":
+            seen_by_dx.append((assets / "old-dxh1.css").exists())
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(build, "ASSETS", assets)
+    monkeypatch.setattr(build, "STAGE", tmp_path / "stage")
+    monkeypatch.setattr(build, "stage", lambda abi: None)  # the library copy is not under test here
+    monkeypatch.setattr(build.subprocess, "run", dx)
+
+    build.build_libraries({})
+
+    assert seen_by_dx == [False, False, False]

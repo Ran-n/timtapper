@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.152415
-+ Revised: 	2026/12/13 19:48:11.097860
++ Revised: 	2026/12/20 12:27:07.448854
 */
 
 //! Labels built from texts: an event type's name, a new event's name, a standing, a bracket, a card colour.
@@ -27,6 +27,7 @@ fn type_texts(key: &str) -> (&'static str, &'static str) {
         "heroines_battle" => ("Heroines Battle", "Heroines Battle #{n}"),
         "team" => ("Team battle", "Team battle #{n}"),
         "store_championship" => ("Store Championship", "Store Championship #{n}"),
+        "store_treasure_cup" => ("Store Treasure Cup", "Store Treasure Cup #{n}"),
         "treasure_cup" => ("Treasure Cup", "Treasure Cup #{n}"),
         "flagship" => ("Flagship Battle", "Flagship #{n}"),
         "extra_battle" => ("Extra Grand Battle", "Extra Battle #{n}"),

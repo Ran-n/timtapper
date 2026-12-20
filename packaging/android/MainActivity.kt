@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:18.632521
-+ Revised: 	2026/12/20 03:06:46.094307
++ Revised: 	2026/12/20 12:27:08.672352
 */
 
 // timtapper's Android activity, copied over the one dx generates (packaging/android/activity.py) before Gradle runs.
@@ -153,21 +153,17 @@ class MainActivity : WryActivity() {
         runOnUiThread { picker.launch(mimes.split(',').map { it.trim() }.toTypedArray()) }
     }
 
-    /** The newest pick. Only its answer reaches the page, which holds one pending request. UI thread only. */
-    private var latestPick = 0
-
-    /** Reads the picked files one at a time, so two large ones are never in memory together. */
+    /** Reads the picked file off the UI thread. The page asks for one pick at a time and waits for its answer. */
     private val reads = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     private fun deliverPicked(uri: Uri?) {
-        val pick = ++latestPick
         if (uri == null) {
-            answerPicked(pick, pickedScript("null"))
+            answerPicked(pickedScript("null"))
             return
         }
         reads.execute {
             val script = readPicked(uri)
-            runOnUiThread { answerPicked(pick, script) }
+            runOnUiThread { answerPicked(script) }
         }
     }
 
@@ -203,12 +199,11 @@ class MainActivity : WryActivity() {
         return picked.toString()
     }
 
-    /** Answers the page with `script` on the UI thread, unless a newer pick replaced this one or the screen is gone. */
-    private fun answerPicked(pick: Int, script: String) {
-        if (pick != latestPick) {
-            Log.i(TAG, "a newer pick replaced this one: its answer is not sent")
-            return
-        }
+    /**
+     * Answers the page with `script` on the UI thread, unless the screen is gone. A file too big to send for the memory
+     * left is answered as a failed read: without an answer the page would wait, and Import stay busy, for good.
+     */
+    private fun answerPicked(script: String) {
         val view = page
         if (isDestroyed || view == null) {
             Log.i(TAG, "the screen is gone: the pick's answer is not sent")
@@ -217,7 +212,7 @@ class MainActivity : WryActivity() {
         try {
             view.evaluateJavascript(script, null)
         } catch (e: OutOfMemoryError) {
-            Log.e(TAG, "the pick's answer couldn't be sent to the page", e)
+            view.evaluateJavascript(failedPick(e), null)
         }
     }
 

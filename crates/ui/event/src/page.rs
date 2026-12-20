@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.924350
-+ Revised: 	2026/12/20 02:24:04.366877
++ Revised: 	2026/12/20 12:27:07.996396
 */
 
 //! The event's screen (the Python app's (1.5.0) `ui/app.py`'s `/event/<id>` view and the Python app's (1.5.0)
@@ -16,7 +16,10 @@ mod rounds;
 #[cfg(test)]
 mod unreadable_tests;
 
-use dioxus::{prelude::*, router::Navigator};
+use dioxus::{
+    prelude::*,
+    router::{NavigationTarget, Navigator},
+};
 use timtapper_events::{Event, EventStore, Refusal, StoreError};
 use timtapper_prefs::OPEN_ROUNDS;
 use timtapper_ui_shared::{
@@ -175,7 +178,9 @@ fn ask_delete(edits: &Edits, id: i64, leave: Navigator) {
         on_yes: Action::new(move |()| {
             if yes.guard(|store| store.delete_event(id)) {
                 yes.notifier.info(yes.appearance.tr("Event deleted"));
-                leave.replace(EVENTS_PATH);
+                // named as a screen of the app: a bare path is looked up in the scope's router, and the dialog has none,
+                // so it would be taken for another site and the app would show the router's failure page
+                leave.replace(NavigationTarget::Internal(EVENTS_PATH.to_owned()));
             }
         }),
     });

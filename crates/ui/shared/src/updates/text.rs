@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.359659
-+ Revised: 	2026/12/20 02:58:46.614143
++ Revised: 	2026/12/20 12:27:08.409526
 */
 
 //! Every sentence the updater shows, translated: the Settings status line, the download's progress, the errors and
@@ -87,7 +87,6 @@ fn exact_reason(reason: &str) -> Option<&'static str> {
     let known = match reason {
         "the check crashed" => to_translate("the check crashed"),
         "the download stopped" => to_translate("the download stopped"),
-        "the download was cancelled" => to_translate("the download was cancelled"),
         "no permission" => to_translate("no permission"),
         "the update failed with administrator rights" => to_translate("the update failed with administrator rights"),
         "the update with administrator rights took too long, and may still finish on its own: restart timtapper later" => {
@@ -135,6 +134,12 @@ pub fn error_sentence(error: &UpdateError, tr: Translate<'_>) -> String {
                 "Timtapper couldn't replace itself at {path}: {reason}. Download it from the release page instead: {page}",
             ),
             &[("path", path), ("reason", &reason_text(reason, tr)), ("page", page)],
+        ),
+        UpdateError::Restart { version, reason } => fill(
+            &tr(
+                "Timtapper {version} is installed, but it couldn't start: {reason}. Close Timtapper, then start it yourself.",
+            ),
+            &[("version", version), ("reason", &reason_text(reason, tr))],
         ),
         UpdateError::Download { version, reason, page } => fill(
             &tr("Timtapper {version} couldn't be downloaded: {reason}. Try again, or download it from {page}"),

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 16:48:39.250705
-+ Revised: 	2026/12/06 16:48:39.250705
++ Revised: 	2026/12/20 12:27:08.544597
 */
 
 //! The `updates` command: puts the updater's state, as the screens see it, into a named case, so the rendered tests
@@ -63,6 +63,7 @@ fn task(name: &str) -> Result<UpdateTask, String> {
             done: 42,
             total: Some(100),
         },
+        "installing" => UpdateTask::Installing { version },
         "installed" => UpdateTask::Installed { version },
         "handed_over" => UpdateTask::HandedOver { version },
         other => return Err(format!("no update task {other:?}")),

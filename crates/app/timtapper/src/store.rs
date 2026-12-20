@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:23.814474
-+ Revised: 	2026/12/20 10:30:42.515013
++ Revised: 	2026/12/20 12:43:16.893075
 */
 
 //! Opening this platform's store: the database file in the shared data folder, or on the web the bytes the
@@ -128,7 +128,7 @@ mod tests {
         let open = StoreError::Database("disk gone".into());
         assert_eq!(
             start_sentence(&open, Lang::En),
-            "timtapper could not open its database."
+            "timtapper could not open its database. Close any other copy of Timtapper, then start it again."
         );
         assert!(!start_sentence(&open, Lang::En).contains("Could not save"));
     }

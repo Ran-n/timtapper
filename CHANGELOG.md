@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/20 10:30:42.617264
++ Revised: 	2026/12/20 12:43:17.051779
 -->
 
 # Changelog
@@ -12,10 +12,14 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [Unreleased]
 
+### Added
+
+- Event type **Store Treasure Cup**, for a Treasure Cup your store runs, apart from the regional-level Treasure Cup. Versions before 2.4.0 can't read your events, or a backup of them, once one has this type
+
 ### Changed
 
 - New logo: a smiling card with a crown, in the app, on its icon everywhere, on share images and on the website
-- Settings no longer ends with a Thanks section: the credits and third-party licences are on a **Credits** page, opened from a small link in Settings › About; the fan-made notice stays in About
+- Settings no longer ends with a Thanks section: the credits and third-party licences are on a **Credits** page, opened from a small link in Settings › About; About starts with the app, its version and its author, and ends with the fan-made notice in small print
 - The log no longer holds your account name: folders in it start from `~`, your home folder
 - The Spanish and Galician win and loss letters read V and D
 - Credits name the Material Icons' licence as Apache License 2.0 (it was wrongly given as Creative Commons Attribution 4.0), and its bundled text is Apache 2.0 with Google's copyright line
@@ -38,7 +42,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - A switch that is off can be told from its background in every theme, light and dark
 - The Filters button stays in place, dimmed and focusable, while a filter is picked
 - A leftover update report from an earlier failed update no longer blocks the report of the next one
-- The event's date is saved when you leave the field or press Enter, not at each change, so a year typed digit by digit is no longer refused halfway or reset under the cursor
+- An event's date typed with the keyboard is saved when you leave the field or press Enter, not at each change, so a year typed digit by digit is no longer refused halfway or reset under the cursor
 - Android: picking a backup near the 50 MB limit no longer freezes the screen while it is read, and a read the phone runs out of memory for is reported instead of closing the app
 - A backup refused for a value that looks like a placeholder, such as `{event}`, shows that value as written in the message
 - The Simulator's player count refuses "1e" or "-" with a message and keeps the size, instead of clearing it
@@ -75,6 +79,14 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
   - an all-users update gives up waiting after 10 minutes and keeps its download (it may still finish; restart later to see), and removes the old program it moved aside, at the next restart if it is in use
   - an all-users update that fails now says why in the app's log
 - Behind the scenes: start-up clean-up runs in the background, so the window doesn't wait for it; the update checks sleep until they are due instead of waking several times a second; a crash in any part of the app is written to the log
+- An update that installed but couldn't start again says so, with its version and the reason, and asks you to close Timtapper and start it yourself; the banner and Settings › Updates no longer say it starts when you close Timtapper, because it never did
+- Cancelling an update's download goes back to the offer without an error, also as it finishes (the update was installed anyway); while the update is put in place the app says "Installing" and offers no Cancel
+- Two copies of Timtapper open at once (installed and portable) no longer undo each other's settings: each save changes only the setting it made
+- At start, Timtapper says when it moved an unreadable settings file aside (naming the file) and uses the defaults; a settings file that is only locked for a moment is not moved aside
+- Going back to the events list always returns to the place you left; it could land somewhere else on Windows and Android
+- In a small window: the themes keep two columns, an event's type is no longer cut off beside the date, and the update banner's × stays beside its text
+- "Best matchup" and "Worst matchup" leave out rounds whose opponent wasn't noted, so "Unknown leader" is never one of them (those rounds stay in the list)
+- When the database can't be opened, the start screen says what to do next: close any other copy of Timtapper, or on the web reload the page
 
 ### Security
 

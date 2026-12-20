@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.741561
-+ Revised: 	2026/12/20 02:58:46.481649
++ Revised: 	2026/12/20 12:27:08.250647
 */
 
 /*
@@ -132,6 +132,7 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 .segment { flex: 1; display: inline-flex; align-items: center; justify-content: center; min-height: 40px;
            padding: 0 8px; border: 0; background: none; cursor: pointer; font-size: 13px; font-weight: 600;
            white-space: nowrap; }
+.segment .icon { margin-right: 4px; }
 .segment + .segment { border-left: 1px solid var(--outline); }
 .segment.selected { background: var(--primary-container); }
 .segment:first-child { border-radius: 19px 0 0 19px; }
@@ -206,6 +207,12 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 .update-banner .buttons { display: flex; align-items: center; margin: 2px 4px 2px auto; }
 /* primary text on its own container falls below 4.5:1: the banner's text button takes the text colour */
 .update-banner .text-button { color: var(--fg); }
+.update-banner .icon-button { flex: none; }
+/* where the buttons take a line of their own, the × stays beside the text instead of wrapping to a third line */
+@media (max-width: 599px) {
+  .update-banner .icon-button { order: 1; }
+  .update-banner .buttons { order: 2; }
+}
 
 /* ---- flex spacing without `gap` ---------------------------------------------------------------------------- */
 /* Android 11's WebView 83 has no flex `gap` (Chrome 84+), so each flex container's space between its children is a
