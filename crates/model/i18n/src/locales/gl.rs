@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/20 17:15:17.716730
++ Revised: 	2026/12/20 17:52:54.864069
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -108,7 +108,6 @@ pub static GL: &[(&str, &str)] = &[
         "Couldn't move your data to {to} ({reason}): using {from} until the next start",
         "Non se puideron mover os teus datos a {to} ({reason}): úsase {from} ata o seguinte inicio",
     ),
-    ("Credits", "Créditos"),
     ("Dark", "Escuro"),
     ("Date", "Data"),
     ("Delete", "Borrar"),
@@ -335,6 +334,7 @@ pub static GL: &[(&str, &str)] = &[
     ),
     ("Theme", "Tema"),
     ("They chose turn", "Escolleu o rival"),
+    ("Third-party licences", "Licenzas de terceiros"),
     (
         "This copy was built from source. Update it with git pull and a new build.",
         "Esta copia compilouse desde o código fonte. Actualízaa con git pull e unha nova compilación.",

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 20:12:00.000000
-+ Revised: 	2026/12/15 20:24:18.344594
++ Revised: 	2026/12/20 17:52:57.629489
 */
 
 //! A screen's top bar behind a back button: the back arrow, the screen's title, and whatever controls the screen puts
@@ -36,10 +36,10 @@ mod tests {
     #[test]
     fn the_back_bar_has_a_named_back_button_and_the_title() {
         let html = render(|| {
-            rsx! { Harness { setup: Setup::new(), BackBar { title: "Credits".to_owned(), on_back: Callback::new(|()| {}), children: rsx! {} } } }
+            rsx! { Harness { setup: Setup::new(), BackBar { title: "Event".to_owned(), on_back: Callback::new(|()| {}), children: rsx! {} } } }
         });
         assert!(html.contains("data-testid=\"back\""), "{html}");
         assert!(html.contains("aria-label=\"Back\""), "{html}");
-        assert!(html.contains("<h1>Credits</h1>"), "{html}");
+        assert!(html.contains("<h1>Event</h1>"), "{html}");
     }
 }

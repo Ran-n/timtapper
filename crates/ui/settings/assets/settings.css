@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.301774
-+ Revised: 	2026/12/20 12:27:08.080902
++ Revised: 	2026/12/20 17:52:55.450606
 */
 
 /* Settings: the theme previews. Each swatch carries its theme's light (--l-*) and dark (--d-*) colours; the rules
@@ -64,9 +64,6 @@
 .about-links { display: flex; flex-wrap: wrap; font-size: 13px; }
 .about-links a, .about a[href^="mailto"] { color: var(--primary); font-weight: 600; }
 .about-links a { min-height: 40px; display: inline-flex; align-items: center; }
-/* Credits: a link-looking button (it opens a page in the app, not a site) */
-.about-links .link-button { min-height: 40px; display: inline-flex; align-items: center; padding: 0; border: 0;
-  background: none; color: var(--primary); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .about .small { font-size: 13px; }
 .about .about-notice { font-size: 10px; line-height: 1.4; }
 
@@ -82,4 +79,7 @@
 .about-links > * { margin: 0 8px; }
 .about > .about-links { margin: 0 -8px; }
 .about > .licence { margin-top: 0; }
+/* what isn't Breren's, under the licence's text */
+.third-party { padding: 10px 0 0 12px; font-size: 13px; }
+.third-party .text { margin: 6px 0 0; font-size: 12px; }
 .about > .about-notice { margin-top: 4px; }

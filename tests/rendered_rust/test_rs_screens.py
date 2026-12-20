@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.942497
-Revised: 2026/12/20 17:19:17.953015
+Revised: 2026/12/20 17:53:00.633091
 
 Every screen as rendered, against reviewed baselines (rs_checks.py), in light and dark, at the narrowest window and in
 the longest locales (Spanish and Galician); and every text on each at a 4.5:1 contrast or better.
@@ -168,37 +168,29 @@ def test_the_about_section(shown, mode, lang, tmp_path):
 
 
 @pytest.mark.parametrize(("mode", "lang"), ABOUT)
-def test_the_credits_page(shown, mode, lang, tmp_path):
-    """About's small Credits link opens the credits on their own page, above the tabs."""
+def test_the_open_licence(shown, mode, lang, tmp_path):
+    """What isn't Breren's is under the app's own licence, seen only once that is opened."""
     shown.show("/settings", mode=mode, width=360, lang=lang)
-    shown.page.locator("[data-testid=about-credits]").scroll_into_view_if_needed()
-    shown.tap("about-credits")
-    shown.page.wait_for_selector("[data-testid=credits]")
-    check(shown, f"credits-{mode}-{lang}-narrow", tmp_path)
-
-
-def test_the_credits_page_goes_back_to_settings(shown):
-    shown.show("/settings", mode="light")
-    shown.page.locator("[data-testid=about-credits]").scroll_into_view_if_needed()
-    shown.tap("about-credits")
-    shown.page.wait_for_selector("[data-testid=credits]")
-    shown.tap("back")
-    shown.page.wait_for_selector("[data-testid=about]")
-    assert shown.page.locator("[data-testid=credits]").count() == 0
+    others = shown.page.locator("[data-testid=third-party]")
+    assert not others.is_visible()
+    shown.tap("licence-app-summary")
+    shown.page.locator("[data-testid=licence-app] > .licence-body").wait_for(timeout=15_000)
+    shown.page.evaluate("document.querySelector('[data-testid=third-party]').scrollIntoView({block: 'center'})")
+    assert others.is_visible()
+    check(shown, f"licence-open-{mode}-{lang}-narrow", tmp_path)
 
 
 def test_every_licence_opens_in_place(shown):
     """Each licence text is fetched from the app's own assets when its section opens, on every target."""
-    for route, testid, words in [
-        ("/settings", "licence-app", "PayBack"),
-        ("/credits", "licence-poppins", "SIL OPEN FONT LICENSE"),
-        ("/credits", "licence-icons", "Copyright Google LLC"),
-        ("/credits", "licence-jester", "MIT License"),
-        ("/credits", "licence-crates", "Apache License"),
+    shown.show("/settings", mode="light")
+    for testid, words in [
+        ("licence-app", "PayBack"),
+        ("licence-poppins", "SIL OPEN FONT LICENSE"),
+        ("licence-icons", "Copyright Google LLC"),
+        ("licence-jester", "MIT License"),
+        ("licence-crates", "Apache License"),
     ]:
-        shown.show(route, mode="light")
-        section = shown.page.locator(f"[data-testid={testid}]")
-        section.locator("summary").click()
-        body = section.locator(".licence-body")
+        shown.page.locator(f"[data-testid={testid}-summary]").click()
+        body = shown.page.locator(f"[data-testid={testid}] > .licence-body")
         body.wait_for(timeout=15_000)
         assert words in body.inner_text(), f"{testid}: {body.inner_text()[:300]}"
