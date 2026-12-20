@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:33:13.609066
-+ Revised: 	2026/12/20 02:24:04.062799
++ Revised: 	2026/12/20 22:39:28.415926
 */
 
 //! `timtapper-sign` end to end: a generated key signs a release file that the updater's check and an independent
@@ -361,7 +361,28 @@ fn a_new_key_is_readable_by_its_owner_alone() {
     let acl = timtapper_sign::acl::dacl_text(&file).expect("read the access list");
     let user = timtapper_sign::acl::user_sid_text().expect("the user's SID");
     // protected (no inherited entries), and exactly one allow entry: full access for the current user, by its SID
-    assert_eq!(acl, format!("D:P(A;;FA;;;{user})"));
+    assert_eq!(acl, format!("D:P(A;;FA;;;{})", sddl_name(&user)));
+}
+
+/// How SDDL writes an account: the built-in Administrator (RID 500, a CI runner's user) and Guest (501) by their
+/// aliases, every other account by its SID.
+#[cfg(windows)]
+fn sddl_name(sid: &str) -> &str {
+    if sid.ends_with("-500") {
+        "LA"
+    } else if sid.ends_with("-501") {
+        "LG"
+    } else {
+        sid
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn the_built_in_accounts_are_written_by_their_aliases() {
+    assert_eq!(sddl_name("S-1-5-21-1-2-3-500"), "LA");
+    assert_eq!(sddl_name("S-1-5-21-1-2-3-501"), "LG");
+    assert_eq!(sddl_name("S-1-5-21-1-2-3-1001"), "S-1-5-21-1-2-3-1001");
 }
 
 #[cfg(windows)]
