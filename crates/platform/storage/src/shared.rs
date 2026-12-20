@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:26.653703
-+ Revised: 	2026/12/19 23:22:41.505717
++ Revised: 	2026/12/20 02:24:03.411458
 */
 
 //! One database for the whole app, shared by every screen and the background leader check. Each call borrows the
@@ -128,6 +128,7 @@ impl SharedStore {
     /// `save_to_browser`), and each keep answers `Stale` too: the UI tells the person (once, then a banner while the tab
     /// stays stale).
     pub async fn keep(&self) -> Result<(), StoreError> {
+        self.check(Write::Keep)?;
         let store = self.clone();
         let saved = detached(
             async move { store.keeps.keep(|| store.save_to_browser()).await },
@@ -288,6 +289,7 @@ impl LeaderStore for SharedStore {
     type Error = StoreError;
 
     fn upsert_leaders(&mut self, records: &[LeaderRecord]) -> Result<Upserted, StoreError> {
+        self.check(Write::Leaders)?;
         self.store.borrow_mut().upsert_leaders(records)
     }
 

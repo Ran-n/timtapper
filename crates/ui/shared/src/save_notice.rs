@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/20 10:00:00.000000
-+ Revised: 	2026/12/20 00:16:57.674610
++ Revised: 	2026/12/20 02:24:05.177745
 */
 
 //! Telling a failed save once: a [`NoticeOnce`] shared by a tab's clones, and the rule for whether a failure's notice is
@@ -40,7 +40,8 @@ pub fn notice_due(notice: &NoticeOnce, error: &StoreError) -> bool {
 }
 
 /// Tells the person that the database could not be kept: logged with why, and told as a notice in the scope that
-/// `reporter` was taken from, unless [`notice_due`] leaves the notice out.
+/// `reporter` was taken from, unless [`notice_due`] leaves the notice out. This is the one place a refused save is
+/// logged, so the layers that met it (the keep, the sync, the install) only return it.
 pub fn tell_not_kept(reporter: Reporter, notice: &NoticeOnce, error: &StoreError) {
     tracing::error!(error = %error, "database not kept");
     if !notice_due(notice, error) {

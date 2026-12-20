@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:06.543416
-+ Revised: 	2026/12/05 21:44:35.081891
++ Revised: 	2026/12/20 02:24:02.710988
 */
 
 //! timtapper's leader catalogue: leaders and sets, searching them, the set an event was played in, reading the card
@@ -22,7 +22,7 @@ mod sync;
 
 pub use codes::{clean_name, is_card_code, is_set_code, set_code_of};
 pub use colors::{CARD_COLORS, UNKNOWN_COLOR, leader_hues, rgb};
-pub use day::{day_from_parts, day_from_unix, is_iso_day};
+pub use day::{day_from_parts, day_from_unix, is_iso_day, stamp_from_unix};
 pub use html::table_rows;
 pub use leader::{Leader, LeaderFilter, filter_leaders, search};
 pub use record::{Bundled, LeaderRecord};

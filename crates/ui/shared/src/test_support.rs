@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.014930
-+ Revised: 	2026/12/19 23:22:43.365150
++ Revised: 	2026/12/20 02:24:05.281889
 */
 
 //! Stand-ins for the services the app wires (feature `test-support`, for the UI crates' tests only): a real SQLite
@@ -19,6 +19,10 @@ use dioxus::prelude::*;
 use timtapper_events::Event;
 use timtapper_i18n::Lang;
 use timtapper_storage::{SharedStore, SqliteStore};
+
+mod failing;
+
+pub use failing::{Unreadable, logged, redraw_after_write};
 
 use crate::{
     AppFacts, AppTheme, Appearance, Build, CardPainter, ConfirmDialog, Confirmer, Draft, LeaderPickerSheet,

@@ -1,25 +1,25 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/16 09:00:00.000000
-+ Revised: 	2026/12/20 00:02:00.350914
++ Revised: 	2026/12/20 02:24:02.202370
 */
 
-//! The app's leader catalogue: installing the bundled list, the daily check's state and a manual update.
-
-use std::cell::RefCell;
-use std::collections::HashMap;
+//! The app's leader catalogue: the daily check's outcomes and state, a manual update's state and errors, and the
+//! install's rules that the table in `install_tests.rs` doesn't cover.
 
 use futures_util::FutureExt;
-use timtapper_catalog::{LeaderRecord, LeaderStore};
+use timtapper_catalog::LeaderRecord;
+use timtapper_catalog::LeaderStore;
+use timtapper_catalog_fetch::{CheckOutcome, CheckState, SyncError, SyncResult};
 use timtapper_events::StoreError;
 use timtapper_storage::{SharedStore, SqliteStore};
 use timtapper_ui_shared::SettingsStore;
 
-use timtapper_catalog_fetch::{CheckOutcome, CheckState, SyncResult};
+use super::fixtures::{Memory, Refusing, run};
+use super::install::{install_due, install_if_due};
+use super::{Finished, after_update, background, bundled, changed, finish, remember_if_kept, sync_error};
 
-use super::{
-    Finished, background, bundled, changed, finish, install_due, install_if_due, remember_if_kept, restore_stamp,
-};
+use timtapper_ui_shared::LeaderUpdateError;
 
 fn updated() -> CheckOutcome {
     CheckOutcome::Updated(SyncResult {
@@ -49,21 +49,6 @@ fn a_kept_update_or_a_check_without_one_is_reported_as_it_was() {
         finish(CheckOutcome::NotDue, Err(StoreError::Stale)),
         Finished::Checked(CheckOutcome::NotDue)
     ));
-}
-
-/// Settings kept in memory.
-#[derive(Default)]
-struct Memory(RefCell<HashMap<String, String>>);
-
-impl SettingsStore for Memory {
-    fn get(&self, key: &str) -> Option<String> {
-        self.0.borrow().get(key).cloned()
-    }
-
-    fn set(&self, key: &str, value: &str) -> Result<(), String> {
-        self.0.borrow_mut().insert(key.into(), value.into());
-        Ok(())
-    }
 }
 
 #[test]
@@ -233,96 +218,27 @@ fn an_install_over_the_database_asks_for_a_full_sync_once() {
     );
 }
 
-/// Settings in memory that refuse every write of one key, as a browser with a full quota does.
-struct Refusing {
-    inner: Memory,
-    key: &'static str,
-}
-
-impl SettingsStore for Refusing {
-    fn get(&self, key: &str) -> Option<String> {
-        self.inner.get(key)
-    }
-
-    fn set(&self, key: &str, value: &str) -> Result<(), String> {
-        if key == self.key {
-            return Err("quota full".into());
-        }
-        self.inner.set(key, value)
-    }
-}
-
-#[test]
-fn a_stamp_that_cannot_be_remembered_installs_nothing_this_start() {
-    let mut store = SharedStore::new(SqliteStore::create_in_memory().expect("a fresh database"));
-    install_if_due(&mut store, &Memory::default())
-        .now_or_never()
-        .expect("ready")
-        .expect("installed");
-    let first = bundled().expect("parses").leaders.remove(0);
-    store
-        .upsert_leaders(std::slice::from_ref(&LeaderRecord {
-            name: "Corrected online".into(),
-            ..first.clone()
-        }))
-        .expect("corrected");
-    let refusing = Refusing {
-        inner: Memory::default(),
-        key: timtapper_prefs::BUNDLED_LEADERS,
-    };
-    install_if_due(&mut store, &refusing)
-        .now_or_never()
-        .expect("ready")
-        .expect("the start goes on");
-    let kept = store
-        .leaders()
-        .expect("reads")
-        .into_iter()
-        .find(|l| l.code == first.code);
-    assert_eq!(
-        kept.map(|l| l.name).as_deref(),
-        Some("Corrected online"),
-        "the list is not installed over the online correction while its stamp can't be remembered"
-    );
-}
-
 #[test]
 fn a_refused_resync_mark_leaves_the_check_as_it_was() {
     let mut store = SharedStore::new(SqliteStore::create_in_memory().expect("a fresh database"));
     let refusing = Refusing {
         inner: Memory::default(),
-        key: timtapper_prefs::LEADERS_RESYNC,
+        key: Some(timtapper_prefs::LEADERS_RESYNC),
     };
     refusing
         .set(timtapper_prefs::LEADERS_CHECKED, "1800000000")
         .expect("remembered");
-    install_if_due(&mut store, &refusing)
-        .now_or_never()
-        .expect("ready")
-        .expect("the start goes on");
+    run(install_if_due(&mut store, &refusing)).expect("the start goes on");
     assert_eq!(
         refusing.get(timtapper_prefs::LEADERS_CHECKED).as_deref(),
         Some("1800000000"),
         "the check is not made due without its pending full sync"
     );
-    assert_ne!(
+    assert_eq!(
         refusing.get(timtapper_prefs::BUNDLED_LEADERS),
         bundled().expect("parses").generated,
-        "the stamp is put back, so the next start installs again"
+        "the list is installed (the catalogue was empty) and kept, so its stamp is remembered"
     );
-}
-
-#[test]
-fn a_put_back_stamp_is_the_one_saved_or_none() {
-    let settings = Memory::default();
-    restore_stamp(&settings, Some("2026-11-30"));
-    assert_eq!(
-        settings.get(timtapper_prefs::BUNDLED_LEADERS).as_deref(),
-        Some("2026-11-30")
-    );
-    restore_stamp(&settings, None);
-    assert_eq!(settings.get(timtapper_prefs::BUNDLED_LEADERS).as_deref(), Some(""));
-    assert!(install_due("2026-12-01", Some(""), 5), "an empty stamp reads as older");
 }
 
 #[test]
@@ -342,4 +258,46 @@ fn only_an_update_or_written_release_days_change_the_store() {
     assert!(changed(&CheckOutcome::Current { written: true }));
     assert!(!changed(&CheckOutcome::Current { written: false }));
     assert!(!changed(&CheckOutcome::NotDue));
+}
+
+fn synced(failed_portraits: usize) -> SyncResult {
+    SyncResult {
+        added: 0,
+        updated: 0,
+        failed_portraits,
+        sources: None,
+    }
+}
+
+#[test]
+fn an_update_with_a_portrait_missing_keeps_the_resync_for_the_next_check() {
+    let pending = CheckState {
+        resync: true,
+        ..CheckState::default()
+    };
+    let after = after_update(pending, &synced(1), 1_800_000_000);
+    assert!(
+        after.resync,
+        "a portrait that didn't download is asked for again at the next check"
+    );
+    assert_eq!(after.portrait_retries, 1);
+}
+
+#[test]
+fn an_update_with_every_portrait_clears_the_resync() {
+    let pending = CheckState {
+        resync: true,
+        ..CheckState::default()
+    };
+    let after = after_update(pending, &synced(0), 1_800_000_000);
+    assert!(!after.resync, "every leader came with its picture");
+    assert_eq!(after.checked, Some(1_800_000_000));
+}
+
+#[test]
+fn a_refused_write_during_a_leader_update_is_a_store_error_not_a_generic_one() {
+    assert_eq!(
+        sync_error(SyncError::Store(StoreError::Stale)),
+        LeaderUpdateError::Store(StoreError::Stale)
+    );
 }

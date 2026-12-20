@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:07.495435
-+ Revised: 	2026/12/05 21:44:35.330973
++ Revised: 	2026/12/20 02:24:02.756412
 */
 
 //! A leader as the card lists and the bundled `leaders.json` give it, and that file's format: the leaders, the
@@ -33,7 +33,8 @@ pub struct LeaderRecord {
 /// The catalogue shipped with the app (`assets/data/leaders.json`), written by the `leaders` tool.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Bundled {
-    /// The day it was built.
+    /// When it was built, UTC, as `stamp_from_unix` writes it (`YYYY-MM-DDTHH:MM:SSZ`); older builds wrote the day alone
+    /// (`YYYY-MM-DD`), which still compares correctly against the newer form.
     #[serde(default)]
     pub generated: Option<String>,
     /// The set and starter deck ids it covers (`"OP-01"`, `"ST-21"`): a new one online means new leaders.

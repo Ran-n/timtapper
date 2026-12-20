@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:05.296947
-Revised: 2026/12/15 08:22:21.673885
+Revised: 2026/12/20 02:24:05.659403
 
 Build every Android release artifact in one command: an APK per ABI, the universal APK and the AAB, each signed
 with the upload key, scanned for build-machine paths, and given a BLAKE3 checksum and a release signature.
@@ -11,8 +11,10 @@ dx 0.7.10 builds one ABI at a time into one Gradle project, writes `versionCode 
 runs dx once per ABI (with packaging/release_env.py's path remaps) and keeps each `libmain.so`, then puts the
 app's own Android parts in (activity.py) and runs Gradle once per artifact with the ABIs and version code it
 needs. Version codes follow the Python app's Android build: major, minor and patch two digits each,
-times 10 000, plus the ABI's offset (none for the universal APK and the AAB), so every artifact installs over the
-Python app and keeps its data.
+times 10 000, plus the ABI's offset, so every artifact installs over the Python app and keeps its data. The universal
+APK, the one the README recommends, has the highest offset: Android refuses a lower code than the installed one, so it
+also installs over any ABI's APK of the same version (uninstalling to get past a refusal would delete the events). The
+AAB has none.
 
 Usage: python packaging/android/build.py [version] [--unsigned]   (default: the workspace version)
 Writes dist/timtapper-<version>-<abi>.apk, -universal.apk and .aab, each with its .b3 and .minisig (release_files.py;
@@ -50,7 +52,8 @@ TRIPLES = {
     "armeabi-v7a": "armv7-linux-androideabi",
     "x86_64": "x86_64-linux-android",
 }
-ABI_OFFSET = {"armeabi-v7a": 1000, "arm64-v8a": 2000, "x86_64": 4000}  # as Flutter's --split-per-abi adds
+# the ABIs' as Flutter's --split-per-abi adds them, the universal APK above them all
+OFFSET = {"armeabi-v7a": 1000, "arm64-v8a": 2000, "x86_64": 4000, "universal": 5000}
 ABI_ROOM = 10_000
 _log = logging.getLogger("packaging.android.build")
 
@@ -80,14 +83,14 @@ ARTIFACTS = (
 
 
 def version_code(version: str, label: str) -> int:
-    """1.5.0 on arm64-v8a -> 105002000; the universal APK and the bundle get no ABI offset."""
+    """1.5.0 on arm64-v8a -> 105002000; the bundle gets no offset."""
     match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version)
     if not match:
         raise SystemExit(f"version {version}: expected MAJOR.MINOR.PATCH")
     major, minor, patch = map(int, match.groups())
     if minor > 99 or patch > 99:
         raise SystemExit(f"version {version}: minor and patch must stay below 100")
-    return (major * 10_000 + minor * 100 + patch) * ABI_ROOM + ABI_OFFSET.get(label, 0)
+    return (major * 10_000 + minor * 100 + patch) * ABI_ROOM + OFFSET.get(label, 0)
 
 
 def workspace_version() -> str:

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.324644
-+ Revised: 	2026/12/06 03:07:36.059378
++ Revised: 	2026/12/20 02:24:05.320995
 */
 
 //! The in-app updater as the screens see it: its state (a signal the app's updater keeps current), the actions
@@ -11,6 +11,8 @@
 
 mod banner;
 mod text;
+#[cfg(test)]
+mod text_tests;
 
 use std::rc::Rc;
 

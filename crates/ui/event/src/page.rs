@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.924350
-+ Revised: 	2026/12/20 00:16:58.991373
++ Revised: 	2026/12/20 02:24:04.366877
 */
 
 //! The event's screen (the Python app's (1.5.0) `ui/app.py`'s `/event/<id>` view and the Python app's (1.5.0)
@@ -10,15 +10,19 @@
 //! event says so and returns to the list.
 
 use std::collections::BTreeSet;
+use std::rc::Rc;
 
 mod rounds;
+#[cfg(test)]
+mod unreadable_tests;
 
 use dioxus::{prelude::*, router::Navigator};
 use timtapper_events::{Event, EventStore, Refusal, StoreError};
 use timtapper_prefs::OPEN_ROUNDS;
 use timtapper_ui_shared::{
-    Action, BackBar, IconView, Question, ReadError, Services, StaleBanner, UpdateBanner, focus_into, handle_key, icons,
-    read_error_sentence, remember_setting, restore_focus, use_appearance, use_confirmer, use_notifier, use_services,
+    Action, BackBar, FailureOnce, IconView, Question, ReadError, Services, StaleBanner, UpdateBanner, focus_into,
+    handle_key, icons, read_error_sentence, remember_setting, restore_focus, use_appearance, use_confirmer,
+    use_notifier, use_services,
 };
 
 use self::rounds::Rounds;
@@ -46,16 +50,20 @@ pub fn EventPage(id: i64, on_back: Callback<()>, menu: Signal<bool>) -> Element 
     let open = use_remembered_rounds(id);
     let refusals = use_signal(|| 0_u32);
     let attempt = use_signal(|| 0_u32);
+    // the last failed read logged: a screen that keeps failing draws again on every write, and logs it once
+    let failures: Rc<FailureOnce> = use_hook(Rc::default);
     let edits = page_edits(id, services.clone(), refusals);
     // a retry reads the store again: the read changes nothing, so trying again is safe
     let _ = attempt();
     let event = services.read(|store| store.event(id));
     use_missing_redirect(id, &event);
+    if let Some(error) = failures.record(&event).filter(|e| !is_missing(e)) {
+        tracing::error!(event = id, error = %error, "event unreadable");
+    }
     let event = match event {
         Ok(event) => event,
         Err(error) if is_missing(&error) => return rsx! {},
         Err(error) => {
-            tracing::error!(event = id, error = %error, "event unreadable");
             let sentence = edits.appearance.with_tr(|t| read_error_sentence(&error, t));
             return rsx! { ReadFailure { sentence, on_back, attempt } };
         }
@@ -101,7 +109,8 @@ fn is_missing(error: &StoreError) -> bool {
     matches!(error, StoreError::Refused(Refusal::EventNotFound(_)))
 }
 
-/// An event the store couldn't read: why, in words, with a way back and a try-again (a read changes nothing).
+/// An event the store couldn't read: why, in words, with a way back and a try-again (a read changes nothing). The log
+/// line is written by `EventPage`, once per failure.
 #[component]
 fn ReadFailure(sentence: String, on_back: Callback<()>, attempt: Signal<u32>) -> Element {
     let appearance = use_appearance();

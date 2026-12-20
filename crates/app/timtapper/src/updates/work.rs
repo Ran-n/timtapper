@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.556446
-+ Revised: 	2026/12/15 15:46:57.973623
++ Revised: 	2026/12/20 02:24:02.536505
 */
 
 //! The updater's work off the UI thread: the check (thread `timtapper-update`) and the download and install
@@ -172,9 +172,13 @@ fn fetch_verified(
         DownloadError::Mismatch => UpdateError::Checksum {
             version: version.clone(),
         },
-        DownloadError::Signature(_) | DownloadError::Key(_) => UpdateError::Signature {
-            version: version.clone(),
-        },
+        unsigned @ (DownloadError::Signature(_) | DownloadError::Key(_)) => {
+            // the message only says it isn't signed; which check refused it goes to the log
+            tracing::warn!(target: "timtapper::update", error = %unsigned, "signature refused");
+            UpdateError::Signature {
+                version: version.clone(),
+            }
+        }
         other => failed(other.to_string()),
     })
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:33:13.609066
-+ Revised: 	2026/12/20 00:01:34.653262
++ Revised: 	2026/12/20 02:24:04.062799
 */
 
 //! `timtapper-sign` end to end: a generated key signs a release file that the updater's check and an independent
@@ -120,7 +120,79 @@ fn a_failed_signing_puts_back_the_signatures_it_replaced() {
     );
 }
 
+/// The names in `dir`, sorted: what a test can check the folder holds, leftovers included.
+fn listing(dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(dir)
+        .expect("read")
+        .map(|entry| entry.expect("entry").file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
+
 #[test]
+fn a_file_already_named_like_the_temporary_one_is_left_alone() {
+    let dir = tempfile::tempdir().expect("dir");
+    let (file, _) = key_file(dir.path());
+    let secret = SecretKey::from_hex(&std::fs::read_to_string(&file).expect("read")).expect("secret");
+    let asset = dir.path().join(format!("timtapper-{VERSION}-web.zip"));
+    std::fs::write(&asset, b"bytes").expect("write");
+    // the person's own file under the name the temporary file used to take
+    let mut old_temp = signature_path(&asset).into_os_string();
+    old_temp.push(".part");
+    std::fs::write(&old_temp, b"the person's notes").expect("written");
+    sign_all(&secret, &[asset.display().to_string()], VERSION).expect("signed");
+    assert_eq!(
+        std::fs::read(&old_temp).expect("still there"),
+        b"the person's notes",
+        "a file of that name is never overwritten"
+    );
+    assert!(signature_path(&asset).is_file(), "the signature is written");
+    assert_eq!(
+        listing(dir.path()),
+        {
+            let mut expected = vec![
+                asset.file_name().expect("name").to_string_lossy().into_owned(),
+                signature_path(&asset)
+                    .file_name()
+                    .expect("name")
+                    .to_string_lossy()
+                    .into_owned(),
+                Path::new(&old_temp)
+                    .file_name()
+                    .expect("name")
+                    .to_string_lossy()
+                    .into_owned(),
+                file.file_name().expect("name").to_string_lossy().into_owned(),
+            ];
+            expected.sort();
+            expected
+        },
+        "only the files and the person's own are there, no temporary file"
+    );
+}
+
+/// Makes `path` read-only.
+#[cfg(windows)]
+fn lock(path: &Path) {
+    let mut permissions = std::fs::metadata(path).expect("metadata").permissions();
+    permissions.set_readonly(true);
+    std::fs::set_permissions(path, permissions).expect("locked");
+}
+
+/// Makes `path` writable again, so the test's folder can be removed.
+#[cfg(windows)]
+fn unlock(path: &Path) {
+    let mut permissions = std::fs::metadata(path).expect("metadata").permissions();
+    let writable = false;
+    permissions.set_readonly(writable);
+    std::fs::set_permissions(path, permissions).expect("unlocked");
+}
+
+/// Windows: a read-only file where the second signature goes. Its bytes can be read (the snapshot passes) and a
+/// temporary file beside it written, but the rename over it is refused, so the write fails at the rename.
+#[test]
+#[cfg(windows)]
 fn a_signature_that_cannot_be_put_in_place_leaves_no_other_behind() {
     let dir = tempfile::tempdir().expect("dir");
     let (file, _) = key_file(dir.path());
@@ -130,18 +202,29 @@ fn a_signature_that_cannot_be_put_in_place_leaves_no_other_behind() {
     for path in [&first, &second] {
         std::fs::write(path, b"bytes").expect("write");
     }
-    // a folder where the second signature goes: its file can't be renamed into place, after the first was
-    std::fs::create_dir(signature_path(&second)).expect("folder");
+    let blocker = signature_path(&second);
+    std::fs::write(&blocker, b"the second's old signature").expect("written");
+    lock(&blocker);
+    let before = listing(dir.path());
     let assets = [first.display().to_string(), second.display().to_string()];
     let refused = sign_all(&secret, &assets, VERSION);
-    assert!(refused.is_err(), "the second signature can't be written");
+    unlock(&blocker);
+    let reason = refused.expect_err("the second signature can't be renamed into place");
+    assert!(reason.0.contains(&blocker.display().to_string()), "{reason}");
     assert!(
         !signature_path(&first).exists(),
         "the first signature was written, and is removed again"
     );
-    let mut temp = signature_path(&first).into_os_string();
-    temp.push(".part");
-    assert!(!Path::new(&temp).exists(), "no temporary file is left");
+    assert_eq!(
+        std::fs::read(&blocker).expect("still there"),
+        b"the second's old signature",
+        "the blocked file is untouched"
+    );
+    assert_eq!(
+        listing(dir.path()),
+        before,
+        "the temporary file was removed, nothing else left"
+    );
 }
 
 #[test]

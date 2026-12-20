@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:23.206413
-+ Revised: 	2026/12/20 00:19:19.583433
++ Revised: 	2026/12/20 02:24:03.619440
 */
 
 //! The build itself: fetch the leaders, set ids and release days, then the bundled portraits that are missing (or all,
@@ -12,8 +12,9 @@ use std::path::{Path, PathBuf};
 
 use image::GrayImage;
 use timtapper_catalog::{
-    Bundled, CatalogError, day_from_unix,
+    Bundled, CatalogError,
     portrait::{DEFAULT_FACE, Face, SIZE, crop_image, filename},
+    stamp_from_unix,
 };
 use timtapper_catalog_fetch::CatalogSource;
 
@@ -105,7 +106,7 @@ async fn fetch_catalogue(source: &impl CatalogSource, today_secs: i64) -> Result
     let sources = source.sources().await.map_err(fetch)?;
     let releases = source.release_dates().await.map_err(fetch)?;
     Ok(Bundled {
-        generated: Some(day_from_unix(today_secs)),
+        generated: Some(stamp_from_unix(today_secs)),
         sources: sources.into_iter().collect(),
         releases,
         leaders,

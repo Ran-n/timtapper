@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/14 19:24:16.612740
-+ Revised: 	2026/12/15 20:14:29.499782
++ Revised: 	2026/12/20 02:24:04.468482
 */
 
 //! The opened rounds kept per event, the latest shown first; the event screen's failures and its menu.
@@ -18,7 +18,7 @@ use timtapper_ui_shared::{
 };
 
 use super::rounds::{AddRound, Room};
-use super::{ReadFailure, TopBar, ask_delete, is_missing, page_edits};
+use super::{TopBar, ask_delete, is_missing, page_edits};
 use crate::open_rounds::{KEPT_EVENTS, kept_open_rounds, open_after_delete, open_rounds_key};
 
 /// The add buttons of an event with `room` left.
@@ -107,26 +107,6 @@ fn only_a_missing_event_sends_the_person_back_to_the_list() {
     assert!(is_missing(&StoreError::Refused(Refusal::EventNotFound(9))));
     assert!(!is_missing(&StoreError::Database("locked".into())));
     assert!(!is_missing(&StoreError::Refused(Refusal::NameRequired)));
-}
-
-#[component]
-fn Unreadable() -> Element {
-    let attempt = use_signal(|| 0_u32);
-    rsx! {
-        ReadFailure {
-            sentence: "Could not read the data (locked)".to_owned(),
-            on_back: Callback::new(|()| {}),
-            attempt,
-        }
-    }
-}
-
-#[test]
-fn an_event_the_store_cannot_read_says_why_and_offers_a_retry() {
-    let html = render(|| rsx! { Harness { setup: Setup::new(), Unreadable {} } });
-    assert!(html.contains("Could not read the data (locked)"), "{html}");
-    assert!(html.contains("data-testid=\"retry\""), "{html}");
-    assert!(!html.contains("That event no longer exists"), "{html}");
 }
 
 #[component]

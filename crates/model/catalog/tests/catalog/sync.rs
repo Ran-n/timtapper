@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:19.914971
-+ Revised: 	2026/12/08 16:14:39.649257
++ Revised: 	2026/12/20 02:24:02.799987
 */
 
 //! When a check is due, what is new, and which sets still need a date.
@@ -56,6 +56,28 @@ fn unix_seconds_name_their_utc_day() {
     assert_eq!(day_from_unix(1_798_761_599), "2026-12-31");
     assert_eq!(day_from_unix(1_798_761_600), "2027-01-01");
     assert_eq!(day_from_unix(-1), "1969-12-31");
+}
+
+#[test]
+fn a_build_stamp_is_the_utc_moment_in_fixed_width_iso() {
+    use timtapper_catalog::stamp_from_unix;
+    assert_eq!(stamp_from_unix(0), "1970-01-01T00:00:00Z");
+    assert_eq!(stamp_from_unix(1_798_761_599), "2026-12-31T23:59:59Z");
+    assert_eq!(stamp_from_unix(1_798_761_600), "2027-01-01T00:00:00Z");
+    assert_eq!(stamp_from_unix(-1), "1969-12-31T23:59:59Z");
+}
+
+#[test]
+fn a_build_stamp_of_the_same_day_sorts_after_the_day_alone_and_by_time() {
+    use timtapper_catalog::{day_from_unix, stamp_from_unix};
+    let morning = stamp_from_unix(1_798_761_600 + 9 * 3600);
+    let evening = stamp_from_unix(1_798_761_600 + 21 * 3600);
+    assert!(
+        day_from_unix(1_798_761_600 + 9 * 3600) < morning,
+        "the day alone is older"
+    );
+    assert!(morning < evening, "a later build of the same day is newer");
+    assert!(evening.as_str() < "2027-01-02", "and still before the next day");
 }
 
 #[test]

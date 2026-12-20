@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.359659
-+ Revised: 	2026/12/15 13:58:25.331905
++ Revised: 	2026/12/20 02:24:05.384519
 */
 
 //! Every sentence the updater shows, translated: the Settings status line, the download's progress, the errors and
 //! the short network reasons (passed through [`reason_text`], so the reasons the updater crate gives in English are
 //! translated too).
 
-use timtapper_i18n::{Translate, fill};
+use timtapper_i18n::{Translate, fill, to_translate};
 
 use super::{UpdateError, UpdateStatus};
 
@@ -52,33 +52,65 @@ pub fn reason_text(reason: &str, tr: Translate<'_>) -> String {
     if let Some(status) = reason.strip_prefix("the server answered ") {
         return fill(&tr("the server answered {status}"), &[("status", status)]);
     }
-    if reason.starts_with("the file couldn't be saved") {
-        return tr("the file couldn't be saved");
+    match known_reason(reason) {
+        Some(english) => tr(english),
+        None => tr("this device reported an error (the details are in the log)"),
     }
-    match reason {
-        "the check crashed" => tr("the check crashed"),
-        "the download stopped" => tr("the download stopped"),
-        "the download was cancelled" => tr("the download was cancelled"),
-        "no permission" => tr("no permission"),
-        "the update failed with administrator rights" => tr("the update failed with administrator rights"),
+}
+
+/// The English wording of a short reason the screen has a sentence for, or `None` for one it doesn't know. A reason with
+/// a detail after its wording (a path, a system error, a field's name) is that wording alone: the detail is in the log.
+fn known_reason(reason: &str) -> Option<&'static str> {
+    if reason.starts_with("the file couldn't be saved") {
+        return Some(to_translate("the file couldn't be saved"));
+    }
+    if reason.starts_with("the answer couldn't be read")
+        || reason.starts_with("the answer has no ")
+        || (reason.starts_with("the tag ") && reason.ends_with(" isn't a version"))
+    {
+        return Some(to_translate("the release's answer couldn't be read"));
+    }
+    if reason.starts_with("no thread for the check") {
+        return Some(to_translate("the update check couldn't start"));
+    }
+    if reason.starts_with("allow timtapper to install apps") {
+        return Some(to_translate("allow Timtapper to install apps, then try again"));
+    }
+    exact_reason(reason)
+}
+
+/// The English wording of a reason the updater sends as it is, or `None`.
+fn exact_reason(reason: &str) -> Option<&'static str> {
+    let known = match reason {
+        "the check crashed" => to_translate("the check crashed"),
+        "the download stopped" => to_translate("the download stopped"),
+        "the download was cancelled" => to_translate("the download was cancelled"),
+        "no permission" => to_translate("no permission"),
+        "the update failed with administrator rights" => to_translate("the update failed with administrator rights"),
         "the update with administrator rights took too long, and may still finish on its own: restart timtapper later" => {
-            tr(
+            to_translate(
                 "the update with administrator rights took too long, and may still finish on its own: restart timtapper later",
             )
         }
-        "the folder isn't writable" => tr("the folder isn't writable"),
-        "allow timtapper to install apps, then try again" => tr("allow Timtapper to install apps, then try again"),
-        "the update changed after it was checked" => tr("the update changed after it was checked"),
-        "the request timed out" => tr("the request timed out"),
-        "the server couldn't be found" => tr("the server couldn't be found"),
-        "the connection failed" => tr("the connection failed"),
-        "the answer was too large" => tr("the answer was too large"),
-        "the server didn't use HTTPS" => tr("the server didn't use HTTPS"),
-        "the secure connection failed" => tr("the secure connection failed"),
-        "the download was too slow" => tr("the download was too slow"),
-        "the file was too large" => tr("the file was too large"),
-        _ => tr("this device reported an error (the details are in the log)"),
-    }
+        "the folder isn't writable" => to_translate("the folder isn't writable"),
+        "the update changed after it was checked" => to_translate("the update changed after it was checked"),
+        "the request timed out" => to_translate("the request timed out"),
+        "the server couldn't be found" => to_translate("the server couldn't be found"),
+        "the connection failed" => to_translate("the connection failed"),
+        "the answer was too large" => to_translate("the answer was too large"),
+        "the server didn't use HTTPS" => to_translate("the server didn't use HTTPS"),
+        "the secure connection failed" => to_translate("the secure connection failed"),
+        "the download was too slow" => to_translate("the download was too slow"),
+        "the file was too large" => to_translate("the file was too large"),
+        "the checksum file is too short" => to_translate("the checksum file is too short"),
+        "the checksum file holds no BLAKE3 hash" => to_translate("the checksum file holds no BLAKE3 hash"),
+        "the system names no cache folder" => to_translate("the system names no cache folder"),
+        "a key is 64 hex digits; this one isn't" | "not an Ed25519 public key" => {
+            to_translate("the built-in key is malformed")
+        }
+        _ => return None,
+    };
+    Some(known)
 }
 
 /// The sentence for an update that didn't happen.

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/20 01:07:59.544136
++ Revised: 	2026/12/20 02:25:13.213384
 -->
 
 # Development guide
@@ -188,24 +188,31 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   (the Windows one copied from a real Python install; the Android and web ones from the plugin's source,
   `LegacySharedPreferencesPlugin.kt` and `shared_preferences_web.dart`). The Windows carry-over is tested in the real
   app by `packaging/tests/test_settings_carry_over.py` (marker `rust_windows`).
-- Leaders: the bundled `assets/data/leaders.json` is installed when it is newer than the one last installed (its `generated`
-  day, kept as `bundled_leaders` in the settings) or the database has no leaders, so an online correction survives later
-  starts (new leaders arrive with an app update); once a day, after the events load, a background check asks optcgapi.com for the set ids and updates the
-  catalogue when one is new (`crates/app/timtapper/src/catalog.rs`). Its state is `leaders_checked` and
-  `leader_sources` in `settings.json` in the data folder (local storage on the web); the Python app's values in
-  Flet's preferences aren't carried over, so the first Rust start checks once. The state is remembered only after the
-  catalogue was kept, so a refused save is checked again at the next start. A build that finds no `bundled_leaders` stamp
-  (the first start after an upgrade from 2.3.1 or 1.5.0) installs the bundled list once; 2.3.1 had installed it at every
-  start, so an online list fetched before that start was overwritten by it. Every install of the bundled list also marks
-  the daily check due (its time is set to 0) and sets `leaders_resync`: the next check then syncs every leader, whatever
-  sets are new (the check's `resync` flag, cleared once a sync has run with every portrait; a check that fails, or a
-  sync that left a portrait out, keeps it for the next check), so the online names the install overwrote come back.
-  Later corrections survive as above. The marks are written before the install: the stamp, then the resync and the
-  check's time. A mark that can't be written is logged and puts the stamp back, so the list is not installed this
-  start (an empty catalogue is installed anyway); an install whose save fails puts the stamp back too, so the next
-  start installs again. The daily check keeps the store whenever it wrote to it (an update, or a release day added or
-  corrected), and a refused keep shows the stale banner. Downloaded portraits go to
-  `<data folder>/leaders/<code>.webp` (as the Python app kept them; lossless WebP), on the web to local storage.
+- Leaders: the bundled `assets/data/leaders.json` is installed when it is newer than the one last installed (its
+  `generated` moment, UTC as `YYYY-MM-DDTHH:MM:SSZ`, kept as `bundled_leaders` in the settings; a day alone, `YYYY-MM-DD`,
+  is what older builds wrote and still compares correctly, and a list built again on the same day is newer) or the
+  database has no leaders, so an online correction survives later starts (new leaders arrive with an app update);
+  once a day, after the events load, a background check asks optcgapi.com for the set ids and updates the catalogue
+  when one is new (`crates/app/timtapper/src/catalog.rs`). Its state is `leaders_checked` and `leader_sources` in
+  `settings.json` in the data folder (local storage on the web); the Python app's values in Flet's preferences aren't
+  carried over, so the first Rust start checks once. The state is remembered only after the catalogue was kept, so a
+  refused save is checked again at the next start. A build that finds no `bundled_leaders` stamp (the first start after
+  an upgrade from 2.3.1 or 1.5.0) installs the bundled list once; 2.3.1 had installed it at every start, so an online
+  list fetched before that start was overwritten by it. Every install of the bundled list also marks the daily check due
+  (its time is set to 0) and sets `leaders_resync`: the next check then syncs every leader, whatever sets are new (the
+  check's `resync` flag, cleared once a sync has run with every portrait; a check that fails, or a sync that left a
+  portrait out, keeps it for the next check), so the online names the install overwrote come back. Settings' "Update
+  leaders" follows the same rule (`CheckState::synced`).
+  The install's steps (`crates/app/timtapper/src/catalog/install.rs`) are in this order: the resync flag and the check's
+  time are written first; if that write is refused while the catalogue has leaders, nothing is installed this start (the
+  settled rule: storage that can't remember would undo the online names at every start); then the list is installed and
+  kept; the stamp is written last, after a keep that succeeded. A kill between two steps leaves at most one extra install
+  at the next start, with the resync still pending. A failed install or keep with leaders in the catalogue doesn't stop
+  the start: the app opens on what it has, the person is told the change isn't kept, and the failure is logged once. A
+  keep refused because another tab saved first (stale) and a database that can't be read still stop the start, as does a
+  failed install into an empty catalogue. The table in `catalog/install_tests.rs` cuts and refuses every step and checks
+  the next start. Downloaded portraits go to `<data folder>/leaders/<code>.webp` (as the Python app kept them; lossless
+  WebP), on the web to local storage.
 - Backups: every format the Python app wrote (versions 1 to 3) restores, and an export is byte for byte what the
   Python app writes (`crates/platform/storage/tests/writes/export.rs` against a Python-made export). The app adds
   rounds up to `ROUNDS_MAX` (64), but an older database may hold more, so a backup reader accepts up to
@@ -332,6 +339,9 @@ cargo clippy --target wasm32-unknown-unknown -p timtapper-stats -p timtapper-bac
   `~` (`logging/format.rs` rewrites `USERPROFILE`, `HOME` and `HOMEDRIVE`+`HOMEPATH`, with or without the drive, in
   any letter case and in the short 8.3 form; a home that is a whole drive such as `C:\` is left alone), so no account
   name.
+- **Once:** a screen that can't read the database logs it once per failure, not at each redraw (`FailureOnce` in
+  `crates/ui/shared/src/errors.rs`); a good read, or another error, makes the next one new. A refused save is logged
+  by the code that tells the person, nowhere else.
 
 `packaging/tests/test_data_folder_move.py` checks it in the real app: `LOG_LEVEL=debug` shows DEBUG lines, the move is
 logged on standard output and in the file. It points `ALL_PROXY`, `HTTPS_PROXY` and `HTTP_PROXY` at a closed local
@@ -586,14 +596,17 @@ code signing (the first download is checked only by hand), no rollback.
 section (`packaging/release_notes.py`), runs the tests, builds the portable exe and the installer, runs the installer
 test, builds the web zip and runs its browser tests, checks the `.b3` files with a pinned `b3sum`, attests the build
 and drafts the release `Timtapper X.Y.Z` with that section as its text. The release key and the Android upload key
-never go to CI, so the maintainer then, from the tag's checkout: downloads the drafted Windows files and the web zip
+never go to CI, so the maintainer then, from the tag's checkout: builds
+the site to publish, under both bases, with `packaging/web/build.py --site-only` and `--root` (neither touches `dist/`,
+where a local build would replace the attested zip); downloads the drafted Windows files and the web zip
 into `dist/` (`gh release download vX.Y.Z -p "timtapper-X.Y.Z-web.zip*" -p "timtapper-X.Y.Z-windows-*"`), checks them
 with `b3sum --check` and signs them with the pipe above; builds Android with `packaging/android/build.py` (checks,
 signs the APKs, checksums) and signs those too; uploads the Android files and every `.minisig` to the draft and
 publishes it (`gh release edit vX.Y.Z --draft=false --latest`); then makes the GitLab release from the same files:
 `python packaging/release_notes.py vX.Y.Z notes.md`, then from `dist/`
 `glab release create vX.Y.Z --name "Timtapper X.Y.Z" --notes-file notes.md timtapper-X.Y.Z-* timtapper-X.Y.Z.aab*`
-(24 files: each of the eight with its `.b3` and `.minisig`). GitLab runs no release job: its free compute minutes
+(24 files: each of the eight with its `.b3` and `.minisig`); and publishes the site with
+`python packaging/web/publish.py X.Y.Z`. GitLab runs no release job: its free compute minutes
 (400 a month) ran out on 2026-12-14 with the Windows jobs it had, an hour per push, which also stopped GitLab Pages,
 so `.gitlab-ci.yml` keeps only the half-minute Linux check. A pipeline schedule on the `pages` branch (GitLab ›
 Build › Pipeline schedules, 06:00 UTC on the 1st of each month) redeploys GitLab Pages after the minutes reset, in
@@ -698,7 +711,8 @@ A store that fails (a refused delete, a failed new event or round, a failed writ
 instead (`crates/ui/events/tests/events/failures.rs`, `crates/ui/event/tests/event/failures.rs`): the storage
 crate's feature `test-probes`, which the UI crates' `test-support` turns on and the app never does, adds
 `SharedStore::fail_next(Write::DeleteEvent, StoreError::Database(…))`, and the next such write answers that
-error and changes nothing.
+error and changes nothing. A database that can't be read is a real file whose table a second connection renamed
+(`test_support::Unreadable` in `crates/ui/shared`).
 
 Cases of the Python app's rendered suite (`tests/rendered/` up to 1.5.0) the Rust one doesn't port, and why:
 
@@ -902,7 +916,7 @@ every existing icon kept its codepoint).
 TODO 46 makes Timtapper an event companion for Bandai TCG+ (the official app's events, pairings and results); the
 user chose to read first and write later, and to try TCG+ through Tor first. Bandai publishes no API: the calls are
 the ones TCG+'s own website makes (`https://www.bandai-tcg-plus.com`; its script `/dist/js/bundle.js` names them and
-the fields it reads, the API base is in `/js/api_url.js`), as the user's Another App does for event entries. All
+the fields it reads, the API base is in `/js/api_url.js`), as another app of the user's does for event entries. All
 are under `https://api.bandai-tcg-plus.com/api/user/`, with the player's session token in `X-Authentication` and
 `X-Accept-Version: v1`; answers are `{"success": …}` or `{"error": …}`:
 

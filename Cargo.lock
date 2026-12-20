@@ -6213,6 +6213,8 @@ version = "2.3.1"
 dependencies = [
  "dioxus",
  "dioxus-ssr",
+ "rusqlite",
+ "tempfile",
  "timtapper-catalog",
  "timtapper-events",
  "timtapper-i18n",

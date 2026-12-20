@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 20:10:00.000000
-+ Revised: 	2026/12/20 00:16:59.625758
++ Revised: 	2026/12/20 02:24:05.482844
 */
 
 //! A read that failed, told where the data would have been (a screen's list, its page, a tab's body). It is an alert,

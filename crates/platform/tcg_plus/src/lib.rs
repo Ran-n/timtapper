@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 21:25:55.751938
-+ Revised: 	2026/12/15 12:49:58.887017
++ Revised: 	2026/12/20 02:24:03.474408
 */
 
 //! Bandai TCG+ for a signed-in player, read only: their events, an event's current pairing, their rounds and the
 //! standings. These are the calls TCG+'s own website makes (`https://www.bandai-tcg-plus.com`, whose script names
-//! them; Another App, the user's other app, makes the same kind for entries): every call sends the player's session
+//! them; another app of the author's makes the same kind for entries): every call sends the player's session
 //! token in `X-Authentication` and the API version the site asks for (`X-Accept-Version: v1`), and TCG+ answers
 //! `{"success": …}` or `{"error": …}`. The token comes from the player signing in on TCG+'s site (TODO 46); it is
 //! never logged. The token only ever goes to an `https://` address, and a client can go only through a `socks5h://`

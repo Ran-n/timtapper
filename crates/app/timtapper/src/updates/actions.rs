@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.428961
-+ Revised: 	2026/12/15 14:43:27.167052
++ Revised: 	2026/12/20 02:24:02.294209
 */
 
 //! What Settings and the banner can ask of the updater: check, install, cancel, skip, the daily check, restart and
@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use dioxus::{core::spawn_forever, prelude::*};
 use timtapper_ui_shared::{Schedule, UpdateActions, UpdateError, UpdateStatus, UpdateTask};
+use timtapper_updater::{check::Offer, source::REPOSITORY};
 
 use super::{AUTOMATIC, Handle, SKIPPED, Why, schedule, work};
 
@@ -26,6 +27,14 @@ pub(super) fn stop_then_start(
 ) -> Result<(), timtapper_updater::install::InstallError> {
     stop();
     start(exe)
+}
+
+/// Where to download by hand: the page of `offer`'s release, or the latest release when none is known any more.
+pub(super) fn release_page(offer: Option<&Offer>) -> String {
+    offer.map_or_else(
+        || format!("https://github.com/{REPOSITORY}/releases/latest"),
+        |offer| offer.release.page.clone(),
+    )
 }
 
 /// Whether an update is downloading or installing (its download is then the one that can be cancelled).
@@ -123,11 +132,12 @@ impl UpdateActions for Handle {
                 // background work has stopped; the person must start the app again to keep it running
                 tracing::error!(target: "timtapper::update", %err, "the updated program didn't start");
                 self.resume_after_failed_restart();
+                let page = release_page(self.0.offer.borrow().as_ref());
                 self.set_state(|s| {
                     s.error = Some(UpdateError::Replace {
                         path: exe.display().to_string(),
                         reason: err.0,
-                        page: String::new(),
+                        page,
                     });
                 });
             }

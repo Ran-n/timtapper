@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:20:27.037789
-+ Revised: 	2026/12/19 23:22:43.415338
++ Revised: 	2026/12/20 02:24:05.523404
 */
 
 //! The Stats tab (the Python app's (1.5.0) `ui/stats_view.py`): the filters of the Events tab (remembered apart), the
@@ -12,13 +12,15 @@ mod matchups;
 mod scope;
 mod summary;
 
+use std::rc::Rc;
+
 use dioxus::{core::spawn_forever, prelude::*};
 use timtapper_events::EventStore;
 use timtapper_stats::{Filters, Matchup, matchups, summarize};
 use timtapper_ui_shared::{
-    FilterDropdowns, FilterScope, IconView, InFlight, ReadError, Reporter, Section, StatsCardKind, StatsCardRequest,
-    hand_over, icons, read_error_sentence, remember_filters, remembered_filters, use_appearance, use_leaders,
-    use_services,
+    FailureOnce, FilterDropdowns, FilterScope, IconView, InFlight, ReadError, Reporter, Section, StatsCardKind,
+    StatsCardRequest, hand_over, icons, read_error_sentence, remember_filters, remembered_filters, use_appearance,
+    use_leaders, use_services,
 };
 
 pub use scope::scope_label;
@@ -37,10 +39,14 @@ pub fn StatsTab() -> Element {
     let settings = services.settings.clone();
     let filters = use_signal(|| remembered_filters(settings.as_ref(), FilterScope::Stats));
     let apply = use_stats_apply(filters);
-    let events = match services.read(EventStore::events) {
+    let failures: Rc<FailureOnce> = use_hook(Rc::default);
+    let read = services.read(EventStore::events);
+    if let Some(error) = failures.record(&read) {
+        tracing::error!(error = %error, "events unreadable");
+    }
+    let events = match read {
         Ok(events) => events,
         Err(e) => {
-            tracing::error!(error = %e, "events unreadable");
             let sentence = appearance.with_tr(|t| read_error_sentence(&e, t));
             return rsx! { ReadError { sentence } };
         }

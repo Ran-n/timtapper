@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 08:35:22.872691
-#+ Revised: 	2026/12/15 16:05:26.890700
+#+ Revised: 	2026/12/20 02:24:01.959883
 # ------------------------------------------------------------------------------
 
 # The app: entry point per platform, logging, and the wiring of model, storage and screens.
@@ -64,6 +64,7 @@ mobile = ["dioxus/mobile"]
 test-driver = ["timtapper-ui-workspace/test-driver", "timtapper-updater/test-driver"]
 
 [dev-dependencies]
+timtapper-storage = { workspace = true, features = ["test-probes"] }
 tempfile = "3"
 
 [lints]

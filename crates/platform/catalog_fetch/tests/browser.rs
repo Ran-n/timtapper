@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:20.968235
-+ Revised: 	2026/12/08 03:37:40.626836
++ Revised: 	2026/12/20 02:24:02.963402
 */
 
 //! On the web downloaded portraits live in local storage: one saved is read back whole, and a code that is no card
-//! code is refused. Runs in headless Chrome (see docs/development.md, "The Rust rewrite").
+//! code is refused. Runs in headless Chrome (see docs/development.md, "The app").
 
 #![cfg(target_arch = "wasm32")]
 
