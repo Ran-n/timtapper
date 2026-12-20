@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/10 21:24:55.321738
-Revised: 2026/12/10 21:24:55.321738
+Revised: 2026/12/20 22:45:25.271034
 
 Publish the built web release to the three Pages hosts: each remote's `pages` branch gets the site as its single
 commit (a build output, so no history), prepared for its host.
@@ -35,8 +35,10 @@ PAGES_BRANCH = "pages"
 VERSION_META = re.compile(r'<meta name="timtapper-version" content="([^"]+)">')
 
 GITLAB_CI = """\
-# the built site (packaging/web/publish.py), published by GitLab Pages as it is
-pages:
+# the built site (packaging/web/publish.py), published by GitLab Pages as it is: by GitLab's own runners, or, when its
+# free minutes are used up, by a runner in GitHub's gitlab-pages workflow (packaging/web/gitlab_fallback.py), which
+# starts the pipeline with PAGES_ON=github
+.publish:
   pages: true
   image: busybox
   script:
@@ -45,8 +47,17 @@ pages:
     - mv .public public
   artifacts:
     paths: [public]
+
+pages:
+  extends: .publish
   rules:
-    - if: $CI_COMMIT_BRANCH == "pages"
+    - if: $CI_COMMIT_BRANCH == "pages" && $PAGES_ON != "github"
+
+pages-github:
+  extends: .publish
+  tags: [github]
+  rules:
+    - if: $CI_COMMIT_BRANCH == "pages" && $PAGES_ON == "github"
 """
 
 _log = logging.getLogger("packaging.web.publish")

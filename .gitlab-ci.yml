@@ -1,12 +1,13 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.077524
-#+ Revised: 	2026/12/15 14:29:49.591211
+#+ Revised: 	2026/12/20 22:45:32.690374
 # ------------------------------------------------------------------------------
 
-# GitLab runs only the quick Linux check (about half a minute). The Windows build, the Rust tests and the release
-# files run on GitHub Actions; GitLab's free compute minutes (400 a month on the free plan) ran out on
-# 2026-12-14 with a Windows job here taking about an hour per push, which also stopped the Pages deploy. The GitLab
+# GitLab runs the quick Linux check (about half a minute) on merge requests only: GitHub Actions runs the same check,
+# the Windows build, the Rust tests and the release files on every push. GitLab's free compute minutes (400 a month)
+# ran out on 2026-12-14 and again on 2026-12-20, which also stops GitLab Pages; the pages branch's own CI file
+# (packaging/web/publish.py) then publishes through a runner on GitHub (packaging/web/gitlab_fallback.py). The GitLab
 # release is made by hand with glab from the files GitHub's release builds (docs/development.md, "Releases").
 stages: [check]
 
@@ -17,7 +18,6 @@ check:
     UV_LINK_MODE: copy
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_BRANCH == "main"
   script:
     - apt-get update -qq && apt-get install -y -qq --no-install-recommends git  # the web publish test commits
     - bash packaging/ci.sh
