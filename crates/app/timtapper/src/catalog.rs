@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:33.071367
-+ Revised: 	2026/12/20 02:24:02.143844
++ Revised: 	2026/12/20 03:06:45.567000
 */
 
 //! The leader catalogue in the app: the bundled list is installed into the database when it is newer than the one
@@ -11,8 +11,8 @@
 //! Once a day a background check looks for a new set and updates the catalogue when there is one; and Settings'
 //! "Update leaders" runs the full update on demand. All of them work on the app's one shared database.
 //!
-//! Each failure is logged once, by the layer that met it; the callers tell the person and refresh the screens without
-//! saving again.
+//! Each failure is logged once: a refused save by the code that tells the person about it (`tell_not_kept`), any
+//! other by the layer that met it. The callers tell the person and refresh the screens without saving again.
 
 use std::rc::Rc;
 
@@ -26,7 +26,7 @@ use timtapper_events::StoreError;
 use timtapper_storage::SharedStore;
 use timtapper_ui_shared::{LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, SettingsStore};
 
-pub use install::install_if_due;
+pub use install::{Unsaved, install_if_due};
 
 /// The catalogue shipped with this build.
 const BUNDLED: &str = include_str!("../../../../assets/data/leaders.json");
@@ -74,8 +74,8 @@ fn finish(outcome: CheckOutcome, kept: Result<(), StoreError>) -> Finished {
     }
 }
 
-/// Logs what the background check ended with (a refused keep was logged where it was met) and says what the shell
-/// must do about it.
+/// Logs what the background check ended with (a refused keep is logged by the shell when it tells the person) and says
+/// what the shell must do about it.
 fn background(finished: Finished) -> Background {
     match finished {
         Finished::NotKept { why } => Background {
@@ -150,14 +150,17 @@ async fn keep_store(store: &SharedStore) -> Result<(), StoreError> {
 }
 
 /// Remembers the check's state, but only once the catalogue it describes was kept: otherwise the next start checks
-/// again, rather than trusting a set list the browser never saved.
+/// again, rather than trusting a set list the browser never saved. A refused keep is not a failure to remember: it is
+/// not logged here, its caller tells the person and logs it (`tell_not_kept`).
 fn remember_if_kept(
     kept: &Result<(), StoreError>,
     settings: &dyn SettingsStore,
     state: &CheckState,
 ) -> Result<(), String> {
-    kept.as_ref().map_err(ToString::to_string)?;
-    state::remember(settings, state)
+    match kept {
+        Ok(()) => state::remember(settings, state),
+        Err(_) => Ok(()),
+    }
 }
 
 /// Settings' "Update leaders": the whole catalogue downloaded now.
@@ -198,7 +201,7 @@ async fn update_now(mut store: SharedStore, settings: &dyn SettingsStore) -> Res
 
 /// What an update the person asked for does to the check's state: the same as the daily check's after a sync, so a
 /// portrait that didn't download is asked for again at the next check, and the full sync stays pending until every
-/// portrait came.
+/// portrait came or [`timtapper_catalog_fetch::PORTRAIT_RETRIES`] daily checks have retried.
 fn after_update(mut state: CheckState, result: &SyncResult, now: i64) -> CheckState {
     state.synced(result, now);
     state

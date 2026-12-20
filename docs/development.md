@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/20 02:25:13.213384
++ Revised: 	2026/12/20 10:30:42.591694
 -->
 
 # Development guide
@@ -98,8 +98,8 @@ python packaging/android/build.py [<version>]  # default: the workspace version
 It writes `dist/timtapper-<version>-<abi>.apk` for arm64-v8a, armeabi-v7a and x86_64,
 `dist/timtapper-<version>-universal.apk` (all three) and `dist/timtapper-<version>.aab`, each with a `.b3`
 checksum (`b3sum --check` reads it). Each gets the Python build's version code
-(`(major*10000 + minor*100 + patch)*10000`, plus 1000/2000/4000 for armeabi-v7a/arm64-v8a/x86_64, nothing for the
-universal APK and the AAB) and is signed with the upload key (`../secrets/timtapper-upload.jks`, alias `upload`;
+(`(major*10000 + minor*100 + patch)*10000`, plus 1000/2000/4000 for armeabi-v7a/arm64-v8a/x86_64, 5000 for the
+universal APK so it installs over any of them, nothing for the AAB) and is signed with the upload key (`../secrets/timtapper-upload.jks`, alias `upload`;
 `TIMTAPPER_KEYSTORE`, `TIMTAPPER_KEY_ALIAS` and `TIMTAPPER_KEY_PASSWORD` override): APKs with apksigner, the AAB
 with jarsigner. The version must be above the one installed (Android refuses a lower version code as an update).
 
@@ -200,12 +200,15 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   an upgrade from 2.3.1 or 1.5.0) installs the bundled list once; 2.3.1 had installed it at every start, so an online
   list fetched before that start was overwritten by it. Every install of the bundled list also marks the daily check due
   (its time is set to 0) and sets `leaders_resync`: the next check then syncs every leader, whatever sets are new (the
-  check's `resync` flag, cleared once a sync has run with every portrait; a check that fails, or a sync that left a
-  portrait out, keeps it for the next check), so the online names the install overwrote come back. Settings' "Update
+  check's `resync` flag, cleared once a sync has run with every portrait, or after 7 daily retries (`PORTRAIT_RETRIES`)
+  that still left portraits out; a check that fails, or a sync that left a portrait out, keeps it for the next check,
+  up to those retries), so the online names the install overwrote come back. Settings' "Update
   leaders" follows the same rule (`CheckState::synced`).
   The install's steps (`crates/app/timtapper/src/catalog/install.rs`) are in this order: the resync flag and the check's
   time are written first; if that write is refused while the catalogue has leaders, nothing is installed this start (the
-  settled rule: storage that can't remember would undo the online names at every start); then the list is installed and
+  settled rule: storage that can't remember would undo the online names at every start), and the start tells the person
+  with the setting sentence ("Could not save this setting — it applies until the app restarts", as the start's problem
+  notice, `Opening.problem`); then the list is installed and
   kept; the stamp is written last, after a keep that succeeded. A kill between two steps leaves at most one extra install
   at the next start, with the resync still pending. A failed install or keep with leaders in the catalogue doesn't stop
   the start: the app opens on what it has, the person is told the change isn't kept, and the failure is logged once. A
@@ -276,7 +279,7 @@ remembered under `lang`, `theme` and `theme_mode`), the `Notifier` and the `Conf
 through `use_leaders()`), and remembers the last tab under `tab`. The look is CSS: `crates/ui/shared/assets/shared.css` uses only the theme's variables (`--bg`, `--surface`,
 `--surface-low`, `--surface-high`, `--surface-highest`, `--fg`, `--fg-muted`, `--outline`, `--outline-variant`,
 `--primary`, `--primary-container`, `--primary-soft`, `--nav-indicator`, `--secondary`, `--tertiary`, `--error`,
-`--error-soft`, `--success`, `--success-soft`, `--on-accent`), which the shell writes from `Scheme::css_vars` for the
+`--error-soft`, `--success`, `--success-soft`, `--on-accent`, `--switch-off`), which the shell writes from `Scheme::css_vars` for the
 mode, so a theme or mode change restyles without redrawing; System mode leaves the choice to `prefers-color-scheme`, and
 the page root carries `mode-<mode>` for styles that preview other palettes. Each screen crate keeps its own stylesheet
 (`crates/ui/<screen>/assets/<screen>.css`, exported as `<SCREEN>_CSS`), and the shell loads them all from the start, so
@@ -412,7 +415,7 @@ to stop: the database is saved after each write, and the page's fetches end with
 leader check's download held open by a local proxy that never answers, then closes the window (posted `WM_CLOSE`: the
 process is gone within 2 s, the log ends with `stopped`) or ends the session (`WM_QUERYENDSESSION` and `WM_ENDSESSION`
 sent to each of its windows, as Windows does: `stopped` within 2 s).
-`tests/rendered_rust/test_rs_android_system.py::test_removing_the_app_from_recents_stops_its_work_first` removes the
+`tests/rendered_rust/test_rs_android_system.py::test_removing_the_app_from_recents_stops_its_work_ends_it_cleanly_and_it_reopens_on_its_tab` removes the
 app's task as Recents does (`cmd activity stack remove`) and finds `stopped` in its log file.
 `crates/app/timtapper/tests/cli.rs` runs `timtapper --version`.
 
@@ -578,10 +581,12 @@ key first, then the backup) and printed in the README. The signing key is to liv
 `~/.release-keys/timtapper-release-signing.key.gpg` (decrypted only into the pipe), with a copy in the maintainer's
 KeePass, and the backup key only in KeePass; until the maintainer confirms both are in KeePass (TODO.md, "Key
 custody") both are still plain files in `~/.release-keys`, and releases are signed from the plain one
-(`release_files.py` uses the `.gpg` file when it exists, else the plain one). Neither goes to CI or a forge. Sign by hand with either pipe:
+(`release_files.py` uses the `.gpg` file when it exists, else the plain one). Neither goes to CI or a forge. Sign by
+hand with the pipe for where the key is:
 
 ```sh
 files=$(ls dist/timtapper-<v>-* dist/timtapper-<v>.aab | grep -Ev '\.(b3|minisig)$')   # the eight files, not their .b3/.minisig
+cat ~/.release-keys/timtapper-release-signing.key | cargo run -q --release -p timtapper-sign -- sign - $files       # until the .gpg exists
 gpg --batch -q -d ~/.release-keys/timtapper-release-signing.key.gpg | cargo run -q --release -p timtapper-sign -- sign - $files
 keepassxc-cli show -s -a Password <db.kdbx> "timtapper release signing" | cargo run -q --release -p timtapper-sign -- sign - $files
 cargo run -q -p timtapper-sign -- verify $files         # against the built-in keys
@@ -596,17 +601,32 @@ code signing (the first download is checked only by hand), no rollback.
 section (`packaging/release_notes.py`), runs the tests, builds the portable exe and the installer, runs the installer
 test, builds the web zip and runs its browser tests, checks the `.b3` files with a pinned `b3sum`, attests the build
 and drafts the release `Timtapper X.Y.Z` with that section as its text. The release key and the Android upload key
-never go to CI, so the maintainer then, from the tag's checkout: builds
-the site to publish, under both bases, with `packaging/web/build.py --site-only` and `--root` (neither touches `dist/`,
-where a local build would replace the attested zip); downloads the drafted Windows files and the web zip
-into `dist/` (`gh release download vX.Y.Z -p "timtapper-X.Y.Z-web.zip*" -p "timtapper-X.Y.Z-windows-*"`), checks them
-with `b3sum --check` and signs them with the pipe above; builds Android with `packaging/android/build.py` (checks,
-signs the APKs, checksums) and signs those too; uploads the Android files and every `.minisig` to the draft and
-publishes it (`gh release edit vX.Y.Z --draft=false --latest`); then makes the GitLab release from the same files:
-`python packaging/release_notes.py vX.Y.Z notes.md`, then from `dist/`
-`glab release create vX.Y.Z --name "Timtapper X.Y.Z" --notes-file notes.md timtapper-X.Y.Z-* timtapper-X.Y.Z.aab*`
-(24 files: each of the eight with its `.b3` and `.minisig`); and publishes the site with
-`python packaging/web/publish.py X.Y.Z`. GitLab runs no release job: its free compute minutes
+never go to CI, so the maintainer does the rest, from the tag's checkout, in this order (`X.Y.Z` is the version):
+
+```sh
+# 1. the site to publish, under both bases; neither touches dist/, where a local zip would replace the attested one
+uv run python packaging/web/build.py --site-only
+uv run python packaging/web/build.py --root
+# 2. CI's Windows and web files, checked, then signed
+gh release download vX.Y.Z --dir dist -p "timtapper-X.Y.Z-web.zip*" -p "timtapper-X.Y.Z-windows-*"
+(cd dist && b3sum --check timtapper-X.Y.Z-*.b3)
+key=~/.release-keys/timtapper-release-signing.key       # with the .gpg: `gpg --batch -q -d $key.gpg` in place of `cat $key`
+cat $key | cargo run -q --release -p timtapper-sign -- sign - $(ls dist/timtapper-X.Y.Z-* | grep -Ev '\.(b3|minisig)$')
+# 3. Android: built, signed with the upload key, checksummed and signed with the release key
+uv run python packaging/android/build.py
+# 4. everything checked against the built-in keys
+cargo run -q --release -p timtapper-sign -- verify $(ls dist/timtapper-X.Y.Z-* dist/timtapper-X.Y.Z.aab* | grep -Ev '\.(b3|minisig)$')
+# 5. GitHub: the Android files and every signature, then out of draft
+(cd dist && gh release upload vX.Y.Z timtapper-X.Y.Z-*.apk* timtapper-X.Y.Z.aab* timtapper-X.Y.Z-w*.minisig)
+gh release edit vX.Y.Z --draft=false --latest
+# 6. GitLab, from the same files: 24, each of the eight with its .b3 and .minisig
+uv run python packaging/release_notes.py vX.Y.Z dist/notes.md
+(cd dist && glab release create vX.Y.Z --name "Timtapper X.Y.Z" --notes-file notes.md timtapper-X.Y.Z-* timtapper-X.Y.Z.aab*)
+# 7. the site, on the three Pages hosts
+uv run python packaging/web/publish.py X.Y.Z
+```
+
+GitLab runs no release job: its free compute minutes
 (400 a month) ran out on 2026-12-14 with the Windows jobs it had, an hour per push, which also stopped GitLab Pages,
 so `.gitlab-ci.yml` keeps only the half-minute Linux check. A pipeline schedule on the `pages` branch (GitLab ›
 Build › Pipeline schedules, 06:00 UTC on the 1st of each month) redeploys GitLab Pages after the minutes reset, in
@@ -691,7 +711,9 @@ the narrowest window (360) and in the longest locales, and every text on it must
 intended visual change, rewrite them with `TIMTAPPER_UPDATE_BASELINES=1`, look at every changed picture, keep them;
 `test_rs_checks.py` shows a broken baseline fails. Colours meet the contrast rule by construction:
 `Scheme::inks` (`crates/ui/shared/src/legible.rs`) moves each palette's secondary text and accents toward its text
-colour just far enough, and a unit test checks all eight themes in both modes.
+colour just far enough, and a unit test checks all eight themes in both modes. The off switch's track and knob
+(`--switch-off`, `Scheme::boundary`) reach 3:1 the same way; the borders of fields, segmented controls and outlined
+buttons are the palette's own outline by choice.
 
 Dioxus 0.7 quirks these tests caught, to keep in mind:
 
@@ -816,7 +838,7 @@ go when Dioxus drops them.
 ```
 crates/app/timtapper/       the app: main per platform, logging, wiring, Dioxus.toml, the updater's UI work
 crates/model/<domain>/      events, stats, catalog, backup, i18n, share (no Dioxus, no SQLite)
-crates/ui/<part>/           shared (theme, controls, Services), workspace (the shell), events, event, stats, settings
+crates/ui/<part>/           shared (theme, controls, Services), workspace (the shell), events, event, stats, simulator, settings
 crates/platform/<thing>/    storage, prefs, paths, clock, catalog_fetch, share_sheet, updater, lifecycle, android
 crates/tools/               leaders (the catalogue builder), sign (release signatures)
 packaging/                  build, release and coverage scripts per platform (android/, windows/, web/), their tests
@@ -836,7 +858,7 @@ Writes `assets/screenshots/<screen>.svg` from the reviewed Android baselines (`t
 listed in the script's `SHOTS`): each SVG holds the light and the dark capture, scaled to 540 px wide and reduced to
 256 colours, and shows the one the reader's colour scheme asks for, on GitHub, GitLab and Codeberg alike (a
 `<picture>` would show only the light one on the last two). Run it after updating those baselines:
-`packaging/tests/test_screenshots.py` fails while an SVG is older than its baselines. The SVGs are marked `-diff`
+`packaging/tests/test_screenshots.py` fails while an SVG shows other pixels than its baselines. The SVGs are marked `-diff`
 in `.gitattributes`.
 
 The README's fixed badges are shields.io's output saved once in `assets/badges/` (GitHub's image proxy sometimes

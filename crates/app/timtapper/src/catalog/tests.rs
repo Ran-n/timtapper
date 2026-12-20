@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/16 09:00:00.000000
-+ Revised: 	2026/12/20 02:24:02.202370
++ Revised: 	2026/12/20 03:06:45.767428
 */
 
 //! The app's leader catalogue: the daily check's outcomes and state, a manual update's state and errors, and the
@@ -82,8 +82,8 @@ fn check_state_is_remembered_only_once_the_catalogue_is_kept() {
     };
     let refused = Err(StoreError::Database("the browser refused".into()));
     assert!(
-        remember_if_kept(&refused, &settings, &state).is_err(),
-        "a refused keep is reported"
+        remember_if_kept(&refused, &settings, &state).is_ok(),
+        "a refused keep is not a failure to remember: its caller tells and logs it"
     );
     assert_eq!(
         settings.get(timtapper_prefs::LEADERS_CHECKED),

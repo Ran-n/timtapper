@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/10 21:24:55.356270
-Revised: 2026/12/10 22:55:29.286010
+Revised: 2026/12/20 02:44:18.460822
 
 packaging/web/publish.py: each remote's `pages` branch gets its host's site as one commit, prepared for the host
 (GitHub's domain, GitLab's Pages job), and a site of another version is refused before anything is pushed. Pushed to
@@ -96,4 +96,7 @@ def test_the_hosts_are_github_at_the_domain_root_and_the_others_under_timtapper(
 
 def test_the_command_reports_a_refusal_and_fails(monkeypatch, tmp_path):
     monkeypatch.setitem(publish.PAGES_HOSTS, "codeberg", publish.PagesHost(tmp_path / "nothing"))
+    git = []
+    monkeypatch.setattr(publish, "_git", lambda cwd, *args: git.append(args) or "")  # this runs in the real repository
     assert publish.main(["2.0.0", "--remote", "codeberg"]) == 1
+    assert not any(args[0] == "push" for args in git)

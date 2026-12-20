@@ -69,6 +69,8 @@ jobs:
           uv run python packaging/web/build.py --unsigned
       - name: the web release opens, works offline and takes over from an older one (headless Edge)
         run: uv run pytest packaging/tests/test_web_release.py -m rust_web
+      - name: the icons and logos are drawn from the logo as it is now (headless Edge)
+        run: uv run pytest packaging/tests/test_logo.py -m rust_web
       - name: the checksums hold and the file count is right
         run: |
           cd dist

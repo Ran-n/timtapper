@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.147988
-+ Revised: 	2026/12/05 22:26:54.269970
++ Revised: 	2026/12/20 10:30:39.134394
 */
 
 //! Why a file is not a valid backup: the Python app's message templates (`backup/json_backup.py`), with their
@@ -40,10 +40,10 @@ impl BackupError {
     }
 }
 
+/// Fills the placeholders of `text` in one pass, so a value from the file that looks like one is shown as it is.
 fn fill(text: &str, values: &[(String, String)]) -> String {
-    values.iter().fold(text.to_owned(), |text, (name, value)| {
-        text.replace(&format!("{{{name}}}"), value)
-    })
+    let values: Vec<(&str, &str)> = values.iter().map(|(name, value)| (&**name, &**value)).collect();
+    timtapper_i18n::fill(text, &values)
 }
 
 /// Where in the file a value sits: event, round and game numbers counted from 1.

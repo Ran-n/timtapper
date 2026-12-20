@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.741561
-+ Revised: 	2026/12/15 20:14:29.996669
++ Revised: 	2026/12/20 02:58:46.481649
 */
 
 /*
@@ -242,9 +242,9 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 .switch { position: relative; display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap; }
 .switch input { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; }
 .switch-track { position: relative; width: 52px; height: 32px; border-radius: 16px; background: var(--surface-highest);
-                border: 2px solid var(--outline); flex: none; margin-right: 8px; }
+                border: 2px solid var(--switch-off); flex: none; margin-right: 8px; }
 .switch-track::after { content: ""; position: absolute; top: 6px; left: 6px; width: 16px; height: 16px;
-                       border-radius: 8px; background: var(--outline); transition: left 0.15s; }
+                       border-radius: 8px; background: var(--switch-off); transition: left 0.15s; }
 .switch input:checked + .switch-track { background: var(--primary); border-color: var(--primary); }
 .switch input:checked + .switch-track::after { left: 24px; top: 2px; width: 24px; height: 24px; border-radius: 12px;
                                                background: var(--on-accent); }

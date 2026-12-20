@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.609059
-+ Revised: 	2026/12/15 20:14:29.941469
++ Revised: 	2026/12/20 02:58:46.690896
 */
 
 //! Every palette is complete, matches its brightness and is readable; modes and theme keys read back safely.
@@ -10,11 +10,11 @@ use timtapper_ui_shared::{
     Brightness, DEFAULT_THEME, INK_AIM, MIN_TEXT_CONTRAST, Mode, contrast, get_theme, mix, themes,
 };
 
-fn is_hex(s: &str) -> bool {
+pub(super) fn is_hex(s: &str) -> bool {
     s.len() == 7 && s.starts_with('#') && s[1..].chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
 }
 
-fn every_scheme() -> impl Iterator<Item = (&'static str, Brightness)> {
+pub(super) fn every_scheme() -> impl Iterator<Item = (&'static str, Brightness)> {
     themes()
         .iter()
         .flat_map(|t| [(t.key, Brightness::Light), (t.key, Brightness::Dark)])

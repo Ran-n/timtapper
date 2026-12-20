@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.076089
-+ Revised: 	2026/12/15 20:14:29.878576
++ Revised: 	2026/12/20 02:58:46.534290
 */
 
 //! Themes and the colour vocabulary every screen shares, as the Python app's (1.5.0) `ui/theme.py`: a theme is a named
@@ -93,6 +93,8 @@ impl Scheme {
             ("fg-muted", inks.fg_muted.clone()),
             ("outline", self.outline.to_owned()),
             ("outline-variant", self.outline_variant()),
+            // a switch's off track and knob: 3:1 on every surface it sits on (`Scheme::boundary`)
+            ("switch-off", self.boundary()),
             ("primary", inks.primary.clone()),
             (
                 "primary-container",

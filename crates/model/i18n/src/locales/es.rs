@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/20 02:24:46.446727
++ Revised: 	2026/12/20 10:30:42.540607
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -665,7 +665,7 @@ pub static ES: &[(&str, &str)] = &[
     ("the folder isn't writable", "no se puede escribir en la carpeta"),
     (
         "the release's answer couldn't be read",
-        "no se pudo leer la respuesta de la versión",
+        "no se pudo leer la información de la versión",
     ),
     ("the request timed out", "la solicitud tardó demasiado"),
     ("the secure connection failed", "falló la conexión segura"),

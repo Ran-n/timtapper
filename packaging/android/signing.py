@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:05.334551
-Revised: 2026/12/15 14:29:49.530443
+Revised: 2026/12/20 02:44:18.402383
 
 Signing Android release artifacts with the upload key, the one the Python app's releases carry, so an update
 installs over them.
@@ -66,11 +66,16 @@ def sign_apk(unsigned: Path, out: Path, key: UploadKey) -> None:
 
 
 def sign_bundle(unsigned: Path, out: Path, key: UploadKey) -> None:
-    """An AAB is JAR-signed (apksigner can't sign one), as Google Play expects of an upload."""
-    shutil.copyfile(unsigned, out)
+    """An AAB is JAR-signed (apksigner can't sign one), as Google Play expects of an upload. It gets its release name
+    only once signed, so a failure leaves no unsigned file that looks like a release."""
+    signed = unsigned.with_name("signed.aab")
+    shutil.copyfile(unsigned, signed)
     command = ["jarsigner", "-keystore", key.store, "-storepass:env", "TIMTAPPER_KS_PASS"]
     command += ["-keypass:env", "TIMTAPPER_KS_PASS", "-sigalg", "SHA256withRSA", "-digestalg", "SHA-256"]
-    command += [str(out), key.alias]
-    subprocess.run(
-        command, check=True, env={**os.environ, "TIMTAPPER_KS_PASS": key.password}, stdout=subprocess.DEVNULL
-    )
+    command += [str(signed), key.alias]
+    env = {**os.environ, "TIMTAPPER_KS_PASS": key.password}
+    try:
+        subprocess.run(command, check=True, env=env, stdout=subprocess.DEVNULL)
+        shutil.move(signed, out)
+    finally:
+        signed.unlink(missing_ok=True)

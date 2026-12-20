@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 08:35:23.984949
-#+ Revised: 	2026/12/05 21:53:26.320208
+#+ Revised: 	2026/12/20 10:30:39.108887
 # ------------------------------------------------------------------------------
 
 # The JSON backup format: reads every version the Python app wrote (1 to 3).
@@ -17,13 +17,11 @@ publish.workspace = true
 
 [dependencies]
 timtapper-events.workspace = true
+timtapper-i18n.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
-
-[dev-dependencies]
-timtapper-i18n.workspace = true
 
 [lints]
 workspace = true

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/20 02:24:47.133930
++ Revised: 	2026/12/20 10:30:42.617264
 -->
 
 # Changelog
@@ -35,9 +35,12 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - On the web, a share whose download has started is no longer reported as failed when a step after it fails
 - Searching and the names of shared files read accents as plain letters in more languages: "Sábado" is "sabado" in a file name (it was "s-bado"), "Şanlıurfa" is "sanliurfa", Dvořák is "dvorak", and "İzmir" is found by "izmir". A name with no Latin letters is `timtapper-event.png`
 - The first tap on a turn-order badge that the rules fill in (after a lost game 1, say) changes what it shows; before, it showed the same choice again
+- A switch that is off can be told from its background in every theme, light and dark
 - The Filters button stays in place, dimmed and focusable, while a filter is picked
 - A leftover update report from an earlier failed update no longer blocks the report of the next one
 - The event's date is saved when you leave the field or press Enter, not at each change, so a year typed digit by digit is no longer refused halfway or reset under the cursor
+- Android: picking a backup near the 50 MB limit no longer freezes the screen while it is read, and a read the phone runs out of memory for is reported instead of closing the app
+- A backup refused for a value that looks like a placeholder, such as `{event}`, shows that value as written in the message
 - The Simulator's player count refuses "1e" or "-" with a message and keeps the size, instead of clearing it
 - Two sentences told in one notice are separated by a full stop
 - A new event you left untouched that can't be deleted is told, and stays in your events

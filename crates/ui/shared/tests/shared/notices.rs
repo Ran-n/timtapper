@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:33:20.699193
-+ Revised: 	2026/12/20 00:44:10.213173
++ Revised: 	2026/12/20 02:58:46.665963
 */
 
 //! The notices a screen posts: a failure is an alert, so a screen reader announces it at once; a plain note waits
@@ -74,7 +74,13 @@ fn keep_failure_page(setup: Setup) -> Element {
 fn a_database_that_is_not_kept_reaches_the_notifier_as_an_alert() {
     let html = render_with(keep_failure_page, Setup::new());
     assert!(html.contains("role=\"alert\""), "{html}");
-    assert!(html.contains("export a backup before closing the page"), "{html}");
+    // a device has no browser to export from: it reads the store's sentence, the web the browser's
+    if cfg!(target_arch = "wasm32") {
+        assert!(html.contains("export a backup before closing the page"), "{html}");
+    } else {
+        assert!(html.contains("Could not save the change."), "{html}");
+        assert!(!html.contains("this browser"), "{html}");
+    }
 }
 
 /// A tab that stopped saving: its stale banner is on screen, and a keep refused for it is told from the same scope.

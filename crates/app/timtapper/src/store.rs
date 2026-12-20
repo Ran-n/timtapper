@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:23.814474
-+ Revised: 	2026/12/20 02:24:46.216628
++ Revised: 	2026/12/20 10:30:42.515013
 */
 
 //! Opening this platform's store: the database file in the shared data folder, or on the web the bytes the
@@ -12,6 +12,8 @@ use std::rc::Rc;
 use timtapper_events::StoreError;
 use timtapper_storage::{SharedStore, SqliteStore};
 use timtapper_ui_shared::SettingsStore;
+
+use crate::catalog::Unsaved;
 
 /// The store for this install, and on the web the revision of the browser's copy it was loaded at (0 on a first
 /// visit and off the web).
@@ -78,8 +80,9 @@ pub async fn claim_tab() -> Result<bool, String> {
 pub struct Started {
     /// The store every screen shares.
     pub store: SharedStore,
-    /// The install that the store didn't keep (the start went on): the person is told it.
-    pub unsaved: Option<StoreError>,
+    /// The install that the store didn't keep, or a setting it couldn't remember (the start went on): the person is
+    /// told it.
+    pub unsaved: Option<Unsaved>,
 }
 
 /// Opens the app's one database and installs the bundled leaders when due.

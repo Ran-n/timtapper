@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/20 02:24:46.833857
++ Revised: 	2026/12/20 10:30:42.566913
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -665,7 +665,7 @@ pub static GL: &[(&str, &str)] = &[
     ("the folder isn't writable", "non se pode escribir no cartafol"),
     (
         "the release's answer couldn't be read",
-        "non se puido ler a resposta da versión",
+        "non se puido ler a información da versión",
     ),
     ("the request timed out", "a solicitude tardou de máis"),
     ("the secure connection failed", "fallou a conexión segura"),

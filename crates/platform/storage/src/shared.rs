@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:26.653703
-+ Revised: 	2026/12/20 02:24:03.411458
++ Revised: 	2026/12/20 03:06:45.487637
 */
 
 //! One database for the whole app, shared by every screen and the background leader check. Each call borrows the
@@ -120,7 +120,7 @@ impl SharedStore {
     /// database lives in memory and its bytes go to the browser's storage. Call it after every write. Saves run one
     /// at a time: a call made during a save is kept by one follow-up save of the bytes as they are then. A save runs to
     /// its end even when the caller stops waiting (see `detached`), so the revision it wrote is always recorded; a
-    /// failure of such a save is logged by the next `keep`, which fails only when its own save fails too (see `settle`).
+    /// failure of such a save is logged where it happens, since nobody is told of it.
     ///
     /// # Errors
     /// [`StoreError::Database`] when the browser refuses the bytes; the change stays in memory for this visit.
@@ -162,7 +162,6 @@ impl SharedStore {
     #[cfg(target_arch = "wasm32")]
     async fn save_to_browser(&self) -> Result<(), StoreError> {
         if self.stale.get() {
-            tracing::warn!("change not written: this tab stopped saving after another tab saved");
             return Err(StoreError::Stale);
         }
         let bytes = self.store.borrow_mut().to_bytes()?;
@@ -173,33 +172,30 @@ impl SharedStore {
             }
             Err(crate::browser::BrowserStoreError::Stale(found)) => {
                 self.stale.set(true);
-                tracing::error!(found, "another tab saved the database: this tab stopped saving");
+                tracing::debug!(found, "another tab saved the database: this tab stopped saving");
                 Err(StoreError::Stale)
             }
-            Err(e) => {
-                tracing::error!(%e, "the database was not saved to browser storage");
-                Err(StoreError::Database(e.to_string()))
-            }
+            Err(e) => Err(StoreError::Database(e.to_string())),
         }
     }
 }
 
 /// The answer of a `keep`: its own save's outcome, and the failure a save nobody waited for left behind (`parked`). A
-/// save that wrote every byte makes that earlier failure moot, so it is logged and dropped; a failing save is what the
-/// caller is told, and an earlier lost failure is only logged beside it.
+/// save that wrote every byte makes that earlier failure moot; a failing save is what the caller is told. The earlier
+/// failure was logged when it happened, so it is only noted at debug level here.
 fn settle(saved: Result<(), StoreError>, lost: Option<StoreError>) -> Result<(), StoreError> {
     match (saved, lost) {
         (Ok(()), Some(lost)) => {
-            tracing::warn!(
+            tracing::debug!(
                 error = %lost,
-                "an earlier save its caller stopped waiting for failed; a later save wrote every byte"
+                "an earlier save its caller stopped waiting for failed (logged then); a later save wrote every byte"
             );
             Ok(())
         }
         (Ok(()), None) => Ok(()),
         (Err(e), lost) => {
             if let Some(lost) = lost {
-                tracing::error!(error = %lost, "a save its caller stopped waiting for failed");
+                tracing::debug!(error = %lost, "an earlier save its caller stopped waiting for failed (logged then)");
             }
             Err(e)
         }
@@ -217,7 +213,7 @@ async fn detached(
     wasm_bindgen_futures::spawn_local(async move {
         let result = task.await;
         if let Err(Err(e)) = answer.send(result) {
-            tracing::error!(error = %e, "a database save failed after its caller stopped waiting: the next save reports it");
+            tracing::error!(error = %e, "a database save failed after its caller stopped waiting: nobody was told, so it is logged here");
             *parked.borrow_mut() = Some(e);
         }
     });

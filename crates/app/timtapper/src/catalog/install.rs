@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/20 02:33:40.480124
-+ Revised: 	2026/12/20 02:33:40.480124
++ Revised: 	2026/12/20 03:06:45.627625
 */
 
 //! Installing the bundled leader list at start. The order is settled, and each step is safe to be cut off before the
@@ -16,8 +16,10 @@
 //!
 //! A kill between two steps leaves at worst one extra install at the next start, and the resync flag makes the next
 //! check fetch every leader online again. A failed install or keep with leaders in the catalogue doesn't stop the
-//! start: the person still reaches their events and can export a backup, and is told the change isn't kept. Only an
-//! empty catalogue, a database that can't be read, and a refused save because another tab saved first (stale) stop it.
+//! start: the person still reaches their events and can export a backup, and is told the change isn't kept. A refused
+//! mark with leaders in the catalogue also goes on, with nothing installed, and is told as a setting that couldn't be
+//! remembered. Only an empty catalogue, a database that can't be read, and a refused save because another tab saved
+//! first (stale) stop it.
 
 use timtapper_catalog::{Bundled, LeaderStore, Upserted, install_bundled};
 use timtapper_events::StoreError;
@@ -40,17 +42,26 @@ pub fn install_due(stamp: &str, saved: Option<&str>, leaders: usize) -> bool {
         }
 }
 
-/// The start's install that the store didn't keep, when the start went on anyway; `None` when nothing failed.
-pub type Unsaved = Option<StoreError>;
+/// What the start's install left unsaved, when the start went on anyway (the person is told, once).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Unsaved {
+    /// The install or its keep was refused: the shell tells the person the change isn't kept.
+    Change(StoreError),
+    /// Nothing was installed, because the resync flag couldn't be remembered: the setting isn't saved.
+    Setting,
+}
 
 /// Installs the bundled list into `store` when [`install_due`] says so (steps in the module's docs).
 ///
 /// # Errors
 /// The bundled list is broken, the database can't be read, a keep was refused because another tab saved first
 /// ([`StoreError::Stale`]), or the install or its keep failed on an empty catalogue: the start can't go on without
-/// leaders. Any other failure with leaders in the catalogue is returned as `Ok(Some(..))`, logged once, for the start
-/// to tell the person about.
-pub async fn install_if_due(store: &mut SharedStore, settings: &dyn SettingsStore) -> Result<Unsaved, StoreError> {
+/// leaders. Any other failure with leaders in the catalogue is returned as `Ok(Some(..))`, for the start to tell the
+/// person about (a refused install or keep is logged by the code that tells it).
+pub async fn install_if_due(
+    store: &mut SharedStore,
+    settings: &dyn SettingsStore,
+) -> Result<Option<Unsaved>, StoreError> {
     let bundled = bundled().map_err(StoreError::Incompatible)?;
     let stamp = bundled.generated.clone().unwrap_or_default();
     let saved = settings.get(BUNDLED_LEADERS);
@@ -61,7 +72,7 @@ pub async fn install_if_due(store: &mut SharedStore, settings: &dyn SettingsStor
     if let Err(why) = mark(settings) {
         tracing::error!(why, leaders, "bundled leaders not marked");
         if leaders > 0 {
-            return Ok(None);
+            return Ok(Some(Unsaved::Setting));
         }
     }
     let upserted = match install_and_keep(store, &bundled).await {
@@ -85,13 +96,13 @@ async fn install_and_keep(store: &mut SharedStore, bundled: &Bundled) -> Result<
     Ok(upserted)
 }
 
-/// What a failed install means for the start: fatal on an empty catalogue or a stale tab, else logged and returned
-/// for the start to tell the person.
-fn unsaved_or_fatal(error: StoreError, leaders: usize) -> Result<Unsaved, StoreError> {
+/// What a failed install means for the start: fatal on an empty catalogue or a stale tab, else returned for the start
+/// to tell the person.
+fn unsaved_or_fatal(error: StoreError, leaders: usize) -> Result<Option<Unsaved>, StoreError> {
     if leaders == 0 || matches!(error, StoreError::Stale) {
         return Err(error);
     }
-    Ok(Some(error))
+    Ok(Some(Unsaved::Change(error)))
 }
 
 /// Writes the resync flag, then the check's time as 0 (which [`timtapper_catalog::is_due`] reads as long past). The

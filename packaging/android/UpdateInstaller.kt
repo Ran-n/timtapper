@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/14 18:34:16.874380
-+ Revised: 	2026/12/14 19:37:43.714014
++ Revised: 	2026/12/20 03:06:46.153706
 */
 
 // timtapper's update install, copied beside MainActivity.kt (packaging/android/activity.py) before Gradle runs.
@@ -12,7 +12,8 @@
 // caller's thread (the updater's worker); Android then asks the person through its own confirmation screen, which
 // also shows a refused install. Every outcome is logged under `timtapper.update`. Android lets an app open that screen
 // only while it is in front: one asked for while the person is in another app waits, and opens when they come back
-// (MainActivity.onResume calls showWaiting).
+// (MainActivity.onResume calls showWaiting). A newer install asked for while one still waits replaces it: the older
+// session is abandoned and its receiver released, so no session is left open that nobody can confirm.
 package dev.dioxus.main
 
 import android.app.Activity
@@ -45,7 +46,9 @@ class UpdateInstaller(private val activity: Activity) {
             Log.e(TAG, "no install session", e)
             return "could not start the install: ${e.message}"
         }
+        val receiver = statusReceiver(sessionId)
         try {
+            register(receiver, sessionId)
             installer.openSession(sessionId).use { session ->
                 session.openWrite(ENTRY, 0, apk.length()).use { out ->
                     apk.inputStream().use { it.copyTo(out) }
@@ -54,7 +57,8 @@ class UpdateInstaller(private val activity: Activity) {
                 session.commit(statusSender(sessionId))
             }
         } catch (e: Exception) {
-            installer.abandonSession(sessionId)
+            unregister(activity.applicationContext, receiver)
+            abandon(installer, sessionId)
             Log.e(TAG, "install session not written", e)
             return "could not hand the update to Android: ${e.message}"
         }
@@ -62,35 +66,45 @@ class UpdateInstaller(private val activity: Activity) {
         return null
     }
 
-    /** Where Android answers the session: the confirmation screen to open, or the result. */
-    private fun statusSender(sessionId: Int): android.content.IntentSender {
-        val action = "${activity.packageName}.INSTALL_STATUS.$sessionId"
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-                if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                    val confirm = confirmation(intent)
-                    if (confirm == null) {
-                        Log.e(TAG, "install needs confirming but Android gave no screen for it")
-                    } else {
-                        show(activity, confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    }
-                    return
+    private fun actionFor(sessionId: Int): String = "${activity.packageName}.INSTALL_STATUS.$sessionId"
+
+    /** The receiver for the session's answers: the confirmation screen to open, or the result. */
+    private fun statusReceiver(sessionId: Int): BroadcastReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+            if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                val confirm = confirmation(intent)
+                if (confirm == null) {
+                    Log.e(TAG, "install needs confirming but Android gave no screen for it")
+                } else {
+                    show(activity, Waiting(sessionId, this, confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)))
                 }
-                activity.applicationContext.unregisterReceiver(this)
-                val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
-                when (status) {
-                    PackageInstaller.STATUS_SUCCESS -> Log.i(TAG, "update installed")
-                    PackageInstaller.STATUS_FAILURE_ABORTED -> Log.i(TAG, "update install cancelled: $message")
-                    else -> Log.e(TAG, "update install refused: status $status: $message")
-                }
+                return
+            }
+            forget(sessionId)
+            unregister(activity.applicationContext, this)
+            val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
+            when (status) {
+                PackageInstaller.STATUS_SUCCESS -> Log.i(TAG, "update installed")
+                PackageInstaller.STATUS_FAILURE_ABORTED -> Log.i(TAG, "update install cancelled: $message")
+                else -> Log.e(TAG, "update install refused: status $status: $message")
             }
         }
+    }
+
+    private fun register(receiver: BroadcastReceiver, sessionId: Int) {
         ContextCompat.registerReceiver(
-            activity.applicationContext, receiver, IntentFilter(action), ContextCompat.RECEIVER_NOT_EXPORTED
+            activity.applicationContext,
+            receiver,
+            IntentFilter(actionFor(sessionId)),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
         )
+    }
+
+    /** Where Android answers the session: the receiver's action, sent through a PendingIntent. */
+    private fun statusSender(sessionId: Int): android.content.IntentSender {
+        val answer = Intent(actionFor(sessionId)).setPackage(activity.packageName)
         val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
-        val answer = Intent(action).setPackage(activity.packageName)
         return PendingIntent.getBroadcast(activity, sessionId, answer, flags or PendingIntent.FLAG_UPDATE_CURRENT)
             .intentSender
     }
@@ -107,26 +121,61 @@ class UpdateInstaller(private val activity: Activity) {
         private const val TAG = "timtapper.update"
         private const val ENTRY = "update.apk"
 
-        /** A confirmation screen asked for while the app wasn't in front. */
-        private var waiting: Intent? = null
+        /** A confirmation asked for while the app wasn't in front, with the session and receiver it belongs to. */
+        private class Waiting(val sessionId: Int, val receiver: BroadcastReceiver, val confirm: Intent)
 
-        /** Opens the confirmation now if the app is in front, else when it next is. */
-        private fun show(activity: Activity, confirm: Intent) {
+        /** The newest waiting confirmation. Touched only on the main thread: receivers and onResume run there. */
+        private var waiting: Waiting? = null
+
+        /** Opens the confirmation now if the app is in front, else when it next is; it replaces a waiting one. */
+        private fun show(activity: Activity, next: Waiting) {
+            waiting?.let { supersede(activity, it) }
             val inFront = (activity as? LifecycleOwner)?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED)
             if (inFront == true) {
-                activity.startActivity(confirm)
+                activity.startActivity(next.confirm)
             } else {
                 Log.i(TAG, "install confirmation waits for the app to be in front")
-                waiting = confirm
+                waiting = next
+            }
+        }
+
+        /** Gives up a waiting confirmation that a newer install replaces: its session abandoned, its receiver freed. */
+        private fun supersede(activity: Activity, older: Waiting) {
+            Log.i(TAG, "a newer install replaces the one waiting for its confirmation")
+            waiting = null
+            unregister(activity.applicationContext, older.receiver)
+            abandon(activity.packageManager.packageInstaller, older.sessionId)
+        }
+
+        /** Drops the waiting confirmation of a session that has ended, if it is the one waiting. */
+        private fun forget(sessionId: Int) {
+            if (waiting?.sessionId == sessionId) {
+                waiting = null
+            }
+        }
+
+        private fun unregister(context: Context, receiver: BroadcastReceiver) {
+            try {
+                context.unregisterReceiver(receiver)
+            } catch (e: IllegalArgumentException) {
+                Log.e(TAG, "install status receiver not released", e)
+            }
+        }
+
+        private fun abandon(installer: PackageInstaller, sessionId: Int) {
+            try {
+                installer.abandonSession(sessionId)
+            } catch (e: Exception) {
+                Log.e(TAG, "install session $sessionId not abandoned", e)
             }
         }
 
         /** Opens a confirmation that waited for the app to come to the front. */
         fun showWaiting(activity: Activity) {
-            val confirm = waiting ?: return
+            val next = waiting ?: return
             waiting = null
             Log.i(TAG, "opening the install confirmation that waited")
-            activity.startActivity(confirm)
+            activity.startActivity(next.confirm)
         }
     }
 }

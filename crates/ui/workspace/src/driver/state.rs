@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:34:50.710106
-+ Revised: 	2026/12/11 00:00:59.855327
++ Revised: 	2026/12/20 02:58:46.769314
 */
 
 //! The UI's state for the rendered tests (feature `test-driver`, never in a release): a hidden JSON element,
@@ -30,22 +30,24 @@ pub fn DriverState() -> Element {
     use super::commands::{Generation, Goto};
     use crate::routes::Route;
 
+    // every hook runs before the early return below, so the hook count never depends on the contexts
     let route = use_route::<Route>();
+    let appearance = use_appearance();
+    let notifier = use_notifier();
+    let services = use_services();
     // the driver's channel is started by the app's root (`use_driver`); a screen rendered without it (the SSR tests,
     // built with this feature when cargo unifies features) has no state to report
-    let (Some(Goto(mut goto)), Some(Generation(generation))) =
-        (try_use_context::<Goto>(), try_use_context::<Generation>())
-    else {
-        return rsx! {};
-    };
+    let channel = try_use_context::<Goto>();
+    let generation_of = try_use_context::<Generation>();
     use_effect(move || {
+        let Some(Goto(mut goto)) = channel else { return };
         let Some(target) = goto() else { return };
         goto.set(None);
         navigator().replace(target.as_str());
     });
-    let appearance = use_appearance();
-    let notifier = use_notifier();
-    let services = use_services();
+    let (Some(_), Some(Generation(generation))) = (channel, generation_of) else {
+        return rsx! {};
+    };
     let events = services.read(EventStore::events).unwrap_or_default();
     let notice = notifier.latest().map(|n| n.text);
     let state = json!({

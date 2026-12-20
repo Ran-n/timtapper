@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.359659
-+ Revised: 	2026/12/20 02:24:05.384519
++ Revised: 	2026/12/20 02:58:46.614143
 */
 
 //! Every sentence the updater shows, translated: the Settings status line, the download's progress, the errors and
@@ -69,6 +69,9 @@ fn known_reason(reason: &str) -> Option<&'static str> {
         || (reason.starts_with("the tag ") && reason.ends_with(" isn't a version"))
     {
         return Some(to_translate("the release's answer couldn't be read"));
+    }
+    if reason.starts_with("no cache folder") {
+        return Some(to_translate("the system names no cache folder"));
     }
     if reason.starts_with("no thread for the check") {
         return Some(to_translate("the update check couldn't start"));

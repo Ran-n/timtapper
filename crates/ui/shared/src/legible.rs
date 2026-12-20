@@ -1,13 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 00:19:20.856529
-+ Revised: 	2026/12/15 18:37:01.775855
++ Revised: 	2026/12/20 02:58:46.508021
 */
 
 //! Colours text is drawn in, made to read: each palette's secondary text and accents are moved toward its main text
 //! colour just far enough to reach WCAG's 4.5:1 on every surface and on the soft fill of itself they sit on (a
 //! pill, a badge); the ink on an accent fill is the page colour, or black or white
-//! where that reads better. Palettes that already read are left as they are.
+//! where that reads better. Palettes that already read are left as they are. The switch's off track and knob are a
+//! boundary, not text: they are moved toward the text colour until they reach WCAG's 3:1 on every surface a switch
+//! sits on ([`Scheme::boundary`]).
 
 use crate::{
     color::{contrast, mix},
@@ -16,6 +18,8 @@ use crate::{
 
 /// The least contrast text needs (WCAG AA for body text).
 pub const MIN_TEXT_CONTRAST: f64 = 4.5;
+/// The least contrast a graphic or a control's boundary needs against what it sits on (WCAG 1.4.11).
+pub const MIN_BOUNDARY_CONTRAST: f64 = 3.0;
 /// What the inks aim for: a little over the minimum, so that each colour, rounded to its 8-bit channels when it is
 /// written into the page, still meets the minimum.
 pub const INK_AIM: f64 = MIN_TEXT_CONTRAST + 0.1;
@@ -96,18 +100,30 @@ impl Scheme {
         backs
     }
 
+    /// The switch's off boundary (its track's border and its knob): `outline` moved toward the text colour until it
+    /// reaches [`MIN_BOUNDARY_CONTRAST`] on every surface, as far as the text colour and past it toward black or white.
+    #[must_use]
+    pub fn boundary(&self) -> String {
+        let surfaces = self.surfaces();
+        self.toward_text(self.outline, |c| {
+            surfaces.iter().all(|s| contrast(c, s) >= MIN_BOUNDARY_CONTRAST)
+        })
+    }
+
     /// `color` moved toward the text colour until it reads on all its backs; past the text colour toward black (or
     /// white, in a dark palette) where even that doesn't.
     fn ink(&self, color: &str) -> String {
+        self.toward_text(color, |c| self.backs_of(c).iter().all(|b| contrast(c, b) >= INK_AIM))
+    }
+
+    /// The first colour on the way from `color` to the text colour, then from the text colour to the far end, that
+    /// `reads`; the far end when none does.
+    fn toward_text(&self, color: &str, reads: impl Fn(&str) -> bool) -> String {
         let extreme = self.extreme();
         let path = (0..=STEPS).map(|i| mix(self.fg, color, f64::from(i) / f64::from(STEPS)));
         let beyond = (1..=STEPS).map(|i| mix(extreme, self.fg, f64::from(i) / f64::from(STEPS)));
         path.chain(beyond)
-            .find(|candidate| {
-                self.backs_of(candidate)
-                    .iter()
-                    .all(|b| contrast(candidate, b) >= INK_AIM)
-            })
+            .find(|candidate| reads(candidate))
             .unwrap_or_else(|| extreme.to_owned())
     }
 

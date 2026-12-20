@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:18.632521
-+ Revised: 	2026/12/15 13:11:29.121803
++ Revised: 	2026/12/20 03:06:46.094307
 */
 
 // timtapper's Android activity, copied over the one dx generates (packaging/android/activity.py) before Gradle runs.
@@ -43,6 +43,7 @@ import android.os.Process
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.Base64
+import android.util.Log
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import org.json.JSONObject
@@ -121,6 +122,7 @@ class MainActivity : WryActivity() {
 
     override fun onDestroy() {
         stopBackgroundWork()
+        reads.shutdownNow()
         // tao 0.34 can't outlive its activity: once WryActivity.onDestroy tears it down, the app's threads abort on a
         // destroyed mutex, and a recreated activity would start the app's main again in this process. So the process
         // ends here, its work stopped and every write already saved: the next open starts fresh on the remembered tab.
@@ -151,29 +153,78 @@ class MainActivity : WryActivity() {
         runOnUiThread { picker.launch(mimes.split(',').map { it.trim() }.toTypedArray()) }
     }
 
+    /** The newest pick. Only its answer reaches the page, which holds one pending request. UI thread only. */
+    private var latestPick = 0
+
+    /** Reads the picked files one at a time, so two large ones are never in memory together. */
+    private val reads = java.util.concurrent.Executors.newSingleThreadExecutor()
+
     private fun deliverPicked(uri: Uri?) {
-        val answer = if (uri == null) {
-            "null"
-        } else {
-            try {
-                val bytes = contentResolver.openInputStream(uri)?.use { readAtMost(it, MAX_PICKED_BYTES) }
-                    ?: throw java.io.IOException("the file couldn't be opened")
-                val picked = JSONObject()
-                picked.put("name", displayName(uri))
-                if (bytes.size > MAX_PICKED_BYTES) {
-                    picked.put("tooLarge", true) // not handed on: the page says the file is too large
-                } else {
-                    picked.put("data", Base64.encodeToString(bytes, Base64.NO_WRAP))
-                }
-                picked.toString()
-            } catch (e: Exception) {
-                JSONObject().put("error", e.message ?: e.javaClass.simpleName).toString()
-            }
+        val pick = ++latestPick
+        if (uri == null) {
+            answerPicked(pick, pickedScript("null"))
+            return
         }
-        page?.evaluateJavascript("window.timtapperPicked && window.timtapperPicked($answer)", null)
+        reads.execute {
+            val script = readPicked(uri)
+            runOnUiThread { answerPicked(pick, script) }
+        }
     }
 
-    /** Reads `input` up to one byte past `limit`, so a file over it is known without reading all of it. */
+    /** The script that hands `answer` (JSON, or null) to the page. */
+    private fun pickedScript(answer: String): String = "window.timtapperPicked && window.timtapperPicked($answer)"
+
+    /** The script for the picked file, read and encoded here, off the UI thread; a failed read is logged. */
+    private fun readPicked(uri: Uri): String = try {
+        pickedScript(pickedAnswer(uri))
+    } catch (e: Exception) {
+        failedPick(e)
+    } catch (e: OutOfMemoryError) {
+        failedPick(e)
+    }
+
+    /** Logs why a picked file couldn't be read and returns the script that tells the page. */
+    private fun failedPick(e: Throwable): String {
+        Log.e(TAG, "the picked file couldn't be read", e)
+        return pickedScript(JSONObject().put("error", e.message ?: e.javaClass.simpleName).toString())
+    }
+
+    /** The picked file as JSON: its name and base64 bytes, or a mark that it is over the limit. */
+    private fun pickedAnswer(uri: Uri): String {
+        val bytes = contentResolver.openInputStream(uri)?.use { readAtMost(it, MAX_PICKED_BYTES) }
+            ?: throw java.io.IOException("the file couldn't be opened")
+        val picked = JSONObject()
+        picked.put("name", displayName(uri))
+        if (bytes.size > MAX_PICKED_BYTES) {
+            picked.put("tooLarge", true) // not handed on: the page says the file is too large
+        } else {
+            picked.put("data", Base64.encodeToString(bytes, Base64.NO_WRAP))
+        }
+        return picked.toString()
+    }
+
+    /** Answers the page with `script` on the UI thread, unless a newer pick replaced this one or the screen is gone. */
+    private fun answerPicked(pick: Int, script: String) {
+        if (pick != latestPick) {
+            Log.i(TAG, "a newer pick replaced this one: its answer is not sent")
+            return
+        }
+        val view = page
+        if (isDestroyed || view == null) {
+            Log.i(TAG, "the screen is gone: the pick's answer is not sent")
+            return
+        }
+        try {
+            view.evaluateJavascript(script, null)
+        } catch (e: OutOfMemoryError) {
+            Log.e(TAG, "the pick's answer couldn't be sent to the page", e)
+        }
+    }
+
+    /**
+     * Reads `input` in chunks until more than `limit` bytes have come, so a file over it is known without reading all
+     * of it; the result can hold up to one chunk more than `limit`.
+     */
     private fun readAtMost(input: java.io.InputStream, limit: Int): ByteArray {
         val out = java.io.ByteArrayOutputStream()
         val buffer = ByteArray(64 * 1024)
@@ -237,5 +288,6 @@ class MainActivity : WryActivity() {
         /** A backup's size limit, `timtapper_backup::MAX_BYTES` (50 MiB); `test_android_build.py` keeps them equal. */
         const val MAX_PICKED_BYTES = 50 shl 20
         const val SHARED_FOLDER = "shared"
+        const val TAG = "timtapper.picker"
     }
 }
