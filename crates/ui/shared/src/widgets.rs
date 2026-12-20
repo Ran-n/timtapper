@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.134979
-+ Revised: 	2026/12/15 20:14:29.761544
++ Revised: 	2026/12/20 02:24:05.427171
 */
 
 //! The small building blocks screens are made of (the Python app's (1.5.0) `ui/widgets.py`), one file per group. They

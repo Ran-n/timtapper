@@ -1,10 +1,10 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 08:35:22.762340
-#+ Revised: 	2026/12/15 11:36:56.203583
+#+ Revised: 	2026/12/20 02:24:01.890307
 # ------------------------------------------------------------------------------
 
-# The Rust rewrite of timtapper: one workspace, layers as crate groups (docs/development.md, "The Rust rewrite").
+# Timtapper: one workspace, layers as crate groups (docs/development.md, "Stack").
 [workspace]
 resolver = "3"
 members = ["crates/*/*"]

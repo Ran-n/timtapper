@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:06.009772
-+ Revised: 	2026/12/05 21:44:34.881340
++ Revised: 	2026/12/20 02:24:02.658942
 */
 
 //! Calendar days as ISO `YYYY-MM-DD` text: release dates compare as text, so no date library is needed.
@@ -39,6 +39,20 @@ fn days_in(year: u32, month: u32) -> u32 {
         4 | 6 | 9 | 11 => 30,
         _ => 31,
     }
+}
+
+/// The UTC moment `secs` seconds after the Unix epoch, as `YYYY-MM-DDTHH:MM:SSZ`. The text is fixed width, so it
+/// compares in time order, and a day alone (`YYYY-MM-DD`, as older builds wrote it) sorts before every moment of its day.
+#[must_use]
+pub fn stamp_from_unix(secs: i64) -> String {
+    let of_day = secs.rem_euclid(86_400);
+    format!(
+        "{}T{:02}:{:02}:{:02}Z",
+        day_from_unix(secs),
+        of_day / 3600,
+        of_day % 3600 / 60,
+        of_day % 60
+    )
 }
 
 /// The UTC day `secs` seconds after the Unix epoch, as ISO text (Howard Hinnant's `civil_from_days`).

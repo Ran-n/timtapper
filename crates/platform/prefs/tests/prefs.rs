@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.940312
-+ Revised: 	2026/12/07 00:20:23.034686
++ Revised: 	2026/12/20 02:24:03.169421
 */
 
 //! Values kept between runs, written whole, and a broken file named.
@@ -36,12 +36,25 @@ fn a_broken_file_is_an_error_naming_it() {
 }
 
 #[test]
-fn a_place_that_cant_be_written_is_an_error_and_the_value_kept_for_this_run() {
+fn a_place_that_cant_be_written_is_an_error_and_the_value_is_not_changed() {
     let dir = tempfile::tempdir().expect("dir");
     std::fs::write(dir.path().join("file"), "").expect("a file where a folder would go");
     let mut prefs = Prefs::open(&dir.path().join("file").join("settings.json")).expect("nothing there yet");
     assert!(prefs.set("k", "v").is_err());
-    assert_eq!(prefs.get("k").as_deref(), Some("v"));
+    assert_eq!(prefs.get("k"), None, "the value changes only once the file has it");
+}
+
+#[test]
+fn a_refused_write_keeps_the_value_the_file_already_had() {
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("settings.json");
+    let mut prefs = Prefs::open(&path).expect("no file yet");
+    prefs.set("theme", "dark").expect("written");
+    // a folder where the temporary file goes: the write is refused after the file was read
+    std::fs::create_dir(dir.path().join("settings.json.part")).expect("folder");
+    assert!(prefs.set("theme", "light").is_err());
+    assert_eq!(prefs.get("theme").as_deref(), Some("dark"));
+    assert_eq!(Prefs::open(&path).expect("reads").get("theme").as_deref(), Some("dark"));
 }
 
 #[test]
@@ -69,11 +82,15 @@ fn an_empty_start_replaces_a_broken_file_on_the_first_save() {
 }
 
 #[test]
-fn a_folder_that_cant_be_made_is_an_error_and_the_value_kept_for_the_run() {
+fn a_folder_that_cant_be_made_is_an_error_and_the_value_is_not_changed() {
     let dir = tempfile::tempdir().expect("dir");
     std::fs::write(dir.path().join("blocker"), b"a file").expect("file");
     let mut prefs = Prefs::empty(&dir.path().join("blocker").join("settings.json"));
     let err = prefs.set("theme", "dark").expect_err("can't write");
     assert!(err.contains("blocker"), "{err}");
-    assert_eq!(prefs.get("theme").as_deref(), Some("dark"));
+    assert_eq!(
+        prefs.get("theme"),
+        None,
+        "a value the file doesn't hold is not remembered"
+    );
 }

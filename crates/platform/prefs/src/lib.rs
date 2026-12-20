@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.240194
-+ Revised: 	2026/12/19 23:22:41.352327
++ Revised: 	2026/12/20 02:24:03.007607
 */
 
 //! Small remembered values (the leader check's state now; every setting later): text by key, kept in
@@ -30,7 +30,8 @@ pub const LEADER_PORTRAIT_RETRIES: &str = "leader_portrait_retries";
 /// The key a pending full leader sync is kept under (`"1"`): set when the bundled list is installed over the database,
 /// which overwrites the online corrections, so the next check fetches every leader whatever sets are new.
 pub const LEADERS_RESYNC: &str = "leaders_resync";
-/// The key the `generated` day of the bundled leader list last installed is kept under (`YYYY-MM-DD`).
+/// The key the `generated` stamp of the bundled leader list last installed is kept under (`YYYY-MM-DDTHH:MM:SSZ`, UTC; a
+/// day alone in older builds).
 pub const BUNDLED_LEADERS: &str = "bundled_leaders";
 /// The key the theme chosen in Settings is kept under (`"gruvbox"`, `"nord"`…).
 pub const THEME: &str = "theme";

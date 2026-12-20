@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:24.103538
-+ Revised: 	2026/12/20 00:05:04.294137
++ Revised: 	2026/12/20 02:24:03.696655
 */
 
 //! The catalogue builder: only through a socks5h proxy, the shipped placements read, and a build from a fake source
@@ -146,7 +146,7 @@ async fn a_build_writes_the_catalogue_and_only_missing_portraits_unless_forced()
     let written = Bundled::parse(&std::fs::read_to_string(&paths.catalogue).expect("json")).expect("parses");
     assert_eq!(
         (written.generated.as_deref(), written.leaders.len()),
-        (Some("2027-01-01"), 2)
+        (Some("2027-01-01T00:00:00Z"), 2)
     );
     let forced = run(&source, &paths, Force::Yes, 1_798_761_600).await.expect("builds");
     assert_eq!(forced.written, 2);

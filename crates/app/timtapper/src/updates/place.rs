@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 15:46:45.008596
-+ Revised: 	2026/12/15 15:46:45.008596
++ Revised: 	2026/12/20 02:24:02.358234
 */
 
 //! Putting a verified download in place (the program replaced, or Android's installer handed the APK), and deciding
@@ -56,7 +56,8 @@ pub(super) fn place(verified: &Verified, _version: &str, page: &str) -> Result<I
 pub(super) fn place(verified: &Verified, version: &str, page: &str) -> Result<Installed, UpdateError> {
     use timtapper_updater::install::{SwapExe, replace_verified};
     let exe = std::env::current_exe().map_err(|e| UpdateError::Replace {
-        path: String::new(),
+        // the system won't say where the program is: name it as it was started
+        path: std::env::args().next().unwrap_or_else(|| "timtapper".to_owned()),
         reason: e.to_string(),
         page: page.into(),
     })?;

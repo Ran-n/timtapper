@@ -1,30 +1,26 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 15:45:32.251305
-+ Revised: 	2026/12/15 20:14:29.408384
++ Revised: 	2026/12/20 02:24:04.238667
 */
 
 //! The event's set and whether you dropped (the Python app's (1.5.0) `ui/event_view.py`'s `_format_row`): the set list
 //! and the dropped switch, saved on each change. Placement and players are in `standing.rs`.
 
+use std::collections::BTreeMap;
+
 use dioxus::prelude::*;
-use timtapper_catalog::set_codes;
+use timtapper_catalog::{Leader, set_codes};
 use timtapper_events::{Event, EventChange};
-use timtapper_ui_shared::use_appearance;
+use timtapper_ui_shared::{use_appearance, use_leaders};
 
 use crate::edits::Edits;
 
-/// The sets the set list offers: the catalogue's, and the event's own first when the catalogue no longer lists it.
-fn set_choices(edits: &Edits, event: &Event) -> Vec<String> {
-    let mut codes = match edits.services.read(timtapper_catalog::LeaderStore::leaders) {
-        Ok(leaders) => set_codes(&leaders),
-        Err(e) => {
-            // only logged: this renders on every redraw, so a notice here would repeat; the set list then shows
-            // just the event's own set
-            tracing::error!(error = %e, "sets unreadable, the set list shows only the event's own");
-            Vec::new()
-        }
-    };
+/// The sets the set list offers: the catalogue's, and the event's own first when the catalogue no longer lists it. A
+/// catalogue that can't be read is empty here: the shared catalogue logs that once per change, and the list then shows
+/// just the event's own set.
+fn set_choices(leaders: &BTreeMap<String, Leader>, event: &Event) -> Vec<String> {
+    let mut codes = set_codes(&leaders.values().cloned().collect::<Vec<_>>());
     if let Some(code) = event.set_code.as_ref().filter(|c| !codes.contains(c)) {
         codes.insert(0, code.clone()); // a set the catalogue no longer lists still shows
     }
@@ -37,7 +33,7 @@ pub fn Format(event: Event, edits: Edits) -> Element {
     let appearance = use_appearance();
     let ranked = super::is_ranked(&event);
     let tr = |s: &str| appearance.tr(s);
-    let codes = set_choices(&edits, &event);
+    let codes = set_choices(&use_leaders(), &event);
     let (e1, e2) = (edits.clone(), edits);
     let dropped = event.dropped;
     rsx! {

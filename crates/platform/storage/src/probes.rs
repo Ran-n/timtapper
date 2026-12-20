@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 12:36:24.220470
-+ Revised: 	2026/12/10 21:53:38.518558
++ Revised: 	2026/12/20 02:24:03.370515
 */
 
 //! What the UI crates' tests can do to the shared store (feature `test-probes`, never in the app): make a write fail,
@@ -36,6 +36,10 @@ pub enum Write {
     UpdateGame,
     /// A round deleted.
     DeleteRound,
+    /// The leader catalogue written (the bundled list or a sync).
+    Leaders,
+    /// The database kept after a change (the save a browser or file store makes).
+    Keep,
 }
 
 /// The errors queued for the next writes of each kind, shared by every clone of the store.

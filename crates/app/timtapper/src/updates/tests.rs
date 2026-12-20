@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:16:46.734101
-+ Revised: 	2026/12/15 14:43:27.420049
++ Revised: 	2026/12/20 02:24:02.408002
 */
 
 //! The remembered update settings: a saved value is read, a cleared or absent one is nothing, and a malformed one is
@@ -13,9 +13,13 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use timtapper_ui_shared::{SettingsStore, UpdateTask};
-use timtapper_updater::install::InstallError;
+use timtapper_updater::{
+    check::Offer,
+    install::InstallError,
+    release::{AssetLink, Release},
+};
 
-use super::actions::{downloading, stop_then_start};
+use super::actions::{downloading, release_page, stop_then_start};
 use super::remembered;
 
 /// A settings store kept in memory.
@@ -158,4 +162,27 @@ mod detached {
         dom.render_immediate(&mut NoOpMutations);
         assert!(RAN.get(), "the task ran to its end");
     }
+}
+
+/// An update installed but not restarted into told the person to download it from a page it left blank.
+#[test]
+fn the_page_to_download_from_by_hand_is_never_blank() {
+    let link = |name: &str| AssetLink {
+        name: name.into(),
+        url: "https://example.invalid/file".into(),
+    };
+    let page = "https://github.com/Ran-n/timtapper/releases/tag/v9.0.0";
+    let offer = Offer {
+        release: Release {
+            version: semver::Version::new(9, 0, 0),
+            page: page.into(),
+            assets: Vec::new(),
+            prerelease: false,
+        },
+        asset: link("a"),
+        checksum: link("a.b3"),
+        signature: link("a.minisig"),
+    };
+    assert_eq!(release_page(Some(&offer)), page);
+    assert_eq!(release_page(None), "https://github.com/Ran-n/timtapper/releases/latest");
 }

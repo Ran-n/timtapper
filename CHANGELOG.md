@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/20 01:07:59.580767
++ Revised: 	2026/12/20 02:24:47.133930
 -->
 
 # Changelog
@@ -19,43 +19,29 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - The log no longer holds your account name: folders in it start from `~`, your home folder
 - The Spanish and Galician win and loss letters read V and D
 - Credits name the Material Icons' licence as Apache License 2.0 (it was wrongly given as Creative Commons Attribution 4.0), and its bundled text is Apache 2.0 with Google's copyright line
-- Share file names keep the letters of Turkish, Romanian, Polish and other Latin names: "Şanlıurfa" is `timtapper-sanliurfa.png` (it was `timtapper-anl-urfa.png`); a name with no Latin letters is `timtapper-event.png`
 - The Simulator refuses a player count above 100,000 with the event's own sentence, and a count with a sign such as `+4`, as the event does
+- The log's share lines hold a file's type and size, never its name
+- Android: the universal APK installs over the smaller APK of the same version too (Android refused it, and uninstalling to get past that deletes the events)
 
 ### Fixed
 
-- A leader list the browser couldn't remember (storage full) is no longer reinstalled over your online corrections at every start: the list waits until a start can save it
-- On the web, release days the daily leader check finds are kept, so they survive a reload
-- A leader check the browser refused to keep shows the stale-tab banner, as other saves do (it only wrote a log line before)
-- A leader sync that left a portrait out is retried at the next daily check, even when no new set came out
+- Windows installer: installing into a folder of your own (Downloads, say) deleted every other file in it, on any install with the 2.2.0 installer and on updates with the 2.3.0 and 2.3.1 ones (2.3.0's note below says it was fixed; that covered first installs only). The installer now removes only the old Python app's own files, and only where that app is installed. This can't bring back files already deleted: if you installed Timtapper into a folder of your own, check it against your backups or the Recycle Bin
+- On the web, two open tabs overwrote each other's data. Now only one tab opens it, and the other says "Timtapper is open in another tab"; in a browser that can't tell its tabs apart, the tab left behind stops saving and keeps a banner with a Reload button
+- On the web, two changes made in quick succession are both saved: the second failed with "Could not save to this browser's storage" and left the later change unsaved
+- Leader names and sets fetched online are no longer undone at every start by the list the app ships with, and after an upgrade the online list is fetched again at once, so what was undone comes back
+- On the web, a leader update the browser refused to save is no longer reported as updated and remembered as done: it is told, and checked again at the next start. Release days the daily check finds are kept too
+- A leader update that left a portrait out is retried at the next daily checks, whether you started it or it ran by itself
 - Windows "Save as" writes through a temporary file: a save that fails (a full disk, say) leaves the file you chose to replace as it was
 - On the web, a share whose download has started is no longer reported as failed when a step after it fails
-- On the web, a tab that stopped saving because another tab saved first keeps a banner at the top, with a Reload button, until the page is reloaded (the toast used to fade after four seconds, and later changes were lost unseen)
-- Searching and the names of shared files fold more accents: Czech, Slovak and Romanian letters (Dvořák is "dvorak" in a file name), Vietnamese vowels, and "İzmir" is found by "izmir"
+- Searching and the names of shared files read accents as plain letters in more languages: "Sábado" is "sabado" in a file name (it was "s-bado"), "Şanlıurfa" is "sanliurfa", Dvořák is "dvorak", and "İzmir" is found by "izmir". A name with no Latin letters is `timtapper-event.png`
 - The first tap on a turn-order badge that the rules fill in (after a lost game 1, say) changes what it shows; before, it showed the same choice again
-- After the bundled leader list is installed again, the first leader check fetches every leader, so online corrections it overwrote come back
-- The leader update's failure notice and the share notices no longer show English reasons inside the translated sentence; a database error is one full sentence in your language, and its English detail goes only to the log
-- A stale tab says so once, in its banner, with no toast repeating it; the Credits page and an event that can't be read show the banner too
-- The Filters button stays in place, dimmed and focusable (not disabled), while a filter is picked
-- After an upgrade from 2.3.1 or 1.5.0, the online leader list is fetched again at once: the first start had reinstalled the bundled list over it, and the daily check now runs at that start instead of the next day
-- On the web, a tab another tab has saved past says so once, whichever of its saves meets it first (a change or the background leader check), and no longer fails silently in the background; a save that failed after its screen closed is logged at the next save, which is told only if it fails too
-- A database that couldn't be opened at start is told as "timtapper could not open its database", in the language chosen, not as a failed save
+- The Filters button stays in place, dimmed and focusable, while a filter is picked
 - A leftover update report from an earlier failed update no longer blocks the report of the next one
-- The log's share lines hold a file's type and size, never its name
-- The updater keeps no failure notes beyond the elevated helper's run (they had piled up for the whole session)
-- Windows installer: installing into a folder of your own (Downloads, say) deleted every other file in it, on any install with the 2.2.0 installer and on updates with the 2.3.0 and 2.3.1 ones; the installer now removes only the old Python app's own files, and only where that app is installed. This can't bring back files already deleted: if you installed Timtapper into a folder of your own, check it against your backups or the Recycle Bin
-- On the web, two open tabs no longer overwrite each other's data: only one tab opens it, and the other says "Timtapper is open in another tab"
-- On the web, a tab that another tab has saved past says so once ("Reload this tab to see it") and stops writing, so it never overwrites the other tab's data; a save whose screen closed mid-save is still recorded, so later saves aren't refused
 - The event's date is saved when you leave the field or press Enter, not at each change, so a year typed digit by digit is no longer refused halfway or reset under the cursor
 - The Simulator's player count refuses "1e" or "-" with a message and keeps the size, instead of clearing it
-- A leader update or check the browser refused to save is no longer reported as updated
 - Two sentences told in one notice are separated by a full stop
 - A new event you left untouched that can't be deleted is told, and stays in your events
-- Event share file names keep letters with accents ("Sábado" is "sabado", not "s-bado")
 - Busy buttons ("Update leaders", "Check now") keep focus while they're busy, and the Simulator's steppers at their limit show the normal cursor
-- On the web, two changes made in quick succession in one tab are both saved: the second no longer fails with "Could not save to this browser's storage" and leaves the later change unsaved
-- On the web, a leader update the browser refused to save is checked again at the next start, instead of being remembered as done
-- Leader names and sets fetched online are no longer undone at every start by the list the app ships with
 - A first start stopped while the database was being created no longer leaves the app refusing to open on every later start
 - Events:
   - a new event whose set couldn't be saved is not left half made, and a deleted or new event is always saved before the screen moves on
@@ -72,7 +58,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
   - pills, dice and the Settings switch keep their colours on older Android phones (Android 11's WebView)
   - a licence text that failed to load has a Try again button
   - the Windows window always appears, even if the page is slow to draw
-- Messages: a failed read says it couldn't read the data, not that it couldn't save a change; a setting that couldn't be remembered says so, and so does a leader list that couldn't be saved on the web; the simulator refuses a field size that isn't a whole number from 1 up
+- Messages: every error is one full sentence in your language, with the technical detail only in the log; a failed read says it couldn't read the data and a database that couldn't be opened says that, neither says a change wasn't saved; a setting that couldn't be remembered says so; the simulator refuses a field size that isn't a whole number from 1 up
 - Backups: picking the same file again after cancelling imports it, and on Android a picker that won't open says so; a file over 50 MB, a code that is too long or an event with more than 1000 rounds is refused with a message naming where; a database from a Python version before 1.5 says to open it there first
 - Settings: a settings file that can't be read is kept beside the new one (`settings.unreadable.json`) instead of being lost; settings and remembered choices are written to disk before they replace the old file, so a power cut can't empty them; settings carried over from the Python app are tried again at the next start if any of them couldn't be read or saved
 - Updates:

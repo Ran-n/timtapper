@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:36:35.614171
-Revised: 2026/12/13 14:48:12.445364
+Revised: 2026/12/20 02:24:06.173907
 
 Build the web release: `dx build` for the web with the release environment (packaging/release_env.py), the asset
 paths Dioxus keeps scrubbed, the app's icon for the tab and the home screen, a service worker that keeps the build
@@ -16,7 +16,7 @@ builds the copy GitHub Pages serves at the domain's root (timtapper.breren.com),
 /sw.js; it is staged in target/web-site-root and makes no zip. The page is also 404.html, which every Pages host
 answers a path it has no file for with, so a link to a screen (/timtapper/stats) opens the app on a first visit too.
 
-Usage: python packaging/web/build.py [--version X.Y.Z] [--out DIR] [--unsigned] [--root]
+Usage: python packaging/web/build.py [--version X.Y.Z] [--out DIR] [--unsigned] [--root | --site-only]
   --version   default: the workspace's (Cargo.toml)
   --out       default: dist/
   --unsigned  a local test build: no .minisig (the release key isn't needed)
@@ -185,12 +185,13 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=ROOT / "dist")
     parser.add_argument("--unsigned", action="store_true")
     parser.add_argument("--root", action="store_true", help="build the copy GitHub Pages serves at the domain root")
+    parser.add_argument("--site-only", action="store_true", help="build the site for publish.py and leave dist/ alone")
     args = parser.parse_args()
     if not re.fullmatch(r"\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?", args.version):
         raise SystemExit(f"not a version: {args.version}")
     base = "/" if args.root else BASE
     site = stage(build(release_env.release_env(wasm_compiler(dict(os.environ))), base), args.version, base)
-    if args.root:  # GitHub's copy: published, not released
+    if args.root or args.site_only:  # published, not released
         release_env.check(site)
         print(site)
         return

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:25.587195
-Revised: 2026/12/15 13:44:42.348772
+Revised: 2026/12/20 02:24:05.712658
 
 packaging/android/build.py, activity.py and launcher_icon.py: version codes, file names, checksums, the manifest's
 FileProvider and the launcher icon, without building anything.
@@ -46,7 +46,7 @@ def test_version_codes_follow_the_python_build():
         "arm64-v8a": 106002000,
         "armeabi-v7a": 106001000,
         "x86_64": 106004000,
-        "universal": 106000000,
+        "universal": 106005000,
         "bundle": 106000000,
     }
 
@@ -54,6 +54,15 @@ def test_version_codes_follow_the_python_build():
 def test_every_code_sorts_above_the_python_releases():
     python_1_5_0_highest = 105004000  # x86_64, the highest offset
     assert min(a.version_code(VERSION) for a in build.ARTIFACTS) > python_1_5_0_highest
+
+
+@pytest.mark.regression
+def test_the_universal_apk_installs_over_any_abis_of_its_version():
+    """Android refuses a lower code than the installed one. The universal APK, the one the README recommends, had no
+    offset, so it was refused over an ABI's APK of the same version, and uninstalling that one deletes the events."""
+    codes = {a.label: a.version_code(VERSION) for a in build.ARTIFACTS if a.label != "bundle"}
+    assert max(codes, key=codes.get) == "universal"
+    assert codes["universal"] < min(a.version_code("1.6.1") for a in build.ARTIFACTS), "every update still installs"
 
 
 @pytest.mark.parametrize("version", ["1.100.0", "1.0.100", "1.5", "v1.5.0"])

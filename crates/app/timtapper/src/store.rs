@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:23.814474
-+ Revised: 	2026/12/20 01:07:59.087009
++ Revised: 	2026/12/20 02:24:46.216628
 */
 
 //! Opening this platform's store: the database file in the shared data folder, or on the web the bytes the
@@ -74,10 +74,19 @@ pub async fn claim_tab() -> Result<bool, String> {
 }
 
 /// The app's one database, shared by every screen, with the bundled leaders installed when due.
+#[derive(Clone)]
+pub struct Started {
+    /// The store every screen shares.
+    pub store: SharedStore,
+    /// The install that the store didn't keep (the start went on): the person is told it.
+    pub unsaved: Option<StoreError>,
+}
+
+/// Opens the app's one database and installs the bundled leaders when due.
 ///
 /// # Errors
 /// Why it couldn't be opened, typed so the start screen words it in the person's language (`start_sentence`).
-pub async fn open_shared(settings: Rc<dyn SettingsStore>) -> Result<SharedStore, StoreError> {
+pub async fn open_shared(settings: Rc<dyn SettingsStore>) -> Result<Started, StoreError> {
     let opened = open().await;
     #[cfg(not(target_arch = "wasm32"))]
     if let Err(StoreError::Newer(revision)) = &opened {
@@ -94,8 +103,8 @@ pub async fn open_shared(settings: Rc<dyn SettingsStore>) -> Result<SharedStore,
     let (store, revision) = opened?;
     let mut shared = SharedStore::new(store);
     shared.loaded_at(revision);
-    crate::catalog::install_if_due(&mut shared, settings.as_ref()).await?;
-    Ok(shared)
+    let unsaved = crate::catalog::install_if_due(&mut shared, settings.as_ref()).await?;
+    Ok(Started { store: shared, unsaved })
 }
 
 /// The sentence the start screen shows for a database that couldn't be opened, in `lang`.

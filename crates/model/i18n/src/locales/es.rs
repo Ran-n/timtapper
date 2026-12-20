@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/20 01:07:59.202355
++ Revised: 	2026/12/20 02:24:46.446727
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -641,11 +641,20 @@ pub static ES: &[(&str, &str)] = &[
         "the backup file is larger than {megabytes} MB, so it is not read",
         "el archivo de copia ocupa más de {megabytes} MB, así que no se lee",
     ),
+    ("the built-in key is malformed", "la clave integrada está mal formada"),
     (
         "the change drops games that hold a result or a turn order",
         "el cambio quita partidas que tienen resultado u orden de turno",
     ),
     ("the check crashed", "la comprobación falló de forma inesperada"),
+    (
+        "the checksum file holds no BLAKE3 hash",
+        "el archivo de suma de comprobación no contiene un hash BLAKE3",
+    ),
+    (
+        "the checksum file is too short",
+        "el archivo de suma de comprobación es demasiado corto",
+    ),
     ("the connection failed", "falló la conexión"),
     ("the download stopped", "la descarga se detuvo"),
     ("the download was cancelled", "la descarga se canceló"),
@@ -654,14 +663,26 @@ pub static ES: &[(&str, &str)] = &[
     ("the file couldn't be saved", "no se pudo guardar el archivo"),
     ("the file was too large", "el archivo era demasiado grande"),
     ("the folder isn't writable", "no se puede escribir en la carpeta"),
+    (
+        "the release's answer couldn't be read",
+        "no se pudo leer la respuesta de la versión",
+    ),
     ("the request timed out", "la solicitud tardó demasiado"),
     ("the secure connection failed", "falló la conexión segura"),
     ("the server answered {status}", "el servidor respondió {status}"),
     ("the server couldn't be found", "no se encontró el servidor"),
     ("the server didn't use HTTPS", "el servidor no usó HTTPS"),
     (
+        "the system names no cache folder",
+        "el sistema no indica ninguna carpeta de caché",
+    ),
+    (
         "the update changed after it was checked",
         "la actualización cambió después de comprobarla",
+    ),
+    (
+        "the update check couldn't start",
+        "no se pudo iniciar la comprobación de actualizaciones",
     ),
     (
         "the update failed with administrator rights",

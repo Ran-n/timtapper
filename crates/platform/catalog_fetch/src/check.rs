@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:20.281481
-+ Revised: 	2026/12/20 00:01:34.765136
++ Revised: 	2026/12/20 02:24:02.919630
 */
 
 //! The daily background check (`ui/leader_updates.py`'s `run_if_due`): ask for the set ids, update only when one is
@@ -32,7 +32,7 @@ impl CheckState {
     /// Records a sync at `now`. A portrait that didn't download leaves the new sets unrecorded, so the next daily
     /// check syncs again and fetches the missing ones (those already there aren't downloaded again), up to
     /// [`PORTRAIT_RETRIES`] days in a row.
-    fn synced(&mut self, result: &SyncResult, now: i64) {
+    pub fn synced(&mut self, result: &SyncResult, now: i64) {
         self.checked = Some(now);
         if result.failed_portraits > 0 && self.portrait_retries < PORTRAIT_RETRIES {
             // the resync flag stays as it was, so a check that would find nothing new still syncs and retries

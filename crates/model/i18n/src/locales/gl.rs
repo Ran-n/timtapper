@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/20 01:07:59.273494
++ Revised: 	2026/12/20 02:24:46.833857
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -641,11 +641,20 @@ pub static GL: &[(&str, &str)] = &[
         "the backup file is larger than {megabytes} MB, so it is not read",
         "o ficheiro de copia ocupa máis de {megabytes} MB, así que non se le",
     ),
+    ("the built-in key is malformed", "a chave integrada está mal formada"),
     (
         "the change drops games that hold a result or a turn order",
         "o cambio quita partidas que teñen resultado ou orde de turno",
     ),
     ("the check crashed", "a comprobación fallou de xeito inesperado"),
+    (
+        "the checksum file holds no BLAKE3 hash",
+        "o ficheiro de suma de verificación non contén un hash BLAKE3",
+    ),
+    (
+        "the checksum file is too short",
+        "o ficheiro de suma de verificación é demasiado curto",
+    ),
     ("the connection failed", "fallou a conexión"),
     ("the download stopped", "a descarga detívose"),
     ("the download was cancelled", "a descarga cancelouse"),
@@ -654,14 +663,26 @@ pub static GL: &[(&str, &str)] = &[
     ("the file couldn't be saved", "non se puido gardar o ficheiro"),
     ("the file was too large", "o ficheiro era demasiado grande"),
     ("the folder isn't writable", "non se pode escribir no cartafol"),
+    (
+        "the release's answer couldn't be read",
+        "non se puido ler a resposta da versión",
+    ),
     ("the request timed out", "a solicitude tardou de máis"),
     ("the secure connection failed", "fallou a conexión segura"),
     ("the server answered {status}", "o servidor respondeu {status}"),
     ("the server couldn't be found", "non se atopou o servidor"),
     ("the server didn't use HTTPS", "o servidor non usou HTTPS"),
     (
+        "the system names no cache folder",
+        "o sistema non indica ningún cartafol de caché",
+    ),
+    (
         "the update changed after it was checked",
         "a actualización cambiou despois de comprobala",
+    ),
+    (
+        "the update check couldn't start",
+        "non se puido iniciar a comprobación de actualizacións",
     ),
     (
         "the update failed with administrator rights",

@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/05 21:44:44.669809
-#+ Revised: 	2026/12/16 00:27:03.769999
+#+ Revised: 	2026/12/20 02:24:04.803204
 # ------------------------------------------------------------------------------
 
 # What every screen shares: the themes, the icons and the small building blocks of `ui/widgets.py`.
@@ -27,10 +27,13 @@ timtapper-storage.workspace = true
 tracing.workspace = true
 dioxus = { workspace = true, features = ["macro", "html", "signals", "hooks"] }
 dioxus-ssr = { workspace = true, optional = true }
+rusqlite = { workspace = true, optional = true }
+tempfile = { version = "3", optional = true }
+tracing-subscriber = { workspace = true, optional = true }
 
 [features]
 # the stand-ins of src/test_support.rs, for the UI crates' tests
-test-support = ["dep:dioxus-ssr", "test-hooks", "timtapper-storage/test-probes"]
+test-support = ["dep:dioxus-ssr", "dep:rusqlite", "dep:tempfile", "dep:tracing-subscriber", "test-hooks", "timtapper-storage/test-probes"]
 # answering the confirm dialog and the leader picker without clicks: the tests and the test driver
 test-hooks = []
 

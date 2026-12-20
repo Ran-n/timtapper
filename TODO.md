@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/19 23:55:57.199721
++ Revised: 	2026/12/20 02:24:01.925454
 -->
 
 # TODO
@@ -12,9 +12,9 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **7** | **0** |
+| **8** | **0** |
 
-Next item number: 50
+Next item number: 51
 
 ## Index
 
@@ -25,6 +25,7 @@ Next item number: 50
 - [47. Register the app with Google's Android developer verification](#47-register-the-app-with-googles-android-developer-verification)
 - [48. Database constraints the code relies on](#48-database-constraints-the-code-relies-on)
 - [49. Build the Android app in CI](#49-build-the-android-app-in-ci)
+- [50. Updater: try the other forge when a signature fails](#50-updater-try-the-other-forge-when-a-signature-fails)
 
 ## Adding an item
 
@@ -93,8 +94,8 @@ Next item number: 50
 `timtapper-<version>-windows-x64-setup.exe` (Inno Setup, the Python app's `scripts/timtapper.iss`) but has **no in-app updater**
 (checked 2026-12-02: nothing in `src/` or `scripts/` asks a forge or checks a signature; `ui/leader_updates.py`
 only refreshes the leader catalogue). So no copy in the field looks for any file name, and no bridge or old-name
-files are needed. The Rust app needs the build matrix and updater of the global rules `feedback_build_matrix.md`
-and `feedback_in_app_updater.md`. On 2026-12-02 the user decided the updater runs on Android too.
+files are needed. The Rust app needs the build matrix and updater of the user's
+standards for every app. On 2026-12-02 the user decided the updater runs on Android too.
 **Goal:** the Rust app ships a portable exe and an installer for Windows, updates itself on Windows and Android,
 and CI builds, tests and drafts every release.
 
@@ -108,7 +109,7 @@ and CI builds, tests and drafts every release.
 - `timtapper --version` prints `Timtapper X.Y.Z`.
 - Release builds get `TIMTAPPER_RELEASE_TARGET=<target>` (`windows-x86_64`, `android-arm64-v8a`, ...); a build
   without it is a build from source, never offers updates, and About says "built from source".
-- The updater follows `feedback_in_app_updater.md` section by section: it asks GitHub and then GitLab for the
+- The updater follows the user's updater standard section by section: it asks GitHub and then GitLab for the
   latest published, non-pre-release release; downloads only an asset whose `.minisig` (minisign format, release
   public keys compiled in and printed in the README) and `.b3` both verify; never offers a downgrade. Windows:
   swaps the running exe and restarts; an installed copy corrects its installed-app record's version at the next
@@ -128,7 +129,7 @@ and CI builds, tests and drafts every release.
   on three targets, tests, the coverage gate (`packaging/rust_coverage.py lines`); build each target; pinned `b3sum`
   and `b3sum --check`; the installer test; build attestation; a draft release `Timtapper X.Y.Z` with that version's
   CHANGELOG section, failing on a missing section or a wrong file count. No Codeberg CI
-  (`.forgejo/workflows/ci.yml` is gone; global rule `feedback_push_all_remotes.md`: Codeberg's runners stop at 10 minutes).
+  (`.forgejo/workflows/ci.yml` is gone: Codeberg's runners stop at 10 minutes).
 - No build-machine path in any artifact: release builds pass `--remap-path-prefix` for the workspace, `CARGO_HOME`,
   `RUSTUP_HOME` and the home folder, and `release_env.scrub` overwrites the asset source paths Dioxus keeps
   (`packaging/release_env.py`, `docs/development.md` "No build-machine path in a release").
@@ -199,7 +200,7 @@ build attestation failed twice on Sigstore's transparency log, a 500, and passed
 
 ## 31. README, CONTRIBUTING and docs to the standard layouts
 
-**Why:** the global rules `reference_readme_layout.md`, `reference_contributing_layout.md`. Done on `rust-rewrite`
+**Why:** the user's standard layouts for a README and a CONTRIBUTING. Done on `rust-rewrite`
 (2026-12-08): the README in the rule's order with local badges (`assets/badges/`), light/dark screenshot SVGs
 (`packaging/screenshots.py`, checked by `packaging/tests/test_screenshots.py`), CONTRIBUTING to its layout, the docs
 renamed `docs/user-guide.md` and `docs/development.md` with links lines, Troubleshooting and Help, and every link
@@ -268,10 +269,9 @@ asks the same site, so installs may not be getting new leaders either.
 
 **Why:** on 2026-12-13 the user asked whether Timtapper could connect to Bandai TCG+ (the official app: member ID,
 event entry, pairings, rankings), fill in the event and say when a round or the event ends. Bandai publishes no
-API. The user's own Bounty Board (the sibling repository `../bounty_board`) already talks to the TCG+ *website's* API
+API. Another app of the user's already talks to the TCG+ *website's* API
 (`https://api.bandai-tcg-plus.com/api`) with the user's sign-in token, captured by a sign-in window on
-`https://www.bandai-tcg-plus.com/` (`src/bounty_board/adapters/tcg_plus/`: `account.py`, `sign_in_window.py`,
-`source.py`, `details.py`), so that route is the one to follow.
+`https://www.bandai-tcg-plus.com/`, so that route is the one to follow.
 **Goal:** with a TCG+ sign-in, an event can be created from a TCG+ event the user entered (name, date, type, store,
 players), its rounds filled from TCG+'s pairings and results, and the app tells the user when the next round is
 paired and when the event has ended.
@@ -283,7 +283,7 @@ calls go **through Tor first** (`socks5h://127.0.0.1:9050`), and if Bandai refus
 other route.
 
 ### Behaviour
-- Settings › Bandai TCG+: sign in (a sign-in window like Bounty Board's), shows the player name, sign out. The token
+- Settings › Bandai TCG+: sign in (a sign-in window), shows the player name, sign out. The token
   is kept like other secrets of the platform (never in logs; the backup leaves it out).
 - On an event linked to a TCG+ event: "Refresh from TCG+" fills rounds (opponent's name in the round notes; the
   opponent's leader stays the user's to pick, TCG+ doesn't know it), results, the player count and the final
@@ -292,7 +292,7 @@ other route.
   pairings; otherwise none.
 
 ### Out of scope
-- Entering events on TCG+ (Bounty Board does it).
+- Entering events on TCG+ (the user's other app does it).
 - Any route other than the website's own calls with the user's own sign-in.
 
 ### Implementation
@@ -391,3 +391,25 @@ it on an emulator to check its first screen draws.
 
 ### Done when
 - [ ] A push builds the APK and the emulator check passes; a broken Kotlin file or a blank first screen fails it.
+
+## 50. Updater: try the other forge when a signature fails
+
+**Why:** found by the 2026-12-20 review. The updater asks GitHub and GitLab, takes the newest version offered and
+checks its signature only when it downloads (`proof` in `crates/platform/updater/src/download.rs`). If one forge
+offers a newer version whose `.b3` and `.minisig` don't verify (a broken upload, or a forge taken over), the update
+fails with the signature error and the other forge's good release is never tried. Nothing unsigned is ever installed:
+people are only kept from updating until the bad release is gone.
+**Goal:** a release that doesn't verify is skipped, and the best one that does is offered and installed.
+
+### Implementation
+1. `crates/platform/updater/src/check.rs`: `check` returns every offer newer than this copy, newest first, instead of
+   one (`Status::Available(Box<Offer>)` becomes a list). Same version from both forges: both stay, in the forges' order.
+2. `crates/app/timtapper/src/updates/work.rs` and `updates.rs`: on `UpdateError::Signature` or a wrong hash, log it
+   and try the next offer; the banner names the version that is really being installed.
+3. Every offer still goes through `proof`: the trusted comment, the signature and the hash, and it must be newer than
+   this copy. Only when no offer verifies is the signature error shown.
+
+### Done when
+- [ ] A test with a forged newer release on one forge and a good one on the other installs the good one, and one with
+  only the forged release shows the signature error and installs nothing.
+- [ ] The elevated helper's path is covered by the same two tests.

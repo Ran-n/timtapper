@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.954965
-+ Revised: 	2026/12/20 00:16:57.536896
++ Revised: 	2026/12/20 02:24:05.229570
 */
 
 //! What the app hands every screen (the Python app's (1.5.0) `ui/context.py`'s repositories, preferences and leader
@@ -156,8 +156,15 @@ impl Services {
         }
     }
 
-    /// Tells every reader the database changed (after a write made outside [`Services::write`], e.g. a leader
-    /// update) and keeps it. Called from a screen's own scope, where the failure notice can be found.
+    /// Tells every reader the database changed, for a change its caller has already kept (or failed to keep, and told
+    /// the person): nothing is saved again here.
+    pub fn refresh(&self) {
+        let mut revision = self.revision;
+        revision += 1;
+    }
+
+    /// Tells every reader the database changed (after a write made outside [`Services::write`]) and keeps it. Called
+    /// from a screen's own scope, where the failure notice can be found.
     pub fn changed(&self) {
         self.changed_reporting(Reporter::here());
     }
@@ -182,10 +189,17 @@ impl Services {
     }
 }
 
-/// A count the app's background tasks bump when they change the database (the leader catalogue's daily check). The
-/// shell watches it, and tells every reader from its own scope, where a failed keep can reach the notifier.
+/// What the app's background tasks (the leader catalogue's daily check, the start's install) leave for the shell: a
+/// count they bump when they change the database, and the store's refusal of a change that could not be kept, which
+/// the shell tells the person once (and then takes away). The shell watches both from its own scope, where a failed
+/// keep can reach the notifier.
 #[derive(Clone, Copy, PartialEq)]
-pub struct BackgroundChange(pub Signal<u64>);
+pub struct BackgroundChange {
+    /// Bumped after a background change.
+    pub count: Signal<u64>,
+    /// Set when the change could not be kept; set it before bumping `count`.
+    pub not_kept: Signal<Option<StoreError>>,
+}
 
 /// The app's [`Services`].
 ///

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.972051
-+ Revised: 	2026/12/20 00:16:57.890639
++ Revised: 	2026/12/20 02:24:05.004613
 */
 
 //! The sentence a person reads when the store refuses or fails: one per [`Refusal`] and [`StoreError`] variant, in
@@ -9,6 +9,8 @@
 //! inside its "Could not …" lines. Screens show these, never an error's own `Display` text, which is English and meant
 //! for the log. A database failure's detail (SQLite's or the OS's English) is in no sentence: the code that meets the
 //! error logs it, once, with its `error` field.
+
+use std::cell::RefCell;
 
 use timtapper_events::{COUNT_MAX, EVENT_NAME_MAX, Refusal, StoreError};
 use timtapper_i18n::{Translate, fill};
@@ -163,5 +165,63 @@ mod tests {
             read_error_sentence(&incompatible, &english),
             store_error_sentence(&incompatible, &english)
         );
+    }
+}
+
+/// The last read failure a screen logged. A screen draws again on every write, so a read that keeps failing is logged
+/// once: [`FailureOnce::record`] says whether a failed read is a new failure (not the same error as the last one), and
+/// a read that worked clears it, so the next failure is new. Its cell is not a signal: nothing redraws on it.
+#[derive(Debug, Default)]
+pub struct FailureOnce(RefCell<Option<String>>);
+
+impl FailureOnce {
+    /// The error of `read` when it is a new failure, else `None`; a successful read clears the last failure.
+    #[must_use]
+    pub fn record<'a, T>(&self, read: &'a Result<T, StoreError>) -> Option<&'a StoreError> {
+        let Err(error) = read else {
+            *self.0.borrow_mut() = None;
+            return None;
+        };
+        let text = error.to_string();
+        let mut last = self.0.borrow_mut();
+        if last.as_deref() == Some(text.as_str()) {
+            return None;
+        }
+        *last = Some(text);
+        Some(error)
+    }
+}
+
+#[cfg(test)]
+mod failure_once_tests {
+    use timtapper_events::StoreError;
+
+    use super::FailureOnce;
+
+    fn failed(text: &str) -> Result<u8, StoreError> {
+        Err(StoreError::Database(text.into()))
+    }
+
+    #[test]
+    fn the_same_failure_again_is_not_new() {
+        let memory = FailureOnce::default();
+        assert!(memory.record(&failed("locked")).is_some());
+        assert!(memory.record(&failed("locked")).is_none());
+        assert!(memory.record(&failed("locked")).is_none());
+    }
+
+    #[test]
+    fn a_different_failure_is_new() {
+        let memory = FailureOnce::default();
+        assert!(memory.record(&failed("locked")).is_some());
+        assert!(memory.record(&failed("no such table")).is_some());
+    }
+
+    #[test]
+    fn a_good_read_clears_the_failure_so_the_next_one_is_new() {
+        let memory = FailureOnce::default();
+        assert!(memory.record(&failed("locked")).is_some());
+        assert!(memory.record(&Ok(1)).is_none());
+        assert!(memory.record(&failed("locked")).is_some());
     }
 }

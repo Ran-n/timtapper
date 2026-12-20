@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.756644
-+ Revised: 	2026/12/08 06:37:27.789902
++ Revised: 	2026/12/20 02:24:03.104053
 */
 
 //! On the web the values live in local storage: one written is read back by a new `Prefs`. Runs in headless Chrome
-//! (see docs/development.md, "The Rust rewrite").
+//! (see docs/development.md, "The app").
 
 #![cfg(target_arch = "wasm32")]
 

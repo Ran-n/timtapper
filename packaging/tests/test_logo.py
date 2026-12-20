@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""
+Authors: Ran# <ran.hash@proton.me>
+Created: 2026/12/20 01:38:50.887226
+Revised: 2026/12/20 01:40:00.436546
+
+The files that show the logo are the ones packaging/icons/draw_logo.py draws from logo.svg: a change to the drawing
+that isn't drawn again would ship the old icons.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+import pytest
+from PIL import Image, ImageChops, ImageStat
+
+PACKAGING = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(PACKAGING), str(PACKAGING / "icons")]
+import app_icon  # noqa: E402  found through the path above
+import draw_logo  # noqa: E402
+
+DRAWN = {"MARKS": draw_logo.MARKS, "ICON": draw_logo.ICON, "ICO": draw_logo.ICO, "README_LOGO": draw_logo.README_LOGO}
+SAME = 2.0  # mean difference out of 255: another Edge smooths edges slightly differently
+
+
+def frames(path: Path) -> list[Image.Image]:
+    """The picture, or each of an .ico's."""
+    with Image.open(path) as image:
+        if path.suffix != ".ico":
+            return [image.convert("RGBA")]
+        return [image.ico.getimage((size, size)).convert("RGBA") for size in draw_logo.ICO_SIZES]
+
+
+def test_androids_background_is_the_logos():
+    fill = re.search(r'id="background"[^>]*fill="([^"]+)"', draw_logo.LOGO.read_text(encoding="utf-8")).group(1)
+    assert app_icon.BACKGROUND.lower() == fill.lower()
+
+
+def test_the_icon_file_holds_every_size_and_the_marks_are_one_picture():
+    with Image.open(draw_logo.ICO) as icon:
+        assert icon.info["sizes"] == {(size, size) for size in draw_logo.ICO_SIZES}
+    mark, copy = draw_logo.MARKS
+    assert mark.read_bytes() == copy.read_bytes()
+
+
+@pytest.mark.rust_web
+def test_every_file_is_drawn_from_the_logo_as_it_is_now(tmp_path, monkeypatch):
+    monkeypatch.setattr(draw_logo, "MARKS", tuple(tmp_path / f"mark-{i}.png" for i in range(len(draw_logo.MARKS))))
+    for name in ("ICON", "ICO", "README_LOGO"):
+        monkeypatch.setattr(draw_logo, name, tmp_path / DRAWN[name].name)
+    draw_logo.main()
+    pairs = [*zip(draw_logo.MARKS, DRAWN["MARKS"], strict=True)]
+    pairs += [(tmp_path / DRAWN[name].name, DRAWN[name]) for name in ("ICON", "ICO", "README_LOGO")]
+    for drawn, shipped in pairs:
+        for new, old in zip(frames(drawn), frames(shipped), strict=True):
+            assert new.size == old.size, shipped
+            difference = max(ImageStat.Stat(ImageChops.difference(new, old)).mean)
+            assert difference < SAME, f"{shipped} is out of date: run packaging/icons/draw_logo.py"

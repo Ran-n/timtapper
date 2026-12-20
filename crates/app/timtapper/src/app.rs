@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:32.945049
-+ Revised: 	2026/12/20 01:07:59.047577
++ Revised: 	2026/12/20 02:24:46.002376
 */
 
 //! The root component: on the web, first checks that this tab is the one allowed to open the database (another tab
@@ -12,6 +12,7 @@
 use std::rc::Rc;
 
 use dioxus::prelude::*;
+use timtapper_events::StoreError;
 use timtapper_storage::SharedStore;
 use timtapper_ui_shared::{
     AppFacts, Appearance, BackgroundChange, Build, NoticeOnce, SHARED_CSS, Services, SettingsStore, UpdateBanner,
@@ -19,7 +20,11 @@ use timtapper_ui_shared::{
 };
 use timtapper_ui_workspace::{Opening, Workspace};
 
-use crate::{cards::AppCards, catalog::AppLeaderUpdates, portraits::AppPortraits};
+use crate::{
+    cards::AppCards,
+    catalog::{AppLeaderUpdates, Background},
+    portraits::AppPortraits,
+};
 
 /// The app.
 #[component]
@@ -79,7 +84,14 @@ fn Opened(settings: Settings, opening: Opening) -> Element {
                 text: err,
             }
         },
-        Some(Ok(store)) => rsx! { Ready { store: Shared(store), settings, opening } },
+        Some(Ok(started)) => rsx! {
+            Ready {
+                store: Shared(started.store),
+                unsaved: started.unsaved,
+                settings,
+                opening,
+            }
+        },
     }
 }
 
@@ -155,7 +167,7 @@ impl PartialEq for Settings {
 }
 
 #[component]
-fn Ready(store: Shared, settings: Settings, opening: Opening) -> Element {
+fn Ready(store: Shared, settings: Settings, opening: Opening, unsaved: Option<StoreError>) -> Element {
     let services = use_hook(|| {
         // a broken list (a build mistake, caught by catalog's tests) means every portrait is looked up in the data
         // folder; the start already logged it as an error when installing the leaders
@@ -181,26 +193,46 @@ fn Ready(store: Shared, settings: Settings, opening: Opening) -> Element {
     });
     use_context_provider(|| services.clone());
     use_context_provider(app_facts);
-    let background = use_context_provider(|| BackgroundChange(Signal::new(0_u64)));
+    let background = use_context_provider(|| BackgroundChange {
+        count: Signal::new(0_u64),
+        not_kept: Signal::new(None),
+    });
     use_hook(|| {
         #[cfg(feature = "test-driver")]
         crate::driver::after_load(&services.store, opening.lang);
-        let services = services.clone();
-        let mut changes = background.0;
-        spawn(async move {
-            tracing::info!("ready");
-            let background =
-                crate::catalog::check_in_background(services.store.clone(), Rc::clone(&services.settings)).await;
-            if let Some(why) = &background.not_kept {
-                services.met(why);
-            }
-            if background.changed {
-                // the shell tells the readers from its own scope (a root task can't reach its notifier)
-                changes += 1;
-            }
-        });
+        start_background(&services, background, unsaved.clone());
     });
     rsx! { Workspace { opening } }
+}
+
+/// Starts the background work once the workspace is up: the start's own unsaved install goes to the shell first, then
+/// the daily leader check runs. What the shell must tell the person goes through `background` (see `hand_over`).
+fn start_background(services: &Services, background: BackgroundChange, startup: Option<StoreError>) {
+    let services = services.clone();
+    spawn(async move {
+        tracing::info!("ready");
+        let startup = Background {
+            changed: startup.is_some(),
+            not_kept: startup,
+        };
+        hand_over(background, startup);
+        let check = crate::catalog::check_in_background(services.store.clone(), Rc::clone(&services.settings)).await;
+        if let Some(why) = &check.not_kept {
+            services.met(why);
+        }
+        hand_over(background, check);
+    });
+}
+
+/// Hands the shell a background change: the refusal first (the shell tells it once), then the count (the readers
+/// redraw), when the change moved the catalogue.
+fn hand_over(mut background: BackgroundChange, change: Background) {
+    if let Some(why) = change.not_kept {
+        background.not_kept.set(Some(why));
+    }
+    if change.changed {
+        background.count += 1;
+    }
 }
 
 /// The version and build Settings › About shows: the release target the updater goes by on Windows and Android, the

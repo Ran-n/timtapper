@@ -1,16 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:22.043957
-+ Revised: 	2026/12/15 20:14:29.582047
++ Revised: 	2026/12/20 02:24:04.552834
 */
 
 //! The Events tab (the Python app's (1.5.0) `ui/events_view.py`'s `build`): the list, or a welcome when there are no
 //! events yet, and the "New event" button, which makes one and opens it.
 
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 use timtapper_events::EventStore;
 use timtapper_ui_shared::{
-    Appearance, Draft, EmptyState, IconView, Logo, Notifier, ReadError, Services, event_path, icons,
+    Appearance, Draft, EmptyState, FailureOnce, IconView, Logo, Notifier, ReadError, Services, event_path, icons,
     read_error_sentence, store_error_sentence, use_appearance, use_draft, use_notifier, use_services,
 };
 
@@ -27,7 +29,11 @@ pub fn EventsTab() -> Element {
     let notifier = use_notifier();
     let draft = use_draft();
     let tr = |s: &str| appearance.tr(s);
+    let failures: Rc<FailureOnce> = use_hook(Rc::default);
     let events = services.read(EventStore::events);
+    if let Some(error) = failures.record(&events) {
+        tracing::error!(error = %error, "events unreadable");
+    }
     let new_event = {
         let services = services.clone();
         move |_| {
@@ -38,7 +44,6 @@ pub fn EventsTab() -> Element {
     };
     let body = match events {
         Err(e) => {
-            tracing::error!(error = %e, "events unreadable");
             let sentence = appearance.with_tr(|t| read_error_sentence(&e, t));
             rsx! { ReadError { sentence } }
         }

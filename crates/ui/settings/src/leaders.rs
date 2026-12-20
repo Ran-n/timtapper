@@ -1,17 +1,19 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.426142
-+ Revised: 	2026/12/20 00:35:08.402730
++ Revised: 	2026/12/20 02:24:04.641769
 */
 
 //! Settings' Leaders section (the Python app's (1.5.0) `ui/settings_view.py`): how many leaders the catalogue has, and
 //! "Update leaders", which downloads the catalogue now and says what changed.
 
+use std::rc::Rc;
+
 use dioxus::{core::spawn_forever, prelude::*};
 use timtapper_catalog::LeaderStore;
 use timtapper_i18n::{Translate, fill};
 use timtapper_ui_shared::{
-    Appearance, IconView, InFlight, LeaderUpdateError, LeadersUpdated, NoticeKind, NoticeOnce, Notifier, Reporter,
+    Appearance, FailureOnce, IconView, InFlight, LeaderUpdateError, LeadersUpdated, NoticeKind, NoticeOnce, Notifier,
     Section, icons, notice_due, read_error_sentence, store_error_sentence, use_appearance, use_notifier, use_services,
 };
 
@@ -24,7 +26,11 @@ static UPDATING: GlobalSignal<bool> = GlobalSignal::new(|| false);
 pub fn Leaders() -> Element {
     let appearance = use_appearance();
     let services = use_services();
+    let failures: Rc<FailureOnce> = use_hook(Rc::default);
     let count = services.read(|store| store.leaders().map(|l| l.len()));
+    if let Some(error) = failures.record(&count) {
+        tracing::error!(%error, "leader count unreadable");
+    }
     let count_line = match count {
         Ok(n) => {
             let text = fill(
@@ -34,7 +40,6 @@ pub fn Leaders() -> Element {
             rsx! { p { class: "text", "{text}" } }
         }
         Err(e) => {
-            tracing::error!(error = %e, "leader count unreadable");
             let sentence = appearance.with_tr(|t| read_error_sentence(&e, t));
             rsx! { p { class: "text error", role: "alert", "data-testid": "leaders-unreadable", "{sentence}" } }
         }
@@ -55,8 +60,6 @@ fn UpdateButton() -> Element {
     let flag = InFlight::new(UPDATING.signal());
     let busy = *UPDATING.read();
     let tr = |s: &str| appearance.tr(s);
-    // taken in this screen's scope: the task below outlives the screen, so it reports through what was taken here
-    let reporter = Reporter::here();
     let update = move |_| {
         let Some(claim) = flag.claim() else {
             return;
@@ -68,11 +71,11 @@ fn UpdateButton() -> Element {
         spawn_forever(async move {
             let _claim = claim;
             let outcome = services.leader_updates.run(services.store.clone()).await;
+            // the update saved (or failed to save) what it changed itself, so the screens only redraw; a refused keep
+            // still changed the catalogue in memory, so they redraw then too
+            services.refresh();
             if let Err(LeaderUpdateError::Store(error)) = &outcome {
                 services.met(error);
-            }
-            if outcome.is_ok() {
-                services.changed_reporting(reporter);
             }
             report(&outcome, appearance, notifier, &notice);
         });
@@ -153,3 +156,5 @@ fn update_notice(outcome: &Result<LeadersUpdated, LeaderUpdateError>, tr: Transl
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod unreadable_tests;

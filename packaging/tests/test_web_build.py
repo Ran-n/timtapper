@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:38:26.744747
-Revised: 2026/12/13 14:48:12.483904
+Revised: 2026/12/20 02:24:05.776528
 
 packaging/web/build.py without dx: the page's additions (version, icons, wasm preload, worker registration), the
 worker's list of the build's files and its id, the brotli and gzip copies, and the zip.
@@ -175,3 +175,21 @@ def test_the_zip_holds_the_site_in_a_fixed_order_with_fixed_times(site, tmp_path
     with zipfile.ZipFile(first) as zipped:
         assert zipped.namelist() == build.site_files(site)
         assert {i.date_time for i in zipped.infolist()} == {(1980, 1, 1, 0, 0, 0)}
+
+
+@pytest.mark.regression
+@pytest.mark.parametrize("flag", ["--site-only", "--root"])
+def test_building_the_site_to_publish_leaves_the_release_files_alone(site, tmp_path, monkeypatch, flag):
+    """Building the site for publish.py also wrote dist/'s web zip, over the one CI built and attested."""
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    released = dist / "timtapper-1.6.0-web.zip"
+    released.write_bytes(b"CI's zip")
+    staged = []
+    monkeypatch.setattr(build, "wasm_compiler", lambda env: env)
+    monkeypatch.setattr(build, "build", lambda env, base: site)
+    monkeypatch.setattr(build, "stage", lambda public, version, base: staged.append(base) or public)
+    monkeypatch.setattr("sys.argv", ["build.py", "--version", "1.6.0", "--out", str(dist), flag])
+    build.main()
+    assert staged == ["/" if flag == "--root" else build.BASE]
+    assert released.read_bytes() == b"CI's zip" and [f.name for f in dist.iterdir()] == [released.name]

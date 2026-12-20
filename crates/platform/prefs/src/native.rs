@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.411823
-+ Revised: 	2026/12/15 12:49:58.734747
++ Revised: 	2026/12/20 02:24:03.067319
 */
 
 //! Preferences as one JSON object in a file.
@@ -51,20 +51,24 @@ impl Prefs {
         self.values.get(key).cloned()
     }
 
-    /// Keeps `value` under `key` and writes the file (a `.part` file first, then moved into place).
+    /// Keeps `value` under `key` and writes the file (a `.part` file first, then moved into place). The value is
+    /// remembered in memory only once the file is written: a refused write leaves the value as the file has it.
     ///
     /// # Errors
-    /// The file can't be written; the value is kept in memory for this run.
+    /// The file can't be written; nothing changed.
     pub fn set(&mut self, key: &str, value: &str) -> Result<(), String> {
-        self.values.insert(key.to_owned(), value.to_owned());
-        let text = serde_json::to_string_pretty(&self.values).map_err(|e| e.to_string())?;
+        let mut values = self.values.clone();
+        values.insert(key.to_owned(), value.to_owned());
+        let text = serde_json::to_string_pretty(&values).map_err(|e| e.to_string())?;
         if let Some(dir) = self.path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         }
         let partial = self.path.with_extension("json.part");
         write_durably(&partial, &text)
             .and_then(|()| std::fs::rename(&partial, &self.path))
-            .map_err(|e| format!("{}: {e}", self.path.display()))
+            .map_err(|e| format!("{}: {e}", self.path.display()))?;
+        self.values = values;
+        Ok(())
     }
 }
 

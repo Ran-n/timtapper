@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.009970
-+ Revised: 	2026/12/08 13:00:08.785237
++ Revised: 	2026/12/20 02:24:05.071011
 */
 
 //! The leader catalogue as screens use it: every leader by card code, read from the shared database once per change
@@ -15,20 +15,23 @@ use dioxus::prelude::*;
 use timtapper_catalog::{Leader, LeaderStore};
 use timtapper_events::LeaderRef;
 
-use crate::use_services;
+use crate::{FailureOnce, use_services};
 
 /// The catalogue every screen shares: read again only when the store changes (a write bumps its revision).
 #[derive(Clone, Copy)]
 struct Catalogue(Memo<Rc<BTreeMap<String, Leader>>>);
 
-/// Provides the shared catalogue: call once, below the services, in the shell (and the test harness).
+/// Provides the shared catalogue: call once, below the services, in the shell (and the test harness). The catalogue is
+/// read on every change of the store, so a failure that stays is logged once ([`FailureOnce`]).
 pub fn provide_leaders() {
     let services = use_services();
+    let failures: Rc<FailureOnce> = use_hook(Rc::default);
     let memo = use_memo(move || {
-        let leaders = services.read(LeaderStore::leaders).unwrap_or_else(|e| {
-            tracing::error!(error = %e, "leaders unreadable");
-            Vec::new()
-        });
+        let read = services.read(LeaderStore::leaders);
+        if let Some(error) = failures.record(&read) {
+            tracing::error!(error = %error, "leaders unreadable");
+        }
+        let leaders = read.unwrap_or_default();
         Rc::new(
             leaders
                 .into_iter()
@@ -61,4 +64,52 @@ pub fn leader_of(reference: &LeaderRef, leaders: &BTreeMap<String, Leader>) -> L
         set_code: None,
         colors: Vec::new(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+
+    use dioxus::prelude::*;
+
+    use super::use_leaders;
+    use crate::{
+        Services,
+        test_support::{Harness, Setup, Unreadable, logged, redraw_after_write},
+        use_services,
+    };
+
+    thread_local! {
+        /// The reader's services, taken while it rendered so a test can write (a redraw).
+        static READER: RefCell<Option<Services>> = const { RefCell::new(None) };
+    }
+
+    /// A screen of the catalogue: it reads the leaders through the shared memo.
+    #[component]
+    fn Reader() -> Element {
+        let services = use_services();
+        use_hook(move || READER.with_borrow_mut(|s| *s = Some(services.clone())));
+        // the handle goes when the screen does, so the database file closes before its folder is removed
+        use_drop(|| READER.with_borrow_mut(|s| *s = None));
+        let leaders = use_leaders();
+        rsx! { "{leaders.len()}" }
+    }
+
+    fn reader_app(setup: Setup) -> Element {
+        rsx! { Harness { setup, Reader {} } }
+    }
+
+    #[test]
+    fn a_catalogue_that_cannot_be_read_is_logged_once_however_often_the_store_changes() {
+        let fixture = Unreadable::new();
+        fixture.break_leaders();
+        let mut dom = VirtualDom::new_with_props(reader_app, fixture.setup.clone());
+        let log = logged(|| {
+            dom.rebuild_in_place();
+            let services = READER.with_borrow(Clone::clone).expect("the reader's services");
+            let _ = redraw_after_write(&mut dom, &services);
+            let _ = redraw_after_write(&mut dom, &services);
+        });
+        assert_eq!(log.matches("leaders unreadable").count(), 1, "{log}");
+    }
 }
