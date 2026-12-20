@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/07 00:39:28.393279
-Revised: 2026/12/08 16:05:12.958648
+Revised: 2026/12/20 12:27:08.812210
 
 The Rust workspace's mutation run, before each release: `cargo mutants` over the crates packaging/rust_coverage.toml
 mutates, in a copy of the workspace (an interrupted run can leave a mutant in the source it runs in), without the files
@@ -29,7 +29,7 @@ from rust_coverage import ROOT, Config, CoverageError, load
 # mutants built and tested at once: about 2,400 mutants take hours one by one; each job holds a build in memory
 MUTANT_JOBS = 3
 # what the copy leaves out: build output and caches, never sources
-NOT_COPIED = shutil.ignore_patterns("target", ".git", "__pycache__", "node_modules", "mutants.out*", ".venv")
+NOT_COPIED = shutil.ignore_patterns("target", "dist", ".git", "__pycache__", "node_modules", "mutants.out*", ".venv")
 _log = logging.getLogger("packaging.rust_mutants")
 
 

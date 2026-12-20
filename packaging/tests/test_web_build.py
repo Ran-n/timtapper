@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:38:26.744747
-Revised: 2026/12/20 02:24:05.776528
+Revised: 2026/12/20 12:27:08.941112
 
 packaging/web/build.py without dx: the page's additions (version, icons, wasm preload, worker registration), the
 worker's list of the build's files and its id, the brotli and gzip copies, and the zip.
@@ -11,6 +11,7 @@ worker's list of the build's files and its id, the brotli and gzip copies, and t
 import gzip
 import importlib.util
 import json
+import re
 import shutil
 import subprocess
 import zipfile
@@ -89,6 +90,12 @@ def test_the_page_names_the_apps_icon_for_the_tab_and_the_home_screen(site):
     assert '<link rel="icon" href="/favicon.ico" sizes="any">' in (site / "index.html").read_text(encoding="utf-8")
 
 
+def without_comments(text: str) -> str:
+    """The text with HTML, CSS and Rust comments taken out: a comment that names a rule doesn't put the rule in."""
+    text = re.sub(r"<!--.*?-->|/\*.*?\*/", "", text, flags=re.S)
+    return "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("//"))
+
+
 def test_the_page_stays_hidden_until_its_stylesheet_is_in(site):
     """The unstyled first frame (plain black text, bare buttons) was seen before shared.css loaded."""
     build.add_worker(site, "1.6.0")
@@ -96,8 +103,9 @@ def test_the_page_stays_hidden_until_its_stylesheet_is_in(site):
     assert f"<style>{build.HIDE_UNTIL_STYLED}</style>" in page
     assert page.index(build.HIDE_UNTIL_STYLED) < page.index("</head>")
     root = Path(__file__).resolve().parents[2]
-    assert build.HIDE_UNTIL_STYLED in (root / "crates/app/timtapper/src/launch.rs").read_text(encoding="utf-8")
-    shared = (root / "crates/ui/shared/assets/shared.css").read_text(encoding="utf-8")
+    launch = without_comments((root / "crates/app/timtapper/src/launch.rs").read_text(encoding="utf-8"))
+    assert f"<style>{build.HIDE_UNTIL_STYLED}</style>" in launch
+    shared = without_comments((root / "crates/ui/shared/assets/shared.css").read_text(encoding="utf-8"))
     assert "body { visibility: visible; }" in shared  # what shows it
 
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.444535
-+ Revised: 	2026/12/15 20:14:30.027960
++ Revised: 	2026/12/20 12:27:07.958593
 */
 
 /* The event screen (ui/event_view.py): the header's fields, the round tiles and their editors. */
@@ -12,6 +12,11 @@
 .outlined-button.date { position: relative; padding: 0 12px; min-height: 48px; }
 .outlined-button.date input { border: 0; background: transparent; color: var(--primary); font-weight: 600;
                               color-scheme: inherit; }
+/* on a narrow screen the type beside it needs the room: the date keeps the browser's own calendar button only */
+@media (max-width: 379px) {
+  .outlined-button.date { padding: 0 6px; }
+  .outlined-button.date > .icon { display: none; }
+}
 .outlined-button.tall { min-height: 52px; border: 1.5px solid var(--primary); width: 100%; }
 .text-button.danger { color: var(--error); }
 .own-leader { display: flex; align-items: center; }

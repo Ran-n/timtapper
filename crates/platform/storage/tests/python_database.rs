@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.772936
-+ Revised: 	2026/12/15 12:49:58.825302
++ Revised: 	2026/12/20 12:27:07.921392
 */
 
 //! The Rust app opens what the Python app left behind. `fixtures/python-0006.db` was built by the Python app's
@@ -12,7 +12,7 @@
 
 use std::path::{Path, PathBuf};
 
-use timtapper_events::{EventStore, GameResult, Kind, Record, StoreError};
+use timtapper_events::{EventStore, EventType, GameResult, Kind, NewEvent, Record, StoreError};
 use timtapper_storage::SqliteStore;
 
 const FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/python-0006.db");
@@ -51,6 +51,27 @@ fn a_python_database_opens_in_place_with_every_event() {
     assert_eq!(locals.rounds[0].games[0].result, Some(GameResult::Win));
     assert_eq!(locals.rounds[2].kind, Kind::TopCut);
     assert_eq!(locals.record(), Record { wins: 1, losses: 1 });
+}
+
+#[test]
+fn a_type_newer_than_the_python_app_joins_its_database_when_first_used() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = copy_of_fixture(dir.path());
+    let cup = EventType::from_key("store_treasure_cup").expect("a type");
+    let mut store = SqliteStore::open(&path).expect("opens");
+    for day in ["2026-12-19", "2026-12-20"] {
+        let new = NewEvent {
+            name: "Store cup".into(),
+            event_type: cup,
+            date: day.into(),
+            leader: None,
+        };
+        store.create_event(&new).expect("created");
+    }
+    drop(store);
+    let events = SqliteStore::open(&path).expect("reopens").events().expect("reads");
+    let cups = events.iter().filter(|e| e.event_type == cup).count();
+    assert_eq!((events.len(), cups), (4, 2));
 }
 
 #[test]

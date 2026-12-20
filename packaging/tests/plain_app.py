@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/07 14:59:22.084222
-Revised: 2026/12/11 00:13:35.229261
+Revised: 2026/12/20 12:27:08.841565
 
 The plain debug app (no test driver) on Windows, for the tests that need what the driven build changes: the real data
 folder (`test_data_folder_move.py`) and a real quit (`test_shutdown.py`). Built into `target/e2e` by the `program`
@@ -14,6 +14,7 @@ updates): a closed port by default, or the test's own listener. http://, since u
 socks5h:// proxy and connects directly.
 """
 
+import ctypes
 import logging
 import os
 import shutil
@@ -23,6 +24,7 @@ import time
 import urllib.request
 from collections.abc import Generator
 from contextlib import contextmanager
+from ctypes import wintypes
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -40,6 +42,26 @@ PROXY_VARIABLES = ("ALL_PROXY", "HTTPS_PROXY", "HTTP_PROXY")
 WM_CLOSE = 0x0010
 WM_QUERYENDSESSION = 0x0011
 WM_ENDSESSION = 0x0016
+TH32CS_SNAPPROCESS = 0x0002
+PROCESS_TERMINATE = 0x0001
+ERROR_INVALID_PARAMETER = 87
+
+
+class _ProcessEntry(ctypes.Structure):
+    """PROCESSENTRY32W, as Toolhelp32 fills it for each process."""
+
+    _fields_ = [
+        ("dwSize", wintypes.DWORD),
+        ("cntUsage", wintypes.DWORD),
+        ("th32ProcessID", wintypes.DWORD),
+        ("th32DefaultHeapID", ctypes.c_size_t),
+        ("th32ModuleID", wintypes.DWORD),
+        ("cntThreads", wintypes.DWORD),
+        ("th32ParentProcessID", wintypes.DWORD),
+        ("pcPriClassBase", wintypes.LONG),
+        ("dwFlags", wintypes.DWORD),
+        ("szExeFile", wintypes.WCHAR * 260),
+    ]
 
 
 def build() -> Path:
@@ -98,14 +120,69 @@ def running(program: Path, scratch: Path, proxy_port: int | None = None) -> Gene
 
 def stop(proc: subprocess.Popen) -> None:
     """Ends the app and its WebView2 processes; when `taskkill` can't (it fails on a machine short of resources, and
-    the app would be left running), ends the app itself, so no run leaves one behind."""
+    the app would be left running), ends the app and the processes it started itself, so no run leaves one behind."""
     tree = subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, text=True, check=False)
     try:
         proc.wait(15)
     except subprocess.TimeoutExpired:
-        _log.warning("taskkill left the app running (%s): ending it directly", tree.stderr.strip() or tree.returncode)
-        proc.kill()
+        _log.warning(
+            "taskkill left the app running (%s): ending its processes directly", tree.stderr.strip() or tree.returncode
+        )
+        # the app still runs, so its children still name it as their parent: they are listed before it is ended
+        children = descendants(proc.pid, process_table())
+        for pid in [proc.pid, *children]:
+            terminate(pid)
         proc.wait(15)
+
+
+def process_table() -> list[tuple[int, int]]:
+    """(process id, parent's process id) of every running process, from a Toolhelp32 snapshot."""
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    snapshot = kernel32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+    if snapshot == ctypes.c_void_p(-1).value:
+        raise OSError(ctypes.get_last_error(), "CreateToolhelp32Snapshot failed")
+    try:
+        entry = _ProcessEntry(dwSize=ctypes.sizeof(_ProcessEntry))
+        rows = []
+        more = kernel32.Process32FirstW(snapshot, ctypes.byref(entry))
+        while more:
+            rows.append((entry.th32ProcessID, entry.th32ParentProcessID))
+            more = kernel32.Process32NextW(snapshot, ctypes.byref(entry))
+        return rows
+    finally:
+        kernel32.CloseHandle(snapshot)
+
+
+def descendants(pid: int, table: list[tuple[int, int]]) -> list[int]:
+    """The processes below `pid` in the process table (its children, their children, ...), not `pid` itself."""
+    children: dict[int, list[int]] = {}
+    for child, parent in table:
+        children.setdefault(parent, []).append(child)
+    found: list[int] = []
+    todo = [pid]
+    while todo:
+        for child in children.get(todo.pop(), []):
+            if child != pid and child not in found:
+                found.append(child)
+                todo.append(child)
+    return found
+
+
+def terminate(pid: int) -> None:
+    """Ends one process. One that has already ended is no error (its children may have ended with the app)."""
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    handle = kernel32.OpenProcess(PROCESS_TERMINATE, False, pid)
+    if not handle:
+        if ctypes.get_last_error() == ERROR_INVALID_PARAMETER:
+            return
+        raise OSError(ctypes.get_last_error(), f"OpenProcess failed for {pid}")
+    try:
+        if not kernel32.TerminateProcess(handle, 1):
+            raise OSError(ctypes.get_last_error(), f"TerminateProcess failed for {pid}")
+    finally:
+        kernel32.CloseHandle(handle)
 
 
 def wait_port(proc: subprocess.Popen, port: int) -> None:

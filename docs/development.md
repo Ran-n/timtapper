@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/20 10:30:42.591694
++ Revised: 	2026/12/20 12:43:17.019240
 -->
 
 # Development guide
@@ -188,6 +188,15 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   (the Windows one copied from a real Python install; the Android and web ones from the plugin's source,
   `LegacySharedPreferencesPlugin.kt` and `shared_preferences_web.dart`). The Windows carry-over is tested in the real
   app by `packaging/tests/test_settings_carry_over.py` (marker `rust_windows`).
+- Settings file, several copies: `timtapper_prefs::Prefs::set` reads `settings.json` again before every write, so the
+  installed and the portable copy each change only the key they set (`two_copies_keep_each_others_settings`). The
+  memory then holds exactly what was written, and changes only once the write succeeded. A file that is gone is
+  written from memory; a file that is broken is moved aside to `settings.unreadable.json` (a stamped name when that is
+  taken) before the write; a file that can't be read (locked, no permission) fails the save and is left alone. At
+  start (`settings.rs`, `open_at`) a broken file is moved aside and the defaults apply, while a file that can't be
+  read is tried three times, 100 ms apart, then the defaults apply without touching it, and the carry-over waits for
+  the next start. Either case is the start's notice, which names the kept file. Known limit: two copies writing at the
+  very same instant can still lose one of the two values, since the read and the write are not one locked step.
 - Leaders: the bundled `assets/data/leaders.json` is installed when it is newer than the one last installed (its
   `generated` moment, UTC as `YYYY-MM-DDTHH:MM:SSZ`, kept as `bundled_leaders` in the settings; a day alone, `YYYY-MM-DD`,
   is what older builds wrote and still compares correctly, and a list built again on the same day is newer) or the
@@ -221,7 +230,9 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   rounds up to `ROUNDS_MAX` (64), but an older database may hold more, so a backup reader accepts up to
   `BACKUP_ROUNDS_MAX` (1000) rounds per event: a bound on a hostile file, not the app's rule, and a file over it is
   refused (`crates/model/backup/tests/formats.rs`).
-- The schema is still the Python app's 0006; a change to it comes as a migration of its own.
+- The schema is still the Python app's 0006; a change to it comes as a migration of its own. An event type added since
+  (`store_treasure_cup`, 2.4.0) is a row, not a schema change: `event_type_id` adds it the first time an event uses it.
+  An older version opens the file as before until an event has that type; then it can't read the events and says so.
 - Languages: `crates/model/i18n` keeps the Python app's scheme: every text is keyed by its English wording, and
   `src/locales/es.rs` and `gl.rs` hold the Spanish and Galician texts sorted by key (generated once from
   `translations.py`, edited by hand since). The app speaks the language saved in Settings (`lang` in the settings
@@ -551,7 +562,10 @@ as they were at compile time. A handed-over APK isn't deleted at once: Android's
 hand-over returns (deleting it made every update fail with "There was a problem parsing the package"); a later
 start's tidy-up removes it once it is 40 minutes old. An elevated helper that outlasts its 10-minute wait may still be
 copying its download, so that download is kept the same way (`HELPER_TOO_SLOW`, `crates/platform/updater/src/install.rs`). A download is written as `<name>.part` and renamed once
-verified, so one cut off by a quit is removed at the next start whatever its age.
+verified, so one cut off by a quit is removed at the next start whatever its age. A cancelled download is no error: the
+state goes back to the offer (`settle` in `updates/work.rs`). A program that was replaced but won't start again is
+`UpdateError::Restart`: the banner and Settings keep the new version in view, with the reason and "close Timtapper, then
+start it yourself"; **Restart now** retries the start.
 
 The helper's failures that it survives (a copy it couldn't delete, a deletion Windows refused for the next restart)
 go into the same `<download>.helper.txt` as its failure, and the app logs them; the helper's error output carries the
@@ -707,13 +721,13 @@ wrapped where 2.1.0's fitted ("2" is wider than "1" in Poppins), and a case that
 that line.
 
 Every screen is compared with a reviewed baseline in `tests/rendered_rust/baselines/<target>/`, in light and dark, at
-the narrowest window (360) and in the longest locales, and every text on it must read at 4.5:1 (icons 3:1). After an
-intended visual change, rewrite them with `TIMTAPPER_UPDATE_BASELINES=1`, look at every changed picture, keep them;
-`test_rs_checks.py` shows a broken baseline fails. Colours meet the contrast rule by construction:
-`Scheme::inks` (`crates/ui/shared/src/legible.rs`) moves each palette's secondary text and accents toward its text
-colour just far enough, and a unit test checks all eight themes in both modes. The off switch's track and knob
-(`--switch-off`, `Scheme::boundary`) reach 3:1 the same way; the borders of fields, segmented controls and outlined
-buttons are the palette's own outline by choice.
+the narrowest window (360: the page gets 344 on Windows and the web, 360 on Android) and in the longest locales, and
+every text on it must read at 4.5:1 (icons 3:1). After an intended visual change, rewrite them with
+`TIMTAPPER_UPDATE_BASELINES=1`, look at every changed picture, keep them; `test_rs_checks.py` shows a broken baseline
+fails. Colours meet the contrast rule by construction: `Scheme::inks` (`crates/ui/shared/src/legible.rs`) moves each
+palette's secondary text and accents toward its text colour just far enough, and a unit test checks all eight themes in
+both modes. The off switch's track and knob (`--switch-off`, `Scheme::boundary`) reach 3:1 the same way; the borders of
+fields, segmented controls and outlined buttons are the palette's own outline by choice.
 
 Dioxus 0.7 quirks these tests caught, to keep in mind:
 

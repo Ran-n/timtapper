@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 21:51:23.999563
-+ Revised: 	2026/12/15 15:46:58.072292
++ Revised: 	2026/12/20 12:27:07.386537
 */
 
 //! Deleting a download once it is placed, and keeping one handed to Android's installer.
@@ -134,4 +134,30 @@ fn a_job_that_finishes_gives_its_value_and_logs_nothing() {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .is_empty()
     );
+}
+
+#[test]
+fn a_cancel_as_the_download_finishes_stops_the_install() {
+    // regression: the flag was read only while downloading, so a late Cancel was taken and the update installed anyway
+    let (progress, mut steps) = futures_channel::mpsc::unbounded::<Step>();
+    assert!(!goes_into_place(&AtomicBool::new(true), &progress));
+    assert!(steps.try_recv().is_err(), "nothing is said to be installing");
+    assert!(goes_into_place(&AtomicBool::new(false), &progress));
+    assert_eq!(steps.try_recv().ok(), Some(Step::Installing));
+}
+
+#[test]
+fn a_cancelled_download_is_no_error() {
+    assert!(matches!(
+        settle(Err(DownloadError::Cancelled), "2.3.2", "page"),
+        Ok(None)
+    ));
+}
+
+#[test]
+fn a_refused_checksum_is_still_an_error() {
+    assert!(matches!(
+        settle(Err(DownloadError::Mismatch), "2.3.2", "page"),
+        Err(UpdateError::Checksum { version }) if version == "2.3.2"
+    ));
 }

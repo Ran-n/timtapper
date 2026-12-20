@@ -1,17 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 18:10:52.350056
-+ Revised: 	2026/12/15 20:14:29.969971
++ Revised: 	2026/12/20 12:27:08.571216
 */
 
-//! Where each screen opens: an event at its top, a tab or Credits where it was left. The page scrolls as a whole, and a desktop
-//! or Android web view keeps one scroll position as the router swaps screens: opening an event from far down the list
-//! showed its page scrolled as far, and going back put the list wherever the event had been scrolled.
+//! Where each screen opens: an event at its top, a tab or Credits where it was left. The page scrolls as a whole, and
+//! a desktop or Android web view keeps one scroll position as the router swaps screens: opening an event from far down
+//! the list showed its page scrolled as far, and going back put the list wherever the event had been scrolled.
 //!
 //! The page keeps the positions (`window.__timtapperScroll`): a scroll listener follows the current screen's, and on
-//! each route change the script stores it under the screen being left, then scrolls the new one to its own. The
-//! script runs right after Dioxus applies the new screen, before the browser fires the scroll event of a page that
-//! got shorter, so the stored position is the one the person left.
+//! each route change the script stores it under the screen being left, then scrolls the new one to its own. The browser
+//! moves the page by itself as the screens swap (a shorter page, or scroll anchoring), sometimes before the script
+//! runs, so each screen carries its path in a hidden `data-scroll-place` and a scroll counts only while the screen on
+//! the page is the one being followed.
 
 use dioxus::prelude::*;
 use timtapper_ui_shared::js_string;
@@ -24,7 +25,10 @@ const SCRIPT: &str = r"
 const memory = window.__timtapperScroll || (window.__timtapperScroll = { at: {}, path: null, y: 0 });
 if (!memory.listening) {
     memory.listening = true;
-    window.addEventListener('scroll', () => { memory.y = window.scrollY; }, { passive: true });
+    window.addEventListener('scroll', () => {
+        const shown = document.querySelector('[data-scroll-place]');
+        if (shown && shown.getAttribute('data-scroll-place') === memory.path) memory.y = window.scrollY;
+    }, { passive: true });
 }
 if (memory.path !== null && memory.remember) memory.at[memory.path] = memory.y;
 memory.path = PATH;
@@ -38,6 +42,7 @@ memory.y = y;
 #[component]
 pub fn ScrollPlace() -> Element {
     let path = use_route::<Route>().to_string();
+    let marked = path.clone();
     use_effect(use_reactive!(|path| {
         // a tab and Credits are returned to; an event always opens at its top
         let remember = !path.starts_with("/event/");
@@ -48,7 +53,7 @@ pub fn ScrollPlace() -> Element {
                 .replace("REMEMBER", if remember { "true" } else { "false" }),
         );
     }));
-    rsx! {}
+    rsx! { span { hidden: true, "data-scroll-place": "{marked}" } }
 }
 
 #[cfg(test)]

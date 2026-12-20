@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:05.296947
-Revised: 2026/12/20 02:24:05.659403
+Revised: 2026/12/20 12:27:08.699280
 
 Build every Android release artifact in one command: an APK per ABI, the universal APK and the AAB, each signed
 with the upload key, scanned for build-machine paths, and given a BLAKE3 checksum and a release signature.
@@ -38,7 +38,7 @@ import release_env  # packaging/, found through the path above
 import webview_floor
 from activity import install_activity
 from release_files import finish
-from signing import UploadKey, sdk, sign_apk, sign_bundle
+from signing import UploadKey, newest_ndk, sdk, sign_apk, sign_bundle
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "crates" / "app" / "timtapper"
@@ -101,8 +101,7 @@ def workspace_version() -> str:
 def ndk() -> Path:
     if os.environ.get("ANDROID_NDK_HOME"):
         return Path(os.environ["ANDROID_NDK_HOME"])
-    versions = sorted((sdk() / "ndk").iterdir(), key=lambda p: [int(x) for x in re.findall(r"\d+", p.name)])
-    return versions[-1]
+    return newest_ndk()
 
 
 def build_env() -> dict[str, str]:
@@ -180,16 +179,22 @@ def main(argv: list[str]) -> None:
     version = argv[0] if argv else workspace_version()
     key = UploadKey.load()
     env = build_env()
-    build_libraries(env)
-    install_activity(GRADLE_PROJECT)
     DIST.mkdir(exist_ok=True)
     try:
+        build_libraries(env)
+        install_activity(GRADLE_PROJECT)
         made = [make(artifact, version, env, key=key) for artifact in ARTIFACTS]
     finally:
-        gradlew = GRADLE_PROJECT / ("gradlew.bat" if os.name == "nt" else "gradlew")
-        subprocess.run([str(gradlew), "--stop", "--quiet"], cwd=GRADLE_PROJECT, check=False, env=env)
-        shutil.rmtree(STAGE, ignore_errors=True)
+        stop_gradle(env)
+        shutil.rmtree(STAGE, ignore_errors=True)  # a failed build leaves no half-filled stage behind
     finish(made, signed)
+
+
+def stop_gradle(env: dict[str, str]) -> None:
+    """Stops the Gradle daemon, if the project was made (a build that failed before dx has no project to stop)."""
+    gradlew = GRADLE_PROJECT / ("gradlew.bat" if os.name == "nt" else "gradlew")
+    if gradlew.exists():
+        subprocess.run([str(gradlew), "--stop", "--quiet"], cwd=GRADLE_PROJECT, check=False, env=env)
 
 
 if __name__ == "__main__":

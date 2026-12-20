@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 23:26:58.099146
-+ Revised: 	2026/12/15 18:37:02.483757
++ Revised: 	2026/12/20 12:27:08.114409
 */
 
-//! Settings › About (the global About standard): the app's mark, name and line; its version and which build it is;
-//! the author; Breren with its logo, linking breren.com; the fan-made notice; the `PayBack` License, read in place;
-//! and the links to the source, the releases, the changelog, where to report a problem and Credits. What isn't
-//! Breren's (the fonts, icons, the jester, the libraries, the card art and leader data) is on the Credits page that
+//! Settings › About (the global About standard), the app and its author first: the app's mark and name, its version and
+//! which build it is, the author and what the app does; Breren with its logo, linking breren.com; the `PayBack`
+//! License, read in place; the links to the source, the releases, the changelog, where to report a problem and
+//! Credits; and, last and small, the fan-made notice. The card fits the window without scrolling. What isn't Breren's (the fonts, icons, the jester, the libraries, the card art and leader data) is on the Credits page that
 //! link opens (`credits.rs`).
 
 use dioxus::prelude::*;
@@ -42,18 +42,15 @@ pub fn About() -> Element {
                 Logo { size: 48.0 }
                 div {
                     p { class: "about-name", "Timtapper" }
-                    p { class: "text muted", {tr("Match tracker for the One Piece Trading Card Game.")} }
-                    p { class: "text muted small", "data-testid": "about-fan-made",
-                        {tr("Fan-made tracker. Not affiliated with or endorsed by Bandai, Eiichiro Oda or Shueisha.")}
+                    p { class: "text small", "data-testid": "about-version", "{version} · {build}" }
+                    p { class: "text small about-author", "data-testid": "about-author",
+                        {fill(&tr("By {author}"), &[("author", AUTHOR)])}
+                        " "
+                        a { href: "mailto:{EMAIL}", "{EMAIL}" }
                     }
                 }
             }
-            p { class: "text", "data-testid": "about-version", "{version} · {build}" }
-            p { class: "text", "data-testid": "about-author",
-                {fill(&tr("By {author}"), &[("author", AUTHOR)])}
-                " · "
-                a { href: "mailto:{EMAIL}", "{EMAIL}" }
-            }
+            p { class: "text", {tr("Match tracker for the One Piece Trading Card Game.")} }
             a { class: "about-company", href: "https://breren.com", target: "_blank", rel: "noopener",
                 "data-testid": "about-breren",
                 img { class: "brand-logo on-light", src: LOGO_LIGHT, width: "48", height: "48", alt: "" }
@@ -63,6 +60,9 @@ pub fn About() -> Element {
             p { class: "text", {fill(&tr("Licence: {licence}"), &[("licence", "PayBack License v2.0")])} }
             LicenceText { title: tr("Read the licence"), url: PAYBACK.to_string(), testid: "licence-app" }
             AboutLinks {}
+            p { class: "text about-notice", "data-testid": "about-fan-made",
+                {tr("Fan-made tracker. Not affiliated with or endorsed by Bandai, Eiichiro Oda or Shueisha.")}
+            }
         }
     }
 }

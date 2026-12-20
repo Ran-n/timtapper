@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.750907
-Revised: 2026/12/15 12:49:59.312018
+Revised: 2026/12/20 12:43:16.079429
 
 The driven APK (`com.breren.timtapper.driven`) on an Android emulator, driven through its WebView's developer tools
 socket, forwarded by adb. tests/rendered_rust/android_phone.py boots the emulator headless when none runs; everything
@@ -12,6 +12,7 @@ when it boots)."""
 
 import logging
 import time
+from contextlib import ExitStack
 from pathlib import Path
 
 from rs_cdp_relay import CdpRelay
@@ -27,9 +28,11 @@ ACTIVITY = f"{PACKAGE}/dev.dioxus.main.MainActivity"  # dx's activity, whatever 
 APP_AREA = (1080, 2210)
 
 
+NARROW = 360  # dp, the narrowest phones
+
+
 class AndroidTarget(Target):
     name = "android"
-    scale_factor = 0  # the phone's own density
 
     def __init__(self, playwright, scratch: Path) -> None:
         from android_phone import Phone
@@ -43,11 +46,13 @@ class AndroidTarget(Target):
         self.port = None
         self.relay = None
         self.browser = None
+        self.width = 0  # the display's width in dp, once sized
         try:
             # Wi-Fi and mobile data off for the run (Phone.close puts them back): the driven app asks no site, and a
             # request that did would fail here rather than reach the internet
             self.phone.go_offline()
-            self.phone.size_app(APP_AREA[0] / self.phone.scale, APP_AREA[1] / self.phone.scale)
+            self.phone.size_app(APP_AREA[0] / self.phone.scale, self._height())
+            self.width = round(APP_AREA[0] / self.phone.scale)
             self.phone.run("logcat", "-b", "crash", "-c")  # only this run's crashes are reported in quit()
             self.phone.install(APK)
             self.phone.clear(PACKAGE)
@@ -67,6 +72,20 @@ class AndroidTarget(Target):
         self.page = self._app_page()
         self.wait_ready()
 
+    def resize(self, window_width: int) -> None:
+        """The phone's own width, or a 360 dp phone's for a narrow case: the display itself is resized, as a real
+        phone has it. (A width set through DevTools changes `innerWidth` but not the WebView's layout, so the captures
+        were the wide page cut off at 360.)"""
+        width = NARROW if window_width else round(APP_AREA[0] / self.phone.scale)
+        if width != self.width:
+            self.phone.size_app(width if window_width else APP_AREA[0] / self.phone.scale, self._height())
+            self.width = width
+        laid_out = "width => Math.abs(document.documentElement.getBoundingClientRect().width - width) <= 1"
+        self.page.wait_for_function(laid_out, arg=width)
+
+    def _height(self) -> float:
+        return APP_AREA[1] / self.phone.scale
+
     def _disconnect(self) -> None:
         if self.browser is not None:
             self.browser.close()
@@ -81,8 +100,7 @@ class AndroidTarget(Target):
     def restart(self) -> None:
         """The app stopped and started again on the same data."""
         self._disconnect()
-        for pushed in self.pushed:
-            self.phone.shell("rm", "-f", pushed, check=False)
+        self._remove_pushed()
         self.phone.stop(PACKAGE)
         self._start(self.playwright)
 
@@ -133,7 +151,7 @@ class AndroidTarget(Target):
         self.phone.shell(
             "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", f"file://{on_phone}"
         )
-        # the app reads the file after the picker closes, so it is removed only in quit()
+        # the app reads the file after the picker closes, so it is removed in quit() (or restart())
         self.pushed.append(on_phone)
         host.unlink()
         # a real touch, found by its label: the WebView opens its file chooser only for one (a click sent over CDP
@@ -146,6 +164,12 @@ class AndroidTarget(Target):
             self.phone.tap_on_screen("Show roots")
             self.phone.tap_on_screen("Downloads")
         self.phone.tap_on_screen(name)
+
+    def _remove_pushed(self) -> None:
+        """Deletes the files pick_file pushed to the phone's Downloads, then forgets them."""
+        for pushed in self.pushed:
+            self.phone.shell("rm", "-f", pushed, check=False)
+        self.pushed.clear()
 
     def press_back(self) -> None:
         self.phone.keys("back")
@@ -166,10 +190,17 @@ class AndroidTarget(Target):
         return self.phone.shell("run-as", PACKAGE, "sh", "-c", "cat files/data/logs/*.log", check=False)
 
     def quit(self) -> None:
+        """Ends the app and undoes what the run changed on the phone. Each step runs even when an earlier one fails
+        (the last to fail is raised), so the phone is always closed."""
+        with ExitStack() as undo:
+            undo.callback(self.phone.close)
+            undo.callback(self.phone.uninstall, PACKAGE)
+            undo.callback(self.phone.stop, PACKAGE)
+            undo.callback(self._remove_pushed)
+            undo.callback(self._disconnect)
+            undo.callback(self._log_crashes)
+
+    def _log_crashes(self) -> None:
         crash = self.phone.run("logcat", "-d", "-b", "crash", check=False)
         if crash.strip():
             _log.error("the app crashed on the phone:\n%s", crash[-4000:])
-        self._disconnect()
-        self.phone.stop(PACKAGE)
-        self.phone.uninstall(PACKAGE)
-        self.phone.close()

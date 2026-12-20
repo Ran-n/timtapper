@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:50.866195
-+ Revised: 	2026/12/15 21:09:46.902292
++ Revised: 	2026/12/20 12:27:08.149898
 */
 
 //! The Import backup button: Android's own document picker there (Dioxus' mobile build answers a file input with
@@ -29,12 +29,16 @@ pub fn ImportButton(on_bytes: Action<Vec<u8>>) -> Element {
     }
 }
 
+/// Whether Android's document picker is open or its file being read. It is app-wide, not the screen's: a pick outlives
+/// Settings, and a second one started after coming back would take the first one's answer.
+static PICKING: GlobalSignal<bool> = GlobalSignal::new(|| false);
+
 /// The import button on Android, opening the platform's document picker.
 #[component]
 fn AndroidImport(on_bytes: Action<Vec<u8>>) -> Element {
     let appearance = use_appearance();
     let notifier = use_notifier();
-    let busy = InFlight::new(use_signal(|| false));
+    let busy = InFlight::new(PICKING.signal());
     let tr = |s: &str| appearance.tr(s);
     let import = move |_| {
         let on_bytes = on_bytes.clone();

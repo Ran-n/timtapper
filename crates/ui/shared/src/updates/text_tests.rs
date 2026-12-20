@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/20 02:24:01.142668
-+ Revised: 	2026/12/20 02:58:46.640429
++ Revised: 	2026/12/20 12:27:08.436622
 */
 
 //! The short reasons the updater sends that have a sentence of their own read as it: the fixed wordings
@@ -20,7 +20,6 @@ const GENERIC: &str = "this device reported an error (the details are in the log
 const EXACT: &[&str] = &[
     "the check crashed",
     "the download stopped",
-    "the download was cancelled",
     "the download was too slow",
     "the file was too large",
     "the answer was too large",

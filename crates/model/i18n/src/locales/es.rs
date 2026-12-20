@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/20 10:30:42.540607
++ Revised: 	2026/12/20 12:43:16.929663
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -65,6 +65,10 @@ pub static ES: &[(&str, &str)] = &[
     ("Checking for updates…", "Buscando actualizaciones…"),
     ("Classic", "Clásico"),
     ("Clear filters", "Quitar filtros"),
+    (
+        "Close any other copy of Timtapper, then start it again.",
+        "Cierra cualquier otra copia de Timtapper y luego vuelve a abrirlo.",
+    ),
     (
         "Could not create the file ({error})",
         "No se pudo crear el archivo ({error})",
@@ -148,6 +152,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Heroines Battle #{n}", "Heroines Battle #{n}"),
     ("Hide", "Ocultar"),
     ("Import backup", "Importar copia"),
+    ("Installing Timtapper {version}…", "Instalando Timtapper {version}…"),
     ("L", "D"),
     ("Language", "Idioma"),
     ("Leader data from optcgapi.com.", "Datos de líderes de optcgapi.com."),
@@ -245,6 +250,10 @@ pub static ES: &[(&str, &str)] = &[
     ("Release event", "Evento de lanzamiento"),
     ("Releases", "Versiones publicadas"),
     ("Reload", "Recargar"),
+    (
+        "Reload the page to try again.",
+        "Recarga la página para volver a intentarlo.",
+    ),
     ("Remove", "Quitar"),
     ("Remove noted games?", "¿Quitar partidas anotadas?"),
     ("Report a problem", "Informar de un problema"),
@@ -281,6 +290,8 @@ pub static ES: &[(&str, &str)] = &[
     ("Stop skipping {version}", "Dejar de omitir {version}"),
     ("Store Championship", "Store Championship"),
     ("Store Championship #{n}", "Store Championship #{n}"),
+    ("Store Treasure Cup", "Store Treasure Cup"),
+    ("Store Treasure Cup #{n}", "Store Treasure Cup #{n}"),
     ("Swiss", "Suiza"),
     ("System", "Sistema"),
     ("TC", "TC"),
@@ -336,6 +347,10 @@ pub static ES: &[(&str, &str)] = &[
         "Timtapper pregunta una vez al día a GitHub y GitLab si hay una versión nueva, sin enviar nada sobre ti, y solo instala una tras comprobar su firma.",
     ),
     (
+        "Timtapper couldn't read its settings file, so it started with the default settings. Close any other copy of Timtapper, then start it again.",
+        "Timtapper no pudo leer su archivo de ajustes, así que se inició con los ajustes predeterminados. Cierra cualquier otra copia de Timtapper y luego vuelve a abrirlo.",
+    ),
+    (
         "Timtapper couldn't replace itself at {path}: {reason}. Download it from the release page instead: {page}",
         "Timtapper no pudo reemplazarse en {path}: {reason}. Descárgalo desde la página de la versión: {page}",
     ),
@@ -364,8 +379,12 @@ pub static ES: &[(&str, &str)] = &[
         "Timtapper {version} está disponible; elegiste omitirla (comprobado a las {time}).",
     ),
     (
-        "Timtapper {version} is installed. It starts when you close Timtapper.",
-        "Timtapper {version} está instalado. Se abrirá cuando cierres Timtapper.",
+        "Timtapper {version} is installed, but it couldn't start: {reason}. Close Timtapper, then start it yourself.",
+        "Timtapper {version} está instalado, pero no se pudo iniciar: {reason}. Cierra Timtapper y ábrelo tú mismo.",
+    ),
+    (
+        "Timtapper {version} is installed. Restarting…",
+        "Timtapper {version} está instalado. Reiniciando…",
     ),
     (
         "Timtapper {version} is out, but has no build for this system yet.",
@@ -442,6 +461,10 @@ pub static ES: &[(&str, &str)] = &[
         "Tus datos los guardó una versión más nueva de timtapper. Actualiza timtapper para abrirlos.",
     ),
     ("Your leader", "Tu líder"),
+    (
+        "Your settings file couldn't be read, so Timtapper started with the default settings. The unreadable file is kept as {file}.",
+        "No se pudo leer tu archivo de ajustes, así que Timtapper se inició con los ajustes predeterminados. El archivo no legible se guardó como {file}.",
+    ),
     ("a bye has no games", "un bye no tiene partidas"),
     ("a bye has no opponent", "un bye no tiene rival"),
     ("a played round needs an opponent", "una ronda jugada necesita un rival"),
@@ -657,7 +680,6 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("the connection failed", "falló la conexión"),
     ("the download stopped", "la descarga se detuvo"),
-    ("the download was cancelled", "la descarga se canceló"),
     ("the download was too slow", "la descarga iba demasiado lenta"),
     ("the events are not a list", "los eventos no son una lista"),
     ("the file couldn't be saved", "no se pudo guardar el archivo"),

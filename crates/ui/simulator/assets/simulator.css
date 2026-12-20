@@ -1,13 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 19:48:10.891726
-+ Revised: 	2026/12/15 21:09:47.091416
++ Revised: 	2026/12/20 12:27:08.518047
 */
 
 /* The Simulator tab: the field size, the record's steppers, the result and every record of as many rounds. */
 .sim-steppers { display: flex; }
-.stepper { flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 6px;
-           border: 1px solid var(--outline); border-radius: 14px; position: relative; min-height: 56px; }
+.stepper { flex: 1; display: flex; align-items: center; justify-content: space-between;
+           /* more room above than below: the label sits on the top border and would cover the buttons' tops */
+           padding: 10px 6px 6px; border: 1px solid var(--outline); border-radius: 14px; position: relative;
+           min-height: 60px; }
 .stepper .field-label { position: absolute; top: -9px; left: 10px; }
 .stepper-value { font-size: 22px; font-weight: 800; min-width: 2ch; text-align: center; }
 .stepper button { width: 44px; height: 44px; border-radius: 22px; border: 0; background: var(--primary-container);

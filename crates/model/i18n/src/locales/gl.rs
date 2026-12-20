@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/20 10:30:42.566913
++ Revised: 	2026/12/20 12:43:16.967235
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -65,6 +65,10 @@ pub static GL: &[(&str, &str)] = &[
     ("Checking for updates…", "Buscando actualizacións…"),
     ("Classic", "Clásico"),
     ("Clear filters", "Quitar filtros"),
+    (
+        "Close any other copy of Timtapper, then start it again.",
+        "Pecha calquera outra copia de Timtapper e despois ábreo de novo.",
+    ),
     (
         "Could not create the file ({error})",
         "Non se puido crear o ficheiro ({error})",
@@ -148,6 +152,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Heroines Battle #{n}", "Heroines Battle #{n}"),
     ("Hide", "Agochar"),
     ("Import backup", "Importar copia"),
+    ("Installing Timtapper {version}…", "Instalando Timtapper {version}…"),
     ("L", "D"),
     ("Language", "Idioma"),
     ("Leader data from optcgapi.com.", "Datos de líderes de optcgapi.com."),
@@ -245,6 +250,10 @@ pub static GL: &[(&str, &str)] = &[
     ("Release event", "Evento de lanzamento"),
     ("Releases", "Versións publicadas"),
     ("Reload", "Recargar"),
+    (
+        "Reload the page to try again.",
+        "Recarga a páxina para tentalo de novo.",
+    ),
     ("Remove", "Quitar"),
     ("Remove noted games?", "Quitar partidas anotadas?"),
     ("Report a problem", "Informar dun problema"),
@@ -281,6 +290,8 @@ pub static GL: &[(&str, &str)] = &[
     ("Stop skipping {version}", "Deixar de omitir {version}"),
     ("Store Championship", "Store Championship"),
     ("Store Championship #{n}", "Store Championship #{n}"),
+    ("Store Treasure Cup", "Store Treasure Cup"),
+    ("Store Treasure Cup #{n}", "Store Treasure Cup #{n}"),
     ("Swiss", "Suíza"),
     ("System", "Sistema"),
     ("TC", "TC"),
@@ -336,6 +347,10 @@ pub static GL: &[(&str, &str)] = &[
         "Timtapper pregúntalles unha vez ao día a GitHub e GitLab se hai unha versión nova, sen enviar nada sobre ti, e só instala unha despois de comprobar a súa sinatura.",
     ),
     (
+        "Timtapper couldn't read its settings file, so it started with the default settings. Close any other copy of Timtapper, then start it again.",
+        "Timtapper non puido ler o seu ficheiro de axustes, así que iniciouse cos axustes predeterminados. Pecha calquera outra copia de Timtapper e despois ábreo de novo.",
+    ),
+    (
         "Timtapper couldn't replace itself at {path}: {reason}. Download it from the release page instead: {page}",
         "Timtapper non puido substituírse en {path}: {reason}. Descárgao desde a páxina da versión: {page}",
     ),
@@ -364,8 +379,12 @@ pub static GL: &[(&str, &str)] = &[
         "Timtapper {version} está dispoñible; escolliches omitila (comprobado ás {time}).",
     ),
     (
-        "Timtapper {version} is installed. It starts when you close Timtapper.",
-        "Timtapper {version} está instalado. Abrirase cando peches Timtapper.",
+        "Timtapper {version} is installed, but it couldn't start: {reason}. Close Timtapper, then start it yourself.",
+        "Timtapper {version} está instalado, pero non se puido iniciar: {reason}. Pecha Timtapper e ábreo ti mesmo.",
+    ),
+    (
+        "Timtapper {version} is installed. Restarting…",
+        "Timtapper {version} está instalado. Reiniciando…",
     ),
     (
         "Timtapper {version} is out, but has no build for this system yet.",
@@ -442,6 +461,10 @@ pub static GL: &[(&str, &str)] = &[
         "Os teus datos gardounos unha versión máis nova de timtapper. Actualiza timtapper para abrilos.",
     ),
     ("Your leader", "O teu líder"),
+    (
+        "Your settings file couldn't be read, so Timtapper started with the default settings. The unreadable file is kept as {file}.",
+        "Non se puido ler o ficheiro de axustes, así que Timtapper iniciouse cos axustes predeterminados. O ficheiro ilexible consérvase como {file}.",
+    ),
     ("a bye has no games", "un bye non ten partidas"),
     ("a bye has no opponent", "un bye non ten rival"),
     ("a played round needs an opponent", "unha rolda xogada precisa un rival"),
@@ -657,7 +680,6 @@ pub static GL: &[(&str, &str)] = &[
     ),
     ("the connection failed", "fallou a conexión"),
     ("the download stopped", "a descarga detívose"),
-    ("the download was cancelled", "a descarga cancelouse"),
     ("the download was too slow", "a descarga ía demasiado lenta"),
     ("the events are not a list", "os eventos non son unha lista"),
     ("the file couldn't be saved", "non se puido gardar o ficheiro"),

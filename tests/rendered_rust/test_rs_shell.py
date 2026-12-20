@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.969564
-Revised: 2026/12/15 12:49:59.343357
+Revised: 2026/12/20 12:27:09.282671
 
 The shell and the tabs, tapped as a person does: the navigation, Settings' look (theme swatches, mode, language),
 the events list's search, filters and new event, the leader picker's colour dots, and the Stats tab. The cases of
@@ -56,8 +56,12 @@ def test_an_event_opens_at_its_top_and_the_list_comes_back_where_it_was(shown):
     """The desktop and Android web views kept one scroll position as the router swapped screens: an event opened from
     far down the list showed its page scrolled as far, and going back put the list wherever the event had been."""
     shown.show("/events", width=360)
-    left_at = scroll_by(shown, 2000)
-    shown.page.locator(".event-tile").last.click()
+    scroll_by(shown, 2000)
+    tile = shown.page.locator(".event-tile").last
+    tile.hover()  # moves the page when a bar covers the tile's middle, as the click would
+    left_at = shown.page.evaluate("window.scrollY")
+    assert left_at > 0
+    tile.click()
     shown.wait_state(lambda s: s["screen"].startswith("/event/"))
     shown.page.wait_for_function("window.scrollY === 0")
     scroll_by(shown, 300)
@@ -161,13 +165,20 @@ def test_tapping_dots_selects_and_filters(shown):
     shown.show("/event/{newest}")
     shown.tap("add-round")
     shown.page.wait_for_selector("[data-testid^=pick-]")
-    everyone = shown.page.locator("[data-testid^=pick-]").count()
+
+    def leaders_in_list() -> int:
+        """The leaders the list holds: the total the "more" line names when it cuts the list short (its count of
+        rows is capped), else the rows shown."""
+        shown.settle()
+        more = shown.page.locator("[data-testid=more-leaders]")
+        if more.count():
+            return int(re.findall(r"\d+", more.inner_text())[1])
+        return shown.page.locator("[data-testid^=pick-]").count()
+
+    everyone = leaders_in_list()
     shown.page.locator("[data-testid=color-filters] [data-testid^=color-]").first.click()
     shown.settle()
-    assert (
-        0 < shown.page.locator("[data-testid^=pick-]").count() < everyone
-        or shown.page.locator("[data-testid=more-leaders]").count()
-    )
+    assert 0 < leaders_in_list() < everyone
 
 
 def test_stats_follow_their_filters_and_share(shown):

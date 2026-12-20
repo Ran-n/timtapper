@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:25:07.819600
-#+ Revised: 	2026/12/13 21:25:56.705151
+#+ Revised: 	2026/12/20 12:27:08.782996
 # ------------------------------------------------------------------------------
 
 # The Rust workspace's coverage gates (python packaging/rust_coverage.py lines | branches). A gate only goes up:
@@ -37,7 +37,7 @@ why = "the real registry's uninstall keys; packaging/tests/test_self_update.py u
 file = "crates/tools/leaders/src/main.rs"
 why = "the leader tool's command line: it fetches the catalogue through the proxy it is given (Tor); build.rs's tests cover the work"
 
-# `python packaging/rust_coverage.py mutants` (before each release): the crates mutated, and every other one skipped
+# `python packaging/rust_mutants.py` (before each release): the crates mutated, and every other one skipped
 # with why. A missed mutant gets a test, or is accepted below with why.
 [mutants]
 packages = [
@@ -49,6 +49,7 @@ packages = [
     "timtapper-stats",
     "timtapper-catalog-fetch",
     "timtapper-tcg-plus",
+    "timtapper-bounded-body",
     "timtapper-clock",
     "timtapper-lifecycle",
     "timtapper-paths",

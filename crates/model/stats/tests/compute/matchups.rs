@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:27.093754
-+ Revised: 	2026/12/05 21:44:40.502020
++ Revised: 	2026/12/20 12:27:07.609336
 */
 
 //! Matchups and the best and worst of them.
@@ -78,4 +78,20 @@ fn on_equal_rates_more_matches_win_the_best_and_the_worst() {
         Some(leader(6)),
         "1-2 is below 2-2"
     );
+}
+
+#[test]
+fn a_round_with_no_noted_opponent_is_never_the_best_or_the_worst() {
+    // regression: "Best matchup: Unknown leader 4-0" when the rounds without a leader noted were 4-0
+    let mut rounds = results(9, 1, "WWWW");
+    for round in &mut rounds {
+        round.opponent = None;
+    }
+    rounds.extend(results(5, 5, "WLW"));
+    rounds.extend(results(6, 8, "LLL"));
+    let ms = matchups(&[ev(1, rounds)], &Filters::default());
+    assert!(ms.iter().any(|m| m.opponent.is_none()), "kept in the list");
+    let (best, worst) = best_and_worst(&ms, MIN_MATCHUP_GAMES);
+    assert_eq!(best.and_then(|m| m.opponent.clone()), Some(leader(5)));
+    assert_eq!(worst.and_then(|m| m.opponent.clone()), Some(leader(6)));
 }

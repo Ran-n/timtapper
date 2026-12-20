@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:25.587195
-Revised: 2026/12/20 03:06:46.229812
+Revised: 2026/12/20 12:27:08.874886
 
 packaging/android/build.py, activity.py and launcher_icon.py: version codes, file names, checksums, the manifest's
 FileProvider and the launcher icon, without building anything.
@@ -339,13 +339,15 @@ def test_the_picker_refuses_a_backup_over_the_apps_size_limit() -> None:
 
 
 def test_a_picked_file_is_read_off_the_ui_thread_and_answered_on_it() -> None:
-    """A file near the limit is read and encoded on a worker, one at a time; the page is answered on the UI thread,
-    only for the newest pick and while the screen is still there; an out-of-memory read is answered and logged."""
+    """A file near the limit is read and encoded on a worker, and the page is answered on the UI thread while
+    the screen is still there; running out of memory, reading or answering, is answered and logged: an unanswered page
+    left Import busy."""
     kotlin = MAIN_ACTIVITY.read_text(encoding="utf-8")
     assert "reads.execute {" in kotlin
-    assert "runOnUiThread { answerPicked(pick, script) }" in kotlin
-    assert "pick != latestPick" in kotlin and "isDestroyed" in kotlin
-    assert "catch (e: OutOfMemoryError)" in kotlin
+    assert "runOnUiThread { answerPicked(script) }" in kotlin
+    assert "isDestroyed" in kotlin
+    assert kotlin.count("catch (e: OutOfMemoryError)") == 2
+    assert "view.evaluateJavascript(failedPick(e), null)" in kotlin
     assert "reads.shutdownNow()" in kotlin
     assert "one byte past" not in kotlin, "readAtMost reads a whole chunk past the limit, not one byte"
 

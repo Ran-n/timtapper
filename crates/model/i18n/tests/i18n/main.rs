@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.261361
-+ Revised: 	2026/12/20 02:58:46.455420
++ Revised: 	2026/12/20 12:27:07.546520
 */
 
 //! Every text the code looks up exists in every language with the same placeholders, and the labels read as the
@@ -96,6 +96,7 @@ fn every_event_type_has_its_own_name_and_new_event_name() {
         ("heroines_battle", "Heroines Battle", "Heroines Battle #{n}"),
         ("team", "Team battle", "Team battle #{n}"),
         ("store_championship", "Store Championship", "Store Championship #{n}"),
+        ("store_treasure_cup", "Store Treasure Cup", "Store Treasure Cup #{n}"),
         ("treasure_cup", "Treasure Cup", "Treasure Cup #{n}"),
         ("flagship", "Flagship Battle", "Flagship #{n}"),
         ("extra_battle", "Extra Grand Battle", "Extra Battle #{n}"),

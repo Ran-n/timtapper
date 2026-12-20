@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:16:46.734101
-+ Revised: 	2026/12/20 02:24:02.408002
++ Revised: 	2026/12/20 12:27:07.326286
 */
 
 //! The remembered update settings: a saved value is read, a cleared or absent one is nothing, and a malformed one is
@@ -12,14 +12,10 @@ use std::collections::HashMap;
 
 use std::path::Path;
 
-use timtapper_ui_shared::{SettingsStore, UpdateTask};
-use timtapper_updater::{
-    check::Offer,
-    install::InstallError,
-    release::{AssetLink, Release},
-};
+use timtapper_ui_shared::{SettingsStore, UpdateError, UpdateState, UpdateStatus, UpdateTask};
+use timtapper_updater::install::InstallError;
 
-use super::actions::{downloading, release_page, stop_then_start};
+use super::actions::{downloading, restart_failed, stop_then_start};
 use super::remembered;
 
 /// A settings store kept in memory.
@@ -78,6 +74,9 @@ fn a_second_install_is_refused_only_while_one_is_downloading() {
         total: None,
     };
     assert!(downloading(&running));
+    assert!(downloading(&UpdateTask::Installing {
+        version: "1.7.0".into()
+    }));
     assert!(!downloading(&UpdateTask::Idle));
 }
 
@@ -166,23 +165,32 @@ mod detached {
 
 /// An update installed but not restarted into told the person to download it from a page it left blank.
 #[test]
-fn the_page_to_download_from_by_hand_is_never_blank() {
-    let link = |name: &str| AssetLink {
-        name: name.into(),
-        url: "https://example.invalid/file".into(),
-    };
-    let page = "https://github.com/Ran-n/timtapper/releases/tag/v9.0.0";
-    let offer = Offer {
-        release: Release {
-            version: semver::Version::new(9, 0, 0),
-            page: page.into(),
-            assets: Vec::new(),
-            prerelease: false,
+fn a_program_that_will_not_start_leaves_the_update_installed_and_says_why() {
+    let mut state = UpdateState {
+        version: "2.3.1".into(),
+        status: UpdateStatus::Available {
+            version: "2.3.2".into(),
+            at: "10:00".into(),
         },
-        asset: link("a"),
-        checksum: link("a.b3"),
-        signature: link("a.minisig"),
+        task: UpdateTask::Installed {
+            version: "2.3.2".into(),
+        },
+        automatic: true,
+        hidden: None,
+        error: None,
     };
-    assert_eq!(release_page(Some(&offer)), page);
-    assert_eq!(release_page(None), "https://github.com/Ran-n/timtapper/releases/latest");
+    restart_failed(&mut state, "the connection failed".into());
+    assert_eq!(
+        state.task,
+        UpdateTask::Installed {
+            version: "2.3.2".into()
+        }
+    );
+    assert_eq!(
+        state.error,
+        Some(UpdateError::Restart {
+            version: "2.3.2".into(),
+            reason: "the connection failed".into(),
+        })
+    );
 }

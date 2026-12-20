@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.805668
-Revised: 2026/12/15 13:44:42.191363
+Revised: 2026/12/20 12:27:09.207657
 
 The driven Windows build in its cloaked WebView2 window, driven through WebView2's debugging port.
 """
@@ -48,7 +48,6 @@ def scratch_folder() -> Path:
 
 class WindowsTarget(Target):
     name = "windows"
-    scale_factor = 1
 
     def __init__(self, playwright, scratch: Path, shown: bool = False) -> None:
         if not EXE.exists():

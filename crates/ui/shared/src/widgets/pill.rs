@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.373087
-+ Revised: 	2026/12/15 15:01:56.543515
++ Revised: 	2026/12/20 12:27:08.463361
 */
 
 //! Soft-tinted labels (the Python app's (1.5.0) `ui/widgets.py`): the plain pill, the event type in its tier's colour
@@ -101,7 +101,8 @@ pub fn event_type_icon(key: &str) -> Icon {
         "heroines_battle" => icons::FACE_3_OUTLINED,
         "team" => icons::GROUPS_OUTLINED,
         "store_championship" => icons::WORKSPACE_PREMIUM_OUTLINED,
-        "treasure_cup" => icons::DIAMOND_OUTLINED,
+        // one cup at two tiers: the same diamond, told apart by the name and the tier's colour
+        "store_treasure_cup" | "treasure_cup" => icons::DIAMOND_OUTLINED,
         "flagship" => icons::SAILING_OUTLINED,
         "extra_battle" => icons::BOLT_OUTLINED,
         "regional" => icons::MAP_OUTLINED,
@@ -118,7 +119,7 @@ pub fn tier_color(key: &str) -> &'static str {
     match key {
         "regional" | "national" | "worlds" => "var(--primary)",
         "treasure_cup" | "flagship" | "extra_battle" => "var(--tertiary)",
-        "store_championship" | "locals" | "heroines_battle" => "var(--secondary)",
+        "store_championship" | "store_treasure_cup" | "locals" | "heroines_battle" => "var(--secondary)",
         _ => "var(--fg-muted)",
     }
 }

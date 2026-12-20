@@ -1,21 +1,21 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.634479
-+ Revised: 	2026/12/05 21:44:37.287713
++ Revised: 	2026/12/20 12:27:07.417138
 */
 
 //! An event, its tier, and the record derived from its rounds.
 
 use crate::{Record, Round};
 
-/// Bandai's event tiers, casual to world level, plus testing and other, in display order. The order is also the
-/// seeded `event_type` ids of the Python database.
+/// Bandai's event tiers, casual to world level, plus testing and other, in display order. A key
+/// the Python app didn't have (`store_treasure_cup`) joins the database the first time an event uses it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EventType(&'static str);
 
 impl EventType {
     /// Every event type, in display order.
-    pub const ALL: [&'static str; 15] = [
+    pub const ALL: [&'static str; 16] = [
         "testing",
         "pirates_party",
         "locals",
@@ -24,6 +24,7 @@ impl EventType {
         "heroines_battle",
         "team",
         "store_championship",
+        "store_treasure_cup",
         "treasure_cup",
         "flagship",
         "extra_battle",

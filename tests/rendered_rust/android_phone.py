@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/13 23:47:06.054826
-Revised: 2026/12/15 13:44:42.153337
+Revised: 2026/12/20 12:27:09.048113
 
 Drive an Android phone, normally the test emulator, through adb (the Android SDK's platform-tools): boot it when none is
 running, install and start apps, capture the screen between the system bars, and send real touches, keys and drags. Used
@@ -70,25 +70,38 @@ class Phone:
         self.log_path = log_path
         self.emulator: subprocess.Popen | None = None
         self._emulator_log = None
+        # what this run changed on the phone, with the value it had before; None until it is changed (close() skips it)
+        self._stay_on: str | None = None
+        self._ime_setting: str | None = None
+        self._night_mode: str | None = None
+        self._resized = False
+        self._sizes: dict[tuple[int, int], tuple[str, tuple[int, int]]] = {}  # app area -> display size, bars
+        self._radios: dict[str, str] = {}  # what go_offline() switched off, with its earlier setting
         self.serial = self._running_device()
         if self.serial is None:
             self.serial = self._boot(sdk_tool("emulator/emulator"), avd)
+        try:
+            self._prepare()
+        except (
+            BaseException
+        ):  # the phone is put back and an emulator this run booted is stopped, then the error goes on
+            self.close()
+            raise
+
+    def _prepare(self) -> None:
+        """The phone as the tests need it, each change recorded so close() can put it back."""
         # a screen that sleeps locks again, and the lock screen takes the touches: kept on until close()
         self._stay_on = self.shell("settings", "get", "global", STAY_ON).strip()
         self.shell("settings", "put", "global", STAY_ON, "7")
         self.unlock()
         self.density = int(re.search(r"(\d+)", self.shell("wm", "density")).group(1))
         self.insets = self._settled_bars()  # a size reset by an earlier session may still be taking effect
-        self._resized = False
-        self._sizes: dict[tuple[int, int], tuple[str, tuple[int, int]]] = {}  # app area -> display size, bars
-        # typing goes through the (emulated) hardware keyboard: keep the on-screen one from covering the app.
-        # close() puts the phone's own setting back
+        # typing goes through the (emulated) hardware keyboard: keep the on-screen one from covering the app
         self._ime_setting = self.shell("settings", "get", "secure", SOFT_KEYBOARD_SETTING).strip()
         self.shell("settings", "put", "secure", SOFT_KEYBOARD_SETTING, "0")
         # light mode, which the tests' colours are read in: an emulator left in dark mode drew every screen dark
         self._night_mode = self.night_mode()
         self.shell("cmd", "uimode", "night", "no")
-        self._radios: dict[str, str] = {}  # what go_offline() switched off, with its earlier setting
 
     def go_offline(self) -> None:
         """Wi-Fi and mobile data off until close(): an app under test that goes online (an old release's leader
@@ -167,6 +180,7 @@ class Phone:
         deadline = time.monotonic() + BOOT_TIMEOUT
         while time.monotonic() < deadline:
             if self.emulator.poll() is not None:
+                self._emulator_log.close()
                 raise PhoneError(f"emulator {avd} exited (code {self.emulator.returncode}); log: {self.log_path}")
             serial = self._running_device()
             if serial:
@@ -358,24 +372,31 @@ class Phone:
 
     # ---- the end ---------------------------------------------------------------------------
     def close(self) -> None:
+        """Puts back what this Phone changed, then stops the emulator if this Phone booted it."""
         try:
-            if self._resized:
-                self.shell("wm", "size", "reset", check=False)
-            if self._ime_setting not in ("", "null"):
-                self.shell("settings", "put", "secure", SOFT_KEYBOARD_SETTING, self._ime_setting, check=False)
-            else:
-                self.shell("settings", "delete", "secure", SOFT_KEYBOARD_SETTING, check=False)
-            if self._night_mode != "no":
-                self.shell("cmd", "uimode", "night", self._night_mode, check=False)
-            if self._stay_on not in ("", "null"):
-                self.shell("settings", "put", "global", STAY_ON, self._stay_on, check=False)
-            else:
-                self.shell("settings", "delete", "global", STAY_ON, check=False)
-            for setting, was in self._radios.items():
-                if was == "1":
-                    self.shell("svc", RADIOS[setting], "enable", check=False)
+            self._restore()
         finally:
             self._shut_down_emulator()
+
+    def _restore(self) -> None:
+        if self._resized:
+            self.shell("wm", "size", "reset", check=False)
+        if self._ime_setting is not None:
+            self._put_back("secure", SOFT_KEYBOARD_SETTING, self._ime_setting)
+        if self._night_mode not in (None, "no"):
+            self.shell("cmd", "uimode", "night", self._night_mode, check=False)
+        if self._stay_on is not None:
+            self._put_back("global", STAY_ON, self._stay_on)
+        for setting, was in self._radios.items():
+            if was == "1":
+                self.shell("svc", RADIOS[setting], "enable", check=False)
+
+    def _put_back(self, namespace: str, name: str, was: str) -> None:
+        """The setting at its value before this run; an unset one ("", "null") is deleted again."""
+        if was not in ("", "null"):
+            self.shell("settings", "put", namespace, name, was, check=False)
+        else:
+            self.shell("settings", "delete", namespace, name, check=False)
 
     def _shut_down_emulator(self) -> None:
         """Only an emulator this Phone booted: one that was already running isn't ours to stop."""

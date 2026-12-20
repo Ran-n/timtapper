@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 22:35:11.763899
-Revised: 2026/12/14 19:32:34.249916
+Revised: 2026/12/20 12:27:08.910364
 
 The in-app updater end to end, as a person meets it: a Timtapper 0.0.1 finds 0.0.2 on a release server, downloads
 it, checks its `.minisig` and `.b3`, puts it in place of itself and restarts into it; on Windows both as a portable
@@ -23,6 +23,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 import pytest
@@ -115,7 +116,11 @@ class UpdatingApp(Target):
         self.log = open(scratch / "app.log", "w", encoding="utf-8")  # noqa: SIM115 - open for the app's life
         self.browser = None
         self.proc = subprocess.Popen([str(program)], env=env, stdout=self.log, stderr=subprocess.STDOUT)
-        self.connect()
+        try:
+            self.connect()
+        except BaseException:  # the caller gets no object to quit, so a failed start ends the app here
+            self.quit()
+            raise
 
     def connect(self) -> None:
         """Playwright on the app's page. After a restart the old WebView can still answer on the port while it shuts
@@ -142,11 +147,18 @@ class UpdatingApp(Target):
         assert processes_in(self.program.parent), "the update runs from the same program"
 
     def quit(self) -> None:
-        if self.browser is not None:
-            self.browser.close()
+        """Ends the app this object started (and any process still running from its folder), then closes its log."""
+        with ExitStack() as undo:
+            undo.callback(self.log.close)
+            undo.callback(self._end_app)
+            if self.browser is not None:
+                self.browser.close()
+
+    def _end_app(self) -> None:
+        if self.proc.poll() is None:
+            subprocess.run(["taskkill", "/PID", str(self.proc.pid), "/T", "/F"], capture_output=True, check=False)
         for pid in processes_in(self.program.parent):
             subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, check=False)
-        self.log.close()
 
 
 def update_through_settings(app: UpdatingApp) -> None:
@@ -160,6 +172,16 @@ def update_through_settings(app: UpdatingApp) -> None:
     app.follow_restart()
     app.show("/settings")
     assert app.page.locator("[data-testid=update-version]").inner_text().strip() == f"Version {NEW}"
+
+
+@contextmanager
+def running_updater(playwright, program: Path, server: ReleaseServer, scratch: Path):
+    """The updating app, ended when the block is left. A start that fails ends the app in UpdatingApp itself."""
+    app = UpdatingApp(playwright, program, server, scratch)
+    try:
+        yield app
+    finally:
+        app.quit()
 
 
 def check_replaced(program: Path, builds: dict, server: ReleaseServer) -> None:
@@ -177,11 +199,8 @@ def test_a_portable_copy_updates_itself_and_restarts(builds, server, playwright)
     try:
         shutil.copytree(builds["old"], scratch / "Timtapper")
         program = scratch / "Timtapper" / "timtapper.exe"
-        app = UpdatingApp(playwright, program, server, scratch)
-        try:
+        with running_updater(playwright, program, server, scratch) as app:
             update_through_settings(app)
-        finally:
-            app.quit()
         check_replaced(program, builds, server)
     finally:
         remove_folder(scratch)
@@ -216,12 +235,9 @@ def test_an_installed_copy_updates_itself_and_its_record(builds, server, playwri
         # a debug build reads its stylesheets from the folder beside it; the installer carries only the program
         shutil.copytree(builds["old"] / "assets", target / "assets")
         program = target / "timtapper.exe"
-        app = UpdatingApp(playwright, program, server, scratch)
-        try:
+        with running_updater(playwright, program, server, scratch) as app:
             update_through_settings(app)
             wait_record(NEW)
-        finally:
-            app.quit()
         check_replaced(program, builds, server)
         shutil.rmtree(target / "assets")
         installer_test.uninstall(target)

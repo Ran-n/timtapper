@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 23:29:58.190556
-+ Revised: 	2026/12/16 00:34:31.069378
++ Revised: 	2026/12/20 12:27:08.217672
 */
 
 //! Settings › About and the Credits page rendered to HTML (dioxus-ssr): About's version and build, author, Breren,
@@ -105,6 +105,22 @@ fn about_names_the_author_breren_its_licence_and_the_links_only() {
         about.contains("breren-logo-light") && about.contains("breren-logo-dark"),
         "{about}"
     );
+}
+
+#[test]
+fn about_puts_the_app_and_its_author_first_and_the_notice_last() {
+    let page = settings_page(Setup::new());
+    let about = section(&page, "about");
+    let places = [
+        "about-name",
+        "about-version",
+        "about-author",
+        "about-breren",
+        "about-links",
+        "about-fan-made",
+    ]
+    .map(|part| about.find(part).expect(part));
+    assert!(places.is_sorted(), "{places:?}: {about}");
 }
 
 #[test]

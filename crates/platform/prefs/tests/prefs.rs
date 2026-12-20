@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.940312
-+ Revised: 	2026/12/20 02:24:03.169421
++ Revised: 	2026/12/20 12:27:07.745925
 */
 
 //! Values kept between runs, written whole, and a broken file named.
 
 #![cfg(not(target_arch = "wasm32"))]
 
-use timtapper_prefs::Prefs;
+use timtapper_prefs::{OpenError, Prefs};
 
 #[test]
 fn values_survive_a_restart() {
@@ -32,7 +32,7 @@ fn a_broken_file_is_an_error_naming_it() {
     let path = dir.path().join("settings.json");
     std::fs::write(&path, "{not json").expect("written");
     let err = Prefs::open(&path).expect_err("refused");
-    assert!(err.contains("settings.json"), "{err}");
+    assert!(err.to_string().contains("settings.json"), "{err}");
 }
 
 #[test]
@@ -64,7 +64,7 @@ fn a_file_that_cant_be_read_is_an_error_naming_it() {
     let Err(err) = Prefs::open(dir.path()) else {
         panic!("a folder read as settings");
     };
-    assert!(err.contains(&dir.path().display().to_string()), "{err}");
+    assert!(err.to_string().contains(&dir.path().display().to_string()), "{err}");
 }
 
 #[test]
@@ -93,4 +93,63 @@ fn a_folder_that_cant_be_made_is_an_error_and_the_value_is_not_changed() {
         None,
         "a value the file doesn't hold is not remembered"
     );
+}
+
+#[test]
+fn two_copies_keep_each_others_settings() {
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("settings.json");
+    let mut first = Prefs::open(&path).expect("no file yet");
+    let mut second = Prefs::open(&path).expect("no file yet");
+    first.set("lang", "es").expect("written");
+    second.set("theme", "dark").expect("written");
+    let again = Prefs::open(&path).expect("reads");
+    assert_eq!(
+        (again.get("lang").as_deref(), again.get("theme").as_deref()),
+        (Some("es"), Some("dark")),
+        "the second save changes only its own key"
+    );
+    assert_eq!(
+        second.get("lang").as_deref(),
+        Some("es"),
+        "memory takes what the file holds"
+    );
+}
+
+#[test]
+fn a_broken_file_found_at_a_save_is_kept_aside_and_the_save_goes_on() {
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("settings.json");
+    std::fs::write(&path, "{ broken").expect("broken");
+    let mut prefs = Prefs::empty(&path);
+    prefs.set("theme", "light").expect("written");
+    let kept = std::fs::read_to_string(dir.path().join("settings.unreadable.json")).expect("kept");
+    assert_eq!(kept, "{ broken");
+    assert_eq!(
+        Prefs::open(&path).expect("reads").get("theme").as_deref(),
+        Some("light")
+    );
+}
+
+#[test]
+fn a_file_that_cannot_be_read_at_a_save_is_left_alone() {
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("settings.json");
+    let mut prefs = Prefs::open(&path).expect("no file yet");
+    prefs.set("theme", "dark").expect("written");
+    // the file is replaced by a folder: it exists, but no save can read it as the settings
+    std::fs::remove_file(&path).expect("removed");
+    std::fs::create_dir(&path).expect("folder");
+    assert!(prefs.set("theme", "light").is_err());
+    assert!(path.is_dir(), "nothing was written over it");
+    assert_eq!(prefs.get("theme").as_deref(), Some("dark"));
+}
+
+#[test]
+fn open_tells_a_broken_file_from_one_that_cannot_be_read() {
+    let dir = tempfile::tempdir().expect("dir");
+    let broken = dir.path().join("broken.json");
+    std::fs::write(&broken, "{not json").expect("written");
+    assert!(matches!(Prefs::open(&broken), Err(OpenError::Corrupt(_))));
+    assert!(matches!(Prefs::open(dir.path()), Err(OpenError::Unreadable(_))));
 }
