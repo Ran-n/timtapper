@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 12:42:13.340515
-+ Revised: 	2026/12/15 12:49:58.059249
++ Revised: 	2026/12/20 17:15:13.448663
 */
 
 //! Where the leader catalogue is fetched from: the real sites, or a driven build's closed local address.
@@ -26,6 +26,8 @@ fn endpoints() -> Endpoints {
         api: format!("{DRIVEN_BASE}/api"),
         sets_page: format!("{DRIVEN_BASE}/sets"),
         image: format!("{DRIVEN_BASE}/image/{{code}}"),
+        official: format!("{DRIVEN_BASE}/official.json"),
+        official_portrait: format!("{DRIVEN_BASE}/official/{{code}}.webp"),
     }
 }
 
@@ -47,6 +49,8 @@ mod tests {
         let endpoints = endpoints();
         assert!(endpoints.api.starts_with(DRIVEN_BASE), "{}", endpoints.api);
         assert!(endpoints.sets_page.starts_with(DRIVEN_BASE), "{}", endpoints.sets_page);
-        assert!(endpoints.image.starts_with(DRIVEN_BASE), "{}", endpoints.image);
+        for url in [&endpoints.image, &endpoints.official, &endpoints.official_portrait] {
+            assert!(url.starts_with(DRIVEN_BASE), "{url}");
+        }
     }
 }

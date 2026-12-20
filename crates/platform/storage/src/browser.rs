@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:25.943867
-+ Revised: 	2026/12/15 19:31:02.419198
++ Revised: 	2026/12/20 17:15:19.183980
 */
 
 //! The web build's database file, kept where the Python web build kept it: Emscripten's IDBFS record in
@@ -20,6 +20,9 @@ use wasm_bindgen_futures::JsFuture;
 const DB = "/home/pyodide/.timtapper", STORE = "FILE_DATA", KEY = DB + "/timtapper.db", VERSION = 21;
 const FILE_MODE = 33206; // a regular file, rw-rw-rw-, as IDBFS writes one
 const LOCK = "timtapper-database";
+// a reloaded page can ask before its old self has let go of the lock: it waits this long before it is another tab's
+const WAIT_MS = 2000;
+const YIELD_MS = 800;
 let held = false; // Web Locks aren't re-entrant: one request per page
 function open() {
   return new Promise((resolve, reject) => {
@@ -33,17 +36,37 @@ function open() {
   });
 }
 // "held": this page holds the lock until it closes; "refused": another tab does; "unsupported": no Web Locks here
-export function claim_writer() {
-  if (held) return Promise.resolve("held");
-  if (!navigator.locks) return Promise.resolve("unsupported");
+export async function claim_writer() {
+  if (held) return "held";
+  if (!navigator.locks) return "unsupported";
+  // a new release reloads every open tab at once: the one that had the data asks first, so it stays the one that does
+  if (reloaded() && !was_writer()) await new Promise((done) => setTimeout(done, YIELD_MS));
+  const wait = new AbortController();
+  const given_up = setTimeout(() => wait.abort(), WAIT_MS);
   return new Promise((resolve, reject) => {
-    navigator.locks.request(LOCK, { ifAvailable: true }, (lock) => {
-      if (lock === null) { resolve("refused"); return undefined; }
+    navigator.locks.request(LOCK, { signal: wait.signal }, () => {
+      clearTimeout(given_up);
       held = true;
+      note_writer(true);
       resolve("held");
       return new Promise(() => {}); // never settles: the lock is kept until the page closes
-    }).catch(reject);
+    }).catch((error) => {
+      if (!wait.signal.aborted) return reject(error);
+      note_writer(false);
+      resolve("refused");
+    });
   });
+}
+function reloaded() {
+  const visit = performance.getEntriesByType("navigation")[0];
+  return !!visit && visit.type === "reload";
+}
+// this tab's own note, kept over a reload; a browser that blocks it only loses the order above
+function was_writer() {
+  try { return sessionStorage.getItem(LOCK) === "writer"; } catch { return false; }
+}
+function note_writer(writer) {
+  try { writer ? sessionStorage.setItem(LOCK, "writer") : sessionStorage.removeItem(LOCK); } catch { /* blocked */ }
 }
 export async function load_db() {
   const db = await open();
@@ -141,7 +164,8 @@ fn parse_revision(value: &JsValue) -> Result<u64, BrowserStoreError> {
 }
 
 /// Asks for this tab's claim on the database. Call it before [`load`]: the first tab holds the browser's lock until
-/// it closes, and any other gets [`Claim::Refused`].
+/// it closes, and any other gets [`Claim::Refused`] after waiting two seconds for it (a page just reloaded finds its old
+/// self still holding it for a moment).
 ///
 /// # Errors
 /// [`BrowserStoreError`] when the browser can't answer.

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 12:40:20.434964
-+ Revised: 	2026/12/15 14:43:26.516997
++ Revised: 	2026/12/20 17:15:18.988101
 */
 
 //! The leader tool's source asks only through its SOCKS proxy (`HttpSource::through_proxy`): a request reaches the
@@ -92,6 +92,8 @@ fn endpoints_with_scheme(scheme: &str, host: &str) -> Endpoints {
         api: format!("{scheme}://{host}/api"),
         sets_page: format!("{scheme}://{host}/cards"),
         image: format!("{scheme}://{host}/img/{{code}}.jpg"),
+        official: format!("{scheme}://{host}/official.json"),
+        official_portrait: format!("{scheme}://{host}/official/{{code}}.webp"),
     }
 }
 

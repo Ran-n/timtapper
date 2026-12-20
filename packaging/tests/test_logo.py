@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/20 01:38:50.887226
-Revised: 2026/12/20 01:40:00.436546
+Revised: 2026/12/20 17:15:21.135776
 
 The files that show the logo are the ones packaging/icons/draw_logo.py draws from logo.svg: a change to the drawing
 that isn't drawn again would ship the old icons.
@@ -42,6 +42,17 @@ def test_the_icon_file_holds_every_size_and_the_marks_are_one_picture():
         assert icon.info["sizes"] == {(size, size) for size in draw_logo.ICO_SIZES}
     mark, copy = draw_logo.MARKS
     assert mark.read_bytes() == copy.read_bytes()
+
+
+def test_the_mark_has_no_background_and_no_limb_the_dark_themes_hide():
+    """Inside the app the champion stands on the page itself."""
+    with Image.open(draw_logo.MARKS[0]) as image:
+        mark = image.convert("RGBA")
+    corners = [(0, 0), (511, 0), (0, 511), (511, 511)]
+    assert [mark.getpixel(at)[3] for at in corners] == [0, 0, 0, 0]
+    blue = tuple(bytes.fromhex(app_icon.BACKGROUND.lstrip("#")))
+    raised_hand, foot = mark.getpixel((46, 212)), mark.getpixel((208, 490))
+    assert raised_hand[:3] == blue and foot[:3] == blue, (raised_hand, foot)
 
 
 @pytest.mark.rust_web

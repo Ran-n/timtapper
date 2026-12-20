@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.002862
-+ Revised: 	2026/12/05 22:26:55.040876
++ Revised: 	2026/12/20 17:15:19.085260
 */
 
 //! A full update: leaders stored, only missing portraits downloaded (four at most at once), failures counted and
@@ -125,4 +125,43 @@ async fn leaders_that_cant_be_fetched_or_stored_fail_the_update_and_store_nothin
         source.images_asked.borrow().is_empty(),
         "no portrait for a leader not stored"
     );
+}
+
+#[tokio::test]
+async fn a_leader_only_timtappers_own_list_has_is_added_with_its_own_portrait() {
+    let dir = tempfile::tempdir().expect("dir");
+    let portraits = DirPortraits::open(dir.path()).expect("folder");
+    let mut source = FakeSource::new(&["ST36-001"]);
+    let mut listed = record("ST36-001");
+    listed.name = "The own list's".into();
+    source.official = Some(vec![record("ST37-001"), listed]);
+    let shipped = bundled(&[]);
+    let updater = Updater {
+        source: &source,
+        portraits: &portraits,
+        bundled: &shipped,
+    };
+    let mut store = FakeStore::default();
+    let result = updater.sync(&mut store).await.expect("syncs");
+    assert_eq!((result.added, result.failed_portraits), (2, 0));
+    assert_eq!(store.leaders["ST36-001"].name, "Leader ST36-001", "the card list wins");
+    assert_eq!(*source.images_asked.borrow(), ["ST36-001"]);
+    assert_eq!(*source.official_asked.borrow(), ["ST37-001"]);
+    assert!(portraits.has("ST37-001"));
+}
+
+#[tokio::test]
+async fn an_unreadable_own_list_doesnt_fail_the_update() {
+    let dir = tempfile::tempdir().expect("dir");
+    let portraits = DirPortraits::open(dir.path()).expect("folder");
+    let mut source = FakeSource::new(&["ST36-001"]);
+    source.official = None;
+    let shipped = bundled(&[]);
+    let updater = Updater {
+        source: &source,
+        portraits: &portraits,
+        bundled: &shipped,
+    };
+    let result = updater.sync(&mut FakeStore::default()).await.expect("syncs");
+    assert_eq!(result.added, 1);
 }

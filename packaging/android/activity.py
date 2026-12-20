@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 23:53:18.605889
-Revised: 2026/12/15 08:22:21.645114
+Revised: 2026/12/20 17:15:20.836655
 
 Put timtapper's own Android parts into the Gradle project dx generated, before Gradle builds it (dx 0.7.10 writes
 its own project on every build):
@@ -58,10 +58,12 @@ PATHS_XML = """<?xml version="1.0" encoding="utf-8"?>
 # doesn't declare, and tao can't survive its activity being destroyed (the process aborts: "pthread_mutex_lock called
 # on a destroyed mutex"); dx declares only orientation|screenLayout|screenSize|keyboardHidden, so a SIM or network
 # change (mcc/mnc), a new language, dark mode, the font size or the display size each killed the app. The WebView
-# follows them by itself.
+# follows them by itself. `assetsPaths` is a theme overlay going on or off (new wallpaper colours, the navigation style,
+# and Android's own just after a boot); its name needs compileSdk 36, and older phones honour it all the same.
 CONFIG_CHANGES = (
     "mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation"
     "|density|screenSize|smallestScreenSize|layoutDirection|colorMode|fontWeightAdjustment|grammaticalGender"
+    "|assetsPaths"
 )
 
 

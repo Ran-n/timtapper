@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:07.245578
-+ Revised: 	2026/12/15 19:31:01.933790
++ Revised: 	2026/12/20 17:15:15.726685
 */
 
 //! Reading optcgapi.com's card and set lists (a public, read-only card API), as `catalog/optcgapi.py` does. Only the
@@ -44,11 +44,13 @@ fn text<'a>(card: &'a serde_json::Map<String, Value>, key: &str) -> &'a str {
     card.get(key).and_then(Value::as_str).unwrap_or("")
 }
 
-/// The unique leaders in `cards` (alternate arts and parallels collapsed onto the base print), sorted by code.
+/// The unique leaders in `cards` (alternate arts and parallels collapsed onto the base print, the first one listed: a
+/// later set's reprint keeps the base picture's id but names its own set), sorted by code.
 /// Entries that aren't objects, have a malformed code or no known colour are skipped and logged.
 #[must_use]
 pub fn parse_leaders(cards: &[Value]) -> Vec<LeaderRecord> {
     let mut leaders: BTreeMap<String, LeaderRecord> = BTreeMap::new();
+    let mut based: BTreeSet<String> = BTreeSet::new();
     for card in cards {
         let Some(card) = card.as_object() else {
             tracing::warn!(entry = %card, "skipping a card entry that is not an object");
@@ -59,7 +61,8 @@ pub fn parse_leaders(cards: &[Value]) -> Vec<LeaderRecord> {
         }
         if let Some(record) = leader(card) {
             let base_print = card.get("card_image_id").and_then(Value::as_str) == Some(record.code.as_str());
-            if base_print || !leaders.contains_key(&record.code) {
+            let first_base = base_print && based.insert(record.code.clone());
+            if first_base || !leaders.contains_key(&record.code) {
                 leaders.insert(record.code.clone(), record);
             }
         }

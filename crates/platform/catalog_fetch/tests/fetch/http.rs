@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:21.359932
-+ Revised: 	2026/12/15 13:51:15.595628
++ Revised: 	2026/12/20 17:15:18.890801
 */
 
 //! `HttpSource` against the test server: both card lists merged, errors named, set ids and release days read.
@@ -28,6 +28,8 @@ async fn source(pairs: Vec<(&str, Reply)>) -> HttpSource {
         api: format!("{base}/api"),
         sets_page: format!("{base}/cards"),
         image: format!("{base}/img/{{code}}.jpg"),
+        official: format!("{base}/official.json"),
+        official_portrait: format!("{base}/official/{{code}}.webp"),
     })
     .expect("client")
 }
@@ -79,10 +81,13 @@ async fn the_app_source_refuses_plain_http_addresses() {
         api: "http://127.0.0.1:9/api".into(),
         sets_page: "http://127.0.0.1:9/cards".into(),
         image: "http://127.0.0.1:9/{code}".into(),
+        official: "http://127.0.0.1:9/official".into(),
+        official_portrait: "http://127.0.0.1:9/{code}.webp".into(),
     })
     .expect("client");
     assert!(matches!(src.sources().await, Err(CatalogError::Network(_))));
     assert!(matches!(src.release_dates().await, Err(CatalogError::Network(_))));
+    assert!(matches!(src.official().await, Err(CatalogError::Network(_))));
 }
 
 #[tokio::test]
@@ -91,6 +96,8 @@ async fn an_unreachable_server_is_a_network_error() {
         api: "http://127.0.0.1:9/api".into(),
         sets_page: "http://127.0.0.1:9/cards".into(),
         image: "http://127.0.0.1:9/{code}".into(),
+        official: "http://127.0.0.1:9/official".into(),
+        official_portrait: "http://127.0.0.1:9/{code}.webp".into(),
     })
     .expect("client");
     assert!(matches!(src.sources().await, Err(CatalogError::Network(_))));
@@ -183,4 +190,22 @@ async fn an_image_or_page_over_its_cap_is_refused_not_read() {
         Err(CatalogError::Invalid(_))
     ));
     assert!(matches!(src.release_dates().await, Err(CatalogError::Invalid(_))));
+}
+
+#[tokio::test]
+async fn timtappers_own_list_and_its_portraits_are_read_and_a_broken_one_is_named() {
+    let entry = json!({"code": "ST37-001", "name": "Luffy", "set_code": "ST37", "colors": ["Red", "Blue"]});
+    let src = source(vec![
+        ("/official.json", list(&[entry])),
+        ("/official/ST37-001.webp", ok("picture")),
+    ])
+    .await;
+    assert_eq!(src.official().await.expect("list")[0].colors, ["Red", "Blue"]);
+    assert_eq!(src.official_portrait("ST37-001").await.expect("picture"), b"picture");
+    assert!(matches!(
+        src.official_portrait("../secret").await,
+        Err(CatalogError::Invalid(_))
+    ));
+    let broken = source(vec![("/official.json", ok("<html>"))]).await;
+    assert!(matches!(broken.official().await, Err(CatalogError::Invalid(_))));
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:20.802091
-+ Revised: 	2026/12/05 21:44:41.167334
++ Revised: 	2026/12/20 17:15:18.574377
 */
 
 //! Bringing the catalogue up to date (`catalog/sync.py` and `ui/leader_updates.py`): leaders, the portraits new
@@ -11,14 +11,21 @@ use std::collections::BTreeSet;
 
 use futures_util::{StreamExt, stream};
 use timtapper_catalog::{
-    Bundled, CatalogError, LeaderStore,
-    portrait::{DEFAULT_FACE, SIZE, crop, encode_webp},
+    Bundled, CatalogError, LeaderRecord, LeaderStore, official,
+    portrait::{DEFAULT_FACE, Face, PortraitError, SIZE, crop, encode_webp},
 };
 
 use crate::{CatalogSource, PortraitFolder};
 
 /// Portrait downloads at once: enough to finish a new set quickly, few enough for a phone connection.
 pub const PORTRAIT_DOWNLOADS: usize = 4;
+
+/// A finished portrait, whole: centred, as wide as the picture.
+const WHOLE: Face = Face {
+    cx: 0.5,
+    cy: 0.5,
+    side: 1.0,
+};
 
 /// What an update did.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,7 +62,41 @@ pub struct Updater<'a, So, P> {
 }
 
 impl<So: CatalogSource, P: PortraitFolder> Updater<'_, So, P> {
-    /// A full update: leaders, missing portraits, set ids, release days. A failure after the leaders are stored
+    /// Timtapper's own list; empty (logged) when it can't be read, since the card lists alone still make an update.
+    async fn official(&self) -> Vec<LeaderRecord> {
+        self.source.official().await.unwrap_or_else(|e| {
+            tracing::warn!(error = %e, "timtapper's own leader list could not be read");
+            Vec::new()
+        })
+    }
+
+    /// Stores the leaders of timtapper's own list that `store` lacks, with their portraits; `None` when it lacks none.
+    /// One of them whose portrait failed is fetched again by the next full update.
+    ///
+    /// # Errors
+    /// The store can't be read or written.
+    pub(crate) async fn add_official<St>(&self, store: &mut St) -> Result<Option<SyncResult>, St::Error>
+    where
+        St: LeaderStore,
+    {
+        let known: BTreeSet<String> = store.leaders()?.into_iter().map(|l| l.code).collect();
+        let mut records = self.official().await;
+        records.retain(|r| !known.contains(&r.code));
+        if records.is_empty() {
+            return Ok(None);
+        }
+        let upserted = store.upsert_leaders(&records)?;
+        let codes: BTreeSet<String> = records.into_iter().map(|r| r.code).collect();
+        let asked: Vec<&str> = codes.iter().map(String::as_str).collect();
+        Ok(Some(SyncResult {
+            added: upserted.added,
+            updated: upserted.updated,
+            failed_portraits: self.download_missing(&asked, &codes).await,
+            sources: None,
+        }))
+    }
+
+    /// A full update: leaders (the card lists', and timtapper's own list's that those lack), missing portraits, set ids, release days. A failure after the leaders are stored
     /// (portraits, set list, release days) is logged and counted, never fatal.
     ///
     /// # Errors
@@ -65,10 +106,10 @@ impl<So: CatalogSource, P: PortraitFolder> Updater<'_, So, P> {
         St: LeaderStore,
         St::Error: std::fmt::Display,
     {
-        let records = self.source.leaders().await?;
+        let (records, unlisted) = official::merge(self.source.leaders().await?, self.official().await);
         let upserted = store.upsert_leaders(&records).map_err(SyncError::Store)?;
         let codes: Vec<&str> = records.iter().map(|r| r.code.as_str()).collect();
-        let failed_portraits = self.download_missing(&codes).await;
+        let failed_portraits = self.download_missing(&codes, &unlisted).await;
         let sources = match self.source.sources().await {
             Ok(ids) => Some(ids),
             Err(e) => {
@@ -95,16 +136,16 @@ impl<So: CatalogSource, P: PortraitFolder> Updater<'_, So, P> {
         store.set_releases(&releases).map_err(|e| e.to_string())
     }
 
-    /// Downloads the portraits of `codes` that neither ship with the app nor were downloaded before; returns how
-    /// many failed.
-    async fn download_missing(&self, codes: &[&str]) -> usize {
+    /// Downloads the portraits of `codes` that neither ship with the app nor were downloaded before, those of
+    /// `unlisted` from timtapper's own list; returns how many failed.
+    async fn download_missing(&self, codes: &[&str], unlisted: &BTreeSet<String>) -> usize {
         let bundled: BTreeSet<&str> = self.bundled.leaders.iter().map(|l| l.code.as_str()).collect();
         let missing: Vec<&str> = codes
             .iter()
             .copied()
             .filter(|c| !bundled.contains(c) && !self.portraits.has(c))
             .collect();
-        let outcomes: Vec<bool> = stream::iter(missing.iter().map(|code| self.download(code)))
+        let outcomes: Vec<bool> = stream::iter(missing.iter().map(|code| self.download(code, unlisted)))
             .buffer_unordered(PORTRAIT_DOWNLOADS)
             .collect()
             .await;
@@ -115,17 +156,25 @@ impl<So: CatalogSource, P: PortraitFolder> Updater<'_, So, P> {
         failed
     }
 
-    async fn download(&self, code: &str) -> bool {
-        let saved = match self.source.card_image(code).await {
-            Ok(card) => crop(&card, &[DEFAULT_FACE], SIZE)
-                .and_then(|p| encode_webp(&p))
-                .map_err(|e| e.to_string())
-                .and_then(|webp| self.portraits.save(code, &webp)),
-            Err(e) => Err(e.to_string()),
+    async fn download(&self, code: &str, unlisted: &BTreeSet<String>) -> bool {
+        // a finished portrait is drawn again too, so only a real picture is kept
+        let (picture, face) = if unlisted.contains(code) {
+            (self.source.official_portrait(code).await, WHOLE)
+        } else {
+            (self.source.card_image(code).await, DEFAULT_FACE)
         };
+        let saved = picture
+            .map_err(|e| e.to_string())
+            .and_then(|bytes| portrait(&bytes, face).map_err(|e| e.to_string()))
+            .and_then(|webp| self.portraits.save(code, &webp));
         if let Err(e) = &saved {
             tracing::warn!(code, error = %e, "portrait not saved");
         }
         saved.is_ok()
     }
+}
+
+/// The square `face` of `picture` as a portrait file.
+fn portrait(picture: &[u8], face: Face) -> Result<Vec<u8>, PortraitError> {
+    encode_webp(&crop(picture, &[face], SIZE)?)
 }

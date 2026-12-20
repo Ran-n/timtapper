@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:50.369441
-+ Revised: 	2026/12/15 11:25:19.256069
++ Revised: 	2026/12/20 17:15:20.164245
 */
 
 //! The sheet's controls, each drawn from the values and callbacks its [`super::sheet`] body gives it: the search
@@ -88,9 +88,48 @@ pub(super) fn SetSelect(code: String, codes: Vec<String>, on_change: Callback<St
     }
 }
 
+/// The stand-in leader, under the list whatever the filters say: what to pick while the real one isn't listed.
+#[component]
+pub(super) fn StandIn(leader: Leader, on_pick: Callback<Leader>) -> Element {
+    let appearance = use_appearance();
+    let picked = leader.clone();
+    rsx! {
+        div { class: "stand-in",
+            p { class: "caption", {appearance.tr("Not listed yet? Pick this one and change it later.")} }
+            button {
+                class: "leader-option",
+                "data-testid": "stand-in-leader",
+                onclick: move |_| on_pick.call(picked.clone()),
+                LeaderRow { leader, placeholder: "" }
+            }
+        }
+    }
+}
+
+/// What [`Results`] lists.
+#[derive(Props, Clone, PartialEq)]
+pub(super) struct ResultsProps {
+    /// The matching leaders, at most [`MAX_RESULTS`].
+    leaders: Vec<Leader>,
+    /// The note that says how many were left out.
+    more_text: String,
+    /// How many match.
+    total: usize,
+    on_pick: Callback<Leader>,
+    /// What follows the list, in the same scroll.
+    children: Element,
+}
+
 /// The matching leaders, each a button that picks it; a note says how many were left out.
 #[component]
-pub(super) fn Results(leaders: Vec<Leader>, more_text: String, total: usize, on_pick: Callback<Leader>) -> Element {
+pub(super) fn Results(props: ResultsProps) -> Element {
+    let ResultsProps {
+        leaders,
+        more_text,
+        total,
+        on_pick,
+        children,
+    } = props;
     let appearance = use_appearance();
     rsx! {
         div { class: "leader-results", "data-testid": "leader-results",
@@ -115,6 +154,7 @@ pub(super) fn Results(leaders: Vec<Leader>, more_text: String, total: usize, on_
             if total > MAX_RESULTS {
                 p { class: "caption more-leaders", "data-testid": "more-leaders", "{more_text}" }
             }
+            {children}
         }
     }
 }

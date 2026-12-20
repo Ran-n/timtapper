@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:25:28.866229
-+ Revised: 	2026/12/15 15:01:55.871959
++ Revised: 	2026/12/20 17:15:20.271035
 */
 
 //! The sheet on screen: its dialog, and one opening's body, which filters the catalogue as the person sets the
@@ -16,11 +16,12 @@ use timtapper_i18n::fill;
 
 use super::{
     MAX_RESULTS, PickRequest,
-    controls::{ColorChips, Results, SearchField, SetSelect},
+    controls::{ColorChips, Results, SearchField, SetSelect, StandIn},
     memory::use_picker_filters,
     use_picker,
 };
 use crate::{
+    leaders::in_words,
     overlay::{focus_into, handle_key, restore_focus},
     read_error_sentence, use_appearance, use_services,
 };
@@ -104,7 +105,10 @@ fn PickerBody(request: PickRequest) -> Element {
         picker.close();
         request.on_pick.run(leader);
     });
-    let found = filter_leaders(leaders, &filters.leader_filter());
+    let stand_in = leaders.iter().find(|l| l.is_stand_in()).cloned();
+    let stand_in = stand_in.map(|l| in_words(l, &appearance));
+    let mut found = filter_leaders(leaders, &filters.leader_filter());
+    found.retain(|l| !l.is_stand_in());
     let total = found.len();
     let shown: Vec<Leader> = found.into_iter().take(MAX_RESULTS).cloned().collect();
     let tr = |s: &str| appearance.tr(s);
@@ -120,7 +124,11 @@ fn PickerBody(request: PickRequest) -> Element {
         SearchField { query: (filters.query)(), on_input: filters.on_input }
         ColorChips { colors: (filters.colors)(), on_toggle: filters.on_toggle }
         SetSelect { code: (filters.set_code)(), codes, on_change: filters.on_set }
-        Results { leaders: shown, more_text: more, total, on_pick }
+        Results { leaders: shown, more_text: more, total, on_pick,
+            if let Some(leader) = stand_in {
+                StandIn { leader, on_pick }
+            }
+        }
     }
 }
 

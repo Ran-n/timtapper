@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.738257
-+ Revised: 	2026/12/20 12:40:54.917859
++ Revised: 	2026/12/20 17:15:19.767329
 */
 
 //! The event's header, edited in place (the Python app's (1.5.0) `ui/event_view.py`'s `_header`, `_standing_fields`,
@@ -179,6 +179,8 @@ fn DateField(event: Event, edits: Edits) -> Element {
                     by_keys.set(false);
                     saved.leave();
                 },
+                // the calendar opens with a press on the field: what is picked after it is whole, whatever was typed before
+                onpointerdown: move |_| by_keys.set(false),
                 onkeydown: move |e| {
                     let done = e.key() == Key::Enter;
                     by_keys.set(!done);

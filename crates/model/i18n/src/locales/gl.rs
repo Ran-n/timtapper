@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/20 12:43:16.967235
++ Revised: 	2026/12/20 17:15:17.716730
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -209,6 +209,10 @@ pub static GL: &[(&str, &str)] = &[
     ("Not a valid backup: {error}", "Non é unha copia válida: {error}"),
     ("Not checked yet", "Aínda sen comprobar"),
     ("Not enough games", "Non hai partidas dabondo"),
+    (
+        "Not listed yet? Pick this one and change it later.",
+        "Aínda non está na lista? Escolle este e cámbiao máis tarde.",
+    ),
     ("Not noted", "Sen anotar"),
     (
         "Not saved: type a whole number from 1 up, or leave the field empty",
@@ -226,6 +230,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Opponent", "Rival"),
     ("Opponent's leader", "Líder rival"),
     ("Other", "Outro"),
+    ("Other leader", "Outro líder"),
     ("Outside the top {n}", "Fóra do top {n}"),
     ("Overall record", "Récord total"),
     ("Pirates Party", "Pirates Party"),

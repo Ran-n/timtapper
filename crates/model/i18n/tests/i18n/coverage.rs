@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 13:11:58.415352
-+ Revised: 	2026/12/15 11:25:20.427812
++ Revised: 	2026/12/20 17:15:17.813494
 */
 
 //! Every text the code looks up is in every table: the literals the sources pass to a lookup or mark with
@@ -32,6 +32,7 @@ fn every_text_the_code_looks_up_is_translated() {
             .iter()
             .map(|(name, _)| (*name).to_owned()),
     );
+    used.insert(timtapper_catalog::STAND_IN_NAME.to_owned());
     let missing = missing(&used);
     assert!(missing.is_empty(), "missing from every table: {missing:?}");
 }

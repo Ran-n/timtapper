@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/20 12:27:08.624283
++ Revised: 	2026/12/20 17:15:20.750782
 -->
 
 # User guide
@@ -110,7 +110,14 @@ leader's portrait framed in its colors.
 
 ## Leader catalogue
 
-138 leaders up to OP17 ship with the app, each with a small portrait cropped from its card art, so it works offline.
+147 leaders up to OP18 and ST38 ship with the app, each with a small portrait cropped from its card art, so it works offline.
+
+Leaders that site doesn't have yet come from Timtapper's own list, read by the same daily check and the same button, so
+they need no new version of the app.
+
+Is a leader too new to be listed? Pick **Other leader**, always at the end of the list whatever you search or filter,
+and change it to the real one when that arrives. In your stats everything played against it counts as one matchup, which
+is never shown as your best or worst.
 
 New sets arrive on their own. Once a day, at startup, the app asks [optcgapi.com](https://optcgapi.com) for its list
 of sets (a few KB) and downloads leaders and portraits only when a new set is listed. Each set's English release date
@@ -186,7 +193,7 @@ your home folder, so your account name isn't in it. Set `LOG_LEVEL=debug` before
 
 | What you see | What to do |
 |--------------|------------|
-| A new set is out but its leaders are missing | The app checks once a day when it starts, and a set's leaders arrive when optcgapi.com lists them. **Settings › Update leaders** checks now. |
+| A new set is out but its leaders are missing | The app checks once a day when it starts, and a set's leaders arrive when optcgapi.com lists them. **Settings › Update leaders** checks now. Until then, pick **Other leader** at the end of the list. |
 | "Could not update leaders." | The app is offline or the card site is down; it tries again at the next start. Your events are untouched. |
 | "This copy was built from source." in **Settings › Updates** | Copies built from source never check for updates: `git pull` and build again. |
 | "The download of Timtapper … didn't match its checksum" or "… isn't signed with Timtapper's release key, so it wasn't installed" | Nothing was installed. Try again later; if it keeps happening, report it (below): a download was changed on its way. |

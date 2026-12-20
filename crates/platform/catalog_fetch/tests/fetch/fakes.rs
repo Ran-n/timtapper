@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:21.263643
-+ Revised: 	2026/12/05 22:26:54.956448
++ Revised: 	2026/12/20 17:15:18.780541
 */
 
 //! A source and a store in memory, counting what they're asked.
@@ -38,6 +38,10 @@ pub struct FakeSource {
     pub leaders: Option<Vec<LeaderRecord>>,
     pub sources: Option<BTreeSet<String>>,
     pub releases: Option<BTreeMap<String, String>>,
+    /// Timtapper's own list.
+    pub official: Option<Vec<LeaderRecord>>,
+    /// The portraits of that list that were asked for.
+    pub official_asked: RefCell<Vec<String>>,
     /// Card codes whose image fails.
     pub broken_images: Vec<String>,
     pub images_asked: RefCell<Vec<String>>,
@@ -52,6 +56,8 @@ impl FakeSource {
             leaders: Some(codes.iter().map(|c| record(c)).collect()),
             sources: Some(["OP-01".to_owned()].into()),
             releases: Some([("OP01".to_owned(), "2022-12-02".to_owned())].into()),
+            official: Some(Vec::new()),
+            official_asked: RefCell::new(Vec::new()),
             broken_images: Vec::new(),
             images_asked: RefCell::new(Vec::new()),
             in_flight: Cell::new(0),
@@ -77,6 +83,18 @@ impl CatalogSource for FakeSource {
     async fn release_dates(&self) -> Result<BTreeMap<String, String>, CatalogError> {
         self.release_calls.set(self.release_calls.get() + 1);
         answer(self.releases.as_ref())
+    }
+
+    async fn official(&self) -> Result<Vec<LeaderRecord>, CatalogError> {
+        answer(self.official.as_ref())
+    }
+
+    async fn official_portrait(&self, code: &str) -> Result<Vec<u8>, CatalogError> {
+        self.official_asked.borrow_mut().push(code.to_owned());
+        if self.broken_images.iter().any(|c| c == code) {
+            return Err(CatalogError::Network(format!("{code}: 404")));
+        }
+        Ok(card_png())
     }
 
     async fn card_image(&self, code: &str) -> Result<Vec<u8>, CatalogError> {

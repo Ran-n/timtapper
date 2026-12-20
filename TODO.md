@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/20 02:24:01.925454
++ Revised: 	2026/12/20 17:15:11.295907
 -->
 
 # TODO
@@ -14,18 +14,18 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 |:-----:|:-------:|
 | **8** | **0** |
 
-Next item number: 51
+Next item number: 52
 
 ## Index
 
 - [24. Rust build: Windows, updater and CI](#24-rust-build-windows-updater-and-ci)
 - [31. README, CONTRIBUTING and docs to the standard layouts](#31-readme-contributing-and-docs-to-the-standard-layouts)
-- [44. Refresh the bundled leaders and ship them](#44-refresh-the-bundled-leaders-and-ship-them)
 - [46. Link Bandai TCG+: fill in events, pairings and standings](#46-link-bandai-tcg-fill-in-events-pairings-and-standings)
 - [47. Register the app with Google's Android developer verification](#47-register-the-app-with-googles-android-developer-verification)
 - [48. Database constraints the code relies on](#48-database-constraints-the-code-relies-on)
 - [49. Build the Android app in CI](#49-build-the-android-app-in-ci)
 - [50. Updater: try the other forge when a signature fails](#50-updater-try-the-other-forge-when-a-signature-fails)
+- [51. New leaders added by a daily job](#51-new-leaders-added-by-a-daily-job)
 
 ## Adding an item
 
@@ -226,45 +226,6 @@ checked by `packaging/tests/test_docs_links.py`. One check needs the branch on t
 
 ---
 
-## 44. Refresh the bundled leaders and ship them
-
-**Why:** 2.0.0 and 2.0.1 ship the leader list and portraits from 2026-10-19 (`assets/data/leaders.json`, `"generated"`),
-because the pre-release refresh (`docs/development.md`, "Leader catalogue and portraits") was skipped for 2.0.0 and
-failed for 2.0.1: on 2026-12-13 optcgapi.com didn't answer through Tor (`socks5h://127.0.0.1:9050`) over a dozen
-fresh circuits for over an hour, while other sites did. The site itself was up: a copy of the app started by mistake without its proxy
-reached it directly that day and found 7 new leaders (sets EB-05 and OP-18), so it refuses Tor exits rather than being
-down. The tool fetches only through a `socks5h` proxy and the global
-rule forbids the machine's own address, so 2.0.1 shipped without it (the user's choice). The app's daily leader check
-asks the same site, so installs may not be getting new leaders either.
-**Goal:** fresh installs start with every current leader and its portrait; the next release carries them.
-
-### Behaviour
-- `leaders.json` lists every leader optcgapi.com and Limitless TCG list on the day it runs; every new one has a
-  portrait cropped at its face.
-
-### Out of scope
-- The app's own daily check: it already merges what the site answers; only check it isn't failing on its own.
-
-### Implementation
-1. Check optcgapi.com answers through Tor: `curl -x socks5h://127.0.0.1:9050 https://optcgapi.com/api/allSetCards/`
-   (a fresh circuit each try: `socks5h://<random>:x@127.0.0.1:9050`). If it still doesn't, ask the user (another
-   proxy, or wait); never fetch from the machine's own address.
-2. `cargo run -p timtapper-leaders -- --proxy socks5h://127.0.0.1:9050`; for each "no placed face" warning, add the
-   card to `crates/tools/leaders/data/portrait_crops.json` by eye and rerun with `--force`; look at every new portrait.
-3. Start the app on scratch data and check the new leaders are in the picker.
-4. Release it as the next patch (`/dbp`).
-
-### Tests
-- `cargo test -p timtapper-leaders -p timtapper-catalog`; the rendered suite's leader-picker baselines, re-reviewed if
-  the list's first screen changed.
-
-### Docs
-- CHANGELOG: "Leaders up to <set>".
-
-### Done when
-- [ ] `leaders.json`'s `"generated"` is the run's date and the new leaders show in the app's picker.
-- [ ] A release carrying them is published on every forge.
-
 ## 46. Link Bandai TCG+: fill in events, pairings and standings
 
 **Why:** on 2026-12-13 the user asked whether Timtapper could connect to Bandai TCG+ (the official app: member ID,
@@ -413,3 +374,26 @@ people are only kept from updating until the bad release is gone.
 - [ ] A test with a forged newer release on one forge and a good one on the other installs the good one, and one with
   only the forged release shows the signature error and installs nothing.
 - [ ] The elevated helper's path is covered by the same two tests.
+
+## 51. New leaders added by a daily job
+
+**Why:** optcgapi.com can lag a release by days (ST37 and ST38, out on 2026-12-18, weren't there two days later), while
+Bandai's English card list had them. Since 2.4.0 the app also reads timtapper's own list,
+`crates/tools/leaders/data/official_leaders.json`, from GitHub's main branch, but somebody has to add each leader by
+hand. The app must not read Bandai's page itself: it is a web page, whose redesign would break every install.
+**Goal:** a leader on Bandai's list reaches the app within a day, with nobody doing anything but checking it.
+
+### Implementation
+1. `timtapper-leaders official`: reads the set list and each newest set's page
+   (`https://en.onepiece-cardgame.com/cardlist/?series=5690NN`, NN the starter deck; the `<option>`s give every id) and
+   takes each `<dl class="modalCol">` whose line says LEADER: code, name, colours. Parallels (`_p1`) are skipped. A
+   page it can't read is an error, never an empty list.
+2. It writes those the card API lacks into `official_leaders.json`, takes out the ones it has now, and makes each
+   portrait with the default crop.
+3. A daily GitHub Actions job runs it and opens a pull request with the portraits shown, so a person checks the faces
+   (`portrait_crops.json`) before they go out. From a developer's machine it still runs only through the proxy.
+
+### Done when
+- [ ] Tests read saved copies of the pages (a starter deck, a booster, one with no leader, a broken one).
+- [ ] The job has opened a pull request for a set the card API lacked, or a dry run shows what it would open.
+- [ ] `docs/development.md` ("Leader catalogue and portraits") says the job does it.

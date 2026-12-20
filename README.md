@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.910831
-+ Revised: 	2026/12/20 00:33:27.129380
++ Revised: 	2026/12/20 17:15:10.840746
 -->
 
 <div align="center">
@@ -156,8 +156,8 @@ Every screen in detail: the [user guide](docs/user-guide.md).
 - **No account, no tracking.** Timtapper has no analytics, no ads and no crash reports; the developer receives nothing.
 - **Your events stay on your device.** In the browser they stay in that browser; clearing the site's data deletes
   them.
-- **What goes over the network:** the list of One Piece TCG sets and new leaders from optcgapi.com, set release dates
-  from Limitless TCG, and once a day whether a new version is out (GitHub and GitLab; turn it off in **Settings ›
+- **What goes over the network:** the list of One Piece TCG sets and new leaders from optcgapi.com (and the newest ones
+  from Timtapper's own list on GitHub), set release dates from Limitless TCG, and once a day whether a new version is out (GitHub and GitLab; turn it off in **Settings ›
   Updates**). None of it carries anything about you or your matches.
 - **Backups and share pictures** are files the app makes for you; they leave your device only if you send them.
 

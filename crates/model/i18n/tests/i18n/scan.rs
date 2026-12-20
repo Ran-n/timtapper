@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 13:11:01.243327
-+ Revised: 	2026/12/15 11:25:20.474498
++ Revised: 	2026/12/20 17:15:17.912750
 */
 
 //! Reading the sources for the texts they look up: every string literal passed to `t(…)`, `tf(…)`, `tr(…)`,
@@ -14,7 +14,7 @@ use std::{collections::BTreeSet, path::Path};
 const CALLS: [&str; 5] = ["t(", "tf(", "tr(", "translate(", "to_translate("];
 
 /// What may be passed to a lookup instead of a literal, and why each is still checked.
-pub const BY_NAME: [(&str, &str); 11] = [
+pub const BY_NAME: [(&str, &str); 12] = [
     (
         "s",
         "a pass-through (`|s: &str| appearance.tr(s)`): its callers pass literals",
@@ -33,6 +33,7 @@ pub const BY_NAME: [(&str, &str); 11] = [
     ),
     ("match tab {", "the tab titles, written as `to_translate(\"…\")`"),
     ("color", "the card colours: the test adds `CARD_COLORS`"),
+    ("STAND_IN_NAME", "the stand-in leader: the test adds it"),
     ("type_texts(key", "the event types: the test adds every `EventType`"),
     (
         "&self.template",

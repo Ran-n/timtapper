@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/10 21:12:25.663486
-#+ Revised: 	2026/12/20 02:24:06.279562
+#+ Revised: 	2026/12/20 17:15:21.620648
 # ------------------------------------------------------------------------------
 
 # The Python tooling around the Rust app: the build, release and coverage scripts (packaging/) and the rendered and
@@ -37,8 +37,9 @@ markers = [
     "rust_web: drives the Rust app's driven web build in headless Edge — kept out of the default run",
     "rust_android: drives the Rust app's driven APK on an Android emulator — kept out of the default run",
     "desktop_real: real mouse and keyboard on a shown Rust app window (Windows) — opt-in, never in a default run",
+    "windows_admin: installs for all users and updates that copy; a person answers Windows' questions — opt-in",
 ]
-addopts = "-m \"not rust_windows and not rust_web and not rust_android and not desktop_real\""
+addopts = "-m \"not rust_windows and not rust_web and not rust_android and not desktop_real and not windows_admin\""
 
 [tool.ruff]
 target-version = "py314"

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 18:08:55.348068
-Revised: 2026/12/15 19:08:28.694267
+Revised: 2026/12/20 17:15:21.990733
 
 Android's own parts of the shell, on the phone: the back key, the phone's dark mode switched with the app open, the
 log file, and the app removed from Recents.
@@ -99,6 +99,33 @@ def test_switching_androids_dark_mode_keeps_the_app_running_and_followed(shown):
         shown.phone.shell("cmd", "uimode", "night", "no")
     assert shown.phone.shell("pidof", package).strip() == pid, "the app was restarted: it had died"
     assert shown.phone.run("logcat", "-d", "-b", "crash", check=False).strip() == "", "the app crashed"
+
+
+def test_a_new_system_theme_keeps_the_app_running(shown):
+    """New wallpaper colours put a theme overlay on every app: an activity that doesn't declare `assetsPaths` is
+    recreated for it, which ended the app (often just after the phone started, when Android applies its own)."""
+    if shown.name != "android":
+        pytest.skip("Android's system theme")
+    shown.show("/events")
+    package, setting = "com.breren.timtapper.driven", ("secure", "theme_customization_overlay_packages")
+    pid = shown.phone.shell("pidof", package).strip()
+    before = shown.phone.shell("settings", "get", *setting).strip()
+    key = "android.theme.customization"
+    theme = f'{{"{key}.system_palette":"B1611C","{key}.accent_color":"B1611C","{key}.color_source":"preset"}}'
+    shown.phone.run("logcat", "-b", "events", "-c")
+    try:
+        shown.phone.shell("settings", "put", *setting, f"'{theme}'")
+        for _ in range(50):
+            if "configuration_changed" in shown.phone.run("logcat", "-d", "-b", "events"):
+                break
+            shown.page.wait_for_timeout(200)
+        else:
+            pytest.fail("the phone never applied the new theme")
+        shown.page.wait_for_timeout(3000)  # Android recreates an activity within a second of the change
+        assert shown.phone.shell("pidof", package, check=False).strip() == pid, "the new theme ended the app"
+    finally:
+        restore = ("delete", *setting) if before == "null" else ("put", *setting, f"'{before}'")
+        shown.phone.shell("settings", *restore)
 
 
 def test_the_app_keeps_its_log_file_in_its_data_folder(shown):

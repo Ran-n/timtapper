@@ -1,9 +1,10 @@
 {
- "generated": "2026-10-19",
+ "generated": "2026-12-20T13:55:41Z",
  "sources": [
   "EB-01",
   "EB-02",
   "EB-03",
+  "EB-05",
   "OP-01",
   "OP-02",
   "OP-03",
@@ -19,6 +20,7 @@
   "OP-13",
   "OP-16",
   "OP-17",
+  "OP-18",
   "OP14-EB04",
   "OP15-EB04",
   "PRB-01",
@@ -81,6 +83,7 @@
   "OP15": "2026-04-03",
   "OP16": "2026-06-12",
   "OP17": "2026-08-28",
+  "OP18": "2026-11-20",
   "PRB01": "2024-11-08",
   "PRB02": "2025-10-03",
   "ST01": "2022-12-02",
@@ -118,7 +121,9 @@
   "ST33": "2026-07-31",
   "ST34": "2026-07-31",
   "ST35": "2026-07-31",
-  "ST36": "2026-07-31"
+  "ST36": "2026-07-31",
+  "ST37": "2026-12-18",
+  "ST38": "2026-12-18"
  },
  "leaders": [
   {
@@ -175,9 +180,19 @@
    "code": "EB04-001",
    "name": "Jewelry Bonney",
    "set_code": "EB04",
-   "set_name": "Adventure on Kami's Island",
+   "set_name": "Adventure on Kamis Island",
    "colors": [
     "Red",
+    "Yellow"
+   ]
+  },
+  {
+   "code": "EB05-010",
+   "name": "Nico Robin",
+   "set_code": "EB05",
+   "set_name": "Extra Booster: One Piece Heroines Edition Vol. 2",
+   "colors": [
+    "Green",
     "Yellow"
    ]
   },
@@ -987,7 +1002,7 @@
    "code": "OP14-001",
    "name": "Trafalgar Law",
    "set_code": "OP14",
-   "set_name": "The Azure Sea's Seven",
+   "set_name": "The Azure Seas Seven",
    "colors": [
     "Red"
    ]
@@ -996,7 +1011,7 @@
    "code": "OP14-020",
    "name": "Dracule Mihawk",
    "set_code": "OP14",
-   "set_name": "The Azure Sea's Seven",
+   "set_name": "The Azure Seas Seven",
    "colors": [
     "Green"
    ]
@@ -1005,7 +1020,7 @@
    "code": "OP14-040",
    "name": "Jinbe",
    "set_code": "OP14",
-   "set_name": "The Azure Sea's Seven",
+   "set_name": "The Azure Seas Seven",
    "colors": [
     "Blue"
    ]
@@ -1014,7 +1029,7 @@
    "code": "OP14-041",
    "name": "Boa Hancock",
    "set_code": "OP14",
-   "set_name": "The Azure Sea's Seven",
+   "set_name": "The Azure Seas Seven",
    "colors": [
     "Blue",
     "Yellow"
@@ -1024,7 +1039,7 @@
    "code": "OP14-060",
    "name": "Donquixote Doflamingo",
    "set_code": "OP14",
-   "set_name": "The Azure Sea's Seven",
+   "set_name": "The Azure Seas Seven",
    "colors": [
     "Purple"
    ]
@@ -1033,7 +1048,7 @@
    "code": "OP14-079",
    "name": "Crocodile",
    "set_code": "OP14",
-   "set_name": "The Azure Sea's Seven",
+   "set_name": "The Azure Seas Seven",
    "colors": [
     "Black"
    ]
@@ -1042,7 +1057,7 @@
    "code": "OP14-080",
    "name": "Gecko Moria",
    "set_code": "OP14",
-   "set_name": "The Azure Sea's Seven",
+   "set_name": "The Azure Seas Seven",
    "colors": [
     "Black",
     "Yellow"
@@ -1052,7 +1067,7 @@
    "code": "OP15-001",
    "name": "Krieg",
    "set_code": "OP15",
-   "set_name": "Adventure on Kami's Island",
+   "set_name": "Adventure on Kamis Island",
    "colors": [
     "Green",
     "Red"
@@ -1062,7 +1077,7 @@
    "code": "OP15-002",
    "name": "Lucy",
    "set_code": "OP15",
-   "set_name": "Adventure on Kami's Island",
+   "set_name": "Adventure on Kamis Island",
    "colors": [
     "Blue",
     "Red"
@@ -1072,7 +1087,7 @@
    "code": "OP15-022",
    "name": "Brook",
    "set_code": "OP15",
-   "set_name": "Adventure on Kami's Island",
+   "set_name": "Adventure on Kamis Island",
    "colors": [
     "Green",
     "Black"
@@ -1082,7 +1097,7 @@
    "code": "OP15-039",
    "name": "Rebecca",
    "set_code": "OP15",
-   "set_name": "Adventure on Kami's Island",
+   "set_name": "Adventure on Kamis Island",
    "colors": [
     "Blue"
    ]
@@ -1091,7 +1106,7 @@
    "code": "OP15-058",
    "name": "Enel",
    "set_code": "OP15",
-   "set_name": "Adventure on Kami's Island",
+   "set_name": "Adventure on Kamis Island",
    "colors": [
     "Purple"
    ]
@@ -1100,7 +1115,7 @@
    "code": "OP15-098",
    "name": "Monkey.D.Luffy",
    "set_code": "OP15",
-   "set_name": "Adventure on Kami's Island",
+   "set_name": "Adventure on Kamis Island",
    "colors": [
     "Yellow"
    ]
@@ -1165,7 +1180,7 @@
    "code": "OP17-001",
    "name": "Edward.Newgate",
    "set_code": "OP17",
-   "set_name": "The World's Strongest Warriors",
+   "set_name": "The Worlds Strongest Warriors",
    "colors": [
     "Red"
    ]
@@ -1174,7 +1189,7 @@
    "code": "OP17-020",
    "name": "Shanks",
    "set_code": "OP17",
-   "set_name": "The World's Strongest Warriors",
+   "set_name": "The Worlds Strongest Warriors",
    "colors": [
     "Green"
    ]
@@ -1183,7 +1198,7 @@
    "code": "OP17-039",
    "name": "Rocks.D.Xebec",
    "set_code": "OP17",
-   "set_name": "The World's Strongest Warriors",
+   "set_name": "The Worlds Strongest Warriors",
    "colors": [
     "Blue"
    ]
@@ -1192,7 +1207,7 @@
    "code": "OP17-058",
    "name": "Kaido",
    "set_code": "OP17",
-   "set_name": "The World's Strongest Warriors",
+   "set_name": "The Worlds Strongest Warriors",
    "colors": [
     "Purple"
    ]
@@ -1201,7 +1216,7 @@
    "code": "OP17-079",
    "name": "Monkey.D.Luffy",
    "set_code": "OP17",
-   "set_name": "The World's Strongest Warriors",
+   "set_name": "The Worlds Strongest Warriors",
    "colors": [
     "Black"
    ]
@@ -1210,8 +1225,66 @@
    "code": "OP17-099",
    "name": "Charlotte Linlin",
    "set_code": "OP17",
-   "set_name": "The World's Strongest Warriors",
+   "set_name": "The Worlds Strongest Warriors",
    "colors": [
+    "Yellow"
+   ]
+  },
+  {
+   "code": "OP18-001",
+   "name": "Karoo",
+   "set_code": "OP18",
+   "set_name": "The Dominance of God",
+   "colors": [
+    "Blue",
+    "Red"
+   ]
+  },
+  {
+   "code": "OP18-021",
+   "name": "Franky",
+   "set_code": "OP18",
+   "set_name": "The Dominance of God",
+   "colors": [
+    "Green",
+    "Purple"
+   ]
+  },
+  {
+   "code": "OP18-022",
+   "name": "Monkey.D.Luffy",
+   "set_code": "OP18",
+   "set_name": "The Dominance of God",
+   "colors": [
+    "Green"
+   ]
+  },
+  {
+   "code": "OP18-041",
+   "name": "Ms. All Sunday",
+   "set_code": "OP18",
+   "set_name": "The Dominance of God",
+   "colors": [
+    "Blue"
+   ]
+  },
+  {
+   "code": "OP18-060",
+   "name": "Saint Gunko",
+   "set_code": "OP18",
+   "set_name": "The Dominance of God",
+   "colors": [
+    "Purple",
+    "Black"
+   ]
+  },
+  {
+   "code": "OP18-079",
+   "name": "Spandam",
+   "set_code": "OP18",
+   "set_name": "The Dominance of God",
+   "colors": [
+    "Black",
     "Yellow"
    ]
   },
@@ -1427,6 +1500,26 @@
    "colors": [
     "Green",
     "Red"
+   ]
+  },
+  {
+   "code": "ST37-001",
+   "name": "Monkey.D.Luffy",
+   "set_code": "ST37",
+   "set_name": "Starter Deck 37: The Desert Princess and the Pirates",
+   "colors": [
+    "Red",
+    "Blue"
+   ]
+  },
+  {
+   "code": "ST38-001",
+   "name": "Mr.0(Crocodile)",
+   "set_code": "ST38",
+   "set_name": "Starter Deck 38: Baroque Works",
+   "colors": [
+    "Blue",
+    "Black"
    ]
   }
  ]

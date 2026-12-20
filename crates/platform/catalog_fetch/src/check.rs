@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:20.281481
-+ Revised: 	2026/12/20 03:06:45.956496
++ Revised: 	2026/12/20 17:15:18.390071
 */
 
 //! The daily background check (`ui/leader_updates.py`'s `run_if_due`): ask for the set ids, update only when one is
@@ -73,7 +73,7 @@ pub enum CheckOutcome {
         /// The store was written.
         written: bool,
     },
-    /// New sets were out and the catalogue was updated.
+    /// New sets were out, or timtapper's own list had new leaders, and the catalogue was updated.
     Updated(SyncResult),
     /// The check or the update failed; the next start tries again.
     Failed(String),
@@ -101,7 +101,10 @@ impl<So: CatalogSource, P: PortraitFolder> Updater<'_, So, P> {
             tracing::info!(sets = remote.len(), "leader catalogue is current");
             let written = self.date_undated_sets(store).await;
             state.checked = Some(now);
-            return CheckOutcome::Current { written };
+            return match self.official_leaders(store, state).await {
+                Some(result) => CheckOutcome::Updated(result),
+                None => CheckOutcome::Current { written },
+            };
         }
         if fresh.is_empty() {
             tracing::info!("bundled leaders reinstalled: syncing every leader once");
@@ -114,6 +117,24 @@ impl<So: CatalogSource, P: PortraitFolder> Updater<'_, So, P> {
                 CheckOutcome::Updated(result)
             }
             Err(e) => CheckOutcome::Failed(format!("background leader update failed: {e}")),
+        }
+    }
+
+    /// Adds the leaders of timtapper's own list the store lacks, though no set is new; `None` when there are none. Never
+    /// fails: a failure is logged. A portrait left out makes the next check a full sync, which fetches it.
+    async fn official_leaders<St: LeaderStore>(&self, store: &mut St, state: &mut CheckState) -> Option<SyncResult>
+    where
+        St::Error: std::fmt::Display,
+    {
+        match self.add_official(store).await {
+            Ok(added) => {
+                state.resync = added.as_ref().is_some_and(|r| r.failed_portraits > 0);
+                added
+            }
+            Err(e) => {
+                tracing::warn!(error = %e, "timtapper's own leaders not added");
+                None
+            }
         }
     }
 

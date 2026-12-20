@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 11:08:24.982110
-+ Revised: 	2026/12/15 19:59:01.870151
++ Revised: 	2026/12/20 17:15:10.529950
 -->
 
 # Privacy policy
@@ -29,6 +29,8 @@ The app downloads public card data. It sends nothing about you or your matches:
 
 - **optcgapi.com**: the list of leader cards and their card images, used to keep the leader list current.
 - **onepiece.limitlesstcg.com**: the release date of each set.
+- **raw.githubusercontent.com** (GitHub): timtapper's own short list of new leaders the card data doesn't have yet, and
+  their portraits.
 - **api.github.com** and **gitlab.com** (the Windows and Android apps, not the web version): once a day, whether a
   newer version of timtapper is out, and, when you choose to update, its file and signature. The request carries only
   the app's name and version. Turn it off in Settings › Updates ("Check for updates automatically").

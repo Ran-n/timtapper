@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.426142
-+ Revised: 	2026/12/20 02:24:04.641769
++ Revised: 	2026/12/20 17:15:19.973921
 */
 
 //! Settings' Leaders section (the Python app's (1.5.0) `ui/settings_view.py`): how many leaders the catalogue has, and
@@ -27,7 +27,8 @@ pub fn Leaders() -> Element {
     let appearance = use_appearance();
     let services = use_services();
     let failures: Rc<FailureOnce> = use_hook(Rc::default);
-    let count = services.read(|store| store.leaders().map(|l| l.len()));
+    // the stand-in is no card: it isn't counted
+    let count = services.read(|store| store.leaders().map(|l| l.iter().filter(|l| !l.is_stand_in()).count()));
     if let Some(error) = failures.record(&count) {
         tracing::error!(%error, "leader count unreadable");
     }

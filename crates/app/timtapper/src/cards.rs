@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:26:21.899313
-+ Revised: 	2026/12/15 11:36:56.710018
++ Revised: 	2026/12/20 17:15:12.083707
 */
 
 //! Share cards in the app: the leaders a card shows, with their colours from the catalogue and their faces (a
@@ -12,7 +12,7 @@
 use std::collections::BTreeSet;
 
 use image::RgbImage;
-use timtapper_catalog::{Leader, LeaderStore};
+use timtapper_catalog::{Leader, LeaderStore, STAND_IN_NAME};
 use timtapper_events::{Event, LeaderRef};
 use timtapper_i18n::{Lang, event_type_label};
 use timtapper_share::{CardLeader, Context, Leaders, StatsCard};
@@ -60,7 +60,7 @@ pub async fn stats_png(store: &SharedStore, request: &StatsCardRequest) -> Resul
         .iter()
         .chain(ms.iter().filter_map(|m| m.opponent.as_ref()))
         .collect();
-    let leaders = card_leaders(&catalog, &refs).await;
+    let leaders = card_leaders(&catalog, &refs, request.lang).await;
     let lang = request.lang;
     let tr = move |s: &str| lang.translate(s);
     let ctx = Context {
@@ -87,7 +87,7 @@ pub async fn event_png(store: &SharedStore, event: &Event, lang: Lang) -> Result
     let catalog = store
         .leaders()
         .map_err(|e| format!("could not read the leaders: {e}"))?;
-    let leaders = card_leaders(&catalog, &shown(event)).await;
+    let leaders = card_leaders(&catalog, &shown(event), lang).await;
     let tr = move |s: &str| lang.translate(s);
     let ctx = Context {
         leaders: &leaders,
@@ -105,8 +105,8 @@ fn shown(event: &Event) -> BTreeSet<&LeaderRef> {
         .collect()
 }
 
-/// The card's leaders: names as the event stored them, colours from the catalogue, and faces.
-async fn card_leaders(catalog: &[Leader], refs: &BTreeSet<&LeaderRef>) -> Leaders {
+/// The card's leaders: names as the event stored them (the stand-in's in `lang`), colours from the catalogue, and faces.
+async fn card_leaders(catalog: &[Leader], refs: &BTreeSet<&LeaderRef>, lang: Lang) -> Leaders {
     let mut leaders = Leaders::new();
     for reference in refs {
         let colors = catalog
@@ -116,13 +116,22 @@ async fn card_leaders(catalog: &[Leader], refs: &BTreeSet<&LeaderRef>) -> Leader
             .unwrap_or_default();
         let leader = CardLeader {
             code: reference.code.clone(),
-            name: reference.name.clone(),
+            name: shown_name(reference, lang),
             colors,
             portrait: face(&reference.code).await,
         };
         leaders.insert(reference.code.clone(), leader);
     }
     leaders
+}
+
+/// `reference`'s name on a card: the stand-in's is translated.
+fn shown_name(reference: &LeaderRef, lang: Lang) -> String {
+    if reference.is_stand_in() {
+        lang.translate(STAND_IN_NAME)
+    } else {
+        reference.name.clone()
+    }
 }
 
 /// The largest portrait file read (the bundled ones are a few kilobytes; a downloaded one is no bigger).
@@ -184,6 +193,18 @@ mod tests {
             notes: String::new(),
             games: vec![],
         }
+    }
+
+    #[test]
+    fn a_card_names_the_stand_in_in_the_readers_language() {
+        let stand_in = LeaderRef {
+            code: timtapper_events::STAND_IN_CODE.into(),
+            name: super::STAND_IN_NAME.into(),
+        };
+        assert_eq!(super::shown_name(&stand_in, super::Lang::Es), "Otro líder");
+        assert_eq!(super::shown_name(&stand_in, super::Lang::En), "Other leader");
+        let real = leader("OP01-001");
+        assert_eq!(super::shown_name(&real, super::Lang::Es), real.name);
     }
 
     #[test]

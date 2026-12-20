@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.750907
-Revised: 2026/12/20 12:43:16.079429
+Revised: 2026/12/20 17:15:21.808727
 
 The driven APK (`com.breren.timtapper.driven`) on an Android emulator, driven through its WebView's developer tools
 socket, forwarded by adb. tests/rendered_rust/android_phone.py boots the emulator headless when none runs; everything
@@ -80,7 +80,8 @@ class AndroidTarget(Target):
         if width != self.width:
             self.phone.size_app(width if window_width else APP_AREA[0] / self.phone.scale, self._height())
             self.width = width
-        laid_out = "width => Math.abs(document.documentElement.getBoundingClientRect().width - width) <= 1"
+        # the WebView rounds its width up to whole dp: 412.19 on the 411.43 dp phone
+        laid_out = "width => Math.abs(document.documentElement.getBoundingClientRect().width - width) < 2"
         self.page.wait_for_function(laid_out, arg=width)
 
     def _height(self) -> float:

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:23.457931
-+ Revised: 	2026/12/05 22:26:55.234951
++ Revised: 	2026/12/20 17:15:19.575182
 */
 
 //! `timtapper-leaders [--force] [--proxy socks5h://host:port]`: builds the bundled leader catalogue and portraits.
@@ -11,7 +11,8 @@ use std::process::ExitCode;
 
 use timtapper_catalog_fetch::{Endpoints, HttpSource};
 use timtapper_leaders::{
-    build::{self, Force, Paths},
+    build::{self, Force, Paths, Sources},
+    official,
     proxy::{self, PROXY_ENV},
 };
 
@@ -55,12 +56,21 @@ async fn main() -> ExitCode {
 
 async fn run(proxy_arg: Option<&str>, force: Force) -> Result<build::Report, String> {
     let proxy = proxy::checked(proxy_arg)?;
-    let source = HttpSource::through_proxy(Endpoints::default(), &proxy).map_err(|e| e.to_string())?;
+    let api = HttpSource::through_proxy(Endpoints::default(), &proxy).map_err(|e| e.to_string())?;
+    let pictures = Endpoints {
+        image: official::IMAGE_URL.to_owned(),
+        ..Endpoints::default()
+    };
+    let official = HttpSource::through_proxy(pictures, &proxy).map_err(|e| e.to_string())?;
+    let sources = Sources {
+        api: &api,
+        official: &official,
+    };
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_err(|e| e.to_string())?;
     let now = i64::try_from(now.as_secs()).map_err(|e| e.to_string())?;
-    let report = build::run(&source, &Paths::workspace(), force, now).await?;
+    let report = build::run(sources, &Paths::workspace(), force, now).await?;
     tracing::info!(
         leaders = report.leaders,
         written = report.written,

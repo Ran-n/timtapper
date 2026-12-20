@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:26:21.701673
-+ Revised: 	2026/12/08 16:42:30.978099
++ Revised: 	2026/12/20 17:15:18.105822
 */
 
 //! The share cards: pinned against reviewed goldens, laid out as the Python cards, and readable whatever the text.
@@ -159,6 +159,41 @@ fn leaders_the_card_does_not_know_draw_as_empty_tiles() {
     golden(
         "event-card-unknown-leaders",
         &event_card(&event(), "Regional", &ctx).expect("renders"),
+    );
+}
+
+/// "Other leader", yours and an opponent's: its own picture, and no code under your leader's name.
+#[test]
+fn the_stand_in_shows_its_picture_and_no_code() {
+    let code = timtapper_events::STAND_IN_CODE;
+    let path = format!(
+        "{}/../../app/timtapper/assets/leaders/{code}.webp",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let mut known = leaders();
+    known.insert(
+        code.into(),
+        timtapper_share::CardLeader {
+            code: code.into(),
+            name: "Other leader".into(),
+            colors: Vec::new(),
+            portrait: Some(image::open(path).expect("bundled picture").to_rgb8()),
+        },
+    );
+    let stand_in = timtapper_events::LeaderRef {
+        code: code.into(),
+        name: "Other leader".into(),
+    };
+    let mut event = event();
+    event.leader = Some(stand_in.clone());
+    event.rounds[0].opponent = Some(stand_in);
+    let ctx = Context {
+        leaders: &known,
+        tr: &english,
+    };
+    golden(
+        "event-card-stand-in",
+        &event_card(&event, "Regional", &ctx).expect("renders"),
     );
 }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.310993
-+ Revised: 	2026/12/15 15:01:56.484497
++ Revised: 	2026/12/20 17:15:20.561472
 */
 
 //! How a leader shows on screen (the Python app's (1.5.0) `ui/widgets.py`): its colour stripes, its face framed in its
@@ -146,7 +146,10 @@ pub fn LeaderRow(leader: Option<Leader>, placeholder: String, #[props(default)] 
     let shown = leader.as_ref().map_or(placeholder, |l| {
         breakable(if look.short { l.short_name() } else { &l.name })
     });
-    let code = leader.as_ref().filter(|_| !look.hide_code).map(|l| l.code.clone());
+    let code = leader
+        .as_ref()
+        .filter(|l| !look.hide_code && !l.is_stand_in())
+        .map(|l| l.code.clone());
     let muted = if leader.is_some() { "" } else { " muted" };
     rsx! {
         span { class: "leader-row",

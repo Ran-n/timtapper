@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/20 12:43:17.051779
++ Revised: 	2026/12/20 17:15:09.884055
 -->
 
 # Changelog
@@ -12,13 +12,18 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [Unreleased]
 
+## [2.4.0] — 2026-12-20
+
 ### Added
 
+- The leaders of starter decks ST37 (Monkey.D.Luffy) and ST38 (Mr.0(Crocodile)), out on 18 December; those of OP18 and EB05 now ship with the app instead of only arriving online
+- New leaders can arrive without updating the app even before optcgapi.com has them: the daily check and **Update leaders** also read Timtapper's own list on GitHub
+- **Other leader**, always at the end of the leader list whatever you search: a stand-in with its own picture for a leader the app doesn't have yet, yours or an opponent's. Pick it, and change it to the real one once that is listed. It is never your best or worst matchup
 - Event type **Store Treasure Cup**, for a Treasure Cup your store runs, apart from the regional-level Treasure Cup. Versions before 2.4.0 can't read your events, or a backup of them, once one has this type
 
 ### Changed
 
-- New logo: a smiling card with a crown, in the app, on its icon everywhere, on share images and on the website
+- New logo: a smiling card with a crown, on a blue background as the app's icon everywhere, and on its own inside the app and on share images
 - Settings no longer ends with a Thanks section: the credits and third-party licences are on a **Credits** page, opened from a small link in Settings › About; About starts with the app, its version and its author, and ends with the fan-made notice in small print
 - The log no longer holds your account name: folders in it start from `~`, your home folder
 - The Spanish and Galician win and loss letters read V and D
@@ -39,6 +44,9 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - On the web, a share whose download has started is no longer reported as failed when a step after it fails
 - Searching and the names of shared files read accents as plain letters in more languages: "Sábado" is "sabado" in a file name (it was "s-bado"), "Şanlıurfa" is "sanliurfa", Dvořák is "dvorak", and "İzmir" is found by "izmir". A name with no Latin letters is `timtapper-event.png`
 - The first tap on a turn-order badge that the rules fill in (after a lost game 1, say) changes what it shows; before, it showed the same choice again
+- Android: the app no longer closes when the phone's theme changes while it is open (new wallpaper colours, another navigation style, or the first moments after the phone starts)
+- A leader whose name holds a bracket, such as Mr.0(Crocodile), keeps it when the leaders are updated online
+- Android: on a narrow phone the filter button beside the events' search is no longer cut off at the edge of the screen
 - A switch that is off can be told from its background in every theme, light and dark
 - The Filters button stays in place, dimmed and focusable, while a filter is picked
 - A leftover update report from an earlier failed update no longer blocks the report of the next one

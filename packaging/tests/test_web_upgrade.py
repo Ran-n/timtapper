@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/10 21:25:38.669288
-Revised: 2026/12/15 12:49:59.403887
+Revised: 2026/12/20 17:15:21.325774
 
 A visitor of the Python web app (1.5.0, its release zip) meets the Rust release, in headless Edge: the Python site
 makes an event and is set to Nord, Dark and Español through its own screens; then the Rust site is published in its
@@ -130,7 +130,7 @@ def until(page, script: str, what: str, *, timeout: float = 60) -> None:
 
 
 def test_the_page_proxy_reaches_only_the_cdns(browser):
-    context = browser.new_context()
+    context = browser.new_context(locale="en-US")
     try:
         page = context.new_page()
         # no-cors: any answer counts as reached (a CORS refusal too); only a failed connection doesn't
@@ -145,7 +145,7 @@ def test_the_page_proxy_reaches_only_the_cdns(browser):
 @pytest.mark.parametrize("base", list(RUST_SITES))
 def test_a_python_visitor_moves_to_the_rust_app_with_their_event_and_settings(browser, base, tmp_path):
     server = HostServer(python_site(tmp_path / "python", base), base)
-    context = browser.new_context()
+    context = browser.new_context(locale="en-US")
     try:
         page = context.new_page()
         use_python_app(page, server.url)
