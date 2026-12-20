@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:32.945049
-+ Revised: 	2026/12/20 02:24:46.002376
++ Revised: 	2026/12/20 10:30:42.489791
 */
 
 //! The root component: on the web, first checks that this tab is the one allowed to open the database (another tab
@@ -16,13 +16,13 @@ use timtapper_events::StoreError;
 use timtapper_storage::SharedStore;
 use timtapper_ui_shared::{
     AppFacts, Appearance, BackgroundChange, Build, NoticeOnce, SHARED_CSS, Services, SettingsStore, UpdateBanner,
-    font_faces,
+    font_faces, join_sentences,
 };
 use timtapper_ui_workspace::{Opening, Workspace};
 
 use crate::{
     cards::AppCards,
-    catalog::{AppLeaderUpdates, Background},
+    catalog::{AppLeaderUpdates, Background, Unsaved},
     portraits::AppPortraits,
 };
 
@@ -84,15 +84,52 @@ fn Opened(settings: Settings, opening: Opening) -> Element {
                 text: err,
             }
         },
-        Some(Ok(started)) => rsx! {
-            Ready {
-                store: Shared(started.store),
-                unsaved: started.unsaved,
-                settings,
-                opening,
+        Some(Ok(started)) => {
+            let (unsaved, opening) = told_at_start(started.unsaved, opening);
+            rsx! {
+                Ready {
+                    store: Shared(started.store),
+                    unsaved,
+                    settings,
+                    opening,
+                }
             }
-        },
+        }
     }
+}
+
+/// Splits the start's unsaved install: a refused change is the shell's to tell; a setting that couldn't be remembered
+/// is told as the workspace's start problem (the notice it shows once), in the language the app opens in.
+fn told_at_start(unsaved: Option<Unsaved>, opening: Opening) -> (Option<StoreError>, Opening) {
+    match unsaved {
+        None => (None, opening),
+        Some(Unsaved::Change(error)) => (Some(error), opening),
+        Some(Unsaved::Setting) => {
+            let problem = setting_problem(opening.lang, opening.problem);
+            (
+                None,
+                Opening {
+                    problem: Some(problem),
+                    ..opening
+                },
+            )
+        }
+    }
+}
+
+/// The start's problem text for a setting that couldn't be remembered, after any problem the start already has (both
+/// are told, joined). Built once per run, as `start_problem` is.
+fn setting_problem(lang: timtapper_i18n::Lang, earlier: Option<&'static str>) -> &'static str {
+    static PROBLEM: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    PROBLEM
+        .get_or_init(|| {
+            let setting = lang.translate("Could not save this setting — it applies until the app restarts");
+            match earlier {
+                Some(earlier) => join_sentences(earlier, &setting),
+                None => setting,
+            }
+        })
+        .as_str()
 }
 
 /// The language, theme and mode the app opens in, and what went wrong before the UI ran.

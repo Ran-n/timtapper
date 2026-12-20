@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.784322
-+ Revised: 	2026/12/20 02:24:05.113957
++ Revised: 	2026/12/20 02:58:46.560458
 */
 
 //! What every screen shares, as the Python app's (1.5.0) `ui/theme.py` and the Python app's (1.5.0) `ui/widgets.py`:
@@ -64,7 +64,7 @@ pub use in_flight::{Claim, InFlight};
 pub use js_literal::{js_string, set_field_script, show_text_in_field};
 pub use leader_picker::{LeaderPickerSheet, MAX_RESULTS, PickRequest, Picker, use_picker};
 pub use leaders::{leader_of, provide_leaders, use_leaders};
-pub use legible::{INK_AIM, Inks, MIN_TEXT_CONTRAST};
+pub use legible::{INK_AIM, Inks, MIN_BOUNDARY_CONTRAST, MIN_TEXT_CONTRAST};
 pub use notifier::{Notice, NoticeKind, Notices, Notifier, use_notifier};
 pub use overlay::{Action, KeyAction, focus_into, focus_test_id, handle_key, key_action, restore_focus};
 pub use radio::{RadioSegment, move_choice, next_group, segment_id};

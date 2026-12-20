@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/20 02:33:40.596483
-+ Revised: 	2026/12/20 02:33:40.596483
++ Revised: 	2026/12/20 03:06:45.708247
 */
 
 //! The start's install cut off or refused at each step, then started again. Whatever happened in the first start, the
@@ -99,19 +99,19 @@ const CASES: [Case; 10] = [
         resync_after_both: false,
     },
     Case {
-        name: "a refused mark with leaders installs nothing this start",
+        name: "a refused mark with leaders installs nothing this start and tells the person",
         before: Before::Python15,
         fault: Fault::MarkResync,
-        first: Outcome::Opens,
+        first: Outcome::Unsaved,
         held_after_first: Held::Python,
         kept: true,
         resync_after_both: true,
     },
     Case {
-        name: "a 2.3.1 database keeps its online correction through a refused mark",
+        name: "a 2.3.1 database keeps its online correction through a refused mark, and tells the person",
         before: Before::Corrected231,
         fault: Fault::MarkResync,
-        first: Outcome::Opens,
+        first: Outcome::Unsaved,
         held_after_first: Held::Bundled,
         kept: true,
         resync_after_both: true,
@@ -203,7 +203,7 @@ fn arm(fault: Fault, store: &SharedStore, memory: Memory) -> Refusing {
     Refusing { inner: memory, key }
 }
 
-fn outcome(result: &Result<Option<StoreError>, StoreError>) -> Outcome {
+fn outcome<T>(result: &Result<Option<T>, StoreError>) -> Outcome {
     match result {
         Ok(None) => Outcome::Opens,
         Ok(Some(_)) => Outcome::Unsaved,

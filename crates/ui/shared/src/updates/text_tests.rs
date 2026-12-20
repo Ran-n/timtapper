@@ -1,12 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/20 02:24:01.142668
-+ Revised: 	2026/12/20 02:24:01.142668
++ Revised: 	2026/12/20 02:58:46.640429
 */
 
-//! Every short reason the updater can send reads as its own sentence. A reason the screen doesn't know falls back to
-//! the generic one, which only points at the log, so each reason the updater sends is listed here with the wording it
-//! must give. The translator here is the identity, so a sentence reads as its English key.
+//! The short reasons the updater sends that have a sentence of their own read as it: the fixed wordings
+//! (`EXACT`) and the ones with a detail after them (`WITH_DETAIL`, the sentence without the detail). A reason outside
+//! both lists falls back to the generic sentence, which only points at the log. That is by design for a reason made of
+//! a system's error or a path (an I/O, JNI or installer message), which is not a wording the app can translate; a
+//! reason the updater sends with a fixed wording must be listed here. The translator here is the identity, so a
+//! sentence reads as its English key.
 
 use super::reason_text;
 
@@ -53,6 +56,10 @@ const WITH_DETAIL: &[(&str, &str)] = &[
         "the built-in key is malformed",
     ),
     ("not an Ed25519 public key", "the built-in key is malformed"),
+    (
+        "no cache folder: the system refused the call",
+        "the system names no cache folder",
+    ),
     (
         "the answer couldn't be read (expected value at line 1 column 1)",
         "the release's answer couldn't be read",

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/16 00:14:12.874461
++ Revised: 	2026/12/20 02:44:18.343521
 -->
 
 # User guide
@@ -186,12 +186,12 @@ your home folder, so your account name isn't in it. Set `LOG_LEVEL=debug` before
 | What you see | What to do |
 |--------------|------------|
 | A new set is out but its leaders are missing | The app checks once a day when it starts, and a set's leaders arrive when optcgapi.com lists them. **Settings › Update leaders** checks now. |
-| "Could not update leaders (…)" | The app is offline or the card site is down; it tries again at the next start. Your events are untouched. |
+| "Could not update leaders." | The app is offline or the card site is down; it tries again at the next start. Your events are untouched. |
 | "This copy was built from source." in **Settings › Updates** | Copies built from source never check for updates: `git pull` and build again. |
 | "The download of Timtapper … didn't match its checksum" or "… isn't signed with Timtapper's release key, so it wasn't installed" | Nothing was installed. Try again later; if it keeps happening, report it (below): a download was changed on its way. |
 | "Timtapper … was handed to Android's installer" but nothing was installed | Android's confirmation was cancelled or closed: tap **Try again**. |
 | An update failed and "this device reported an error (the details are in the log)" | The details are in the app's log (see [Logs](#logs)); include it when you report it. |
-| "Your data was saved by a newer version of timtapper." | You went back to an older version. Install the newest one (the update banner offers it) to open the data. |
+| "Your data was saved by a newer version of timtapper. Update timtapper to open it." | You went back to an older version. Install the newest one (the update banner offers it) to open the data. |
 | In the browser, your events are gone | The browser's site data was cleared, or it was a private window. Import your last backup (**Settings › Import backup**). |
 | In the browser, "Timtapper is open in another tab" | Only one tab opens your data, so two can't overwrite each other: close the other tab (or window) with Timtapper, then reload this one. |
 | In the browser, "Could not save to this browser's storage" | The browser's storage is full or refused the write. Export a backup at once, then free some space. |

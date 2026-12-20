@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:20.281481
-+ Revised: 	2026/12/20 02:24:02.919630
++ Revised: 	2026/12/20 03:06:45.956496
 */
 
 //! The daily background check (`ui/leader_updates.py`'s `run_if_due`): ask for the set ids, update only when one is
@@ -23,8 +23,9 @@ pub struct CheckState {
     /// How many daily checks in a row synced again for portraits that didn't download.
     pub portrait_retries: u32,
     /// A full sync is due whatever sets are new: the bundled list was installed over the database, so the online
-    /// names it overwrote are fetched again. Cleared once a sync has run with every portrait; a sync that left portraits
-    /// out keeps it, so the next check syncs again.
+    /// names it overwrote are fetched again. Cleared once a sync has run with every portrait, or once
+    /// [`PORTRAIT_RETRIES`] daily checks in a row have synced again without getting them all; until then a sync that
+    /// left portraits out keeps it, so the next check syncs again.
     pub resync: bool,
 }
 

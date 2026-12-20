@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:22.043957
-+ Revised: 	2026/12/20 02:24:04.552834
++ Revised: 	2026/12/20 02:58:46.743302
 */
 
 //! The Events tab (the Python app's (1.5.0) `ui/events_view.py`'s `build`): the list, or a welcome when there are no
@@ -10,7 +10,7 @@
 use std::rc::Rc;
 
 use dioxus::prelude::*;
-use timtapper_events::EventStore;
+use timtapper_events::{Event, EventStore, StoreError};
 use timtapper_ui_shared::{
     Appearance, Draft, EmptyState, FailureOnce, IconView, Logo, Notifier, ReadError, Services, event_path, icons,
     read_error_sentence, store_error_sentence, use_appearance, use_draft, use_notifier, use_services,
@@ -42,7 +42,20 @@ pub fn EventsTab() -> Element {
             }
         }
     };
-    let body = match events {
+    rsx! {
+        document::Stylesheet { href: EVENTS_CSS }
+        {tab_body(events, appearance)}
+        button { class: "fab", "data-testid": "new-event", onclick: new_event,
+            IconView { icon: icons::ADD }
+            {tr("New event")}
+        }
+    }
+}
+
+/// The tab's body: the events, the welcome when there are none, or the sentence for a read that failed.
+fn tab_body(events: Result<Vec<Event>, StoreError>, appearance: Appearance) -> Element {
+    let tr = |s: &str| appearance.tr(s);
+    match events {
         Err(e) => {
             let sentence = appearance.with_tr(|t| read_error_sentence(&e, t));
             rsx! { ReadError { sentence } }
@@ -56,14 +69,6 @@ pub fn EventsTab() -> Element {
             }
         },
         Ok(events) => rsx! { EventList { events } },
-    };
-    rsx! {
-        document::Stylesheet { href: EVENTS_CSS }
-        {body}
-        button { class: "fab", "data-testid": "new-event", onclick: new_event,
-            IconView { icon: icons::ADD }
-            {tr("New event")}
-        }
     }
 }
 

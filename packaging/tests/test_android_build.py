@@ -2,13 +2,14 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:25.587195
-Revised: 2026/12/20 02:24:05.712658
+Revised: 2026/12/20 03:06:46.229812
 
 packaging/android/build.py, activity.py and launcher_icon.py: version codes, file names, checksums, the manifest's
 FileProvider and the launcher icon, without building anything.
 """
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -337,6 +338,28 @@ def test_the_picker_refuses_a_backup_over_the_apps_size_limit() -> None:
     assert 'picked.put("tooLarge", true)' in kotlin
 
 
+def test_a_picked_file_is_read_off_the_ui_thread_and_answered_on_it() -> None:
+    """A file near the limit is read and encoded on a worker, one at a time; the page is answered on the UI thread,
+    only for the newest pick and while the screen is still there; an out-of-memory read is answered and logged."""
+    kotlin = MAIN_ACTIVITY.read_text(encoding="utf-8")
+    assert "reads.execute {" in kotlin
+    assert "runOnUiThread { answerPicked(pick, script) }" in kotlin
+    assert "pick != latestPick" in kotlin and "isDestroyed" in kotlin
+    assert "catch (e: OutOfMemoryError)" in kotlin
+    assert "reads.shutdownNow()" in kotlin
+    assert "one byte past" not in kotlin, "readAtMost reads a whole chunk past the limit, not one byte"
+
+
+def test_a_second_install_replaces_the_one_waiting_and_releases_its_session() -> None:
+    """A session asked for while the app is away waits for it; a newer one abandons it and unregisters its receiver,
+    and a commit that fails unregisters the receiver it registered."""
+    installer = (activity.HERE / "UpdateInstaller.kt").read_text(encoding="utf-8")
+    assert "waiting?.let { supersede(activity, it) }" in installer
+    assert "unregister(activity.applicationContext, receiver)" in installer
+    assert "abandon(installer, sessionId)" in installer
+    assert "installer.abandonSession(" in installer.split("private fun abandon")[1]
+
+
 def test_the_newest_build_tools_win_by_version_not_text(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """35.0.0 is newer than 9.0.0, though "9" sorts after "3" as text."""
     import signing
@@ -372,3 +395,30 @@ def test_signing_uses_the_plain_key_only_while_no_encrypted_one_exists(
     calls.clear()
     release_files.sign([tmp_path / "a.exe"], key=encrypted)
     assert calls[0] == (["gpg", str(encrypted)], None)
+
+
+@pytest.mark.regression
+def test_a_bundle_gets_its_release_name_only_once_signed(monkeypatch, tmp_path):
+    """jarsigner signed the release file in place: a failure left an unsigned one in dist/ under the release's name."""
+    import signing
+
+    unsigned = tmp_path / "app-release.aab"
+    unsigned.write_bytes(b"bundle")
+    out = tmp_path / "dist" / "timtapper-1.6.0.aab"
+    out.parent.mkdir()
+    key = signing.UploadKey("upload.jks", "upload", "secret")
+
+    def jarsigner(command, **_):
+        bundle = Path(command[-2])
+        bundle.write_bytes(bundle.read_bytes() + b" signed")
+
+    def refused(command, **_):
+        raise subprocess.CalledProcessError(1, command)
+
+    monkeypatch.setattr(signing.subprocess, "run", refused)
+    with pytest.raises(subprocess.CalledProcessError):
+        signing.sign_bundle(unsigned, out, key)
+    assert not out.exists() and [f.name for f in tmp_path.glob("*.aab")] == [unsigned.name]
+    monkeypatch.setattr(signing.subprocess, "run", jarsigner)
+    signing.sign_bundle(unsigned, out, key)
+    assert out.read_bytes() == b"bundle signed" and unsigned.read_bytes() == b"bundle"
