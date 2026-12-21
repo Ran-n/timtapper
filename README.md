@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.910831
-+ Revised: 	2026/12/20 17:52:52.961291
++ Revised: 	2026/12/21 12:56:24.215216
 -->
 
 <div align="center">
@@ -216,9 +216,10 @@ guide's [Troubleshooting](docs/user-guide.md#troubleshooting).
 That is Google Play Protect, which warns about every app installed from outside the Play Store that it hasn't seen
 before; Timtapper is new and each version is a new file, so it is "unknown" to it. The app asks for no sensitive
 permission (only the internet, for leader updates, and installing its own updates). A new version can even show
-**Harmful app blocked** until Google has looked at it (it did for 2.2.0). Tap **Scan app** or **Install anyway**
-(under **More details**); you can check the file first against the BLAKE3 checksum and signature published beside it
-on the release page. An update from the app itself is checked against that signature before Android's installer
+**Harmful app blocked** until Google has looked at it (it did for 2.2.0 and 2.5.1). Tap **Scan app** or **Install
+anyway** (under **More details**). If there is only **Got it**, you can turn off **Scan apps with Play Protect** (Play
+Store › your picture › Play Protect › the gear), install, and turn it on again straight after. Before that, you can check the file against the BLAKE3 checksum and
+signature published beside it on the release page. An update from the app itself is checked against that signature before Android's installer
 gets it.
 </details>
 

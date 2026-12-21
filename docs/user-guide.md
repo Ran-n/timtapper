@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/21 08:32:42.327791
++ Revised: 	2026/12/21 12:56:17.948935
 -->
 
 # User guide
@@ -142,7 +142,8 @@ Android's own installer, which asks you (the first time, Android asks you to all
 
 On Android, versions 2.4.0 and 2.5.0 can't download their updates: *Update and restart* says "the file couldn't be
 saved". Install 2.5.1 or later once from the release page (https://github.com/Ran-n/timtapper/releases/latest);
-your events and settings stay, and the updates after it install from the app again.
+your events and settings stay, and the updates after it install from the app again. If Android says *Harmful app
+blocked*, see "Android warns the app may be harmful" in the [README](../README.md).
 
 *Settings → Updates* shows the version, the last check, *Check now* and the switch for the daily check. A copy built
 from source never checks: update it with `git pull` and a new build. The web version updates itself when you reload.

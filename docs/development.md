@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/21 11:38:11.396454
++ Revised: 	2026/12/21 12:56:24.251381
 -->
 
 # Development guide
@@ -520,7 +520,11 @@ app serves `/assets/…` from its own file through Dioxus' `assets` handler, wit
 (`crates/app/timtapper/src/bundle.rs`; leader pictures for share cards come from there too). A build from source has
 nothing appended and serves the folder as dx made it. `packaging/tests/test_release_styled.py` runs the portable
 alone in an empty folder and checks every stylesheet loads and applies, and a font and a portrait load; it fails,
-not skips, when dx's folder isn't built.
+not skips, when dx's folder isn't built. It also compares the names in `dist/`'s exe with dx's local folder, so with
+CI's exe there, build the same version locally first (`build-installer.py --unsigned --out <scratch folder>`, which
+leaves `dist/` alone). The names carry content hashes, so the checkout must be LF like CI's: on 2026-12-21, 97 files
+here were CRLF on disk, unnoticed by `git status`, and four stylesheets got other names (`git ls-files --eol` shows
+`w/crlf`; rewrite those files with LF).
 
 **The web release** (`packaging/web/build.py`): dx's web build with the size profile `web-release` (`opt-level =
 "z"`) and no debug symbols, the asset paths Dioxus keeps in the wasm scrubbed (`release_env.scrub`) before anything is
@@ -667,7 +671,8 @@ release; it has no CI (its runners stop at 10 minutes) and no releases since 1.5
 there for a download.
 
 If Play Protect blocks a release as harmful (2.2.0's APK showed "Harmful app blocked" on 2026-12-14, same key, file
-and permissions as 2.1.0), appeal it with "File a Play Protect appeal" on
+and permissions as 2.1.0; 2.5.1's universal APK did on 2026-12-21, opened from the phone's Downloads, with only "Got
+it" to tap before "More details"), appeal it with "File a Play Protect appeal" on
 https://developers.google.com/android/play-protect/warning-dev-guidance; registering with Android developer
 verification (TODO 47) is the lasting fix. Since 2.3.0 the app installs its updates through a PackageInstaller
 session (`packaging/android/UpdateInstaller.kt`), the API Android gives an app to update itself; 2.2.0 and older
@@ -678,7 +683,9 @@ Rust's standard library has no file locks on Android (`File::try_lock` answers `
 which required the download's lock, fail every Android update with "the file couldn't be saved"; since 2.5.1 a
 system without locks writes the download unlocked and the start-up tidy removes its partial file by age instead
 (`crates/platform/updater/src/lock.rs`). Those two versions need the release page once. Run
-`test_self_update_android.py` before every release: it was skipped for both, and catches this.
+`test_self_update_android.py` before every release: it was skipped for both, and catches this. It proves the update on
+the emulator, which says nothing about Play Protect: no in-app update from 2.5.1 on a real phone had been seen yet on
+2026-12-21, so look at the first one.
 
 Every push and merge request runs the lint and tests on GitHub (`.github/workflows/ci.yml`: all three targets);
 GitLab runs the tooling's lint and tests (`packaging/ci.sh`). The release workflow also runs the installer test with
@@ -716,6 +723,9 @@ python tests/rendered_rust/build_driven.py              # windows, web and andro
 uv run pytest tests/rendered_rust -m "rust_windows or rust_web or rust_android"
 uv run pytest tests/rendered_rust -m desktop_real       # opt-in: real mouse and keyboard on a shown window
 ```
+
+The tests run whatever `build_driven.py` last built and never rebuild it: run it again after every change and every
+version bump. With an old build the About tests fail on the version, and other screens on their baselines.
 
 The Android target uses a running emulator, else boots the shared test phone `generic_phone_api34` (Pixel 7 shape, API
 34, x86_64; `TIMTAPPER_AVD` names another) headless. That phone has a screen lock, PIN `1111` (other projects'
@@ -834,7 +844,8 @@ The 2.0.0 column comes from the release files in `dist/`, measured by tests that
 than Python's: `packaging/tests/test_start_time.py` (Windows: launch to the events list through WebView2's debugging
 port, after a first start that makes the data folder; Android: the process start to the app's "ready" log line, both
 on logcat's clock) and `packaging/tests/test_web_release.py` (the first and repeat visits); add `--log-cli-level=INFO`
-to see the medians. The slice's Windows time
+to see the medians. Run it with nothing else working: beside the Windows screen tests, 2.5.1's Android cold start read
+7.5 s, and 1.45 s alone (2.5.0: 1.38 s; the limit is 2.95 s). The slice's Windows time
 was taken another way, not kept; through the same test the release build's is the 0.58 s here.
 
 ## Tests
@@ -855,8 +866,11 @@ The upgrade tests start from the last Python release's own files, kept outside t
 (`test-installer.py --over …-setup.exe`), its x86_64 APK (`TIMTAPPER_PYTHON_APK`) and its web zip
 (`TIMTAPPER_PYTHON_WEB`), by default the main checkout's `dist/timtapper-1.5.0-*`. The web one
 (`packaging/tests/test_web_upgrade.py`) drives the Python site through Flutter's accessibility tree, loads Pyodide and
-CanvasKit from their CDNs through Tor (`socks5h://127.0.0.1:9050`, which must run) and reaches no other host. Before
-a version bump every group above passes; `uv run ruff format --check . && uv run ruff check .` keeps the scripts
+CanvasKit from their CDNs through Tor (`socks5h://127.0.0.1:9050`, which must run) and reaches no other host; a
+timeout waiting for the Python site is usually Tor being slow, so run it again. The start time, Android upgrade,
+styled exe and web release tests read the current version's files in `dist/` and `target/web-site`, so after a bump
+they fail until those are built (Android and the site here, Windows by the tag's CI): run them before the draft
+release is published. Before a version bump every group above passes; `uv run ruff format --check . && uv run ruff check .` keeps the scripts
 tidy and holds them to the same limits as the Rust code (`clippy.toml`): complexity 10, four arguments, 25
 statements, three nested blocks (`[tool.ruff.lint]` in `pyproject.toml`; tests may take more fixtures).
 
