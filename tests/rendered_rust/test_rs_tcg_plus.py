@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:10:00.000000
-Revised: 2026/12/21 17:10:00.000000
+Revised: 2026/12/21 18:53:03.948482
 
 Bandai TCG+ as rendered (TODO 46), against a local fake of TCG+ (fake_tcg_plus.py), never the real site: Settings
 signed out and in, From TCG+ (imported or not), one event imported with its TCG+ tags, rounds and standings, a run
@@ -12,18 +12,25 @@ address and the driven sign-in (`tcg_plus_driven.txt`, `tcg_plus_vault.txt`); An
 from here yet.
 """
 
+import re
 from datetime import datetime
+from urllib.parse import urlsplit
 
 import pytest
 from fake_tcg_plus import fake_tcg_plus
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from rs_checks import low_contrast, matches_baseline
 
 pytestmark = pytest.mark.snapshot
 
 CONFIG = "tcg_plus_driven.txt"
+LOCAL_HOSTS = ("127.0.0.1", "localhost")
+BASE_LOGGED = re.compile(r"driven build: TCG\+ is at this address.*?base=(\S+)")
 # the fake's events: 2001 entered (a team event, not played), 1001 and 1002 played (past)
 ENTERED, PLAYED, BLOCKED = 2001, 1001, 1002
+# a listed row shows its title (never its id): the fake's titles of those events, from fake_tcg_plus.EVENTS
+TITLES = {ENTERED: "Team Event", PLAYED: "Store Tournament", BLOCKED: "Regionals"}
 
 
 def check(app, name, tmp_path):
@@ -50,10 +57,18 @@ def tcg(shown, fake):
     """The Windows app pointed at the fake TCG+ and signed out, on fresh demo data."""
     only_windows(shown)
     (shown.data_folder() / CONFIG).write_text(f"base={fake.base}\n", encoding="utf-8")
+    # a fresh app: an import run, its progress and the queue live in the app's memory, so one test's run would
+    # otherwise show in the next test's screens
+    shown.restart()
     shown.show("/settings")
     if shown.page.locator("[data-testid=tcg-plus-sign-out]").count():
         shown.tap("tcg-plus-sign-out")
     yield shown
+    # every TCG+ client the app built was at this machine's address (the app logs each one's base)
+    bases = BASE_LOGGED.findall(shown.log_text())
+    assert bases, "the app logged no TCG+ address: the calls went unchecked"
+    outside = [base for base in bases if urlsplit(base).hostname not in LOCAL_HOSTS]
+    assert not outside, f"the driven app named other TCG+ addresses: {outside}"
 
 
 def sign_in(app):
@@ -70,13 +85,14 @@ def open_list(app):
 
 
 def row_for(app, tcg_id):
-    return app.page.locator("[data-testid=tcg-plus-row]", has_text=str(tcg_id)).first
+    return app.page.locator("[data-testid=tcg-plus-row]", has_text=TITLES[tcg_id]).first
 
 
-# a listed row holding the id, whose state reads Imported
+# a listed row holding the title, whose state reads Imported
 IMPORTED_ROW_JS = (
-    "id => [...document.querySelectorAll('[data-testid=tcg-plus-row]')].some(r => "
-    "r.textContent.includes(id) && r.querySelector('[data-testid=tcg-plus-state]')?.textContent.includes('Imported'))"
+    "title => [...document.querySelectorAll('[data-testid=tcg-plus-row]')].some(r => "
+    "r.textContent.includes(title) && "
+    "r.querySelector('[data-testid=tcg-plus-state]')?.textContent.includes('Imported'))"
 )
 
 
@@ -84,7 +100,10 @@ def import_row(app, tcg_id):
     """Imports the listed event; waits until its row says it is imported."""
     row = row_for(app, tcg_id)
     row.locator("[data-testid=tcg-plus-import]").click()
-    app.page.wait_for_function(IMPORTED_ROW_JS, arg=str(tcg_id))
+    try:
+        app.page.wait_for_function(IMPORTED_ROW_JS, arg=TITLES[tcg_id], timeout=10_000)
+    except PlaywrightTimeoutError as error:
+        raise AssertionError(f"{TITLES[tcg_id]} never read Imported: {app.page.inner_text('body')[:600]!r}") from error
     app.settle()
 
 
@@ -104,7 +123,9 @@ def stored_id(app):
 )
 def test_settings_section_signed_out_and_signed_in(tcg, mode, width, lang, label, tmp_path):
     tcg.show("/settings", mode=mode, width=width, lang=lang)
-    tcg.page.wait_for_selector("[data-testid=tcg-plus-sign-in]")
+    sign_in_button = tcg.page.locator("[data-testid=tcg-plus-sign-in]")
+    sign_in_button.wait_for(state="visible")
+    sign_in_button.scroll_into_view_if_needed()  # the section, not the page's top, is what the capture shows
     check(tcg, f"tcg-plus-settings-out-{label}", tmp_path)
     sign_in(tcg)
     check(tcg, f"tcg-plus-settings-in-{label}", tmp_path)
@@ -117,10 +138,10 @@ def test_from_tcg_plus_lists_the_events_and_marks_the_imported_one(tcg, tmp_path
     rows.first.wait_for(state="visible")
     assert rows.count() == 3, rows.count()
     assert rows.locator("[data-testid=tcg-plus-state]").all_text_contents() == ["Not imported"] * 3
-    check(tcg, "tcg-plus-list-not-imported-light", tmp_path)
+    check(tcg, "tcg-plus-list-not-imported-dark", tmp_path)
     import_row(tcg, PLAYED)
     assert row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-state]").inner_text() == "Imported"
-    check(tcg, "tcg-plus-list-imported-dark-narrow-es", tmp_path)
+    check(tcg, "tcg-plus-list-imported-dark", tmp_path)
 
 
 def test_importing_one_event_gives_its_rounds_tags_and_standings(tcg, tmp_path):
@@ -137,20 +158,25 @@ def test_importing_one_event_gives_its_rounds_tags_and_standings(tcg, tmp_path):
     tcg.page.locator("[data-testid=standings-toggle]").click()
     tcg.page.wait_for_selector("[data-testid=standings-table]")
     tcg.tap("standings-all")
-    check(tcg, "tcg-plus-event-standings-light", tmp_path)
+    check(tcg, "tcg-plus-event-standings-dark", tmp_path)
 
 
 def test_import_all_stops_at_a_block_and_resume_finishes(tcg, fake, tmp_path):
     tcg.show("/settings")
     sign_in(tcg)
-    fake.block(f"/api/user/event/{BLOCKED}", times=1)
     open_list(tcg)
+    # the block goes on once the listing is read: its own reads of the event must not take the block
+    tcg.page.wait_for_function("() => document.querySelectorAll('[data-testid=tcg-plus-row]').length === 3")
+    fake.block(f"/api/user/event/{BLOCKED}", times=1)
     tcg.tap("tcg-plus-import-all")
     tcg.page.wait_for_selector("[data-testid=tcg-plus-resume]")
-    check(tcg, "tcg-plus-stopped-light", tmp_path)
+    check(tcg, "tcg-plus-stopped-dark", tmp_path)
     tcg.tap("tcg-plus-resume")
+    # the run is over when all three rows read Imported (an empty listing would pass `every` on its own)
     tcg.page.wait_for_function(
-        "() => [...document.querySelectorAll('[data-testid=tcg-plus-state]')].every(s => s.textContent === 'Imported')"
+        "() => document.querySelectorAll('[data-testid=tcg-plus-row]').length === 3 && "
+        "[...document.querySelectorAll('[data-testid=tcg-plus-state]')].every(s => s.textContent === 'Imported') && "
+        "!document.querySelector('[data-testid=tcg-plus-cancel]')"
     )
     assert not tcg.page.locator("[data-testid=tcg-plus-resume]").count()
     assert fake.calls.count(f"/api/user/event/{BLOCKED}") >= 2, fake.calls
@@ -177,7 +203,7 @@ def test_a_users_edit_drops_its_tag_and_survives_a_refresh(tcg, fake, tmp_path):
     row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-refresh]").click()
     tcg.settle()
     assert tcg.event(event_id)["name"] == "Store champs"
-    check(tcg, "tcg-plus-edited-light", tmp_path)
+    check(tcg, "tcg-plus-edited-dark", tmp_path)
 
 
 def test_sign_out_keeps_the_imported_events(tcg, tmp_path):
@@ -192,7 +218,7 @@ def test_sign_out_keeps_the_imported_events(tcg, tmp_path):
     tcg.tap("tcg-plus-sign-out")
     tcg.page.wait_for_selector("[data-testid=tcg-plus-sign-in]")
     assert tcg.event(event_id)["name"]
-    check(tcg, "tcg-plus-signed-out-kept-light", tmp_path)
+    check(tcg, "tcg-plus-signed-out-kept-dark", tmp_path)
 
 
 def test_the_web_build_has_no_tcg_plus(shown):

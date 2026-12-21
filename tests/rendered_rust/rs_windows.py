@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.805668
-Revised: 2026/12/20 12:27:09.207657
+Revised: 2026/12/21 18:53:03.431701
 
 The driven Windows build in its cloaked WebView2 window, driven through WebView2's debugging port.
 """
@@ -19,6 +19,7 @@ from rs_win_dialog import open_file
 
 EXE = DX_OUT / "windows" / "app" / "timtapper.exe"
 # every proxy setting a library might read, upper and lower case: the driven build's requests go to a closed port
+LOOPBACK = "127.0.0.1,localhost"
 PROXY_VARIABLES = ("ALL_PROXY", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY")
 
 
@@ -73,6 +74,9 @@ class WindowsTarget(Target):
         env = {
             **inherited,
             **dict.fromkeys(PROXY_VARIABLES[:3], closed_proxy()),
+            # this machine's own fakes (TCG+, the local sources) are reached directly, never through the closed proxy
+            "NO_PROXY": LOOPBACK,
+            "no_proxy": LOOPBACK,
             "TIMTAPPER_DATA_DIR": str(self.data / "data"),
             "WEBVIEW2_USER_DATA_FOLDER": str(self.data / "webview"),
             "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": f"--remote-debugging-port={self.port}",
