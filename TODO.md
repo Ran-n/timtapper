@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/21 13:36:56.752160
++ Revised: 	2026/12/21 14:45:23.524910
 -->
 
 # TODO
@@ -352,10 +352,21 @@ registered deck's leader), the player's to pick elsewhere.
 4. **Client** (`crates/platform/tcg_plus`): past events (`selected_tab=3`, `past_event_display_flg=1`), event
    details, history, standings with tiebreakers, results, registered deck → leader, profile, token refresh; a
    pacer (one call at a time, ≥ 2 s apart, stop on 403 / 429); recorded anonymised answers as fixtures.
-5. **Mapping** (model, pure): TCG+ answers → event + rounds + standings; series title → event type
-   (`Store Treasure Cup` → `store_treasure_cup`, `Regionals` → `regional`, `Store Tournament` → `locals`, …,
-   unknown → `other`); draws and both-lose → losses (no draws); merge into an existing event without touching
-   `user_set` fields.
+5. **Mapping** (model, pure): TCG+ answers → event + rounds + standings; draws and both-lose → losses (no
+   draws); merge into an existing event without touching `user_set` fields. Series title → event type,
+   case-insensitive, first match wins, from the 30-odd title shapes of 354 real European past events
+   (2026-12-21): `regional` → regional; `national` → national; `world` → worlds; `store championship` →
+   store_championship; `store treasure cup` → store_treasure_cup; `treasure cup` → treasure_cup; `extra grand
+   battle` → extra_battle; `flagship` → flagship; `heroines` → heroines_battle; `2on2` / `3on3` / `team battle` →
+   team; `pirates party` → pirates_party; `sealed` → sealed; `release event` (also "Anniversary Event (… Release
+   Event)") → release; `store tournament`, `instant event`, `beginners deck party`, `set sail`, `anniversary
+   tournament` → locals; blank or anything else → other. Titles seen: "[December 2026] OP Store Tournament
+   Event", "Instant Event", "[Europe] ONE PIECE CARD GAME ST-37 & ST-38 Release Event", "ONE PIECE CARD GAME
+   Store Treasure Cup 2026 December", "[Europe] Heroines Battle Vol.2 [OP-14]", "[EN] ONE PIECE CARD GAME Store
+   2on2 Battle", "ONE PIECE CARD GAME Extra Grand Battle for Stores 2026 June", "CS26-27 Store Championship
+   October (Season 2) [EU]", "ONE PIECE CARD GAME Pirates Party 2026 Vol.1", "【December】Championship 26-27
+   Regionals Season 2 [EU]", "[Europe] Beginners Deck Party Kit …", "[Europe] Set Sail Event [LD-01]". Every
+   event's `team_count` was 1, the 2on2 ones included, so team events are told by title only.
 6. **Sign-in and secrets** (platform): Windows: a `wry` window in a child process reading `localStorage.userToken`
    on `www.bandai-tcg-plus.com` (as the other app does); Android: a Kotlin WebView dialog doing the same, the token
    in the Android Keystore; Windows Credential Manager on desktop.
