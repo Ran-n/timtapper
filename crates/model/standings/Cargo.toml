@@ -1,0 +1,26 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/21 09:00:00.000000
+#+ Revised: 	2026/12/21 14:20:43.854893
+# ------------------------------------------------------------------------------
+
+# Standings math: tiebreakers, the Swiss and top-cut table, the best and worst finish still possible, and the
+# simulated finish of a record in progress.
+[package]
+name = "timtapper-standings"
+description = "timtapper's standings math: tiebreakers, reachable finishes, the simulated Swiss and the top cut"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+tracing.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

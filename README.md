@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.910831
-+ Revised: 	2026/12/20 17:52:52.961291
++ Revised: 	2026/12/21 14:20:41.528631
 -->
 
 <div align="center">
@@ -75,7 +75,7 @@ An event opens on its own screen, where its rounds are edited in place.
   </tr>
   <tr>
     <td width="50%"><img src="assets/screenshots/settings.svg" alt="Settings: language, eight themes, light or dark mode, leader updates and backups" width="100%"><br><b>Settings</b><br>Three languages, eight themes in light and dark, backups.</td>
-    <td width="50%"><img src="assets/screenshots/simulator.svg" alt="The simulator: 32 players and a 3-1 record finishing in the top 8, with every record of four rounds" width="100%"><br><b>Simulator</b><br>Type the field size and a record (4-1, 3-3 …): see the top it finishes in.</td>
+    <td width="50%"><img src="assets/screenshots/simulator.svg" alt="The simulator: 32 players and a 3-1 record finishing in the top 8, with every record of four rounds" width="100%"><br><b>Simulator</b><br>Type the field size and a record (4-1, 3-3 …): see the top it finishes in, and the best and worst finish still possible.</td>
   </tr>
 </table>
 

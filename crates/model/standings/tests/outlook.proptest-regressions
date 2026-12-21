@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 38ceb5540e3e79947fe373269f468a372c350fbb4a728cb9556f69936f23f90b # shrinks to race = Race { players: 9, rounds: 4, played: 2, wins: 0 }, seed = 18356444924234330266

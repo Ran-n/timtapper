@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.240194
-+ Revised: 	2026/12/20 12:27:07.678345
++ Revised: 	2026/12/21 14:20:41.957880
 */
 
 //! Small remembered values (the leader check's state now; every setting later): text by key, kept in
@@ -41,6 +41,12 @@ pub const THEME_MODE: &str = "theme_mode";
 pub const TAB: &str = "tab";
 /// The key the rank simulator's field size is kept under (digits).
 pub const SIMULATOR_PLAYERS: &str = "simulator_players";
+/// The key the simulator's Swiss rounds are kept under (digits; empty follows the rules' table for the field size).
+pub const SIMULATOR_ROUNDS: &str = "simulator_rounds";
+/// The key the simulator's top cut is kept under (a power of two, `0` for no cut; empty follows the table).
+pub const SIMULATOR_CUT: &str = "simulator_cut";
+/// The key the simulator's target rank is kept under (digits; empty means the cut).
+pub const SIMULATOR_TARGET: &str = "simulator_target";
 /// The key the rank simulator's record is kept under (`"<wins>-<losses>"`).
 pub const SIMULATOR_RECORD: &str = "simulator_record";
 /// The key the leader picker's search is kept under.

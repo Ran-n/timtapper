@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 08:35:22.762340
-#+ Revised: 	2026/12/21 08:32:42.357005
+#+ Revised: 	2026/12/21 14:20:43.564471
 # ------------------------------------------------------------------------------
 
 # Timtapper: one workspace, layers as crate groups (docs/development.md, "Stack").
@@ -20,6 +20,7 @@ publish = false
 
 [workspace.dependencies]
 timtapper-events = { path = "crates/model/events" }
+timtapper-standings = { path = "crates/model/standings" }
 timtapper-backup = { path = "crates/model/backup" }
 timtapper-share = { path = "crates/model/share" }
 timtapper-stats = { path = "crates/model/stats" }

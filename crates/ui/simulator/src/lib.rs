@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 19:48:10.788572
-+ Revised: 	2026/12/16 00:34:31.247102
++ Revised: 	2026/12/21 14:20:42.688304
 */
 
 //! The Simulator tab: type how many players there are and step a Swiss record (4-1, 3-3 …); it shows the top that
@@ -9,6 +9,10 @@
 //! as many rounds, best first, the one asked about marked (tap one to ask about it). The field size and the record
 //! are remembered.
 
+mod answer;
+mod controls;
+mod fields;
+mod outcome;
 mod record;
 mod steppers;
 mod table;
@@ -16,13 +20,19 @@ mod table;
 use dioxus::prelude::*;
 use timtapper_events::{COUNT_MAX, Projection, Refusal, StoreError, standing};
 use timtapper_i18n::{ranks_label, simulated_top};
-use timtapper_prefs::{SIMULATOR_PLAYERS, SIMULATOR_RECORD};
+use timtapper_prefs::{SIMULATOR_CUT, SIMULATOR_PLAYERS, SIMULATOR_RECORD, SIMULATOR_ROUNDS, SIMULATOR_TARGET};
+use timtapper_standings::{Race, format_for};
 use timtapper_ui_shared::{
     CountText, SettingsStore, not_whole_count, read_count, remember_setting, show_text_in_field, store_error_sentence,
     use_appearance, use_notifier, use_services,
 };
 
 pub use record::{Side, SimRecord};
+
+use crate::answer::Answer;
+use crate::controls::{Defaults, Limits, kept};
+use crate::fields::{cut_typed, rounds_typed, target_typed};
+use crate::outcome::assess;
 
 use crate::{steppers::Steppers, table::RecordTable};
 
@@ -134,6 +144,23 @@ pub fn SimulatorTab() -> Element {
     let field = players().map(|n| n.to_string()).unwrap_or_default();
     let current = record();
     let result = players().and_then(|n| standing(n, current.rounds(), current.wins));
+    let rounds = use_signal(|| kept(services.settings.as_ref(), SIMULATOR_ROUNDS, rounds_typed));
+    let cut = use_signal(|| kept(services.settings.as_ref(), SIMULATOR_CUT, cut_typed));
+    let target = use_signal(|| kept(services.settings.as_ref(), SIMULATOR_TARGET, target_typed));
+    let table = players().and_then(format_for);
+    let defaults = Defaults {
+        rounds: table.map(|f| f.rounds),
+        cut: table.and_then(|f| f.cut),
+    };
+    let cut_now = cut().unwrap_or(defaults.cut);
+    let target_now = target().or(cut_now);
+    let race = rounds().or(defaults.rounds).zip(players()).map(|(total, field)| Race {
+        players: field,
+        rounds: total,
+        played: current.rounds(),
+        wins: current.wins,
+    });
+    let answer = race.and_then(|r| assess(r, cut_now, target_now).map(|a| (a, r)));
     rsx! {
         document::Stylesheet { href: SIMULATOR_CSS }
         label { class: "field", "data-testid": "sim-players",
@@ -142,7 +169,11 @@ pub fn SimulatorTab() -> Element {
             input { r#type: "text", inputmode: "numeric", value: "{field}", "aria-label": tr("Players"),
                 onchange: move |e| type_players.call(e.value()) }
         }
+        Limits { rounds, cut, target, defaults }
         Steppers { record: current, on_change: choose }
+        if let Some((assessment, race)) = answer {
+            Answer { assessment, race }
+        }
         if let Some(projection) = result {
             Projected { projection, record: current, on_pick: choose }
         } else {
