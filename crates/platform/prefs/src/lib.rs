@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.240194
-+ Revised: 	2026/12/21 14:20:41.957880
++ Revised: 	2026/12/21 15:20:56.191288
 */
 
 //! Small remembered values (the leader check's state now; every setting later): text by key, kept in
@@ -57,6 +57,13 @@ pub const PICKER_COLORS: &str = "picker_colors";
 pub const PICKER_SET: &str = "picker_set";
 /// The key the rounds left open on the last 30 events shown are kept under (`"<event id>:<round>,<round>…;…"`).
 pub const OPEN_ROUNDS: &str = "open_rounds";
+/// The key whether an event's Standings section is open is kept under (`"true"` or `"false"`).
+pub const STANDINGS_OPEN: &str = "standings_open";
+/// The key the round whose standings table an event shows was last picked at (a round number).
+pub const STANDINGS_ROUND: &str = "standings_round";
+/// The key whether the standings table shows every row, not the window around the own row, is kept under (`"true"` or
+/// `"false"`).
+pub const STANDINGS_ALL: &str = "standings_all";
 /// The key whether the Events tab's filter panel is open is kept under (`"true"` or `"false"`).
 pub const EVENTS_FILTERS_OPEN: &str = "events_filters_open";
 /// The key the Events tab's leader filter is kept under (a catalogue code, empty for any leader).

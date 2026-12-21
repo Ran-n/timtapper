@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.781116
-+ Revised: 	2026/12/15 15:01:54.799706
++ Revised: 	2026/12/21 15:20:57.653742
 */
 
 //! One event in the list (the Python app's (1.5.0) `ui/events_view.py`'s `event_tile`): its type and record on the
@@ -9,7 +9,7 @@
 //! you finished; the leader's colours run down the tile's edge. The whole tile opens the event.
 
 use dioxus::prelude::*;
-use timtapper_events::Event;
+use timtapper_events::{Event, Source};
 use timtapper_i18n::{Translate, bracket_label, fill, standing_label};
 use timtapper_ui_shared::{
     Card, EventTypePill, IconView, LeaderPortrait, RecordBadges, color_bands, event_path, icons, leader_of,
@@ -36,6 +36,9 @@ pub fn EventTile(event: Event) -> Element {
             span { class: "tile-edge", background: "{edge}" }
             div { class: "tile-top", "data-testid": "tile-top",
                 EventTypePill { type_key: event.event_type.key() }
+                if event.source == Source::TcgPlus {
+                    span { class: "tcg-tag", "data-testid": "event-tcg-mark", title: tr("Gathered from Bandai TCG+"), "TCG+" }
+                }
                 RecordBadges { record: event.record() }
             }
             div { class: "tile-body",

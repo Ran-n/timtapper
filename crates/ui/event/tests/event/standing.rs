@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:58.055025
-+ Revised: 	2026/12/15 21:09:47.373849
++ Revised: 	2026/12/21 15:20:57.359329
 */
 
 //! The header's standing, set and dropped, and the set following the date (the Python app's (1.5.0)
@@ -187,8 +187,8 @@ fn the_record_so_far_shows_the_top_it_is_on_track_for() {
         h.edits.add_round(Kind::Bye, None);
     });
     assert!(
-        html.contains("data-testid=\"projection\"") && html.contains("On track for Top 8 · about #1–#16 of 32"),
-        "a bye is a win: 16 of 32 share the 1-0: {html}"
+        html.contains("data-testid=\"projection\"") && html.contains("On track for Top 16 · about #1–#31 of 32"),
+        "a bye is a win: a 1-0 of 32 can finish from #1 to #31: {html}"
     );
     let placed = after(&setup, id, |h| {
         h.edits.event(&EventChange {
