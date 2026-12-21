@@ -30,3 +30,4 @@ pub use answers::{
 };
 pub use client::{API_BASE, DEFAULT_PAUSE, TcgPlus};
 pub use error::TcgPlusError;
+pub use net::USER_AGENT;

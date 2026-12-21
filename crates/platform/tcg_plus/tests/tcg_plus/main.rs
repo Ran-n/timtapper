@@ -42,6 +42,21 @@ async fn every_call_carries_the_token_and_the_api_version() {
     assert!(request.contains("x-accept-version: v1"), "{request}");
 }
 
+/// Regression: TCG+'s firewall answers 403 to a call with no User-Agent or one that doesn't start like a browser's
+/// (seen live on 2026-12-21: every call of the first live import was blocked).
+#[tokio::test(flavor = "current_thread")]
+async fn every_call_says_who_it_is_the_way_tcg_plus_lets_through() {
+    let (base, seen) = serve(HashMap::from([(
+        "/api/user/pairing/7",
+        ok(r#"{"success":{"match":{}}}"#),
+    )]))
+    .await;
+    client(&base).pairing(7).await.expect("an answer");
+    let request = seen.lock().expect("not poisoned")[0].to_ascii_lowercase();
+    assert!(request.contains("user-agent: mozilla/5.0 (timtapper/"), "{request}");
+    assert!(timtapper_tcg_plus::USER_AGENT.starts_with("Mozilla/5.0 ("));
+}
+
 #[tokio::test(flavor = "current_thread")]
 async fn a_pairing_names_the_round_table_and_opponent() {
     let body = r#"{"success":{"match":{"id":51,"round_no":3,"table_no":12,"has_result":false},

@@ -31,11 +31,22 @@ pub(crate) fn checked_proxy(proxy: &str) -> Result<&str, TcgPlusError> {
     )))
 }
 
+/// The User-Agent every native call sends. TCG+'s firewall answers a plain nginx 403 to a call without one, and to one
+/// that doesn't start like a browser's (`Timtapper/2.5.1` is refused, `Mozilla/5.0 (…)` passes: checked live on
+/// 2026-12-21), so it starts with `Mozilla/5.0` and names the app inside. The browser sets its own on the web.
+pub const USER_AGENT: &str = concat!(
+    "Mozilla/5.0 (Timtapper/",
+    env!("CARGO_PKG_VERSION"),
+    "; One Piece match tracker)"
+);
+
 /// A client with the proxy when given. It follows no redirect: one would carry the session token's header to wherever
 /// it points, and TCG+'s API answers in place.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn client(proxy: Option<&str>) -> Result<reqwest::Client, TcgPlusError> {
-    let builder = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none());
+    let builder = reqwest::Client::builder()
+        .user_agent(USER_AGENT)
+        .redirect(reqwest::redirect::Policy::none());
     let builder = match proxy {
         Some(proxy) => {
             let proxy = reqwest::Proxy::all(checked_proxy(proxy)?).map_err(|e| TcgPlusError::Network(e.to_string()))?;

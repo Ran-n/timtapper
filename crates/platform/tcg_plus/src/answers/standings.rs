@@ -25,7 +25,8 @@ pub struct Standings {
     pub rows: Vec<Standing>,
 }
 
-/// The rules flags TCG+ sends beside the standings.
+/// The rules flags TCG+ sends beside the standings: in the live answer they sit next to `event` (seen on 2026-12-21),
+/// and a flag sent inside `event` is read too.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
 #[expect(
     clippy::struct_excessive_bools,
@@ -82,10 +83,25 @@ pub struct Standing {
     pub is_user_data_hidden: bool,
 }
 
+impl EventRules {
+    /// The flags set in either place TCG+ may send them.
+    fn either(self, other: Self) -> Self {
+        Self {
+            is_best_of_one: self.is_best_of_one || other.is_best_of_one,
+            only_swiss: self.only_swiss || other.only_swiss,
+            only_bracket_single: self.only_bracket_single || other.only_bracket_single,
+            is_battle_royale: self.is_battle_royale || other.is_battle_royale,
+            use_percentage: self.use_percentage || other.use_percentage,
+        }
+    }
+}
+
 #[derive(Deserialize)]
 struct StandingsAnswer {
     #[serde(default)]
     event: Option<StandingsEvent>,
+    #[serde(flatten)]
+    rules: EventRules,
 }
 
 #[derive(Deserialize)]
@@ -136,12 +152,12 @@ impl Standings {
         Ok(match answer.event {
             Some(event) => Self {
                 round_no: event.round_no,
-                rules: event.rules,
+                rules: answer.rules.either(event.rules),
                 rows: event.rankings.into_iter().map(Standing::from_row).collect(),
             },
             None => Self {
                 round_no: None,
-                rules: EventRules::default(),
+                rules: answer.rules,
                 rows: Vec::new(),
             },
         })
