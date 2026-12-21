@@ -1,22 +1,24 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:51.211162
-+ Revised: 	2026/12/15 15:01:56.809884
++ Revised: 	2026/12/21 00:58:35.772398
 */
 
 //! The overlays, opened over a screen: the leader picker sheet and the confirm dialog are named dialogs, the keys
 //! that close and move within them are the ones a keyboard user expects, and the picker remembers its filters and
-//! forgets a set the catalogue no longer offers.
+//! forgets a set the catalogue no longer offers; the logo shown full screen is a named view with a way out.
 
 use std::cell::{Cell, RefCell};
 
 use dioxus::prelude::*;
 use timtapper_catalog::{LeaderRecord, LeaderStore};
+use timtapper_i18n::Lang;
 use timtapper_prefs::{PICKER_QUERY, PICKER_SET};
 use timtapper_ui_shared::{
-    Action, Confirmer, KeyAction, PickRequest, Picker, Question, Services, SettingsStore, key_action,
+    Action, Confirmer, KeyAction, PickRequest, Picker, Question, SHOWCASE, Services, SettingsStore, Showcase,
+    key_action,
     test_support::{Harness, Setup, render_with},
-    use_confirmer, use_picker, use_services,
+    use_confirmer, use_picker, use_services, use_showcase,
 };
 
 /// Opens the picker when it first renders, as a screen does.
@@ -261,4 +263,84 @@ fn the_catalogue_is_read_when_the_sheet_opens_and_not_on_each_redraw() {
     let _ = dom.render_immediate_to_vec();
     let reopened = dioxus_ssr::render(&dom);
     assert!(reopened.contains("OP09-001"), "a new opening reads it: {reopened}");
+}
+
+/// Shows the app's logo full screen when it first renders, as a tap on About's logo does.
+#[component]
+fn ShownLogo() -> Element {
+    let showcase = use_showcase();
+    use_hook(move || showcase.show());
+    rsx! {}
+}
+
+fn shown_logo(setup: Setup) -> Element {
+    rsx! { Harness { setup, ShownLogo {} } }
+}
+
+#[test]
+fn the_logo_full_screen_is_a_named_modal_view_with_a_way_out() {
+    let html = render_with(shown_logo, Setup::new());
+    let view = &html[html.find("data-testid=\"showcase\"").expect("the view")..];
+    for part in [
+        "role=\"dialog\"",
+        "aria-modal=\"true\"",
+        "aria-label=\"Timtapper\"",
+        "tabindex=\"-1\"",
+        "class=\"champion cheer-a\"",
+        "data-testid=\"showcase-close\"",
+        "aria-label=\"Close\"",
+        ">Timtapper</p>",
+    ] {
+        assert!(html.contains(part), "{part}: {view}");
+    }
+    assert!(
+        html.contains(&format!("id=\"{SHOWCASE}\"")),
+        "Back finds it by its id: {view}"
+    );
+}
+
+#[test]
+fn the_close_button_is_named_in_each_language() {
+    for (lang, close) in [(Lang::Es, "Cerrar"), (Lang::Gl, "Pechar")] {
+        let mut setup = Setup::new();
+        setup.lang = lang;
+        let html = render_with(shown_logo, setup);
+        assert!(html.contains(&format!("aria-label=\"{close}\"")), "{lang:?}: {html}");
+    }
+}
+
+#[test]
+fn nothing_is_shown_full_screen_until_asked() {
+    let html = render_with(|setup: Setup| rsx! { Harness { setup } }, Setup::new());
+    assert!(!html.contains("showcase"), "{html}");
+}
+
+thread_local! {
+    /// The showcase of the screen below, for the test to drive.
+    static SHOWN: RefCell<Option<Showcase>> = const { RefCell::new(None) };
+}
+
+#[component]
+fn HandsShowcase() -> Element {
+    let showcase = use_showcase();
+    use_hook(move || {
+        showcase.show();
+        SHOWN.with_borrow_mut(|shown| *shown = Some(showcase));
+    });
+    rsx! {}
+}
+
+#[test]
+fn closing_takes_the_logo_off_and_a_second_close_does_nothing() {
+    let mut dom = VirtualDom::new_with_props(
+        |setup: Setup| rsx! { Harness { setup, HandsShowcase {} } },
+        Setup::new(),
+    );
+    dom.rebuild_in_place();
+    let showcase = SHOWN.with_borrow(|shown| shown.expect("the screen showed it"));
+    assert!(dom.in_scope(ScopeId::ROOT, || showcase.showing()));
+    dom.in_scope(ScopeId::ROOT, || showcase.close());
+    assert!(!dom.in_scope(ScopeId::ROOT, || showcase.showing()));
+    dom.in_scope(ScopeId::ROOT, || showcase.close());
+    assert!(!dom.in_scope(ScopeId::ROOT, || showcase.showing()));
 }

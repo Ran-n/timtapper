@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/20 17:52:54.609470
++ Revised: 	2026/12/21 00:58:35.160043
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -65,6 +65,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Checking for updates…", "Buscando actualizaciones…"),
     ("Classic", "Clásico"),
     ("Clear filters", "Quitar filtros"),
+    ("Close", "Cerrar"),
     (
         "Close any other copy of Timtapper, then start it again.",
         "Cierra cualquier otra copia de Timtapper y luego vuelve a abrirlo.",
@@ -177,6 +178,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Lost die roll", "Perdí el dado"),
     ("Lost the die roll", "Perdiendo el dado"),
     ("Made by Breren", "Hecho por Breren"),
+    ("Make the champion cheer", "Hacer que el campeón lo celebre"),
     (
         "Match tracker for the One Piece Trading Card Game.",
         "Registro de partidas para el One Piece Trading Card Game.",

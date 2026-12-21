@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/20 01:38:50.887226
-Revised: 2026/12/20 17:15:21.135776
+Revised: 2026/12/21 00:58:36.246821
 
 The files that show the logo are the ones packaging/icons/draw_logo.py draws from logo.svg: a change to the drawing
 that isn't drawn again would ship the old icons.
@@ -37,11 +37,9 @@ def test_androids_background_is_the_logos():
     assert app_icon.BACKGROUND.lower() == fill.lower()
 
 
-def test_the_icon_file_holds_every_size_and_the_marks_are_one_picture():
+def test_the_icon_file_holds_every_size():
     with Image.open(draw_logo.ICO) as icon:
         assert icon.info["sizes"] == {(size, size) for size in draw_logo.ICO_SIZES}
-    mark, copy = draw_logo.MARKS
-    assert mark.read_bytes() == copy.read_bytes()
 
 
 def test_the_mark_has_no_background_and_no_limb_the_dark_themes_hide():
@@ -53,6 +51,21 @@ def test_the_mark_has_no_background_and_no_limb_the_dark_themes_hide():
     blue = tuple(bytes.fromhex(app_icon.BACKGROUND.lstrip("#")))
     raised_hand, foot = mark.getpixel((46, 212)), mark.getpixel((208, 490))
     assert raised_hand[:3] == blue and foot[:3] == blue, (raised_hand, foot)
+
+
+def test_the_apps_moving_champion_is_drawn_from_the_logo_as_it_is_now():
+    drawn = draw_logo.moving_parts(draw_logo.LOGO.read_text(encoding="utf-8"))
+    shipped = draw_logo.CHAMPION.read_text(encoding="utf-8")
+    assert drawn == shipped, f"{draw_logo.CHAMPION} is out of date: run packaging/icons/draw_logo.py"
+
+
+def test_the_moving_champion_has_each_part_once_and_no_ids():
+    champion = draw_logo.CHAMPION.read_text(encoding="utf-8")
+    for part in ("jump", "arm-l", "arm-r", "leg-l", "leg-r", "crown", "mouth"):
+        assert champion.count(f'class="{part}"') == 1, part
+    assert " id=" not in champion, "the page shows him more than once"
+    blue = app_icon.BACKGROUND.lower()
+    assert champion.lower().count(f'stroke="{blue}"') == 4, "arms and legs in the background's blue, as on the mark"
 
 
 @pytest.mark.rust_web

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/20 17:52:54.864069
++ Revised: 	2026/12/21 00:58:35.212978
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -65,6 +65,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Checking for updates…", "Buscando actualizacións…"),
     ("Classic", "Clásico"),
     ("Clear filters", "Quitar filtros"),
+    ("Close", "Pechar"),
     (
         "Close any other copy of Timtapper, then start it again.",
         "Pecha calquera outra copia de Timtapper e despois ábreo de novo.",
@@ -177,6 +178,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Lost die roll", "Perdín o dado"),
     ("Lost the die roll", "Perdendo o dado"),
     ("Made by Breren", "Feito por Breren"),
+    ("Make the champion cheer", "Facer que o campión o celebre"),
     (
         "Match tracker for the One Piece Trading Card Game.",
         "Rexistro de partidas para o One Piece Trading Card Game.",

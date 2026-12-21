@@ -2,11 +2,12 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.969564
-Revised: 2026/12/20 12:27:09.282671
+Revised: 2026/12/21 00:58:36.355771
 
 The shell and the tabs, tapped as a person does: the navigation, Settings' look (theme swatches, mode, language),
-the events list's search, filters and new event, the leader picker's colour dots, and the Stats tab. The cases of
-the Python app's tests/rendered/test_rendered.py and tests/ui/test_shell.py, test_events_list.py.
+the events list's search, filters and new event, the logo's cheer and About's logo full screen, the leader picker's
+colour dots, and the Stats tab. The cases of the Python app's tests/rendered/test_rendered.py and
+tests/ui/test_shell.py, test_events_list.py.
 """
 
 import re
@@ -215,6 +216,100 @@ def test_back_on_a_tab_asks_once_then_leaves(shown):
     shown.wait_state(lambda s: s["notice"] == "Press back again to exit")  # not a notice an earlier case left
     assert back(shown) == "exit"
     assert shown.state()["screen"] == "/stats", "the app itself stays as it was"
+
+
+ABOUT_LOGO = "[data-testid=about] [data-testid=logo]"
+
+
+def cheers(app, logo):
+    """How many times `logo` was tapped, as the logo counts them."""
+    return int(app.page.locator(logo).get_attribute("data-cheers"))
+
+
+def test_a_tap_on_the_logo_makes_the_champion_cheer_where_he_stands(shown):
+    shown.show("/events")
+    top = ".top-bar [data-testid=logo]"
+    shown.page.locator(top).click()
+    champion = shown.page.locator(f"{top} .champion")
+    expect(champion).to_have_class("champion cheer-a")
+    running = shown.page.evaluate(
+        "[...document.querySelectorAll('.top-bar .champion *')].flatMap(e => e.getAnimations())"
+        ".map(a => a.animationName)"
+    )
+    assert {"cheer-jump-a", "cheer-wave-l-a", "cheer-wave-r-a", "cheer-kick-l-a", "cheer-crown-a"} <= set(running), (
+        running
+    )
+    shown.page.locator(top).click()
+    expect(champion).to_have_class("champion cheer-b")  # a second tap starts him again
+    assert shown.state()["screen"] == "/events" and shown.call("dialogs")["showcase"] is False, (
+        "only the About logo opens"
+    )
+
+
+def test_the_cheer_ends_and_he_stands_as_drawn(shown):
+    shown.show("/events")
+    shown.page.locator(".top-bar [data-testid=logo]").click()
+    ends = shown.page.evaluate(
+        "[...document.querySelectorAll('.top-bar .champion *')].flatMap(e => e.getAnimations())"
+        ".map(a => a.effect.getComputedTiming().endTime)"
+    )
+    assert ends and all(end < 2000 for end in ends), f"every part stops within 2 s: {ends}"
+    shown.page.evaluate("document.getAnimations().forEach(a => a.finish())")
+    left = shown.page.evaluate(
+        "[...document.querySelectorAll('.top-bar .champion *')].flatMap(e => e.getAnimations()).length"
+    )
+    assert left == 0, "nothing holds him once the cheer has played"
+
+
+def open_the_logo(app):
+    """Settings › About's logo double tapped: the logo full screen."""
+    app.show("/settings")
+    logo = app.page.locator(ABOUT_LOGO)
+    logo.scroll_into_view_if_needed()
+    logo.dblclick()
+    app.page.locator("#showcase").wait_for(state="visible")
+    app.settle()
+    assert app.call("dialogs")["showcase"] is True
+
+
+def test_a_double_tap_on_the_about_logo_opens_it_full_screen_where_he_cheers(shown):
+    open_the_logo(shown)
+    big = shown.page.locator("#showcase [data-testid=logo] .champion")
+    expect(big).to_have_class("champion cheer-a")
+    shown.page.locator("#showcase [data-testid=logo]").click()
+    expect(big).to_have_class("champion cheer-b")
+    assert shown.call("dialogs")["showcase"] is True, "a tap on him cheers again rather than closing"
+
+
+def test_a_tap_beside_him_or_the_close_button_closes_the_logo(shown):
+    for way_out in ["showcase-name", "showcase-close"]:
+        open_the_logo(shown)
+        assert shown.page.evaluate("document.activeElement.dataset.testid") == "showcase-close", "focus moves in"
+        shown.page.locator(f".{way_out}" if way_out == "showcase-name" else f"[data-testid={way_out}]").click()
+        shown.page.locator("#showcase").wait_for(state="detached")
+        assert shown.call("dialogs")["showcase"] is False, way_out
+
+
+def test_escape_closes_the_logo_and_gives_the_focus_back_to_it(shown):
+    open_the_logo(shown)
+    shown.page.keyboard.press("Escape")
+    shown.page.locator("#showcase").wait_for(state="detached")
+    expect(shown.page.locator(ABOUT_LOGO)).to_be_focused()
+
+
+def test_the_page_under_the_logo_holds_still_and_scrolls_again_once_it_closes(shown):
+    open_the_logo(shown)
+    assert shown.page.evaluate("getComputedStyle(document.documentElement).overflow") == "hidden"
+    shown.tap("showcase-close")
+    shown.page.locator("#showcase").wait_for(state="detached")
+    assert shown.page.evaluate("document.documentElement.style.overflow") == ""
+
+
+def test_back_closes_the_logo_and_stays_on_settings(shown):
+    open_the_logo(shown)
+    assert back(shown) == "handled"
+    shown.page.locator("#showcase").wait_for(state="detached")
+    assert shown.state()["screen"] == "/settings", "back closed the logo, not the app"
 
 
 def test_a_driven_build_never_goes_online(shown):

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.741561
-+ Revised: 	2026/12/20 17:15:20.073262
++ Revised: 	2026/12/21 00:58:35.481210
 */
 
 /*
@@ -87,7 +87,52 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .leader-name { font-weight: 600; }
 .leader-name.muted { font-weight: 400; color: var(--fg-muted); }
 .leader-code { color: var(--fg-muted); }
-.logo { display: block; object-fit: contain; }
+/* the logo (widgets/brand.rs): the Champion drawn in place, a button with no chrome that squeezes when pressed. A tap
+   plays his cheer (950 ms): a squat, a jump with both arms waving and the legs kicking out, the crown wobbling and the
+   mouth opening as he lands. Each part turns about its own joint (`fill-box`); the cheer-a and cheer-b steps are the
+   same under two names, so a tap during a cheer starts it again. Nothing fills after it: he ends as he is drawn. */
+.logo { display: block; flex: none; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer;
+        line-height: 0; transition: transform 120ms ease-out; }
+.logo:active { transform: scale(0.9); }
+.logo > span, .logo svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.champion .jump, .champion .crown { transform-box: fill-box; transform-origin: 50% 100%; }
+.champion .arm-l { transform-box: fill-box; transform-origin: 100% 100%; }
+.champion .arm-r { transform-box: fill-box; transform-origin: 0% 100%; }
+.champion .leg-l, .champion .leg-r, .champion .mouth { transform-box: fill-box; transform-origin: 50% 0%; }
+@keyframes cheer-jump-a { 0%, 100% { transform: none; } 12% { transform: translateY(0) scale(1.08, 0.9); } 32% { transform: translateY(-24%) scale(0.95, 1.06); }
+  48% { transform: translateY(-28%); } 64% { transform: translateY(0) scale(1.08, 0.9); } 76% { transform: translateY(-6%); }
+  88% { transform: translateY(0) scale(1.03, 0.97); } }
+@keyframes cheer-jump-b { 0%, 100% { transform: none; } 12% { transform: translateY(0) scale(1.08, 0.9); } 32% { transform: translateY(-24%) scale(0.95, 1.06); }
+  48% { transform: translateY(-28%); } 64% { transform: translateY(0) scale(1.08, 0.9); } 76% { transform: translateY(-6%); }
+  88% { transform: translateY(0) scale(1.03, 0.97); } }
+@keyframes cheer-wave-l-a { 0%, 100% { transform: none; } 15% { transform: rotate(20deg); } 30% { transform: rotate(-22deg); } 45% { transform: rotate(20deg); }
+  60% { transform: rotate(-22deg); } 78% { transform: rotate(10deg); } }
+@keyframes cheer-wave-l-b { 0%, 100% { transform: none; } 15% { transform: rotate(20deg); } 30% { transform: rotate(-22deg); } 45% { transform: rotate(20deg); }
+  60% { transform: rotate(-22deg); } 78% { transform: rotate(10deg); } }
+@keyframes cheer-wave-r-a { 0%, 100% { transform: none; } 15% { transform: rotate(-20deg); } 30% { transform: rotate(22deg); } 45% { transform: rotate(-20deg); }
+  60% { transform: rotate(22deg); } 78% { transform: rotate(-10deg); } }
+@keyframes cheer-wave-r-b { 0%, 100% { transform: none; } 15% { transform: rotate(-20deg); } 30% { transform: rotate(22deg); } 45% { transform: rotate(-20deg); }
+  60% { transform: rotate(22deg); } 78% { transform: rotate(-10deg); } }
+@keyframes cheer-kick-l-a { 0%, 20%, 64%, 100% { transform: none; } 40% { transform: rotate(22deg); } }
+@keyframes cheer-kick-l-b { 0%, 20%, 64%, 100% { transform: none; } 40% { transform: rotate(22deg); } }
+@keyframes cheer-kick-r-a { 0%, 20%, 64%, 100% { transform: none; } 40% { transform: rotate(-22deg); } }
+@keyframes cheer-kick-r-b { 0%, 20%, 64%, 100% { transform: none; } 40% { transform: rotate(-22deg); } }
+@keyframes cheer-crown-a { 0%, 60%, 100% { transform: none; } 70% { transform: rotate(-9deg); } 82% { transform: rotate(6deg); } 92% { transform: rotate(-2deg); } }
+@keyframes cheer-crown-b { 0%, 60%, 100% { transform: none; } 70% { transform: rotate(-9deg); } 82% { transform: rotate(6deg); } 92% { transform: rotate(-2deg); } }
+@keyframes cheer-mouth-a { 0%, 25%, 62%, 100% { transform: none; } 42% { transform: scaleY(1.3); } }
+@keyframes cheer-mouth-b { 0%, 25%, 62%, 100% { transform: none; } 42% { transform: scaleY(1.3); } }
+.cheer-a .jump { animation: cheer-jump-a 950ms ease-in-out; } .cheer-b .jump { animation: cheer-jump-b 950ms ease-in-out; }
+.cheer-a .arm-l { animation: cheer-wave-l-a 950ms ease-in-out; } .cheer-b .arm-l { animation: cheer-wave-l-b 950ms ease-in-out; }
+.cheer-a .arm-r { animation: cheer-wave-r-a 950ms ease-in-out; } .cheer-b .arm-r { animation: cheer-wave-r-b 950ms ease-in-out; }
+.cheer-a .leg-l { animation: cheer-kick-l-a 950ms ease-in-out; } .cheer-b .leg-l { animation: cheer-kick-l-b 950ms ease-in-out; }
+.cheer-a .leg-r { animation: cheer-kick-r-a 950ms ease-in-out; } .cheer-b .leg-r { animation: cheer-kick-r-b 950ms ease-in-out; }
+.cheer-a .crown { animation: cheer-crown-a 950ms ease-in-out; } .cheer-b .crown { animation: cheer-crown-b 950ms ease-in-out; }
+.cheer-a .mouth { animation: cheer-mouth-a 950ms ease-in-out; } .cheer-b .mouth { animation: cheer-mouth-b 950ms ease-in-out; }
+@media (prefers-reduced-motion: reduce) {
+  .logo { transition: none; }
+  .champion .jump, .champion .arm-l, .champion .arm-r, .champion .leg-l, .champion .leg-r, .champion .crown,
+  .champion .mouth { animation: none; }
+}
 .flag { display: block; border-radius: 3px; border: 1px solid var(--outline-variant); object-fit: cover; }
 
 /* ---- pills and badges -------------------------------------------------------------------------------------- */
@@ -179,6 +224,38 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 .menu-item.danger { color: var(--error); }
 /* a full-screen layer under an open menu: a tap on it (outside the menu) closes the menu; below `.menu` (z 10) */
 .menu-scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9; }
+
+/* ---- a picture full screen (showcase.rs) --------------------------------------------------------------------
+   over the page's own background, so the picture is seen as it is drawn: the page fades in, the Champion grows in
+   with a bounce and a soft glow, then cheers (the logo's own cheer, held back until he has landed), and his name
+   rises under him. Every animation
+   ends (about 1.3 s) on its element's own style and fills only backwards: once played, nothing holds the picture on
+   the layer it was drawn on while small, so it is drawn again sharp. Over the scrim and its dialog (z 30). */
+.showcase { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; padding: 24px; background: var(--bg); cursor: pointer;
+            animation: showcase-in 200ms ease-out backwards; }
+.showcase-close { position: absolute; top: 12px; right: 12px; }
+.showcase-stage { position: relative; display: flex; align-items: center; justify-content: center;
+                  animation: showcase-pop 560ms cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards; }
+.showcase-glow { position: absolute; top: -15%; right: -15%; bottom: -15%; left: -15%;
+                 background: radial-gradient(closest-side, var(--primary), transparent); opacity: 0.35;
+                 animation: showcase-glow 1100ms ease-out backwards; }
+.showcase-stage > .logo { position: relative; width: min(70vw, 55vh, 320px) !important;
+                          height: min(70vw, 55vh, 320px) !important; }
+.showcase-stage .cheer-a .jump, .showcase-stage .cheer-a .arm-l, .showcase-stage .cheer-a .arm-r,
+.showcase-stage .cheer-a .leg-l, .showcase-stage .cheer-a .leg-r, .showcase-stage .cheer-a .crown,
+.showcase-stage .cheer-a .mouth { animation-delay: 520ms; }
+.showcase-name { margin: 28px 0 0; font-size: 28px; font-weight: 800; letter-spacing: 0.04em;
+                 animation: showcase-rise 420ms ease-out 320ms backwards; }
+@keyframes showcase-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes showcase-pop { 0% { transform: scale(0.15) rotate(-14deg); opacity: 0; } 30% { opacity: 1; }
+                          100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+@keyframes showcase-glow { 0% { transform: scale(0.4); opacity: 0; } 45% { transform: scale(1.2); opacity: 0.6; }
+                           100% { transform: scale(1); opacity: 0.35; } }
+@keyframes showcase-rise { from { transform: translateY(12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .showcase, .showcase-stage, .showcase-glow, .showcase-name { animation: none; }
+}
 
 /* ---- the leader picker (a bottom sheet) -------------------------------------------------------------------- */
 .sheet-scrim { align-items: flex-end; padding: 0; }

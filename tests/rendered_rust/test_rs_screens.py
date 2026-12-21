@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.942497
-Revised: 2026/12/20 17:53:00.633091
+Revised: 2026/12/21 00:58:36.302833
 
 Every screen as rendered, against reviewed baselines (rs_checks.py), in light and dark, at the narrowest window and in
 the longest locales (Spanish and Galician); and every text on each at a 4.5:1 contrast or better.
@@ -165,6 +165,23 @@ def test_the_about_section(shown, mode, lang, tmp_path):
     shown_version = shown.page.locator("[data-testid=about-version]").inner_text()
     assert f" {workspace_version()} · " in shown_version, shown_version  # painted over in the capture
     check(shown, f"about-{mode}-{lang}-narrow", tmp_path)
+
+
+@pytest.mark.parametrize(("mode", "width"), [("light", 0), ("dark", 0), ("dark", 360), ("light", 360)])
+def test_the_logo_full_screen(shown, mode, width, tmp_path):
+    """About's logo double tapped, once its animations have played: the Champion over the page's own background."""
+    shown.show("/settings", mode=mode, width=width)
+    logo = shown.page.locator("[data-testid=about] [data-testid=logo]")
+    logo.scroll_into_view_if_needed()
+    logo.dblclick()
+    shown.page.locator("#showcase").wait_for(state="visible")
+    shown.page.evaluate("document.getAnimations().forEach(a => a.finish())")
+    shown.page.evaluate("document.activeElement.blur()")  # no focus ring in the picture
+    # drawn again once nothing animates: a capture right after the grow-in could still hold its scaled layer
+    shown.page.wait_for_timeout(500)
+    shown.settle()
+    narrow = "-narrow" if width else ""
+    check(shown, f"logo-full-screen-{mode}{narrow}", tmp_path)
 
 
 @pytest.mark.parametrize(("mode", "lang"), ABOUT)
