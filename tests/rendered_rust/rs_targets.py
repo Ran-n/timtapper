@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.832787
-Revised: 2026/12/20 17:15:21.895996
+Revised: 2026/12/21 21:22:28.718451
 
 The Rust app on each platform it ships to, behind one interface, so every rendered case runs on all of them:
 
@@ -20,6 +20,7 @@ import io
 import json
 import socket
 import time
+from datetime import datetime
 from pathlib import Path
 
 from PIL import Image
@@ -183,6 +184,27 @@ class Target:
     def data_folder(self) -> Path | None:
         """The folder the app keeps its data in, where a test may leave a file for it (Windows); None elsewhere."""
         return None
+
+    def write_data_file(self, name: str, text: str) -> None:
+        """Leaves the driven app a file in its data folder (Windows: the folder itself)."""
+        folder = self.data_folder()
+        if folder is None:
+            raise NotImplementedError(f"{self.name} has no data folder a test can write")
+        (folder / name).write_text(text, encoding="utf-8")
+
+    def today(self) -> str:
+        """Today's date (YYYY-MM-DD) on the app's clock: the host's, here."""
+        return datetime.now().strftime("%Y-%m-%d")
+
+    def reach_fake(self, port: int) -> None:
+        """Lets the app reach a local fake server on this machine's `port` (the host's own loopback: nothing to do)."""
+
+    def unreach_fake(self, port: int) -> None:
+        """Undoes `reach_fake`."""
+
+    def set_notification_permission(self, granted: bool) -> None:
+        """Grants or takes away the system's notification permission (Android 13 and later asks for it; the desktop
+        has none, so nothing here)."""
 
     def quit(self) -> None:
         raise NotImplementedError

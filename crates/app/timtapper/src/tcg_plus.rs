@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:18.904347
-+ Revised: 	2026/12/21 16:10:30.675266
++ Revised: 	2026/12/21 21:22:25.886395
 */
 
 //! Bandai TCG+ in the app (native targets; the web has none): the sign-in's secret store, the import queue in the
@@ -48,8 +48,9 @@ pub fn start(store: SharedStore, settings: Rc<dyn SettingsStore>, signals: link:
 /// Provides the port to the screens, with the owner task started once for the app (called from the app's root: it
 /// creates the run's and the expiry's signals there, so they outlive any screen).
 pub fn provide(store: &SharedStore, settings: &Rc<dyn SettingsStore>) {
-    let progress = use_signal(RunView::idle);
-    let expired = use_signal(|| false);
+    // owned by the root scope: the owner task that writes them runs there, and they outlive this screen's scope
+    let progress = use_hook(|| Signal::new_in_scope(RunView::idle(), dioxus::core::ScopeId::ROOT));
+    let expired = use_hook(|| Signal::new_in_scope(false, dioxus::core::ScopeId::ROOT));
     let port = use_hook(|| start(store.clone(), Rc::clone(settings), link::Signals { progress, expired }));
     use_context_provider(move || port.clone());
 }

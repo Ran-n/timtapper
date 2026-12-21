@@ -2,114 +2,28 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:10:00.000000
-Revised: 2026/12/21 18:53:03.948482
+Revised: 2026/12/21 21:22:29.041156
 
 Bandai TCG+ as rendered (TODO 46), against a local fake of TCG+ (fake_tcg_plus.py), never the real site: Settings
 signed out and in, From TCG+ (imported or not), one event imported with its TCG+ tags, rounds and standings, a run
 stopped by a block and resumed, a user's edit that drops its tag and survives a refresh, and a sign-out that keeps the
-events. The web build has no TCG+ at all. The TCG+ flows run on the Windows build: its data folder takes the fake's
-address and the driven sign-in (`tcg_plus_driven.txt`, `tcg_plus_vault.txt`); Android's data folder is not reachable
-from here yet.
+events. The web build has no TCG+ at all. The live notices are in test_rs_tcg_plus_live.py.
 """
 
-import re
-from datetime import datetime
-from urllib.parse import urlsplit
-
 import pytest
-from fake_tcg_plus import fake_tcg_plus
-from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
-
-from rs_checks import low_contrast, matches_baseline
-
-pytestmark = pytest.mark.snapshot
-
-CONFIG = "tcg_plus_driven.txt"
-LOCAL_HOSTS = ("127.0.0.1", "localhost")
-BASE_LOGGED = re.compile(r"driven build: TCG\+ is at this address.*?base=(\S+)")
-# the fake's events: 2001 entered (a team event, not played), 1001 and 1002 played (past)
-ENTERED, PLAYED, BLOCKED = 2001, 1001, 1002
-# a listed row shows its title (never its id): the fake's titles of those events, from fake_tcg_plus.EVENTS
-TITLES = {ENTERED: "Team Event", PLAYED: "Store Tournament", BLOCKED: "Regionals"}
-
-
-def check(app, name, tmp_path):
-    problems = low_contrast(app.page)
-    matches_baseline(app.name, name, app.capture(), out=tmp_path)
-    assert not problems, f"{name}: text below 4.5:1: {problems}"
-
-
-def only_windows(app):
-    if app.name != "windows":
-        pytest.skip("the TCG+ flows run on the Windows build (its data folder takes the fake's address)")
-
-
-@pytest.fixture
-def fake():
-    """A fake TCG+ for the test; its problems (a call TCG+ would refuse, a path it doesn't know) fail the test."""
-    with fake_tcg_plus() as server:
-        yield server
-        assert not server.problems, server.problems
-
-
-@pytest.fixture
-def tcg(shown, fake):
-    """The Windows app pointed at the fake TCG+ and signed out, on fresh demo data."""
-    only_windows(shown)
-    (shown.data_folder() / CONFIG).write_text(f"base={fake.base}\n", encoding="utf-8")
-    # a fresh app: an import run, its progress and the queue live in the app's memory, so one test's run would
-    # otherwise show in the next test's screens
-    shown.restart()
-    shown.show("/settings")
-    if shown.page.locator("[data-testid=tcg-plus-sign-out]").count():
-        shown.tap("tcg-plus-sign-out")
-    yield shown
-    # every TCG+ client the app built was at this machine's address (the app logs each one's base)
-    bases = BASE_LOGGED.findall(shown.log_text())
-    assert bases, "the app logged no TCG+ address: the calls went unchecked"
-    outside = [base for base in bases if urlsplit(base).hostname not in LOCAL_HOSTS]
-    assert not outside, f"the driven app named other TCG+ addresses: {outside}"
-
-
-def sign_in(app):
-    app.tap("tcg-plus-sign-in")
-    app.page.wait_for_function(
-        "() => document.querySelector('[data-testid=tcg-plus-who]')?.textContent.includes('Player A')"
-    )
-
-
-def open_list(app):
-    app.go("/tcg-plus")
-    app.page.wait_for_selector("[data-testid=tcg-plus-events]")
-    return app.page.locator("[data-testid=tcg-plus-row]")
-
-
-def row_for(app, tcg_id):
-    return app.page.locator("[data-testid=tcg-plus-row]", has_text=TITLES[tcg_id]).first
-
-
-# a listed row holding the title, whose state reads Imported
-IMPORTED_ROW_JS = (
-    "title => [...document.querySelectorAll('[data-testid=tcg-plus-row]')].some(r => "
-    "r.textContent.includes(title) && "
-    "r.querySelector('[data-testid=tcg-plus-state]')?.textContent.includes('Imported'))"
+from tcg_plus_support import (
+    BLOCKED,
+    PLAYED,
+    check,
+    import_row,
+    open_list,
+    row_for,
+    sign_in,
+    stored_id,
+    wait_for_count,
 )
 
-
-def import_row(app, tcg_id):
-    """Imports the listed event; waits until its row says it is imported."""
-    row = row_for(app, tcg_id)
-    row.locator("[data-testid=tcg-plus-import]").click()
-    try:
-        app.page.wait_for_function(IMPORTED_ROW_JS, arg=TITLES[tcg_id], timeout=10_000)
-    except PlaywrightTimeoutError as error:
-        raise AssertionError(f"{TITLES[tcg_id]} never read Imported: {app.page.inner_text('body')[:600]!r}") from error
-    app.settle()
-
-
-def stored_id(app):
-    """The stored event's id of the event route the app is on."""
-    return int(app.state()["screen"].rsplit("/", 1)[1])
+pytestmark = pytest.mark.snapshot
 
 
 @pytest.mark.parametrize(
@@ -187,7 +101,7 @@ def test_a_users_edit_drops_its_tag_and_survives_a_refresh(tcg, fake, tmp_path):
     tcg.show("/settings")
     sign_in(tcg)
     # Refresh is offered on an event that starts today only
-    fake.start_on(PLAYED, datetime.now().strftime("%Y-%m-%d 10:00:00"))
+    fake.start_on(PLAYED, f"{tcg.today()} 10:00:00")
     open_list(tcg)
     import_row(tcg, PLAYED)
     row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-open]").click()
@@ -200,7 +114,17 @@ def test_a_users_edit_drops_its_tag_and_survives_a_refresh(tcg, fake, tmp_path):
     tcg.settle()
     assert tcg.page.locator("[data-testid=tcg-tag]").count() == tags - 1
     open_list(tcg)
+    listed = fake.calls.count("/api/user/my/event")
     row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-refresh]").click()
+    # the refresh reads the list again: the picture is taken once it has, with its three rows
+    wait_for_count(lambda: fake.calls.count("/api/user/my/event"), listed + 1)
+    tcg.page.wait_for_function("() => document.querySelectorAll('[data-testid=tcg-plus-row]').length === 3")
+    tcg.page.wait_for_function("() => !document.body.innerText.includes('Loading your events')")
+    # today's date is shown as a fixed one in the picture, so the baseline holds on every day
+    tcg.page.evaluate(
+        "() => document.querySelectorAll('[data-testid=tcg-plus-row]').forEach(row => {"
+        " if (row.querySelector('.tag')) row.querySelector('.date').textContent = '2026-12-21'; })"
+    )
     tcg.settle()
     assert tcg.event(event_id)["name"] == "Store champs"
     check(tcg, "tcg-plus-edited-dark", tmp_path)

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.721001
-Revised: 2026/12/10 21:15:22.095881
+Revised: 2026/12/21 21:22:28.032890
 
 One real app per target for the whole session; every rendered case runs on each target: Windows (marker
 `rust_windows`), the web (`rust_web`) and Android (`rust_android`), all kept out of the default run. The
@@ -15,6 +15,8 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from tcg_plus_fixtures import fake, tcg  # noqa: F401 (the TCG+ flows' fixtures, for every test here)
 
 TARGETS = [
     pytest.param("windows", marks=pytest.mark.rust_windows),

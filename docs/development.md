@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/21 17:09:29.933615
++ Revised: 	2026/12/21 21:22:27.782376
 -->
 
 # Development guide
@@ -720,9 +720,13 @@ The app's `test-driver` feature (never in a release) makes this possible:
 - the Windows window is cloaked (painted, never on screen) unless `TIMTAPPER_SHOW_TEST_WINDOW=1`;
 - `window.timtapperDriver({cmd})` answers commands (`appearance`, `reset` to the demo events, `clear`, `event`, `go`,
   `close`, `dialogs`, `shared`, `shared_file` for a recorded share's bytes, `real_share` to hand shares to the real
-  platform sheet) and `#timtapper-state` holds the screen, its generation, the events, the language, theme, mode, the
-  latest notice and a count of store writes, so a test can prove an unchanged field saved nothing
-  (`crates/ui/workspace/src/driver/`).
+  platform sheet, `notices` (the system notices recorded: channel, title, text), `notice_real` to post them to the
+  platform's own notifications, `front {on}` (whether the app counts as in front: true or false, null for the page's
+  own answer), `permission_asks` (how often the notification permission was asked for, `timtapper-platform-notify`'s
+  recorder under feature `test-driver`) and `#timtapper-state` holds the screen, its generation, the events, the
+  language, theme, mode, the latest notice and a count of store writes, so a test can prove an unchanged field saved
+  nothing (`crates/ui/workspace/src/driver/`). `reset` forgets the simulator's and the standings' settings too, and the
+  live state of every event it deletes (an id can come back), so one test's settings never reach the next's pictures.
 
 ```sh
 python tests/rendered_rust/build_driven.py              # windows, web and android; or name the ones to build
@@ -1244,18 +1248,25 @@ pause, and keeps its sign-in in `tcg_plus_vault.txt` (plain text, that file only
 `net.rs`'s unit tests check both policies. The owner's wiring is read at each client build, so a test may change the
 address and sign in again.
 
-**Fake TCG+ (tests).** `tests/rendered_rust/fake_tcg_plus.py` serves the client crate's anonymised fixtures (fake
+**Fake TCG+ (tests).** `tests/rendered_rust/fake_tcg_plus.py` (the server; the answers are `fake_tcg_plus_answers.py`, the fixtures' routes) serves the client crate's anonymised fixtures (fake
 names, fixed past dates, the rules flags beside `event` as the live answer sends them). It refuses a call without a
 `Mozilla/5.0` User-Agent (403 page) or a wrong token (401), can block a path once with TCG+'s firewall page, and records
 `problems` (a refusal, an unknown path); a rendered test fails on any problem. The owner's Rust test
 (`src/tcg_plus/owner_tests.rs`) uses the importer's own fake server (`crates/platform/tcg_importer/tests/importer/server.rs`,
 included by path) for the list, an import, a block stopped and resumed, and a renewal after a 401. Run them with
 `cargo test -p timtapper tcg_plus` and `uv run pytest tests/rendered_rust/test_rs_tcg_plus.py -m rust_windows`
-(after `build_driven.py windows`). The rendered flows run on the Windows build only: the web build has no TCG+ (the test
-checks it is absent), and Android's data folder isn't reachable from the tests yet. Each TCG+ flow restarts the Windows
-app first (an import run and its queue live in memory, so one test's would show in the next); the fake's field has 14
-players (the standings table folds past ten). Not covered by the rendered tests yet: the live check's in-app and system
-notices (a recorded system notice and a way to say the page is in front are still to come), and the Android flows.
+(after `build_driven.py windows`). The rendered flows run on the Windows build and on Android (`rust_android`, the same
+cases through the target's `write_data_file`, which copies `tcg_plus_driven.txt` in with `run-as`, and `reach_fake`,
+which is `adb reverse`); the web build has no TCG+ (the test checks it is absent). Each TCG+ flow restarts the app first
+(an import run and its queue live in memory, so one test's would show in the next); the fake's field has 14
+players (the standings table folds past ten). The fake serves a live round with `set_pairing` (the live check reads
+it), holds the final results back with `hold` while an event runs (TCG+'s "not played" answer) and `release`s them
+when it is over. `test_rs_tcg_plus_live.py`'s live tests (`test_live_notices_in_the_app_always_and_by_the_system_only_out_of_front`)
+check the in-app notice, that an in-front app posts no system notice, that a round paired out of front posts exactly one,
+and the end. The live check runs at once when the event screen opens (not after its three minutes), so a test reopens
+the event. The Android tests check the notification permission (asked when the first running event is followed; refused
+and allowed through the system dialog, then Settings' line), and a live notice reaching the system's notification list
+(`dumpsys notification --noredact`, with `notice_real`).
 The Windows app's own loopback is reached directly (`NO_PROXY`): the closed proxy catches only other addresses.
 
 **Tests**: `crates/model/tcg_import/tests` (mapping, titles, games, standings, no I/O); `crates/platform/tcg_importer/tests`

@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/05 21:44:46.731411
-#+ Revised: 	2026/12/21 16:10:28.826929
+#+ Revised: 	2026/12/21 21:22:27.033420
 # ------------------------------------------------------------------------------
 
 # The shell every screen sits in: the routes, the top and navigation bars, notices and the confirm dialog.
@@ -28,6 +28,7 @@ timtapper-ui-event.workspace = true
 timtapper-ui-simulator.workspace = true
 timtapper-ui-stats.workspace = true
 timtapper-ui-tcg-plus.workspace = true
+timtapper-platform-notify = { workspace = true, optional = true }
 dioxus = { workspace = true, features = ["macro", "html", "signals", "hooks", "router"] }
 tracing.workspace = true
 serde_json = { workspace = true, optional = true }
@@ -38,7 +39,7 @@ timtapper-android.workspace = true
 
 [features]
 # the hidden state element the rendered tests read (src/driver_state.rs); never in a release
-test-driver = ["dep:serde_json", "dep:base64", "timtapper-share-sheet/test-driver", "timtapper-ui-shared/test-hooks"]
+test-driver = ["dep:serde_json", "dep:base64", "timtapper-share-sheet/test-driver", "timtapper-ui-shared/test-hooks", "dep:timtapper-platform-notify", "timtapper-platform-notify/test-driver", "timtapper-ui-tcg-plus/test-driver"]
 
 [dev-dependencies]
 dioxus-ssr.workspace = true

@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 08:35:22.872691
-#+ Revised: 	2026/12/21 16:10:27.211564
+#+ Revised: 	2026/12/21 21:22:25.508760
 # ------------------------------------------------------------------------------
 
 # The app: entry point per platform, logging, and the wiring of model, storage and screens.
@@ -68,7 +68,7 @@ web = ["dioxus/web"]
 desktop = ["dioxus/desktop"]
 mobile = ["dioxus/mobile"]
 # what the rendered tests need from the app (src/driver.rs); never in a release
-test-driver = ["timtapper-ui-workspace/test-driver", "timtapper-updater/test-driver", "timtapper-tcg-plus/test-driver"]
+test-driver = ["timtapper-ui-workspace/test-driver", "timtapper-updater/test-driver", "timtapper-tcg-plus/test-driver", "timtapper-platform-notify/test-driver"]
 
 [dev-dependencies]
 timtapper-storage = { workspace = true, features = ["test-probes"] }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:43:39.555717
-+ Revised: 	2026/12/21 17:09:43.792526
++ Revised: 	2026/12/21 22:27:01.648114
 */
 
 //! System notifications: a Windows toast (`WinRT`, under timtapper's app id), an Android notification on the "Live events"
@@ -15,10 +15,15 @@ mod policy;
 mod android;
 #[cfg(not(any(windows, target_os = "android")))]
 mod other;
+#[cfg(feature = "test-driver")]
+mod recorded;
 #[cfg(windows)]
 mod shortcut;
 #[cfg(windows)]
 mod toast;
+
+#[cfg(feature = "test-driver")]
+pub use recorded::{Delivery, Notice, asks, forget, notices, set_delivery};
 
 #[cfg(target_os = "android")]
 use android as platform;
@@ -47,7 +52,25 @@ pub enum NotifyError {
 /// [`NotifyError::Unsupported`] on the web; [`NotifyError::Failed`] when the platform refuses (no permission, notifications
 /// turned off for the app, or the platform call failed).
 pub fn notify(channel: &str, title: &str, body: &str) -> Result<(), NotifyError> {
+    if let Some(recorded) = recorded_notice(channel, title, body) {
+        return recorded;
+    }
     platform::show(Identity::Timtapper, channel, title, body)
+}
+
+/// A driven build records the notice for the tests, unless a test turned the platform's own notices on.
+#[cfg(feature = "test-driver")]
+fn recorded_notice(channel: &str, title: &str, body: &str) -> Option<Result<(), NotifyError>> {
+    if !recorded::recording() {
+        return None;
+    }
+    recorded::record(channel, title, body);
+    Some(Ok(()))
+}
+
+#[cfg(not(feature = "test-driver"))]
+fn recorded_notice(_channel: &str, _title: &str, _body: &str) -> Option<Result<(), NotifyError>> {
+    None
 }
 
 /// Whether the system lets the app show notifications now.
@@ -61,6 +84,8 @@ pub fn access() -> Access {
 /// # Errors
 /// [`NotifyError::Failed`] when the request could not be made.
 pub fn request_permission() -> Result<(), NotifyError> {
+    #[cfg(feature = "test-driver")]
+    recorded::count_ask();
     platform::request_permission()
 }
 
