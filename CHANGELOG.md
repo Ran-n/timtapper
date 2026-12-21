@@ -16,8 +16,9 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 - The database is at schema revision 0007, ready for events gathered from Bandai TCG+: each event and round says where it came from, a round can wait for its leader ("Leader to fill"), each field the person changes on a gathered event is marked as theirs, and each round's standings table is kept. A 0006 database upgrades in place keeping every row; a row the new rules refuse stops the upgrade, with the rule named and the file unchanged
 - Backups: version 4 carries the TCG+ fields, the marks and the standings tables; versions 1 to 3 still restore
-
 - The Bandai TCG+ client (not on any screen yet) reads the player's past events (the history tab, with the flag TCG+ needs), an event's details, each round with its opponent and counts, the standings with the rules and the tiebreakers as fractions, the final placings, the registered deck's leader and the profile. It refreshes the session token, and every call waits its turn: one at a time, two seconds apart, and it stops at the first block from TCG+'s firewall or rate limit
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Changed
 
@@ -31,6 +32,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [2.5.1] — 2026-12-21
 
+### Added
+
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
+
 ### Fixed
 
 - On Android, *Update and restart* failed with "the file couldn't be saved" since 2.4.0. 2.4.0 and 2.5.0 can't fetch this fix themselves: install it once from the release page, and the updates after it work again
@@ -41,6 +47,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 - Tap the logo, wherever it is, and the champion cheers: he squats, jumps with his arms waving and his legs kicking, and his crown wobbles as he lands. Tap again to replay
 - Double-tap the logo in Settings › About to see him full screen; tap beside him, the close button, Escape or Back to close it
+
+### Added
+
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -65,6 +76,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - The Simulator refuses a player count above 100,000 with the event's own sentence, and a count with a sign such as `+4`, as the event does
 - The log's share lines hold a file's type and size, never its name
 - Android: the universal APK installs over the smaller APK of the same version too (Android refused it, and uninstalling to get past that deletes the events)
+
+### Added
+
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -140,6 +156,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [2.3.1] — 2026-12-15
 
+### Added
+
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
+
 ### Fixed
 
 - Android: 2.3.0 opened on a blank dark screen every time; if you're on 2.3.0, install this version's APK from the download page over it (your events are kept), since 2.3.0 can't show its own update
@@ -150,6 +171,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 - The leader picker keeps its search, colours and set as you left them, and your last 30 events each keep the rounds you left open, also after a restart
 - When Android's installer was cancelled, the update banner and Settings › Updates offer **Try again**
+
+### Added
+
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -171,6 +197,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [2.2.0] — 2026-12-14
 
+### Added
+
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
+
 ### Fixed
 
 - Android: on a phone whose Android System WebView was never updated (Android 11's own, for one) the app opened blank or without its fonts, icons and pictures, and the leader picker didn't open properly; it now works there too
@@ -191,11 +222,21 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 - While you play an event with its number of players set, the event shows which top your Swiss record so far is on track for and the ranks it stands for ("On track for Top 64 · about #20–#94 of 300"), updated with every result
 
+### Added
+
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
+
 ### Fixed
 
 - The Windows app is styled again: 2.0.0 and 2.0.1 shipped the program without its stylesheets, pictures and fonts (dx keeps them in a folder beside the exe, which neither the portable exe nor the installer carried), so it ran unstyled, and 2.0.1 also stayed blank for 2 seconds at start; the release now carries them inside the exe
 
 ## [2.0.1] — 2026-12-13
+
+### Added
+
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -238,6 +279,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Made the web version download 2.3 MB less on a first visit: its image library and the leader portraits load only when needed
 - Added the release date of EB05 to the bundled leader catalogue
 
+### Added
+
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
+
 ### Fixed
 
 - Fixed the web version showing no text after an update when the browser had stored a font file badly: each release now asks for its own copy of the fonts
@@ -254,6 +300,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 - Made the web version's first start download the app, Python and Flutter side by side instead of one after another: about 8 s instead of 15 on a fast line
 - Dropped the Windows launchers from the web version's Python archive, so every visitor downloads 0.3 MB less
+
+### Added
+
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -285,6 +336,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Moved the desktop snapshot baselines to `tests/rendered/baselines/desktop/`; web and Android have their own folders beside it
 - Raised the test coverage gate to 100% branch coverage
 
+### Added
+
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
+
 ### Fixed
 
 - Fixed the leader picker's search hint being cut off on narrow screens (in English on 360 dp phones, in Spanish on any 360 dp screen): it now reads "Name, code or color", beside the search icon
@@ -310,6 +366,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 - Removed every portrait taken from another site: all 138 bundled portraits are now cropped from the card art by `scripts/build_leaders.py`
 
+### Added
+
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
+
 ### Fixed
 
 - Fixed the leader portraits that cut off, or missed, the leader's face: all 138 were checked by hand against the full card, each now frames the whole head, and the two-character cards ST12-001 and ST30-001 show both faces
@@ -326,6 +387,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Added the Dracula (with its Alucard light palette) and Rosé Pine (Main and Dawn) themes
 - Added `scripts/build_android.py`: a Google Play bundle or per-ABI APKs signed with the upload key (never the debug key), checked for its certificate and copied into `dist/` with the version in the name
 - Added a privacy policy (PRIVACY.md) for the Google Play listing: nothing collected, public card data downloaded only
+
+### Added
+
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -379,6 +445,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 - Removed the "online" event type: stored online events and those in old backups become "other"
 
+### Added
+
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
+
 ### Fixed
 
 - Fixed rendered share cards and exported backups piling up in the temp folder: ones older than a day are deleted
@@ -396,6 +467,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Added a startup report under the "could not open its database" error: app, Python, SQLite, SQLAlchemy and Alembic versions, the database file with its tables and migration stamp, the bundled migration files and the log of the attempt, selectable so it can be copied off a phone
 
 ## [0.5.1] — 2026-10-12
+
+### Added
+
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -425,6 +501,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 - Removed draws: the OPTCG has none, so rounds are Win or Loss only; stored draws and draws in old backups become losses
 
+### Added
+
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
+
 ### Fixed
 
 - Fixed the event type dropdown clipping "Regional" to "Regiona" at 360 dp
@@ -446,6 +527,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Changed the leader picker's colour filter to a single row of colour dots
 - Changed leader portraits to have a border in the leader's colours
 
+### Added
+
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
+
 ### Fixed
 
 - Fixed the red Shanks (OP09-001) leader portrait showing only his hair
@@ -457,6 +543,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Changed
 
 - Changed the logo from a red card with a gold arc (Spain's flag colors) to a blue card with an orange arc, in the launcher icon, window icon, in-app mark and README wordmark
+
+### Added
+
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -476,6 +567,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Changed the event screen's delete button into a ⋮ menu holding "Delete event", so a destructive action is no longer one tap away
 - Changed event tiles to give the event name its own line, with the record pill beside the leader name, so names are no longer cut short
 - Changed the README into a fuller overview: grouped features, screenshots and a section on regenerating them
+
+### Added
+
+- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
+- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 

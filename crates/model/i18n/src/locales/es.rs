@@ -40,6 +40,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Best of", "Al mejor de"),
     ("Best of 1", "Al mejor de 1"),
     ("Best of 3", "Al mejor de 3"),
+    ("Best still possible: #{n}", "Mejor puesto aún posible: #{n}"),
     ("Black", "Negro"),
     ("Blue", "Azul"),
     ("Built from source", "Compilada desde el código fuente"),
@@ -194,6 +195,10 @@ pub static ES: &[(&str, &str)] = &[
     ("More losses", "Más derrotas"),
     ("More options", "Más opciones"),
     ("More wins", "Más victorias"),
+    (
+        "Most likely: #{from}–#{to}, median #{median} ({trials} simulated)",
+        "Más probable: #{from}–#{to}, mediana #{median} ({trials} simulados)",
+    ),
     ("Name, code or color", "Nombre, código o color"),
     ("National", "Nacional"),
     ("National #{n}", "Nacional #{n}"),
@@ -216,6 +221,10 @@ pub static ES: &[(&str, &str)] = &[
         "¿Aún no está en la lista? Elige este y cámbialo más tarde.",
     ),
     ("Not noted", "Sin anotar"),
+    (
+        "Not saved: the top cut is 0 for none, or a power of two",
+        "No guardado: el top cut es 0 si no hay, o una potencia de dos",
+    ),
     (
         "Not saved: type a whole number from 1 up, or leave the field empty",
         "No se guardó: escribe un número entero desde 1, o deja el campo vacío",
@@ -303,6 +312,7 @@ pub static ES: &[(&str, &str)] = &[
     ("System", "Sistema"),
     ("TC", "TC"),
     ("Tap to choose your leader", "Toca para elegir tu líder"),
+    ("Target", "Objetivo"),
     ("Team battle", "Por equipos"),
     ("Team battle #{n}", "Equipos #{n}"),
     ("Testing", "Testeo"),
@@ -404,7 +414,14 @@ pub static ES: &[(&str, &str)] = &[
     ),
     // "Top cut" is the game's own term, kept as written: not checked against an official translation
     ("Top cut", "Top cut"),
+    (
+        "Top cut: win {n} in a row from #{seed}",
+        "Top cut: gana {n} seguidas desde el #{seed}",
+    ),
     ("Top {n}", "Top {n}"),
+    ("Top {n} is guaranteed", "El Top {n} está asegurado"),
+    ("Top {n} is out of reach", "El Top {n} queda fuera de alcance"),
+    ("Top {n} is still possible", "El Top {n} sigue siendo posible"),
     (
         "Tracked with timtapper · One Piece TCG",
         "Registrado con timtapper · One Piece TCG",
@@ -449,9 +466,11 @@ pub static ES: &[(&str, &str)] = &[
     ("World Championship", "Mundial"),
     ("Worlds #{n}", "Mundial #{n}"),
     ("Worst matchup", "Peor enfrentamiento"),
+    ("Worst still possible: #{n}", "Peor puesto aún posible: #{n}"),
     ("Yellow", "Amarillo"),
     ("You", "Tú"),
     ("You chose turn", "Elegiste el turno"),
+    ("You need {record} from here", "Necesitas {record} desde aquí"),
     (
         "Your data changed in another tab, so this tab stopped saving. Reload this tab to see it; changes made here since are not kept.",
         "Tus datos cambiaron en otra pestaña, así que esta pestaña dejó de guardar. Recarga esta pestaña para verlos; los cambios hechos aquí desde entonces no se guardan.",
@@ -838,6 +857,10 @@ pub static ES: &[(&str, &str)] = &[
     ("{platform} release", "versión oficial para {platform}"),
     ("{players} players", "{players} jugadores"),
     ("{rate} win rate", "{rate} de victorias"),
+    (
+        "{record} from here makes it only on tiebreakers",
+        "{record} desde aquí llega solo por desempate",
+    ),
     ("{shown} of {total} events", "{shown} de {total} eventos"),
     (
         "{shown} of {total} leaders — search to find the rest",
