@@ -194,7 +194,7 @@ def test_the_projection_follows_each_result_while_the_event_is_played(shown):
     shown.show("/event/{newest}")
     type_into(shown, "placement", "")
     line = shown.page.locator("[data-testid=projection]")
-    assert line.inner_text() == "On track for Top 8 · about #3–#10 of 32"
+    assert line.inner_text() == "On track for Top 16 · about #2–#16 of 32", "3-1 after four of five rounds: the exact range"
     round_box(shown, 5).locator("[data-testid=result-cycle]").click()
     shown.settle()
     assert line.inner_text() == "On track for Top 4 · about #2–#6 of 32", "4-1 after the fifth round's win"
@@ -489,3 +489,13 @@ def test_leaving_unchanged_round_notes_saves_nothing(shown):
     box.press("Tab")
     shown.settle()
     assert shown.state()["writes"] == writes
+
+
+def test_simulate_this_event_opens_the_simulator_with_its_field_and_record(shown):
+    # the newest demo event: 32 players, W W L W (3-1 so far) and a fifth round with nothing noted
+    shown.show("/event/{newest}")
+    shown.tap("simulate-event")
+    shown.settle()
+    assert shown.page.locator("[data-testid=sim-players] input").input_value() == "32"
+    assert shown.page.locator("[data-testid=sim-wins-value]").inner_text().strip() == "3"
+    assert shown.page.locator("[data-testid=sim-losses-value]").inner_text().strip() == "1"
