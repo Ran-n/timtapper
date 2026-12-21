@@ -6178,6 +6178,7 @@ dependencies = [
  "timtapper-i18n",
  "timtapper-prefs",
  "timtapper-share-sheet",
+ "timtapper-standings",
  "timtapper-stats",
  "timtapper-storage",
  "timtapper-ui-shared",

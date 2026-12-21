@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/21 14:27:55.009511
++ Revised: 	2026/12/21 15:20:55.602594
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -45,8 +45,8 @@ pub static ES: &[(&str, &str)] = &[
     ("Blue", "Azul"),
     ("Built from source", "Compilada desde el código fuente"),
     (
-        "By wins only: tiebreakers aren't known, so the ranks are an estimate.",
-        "Solo por victorias: no se conocen los desempates, así que los puestos son una estimación.",
+        "By wins only: the best and worst rank still possible, as tiebreakers aren't known.",
+        "Solo por victorias: el mejor y el peor puesto aún posibles, porque los desempates no se conocen.",
     ),
     ("By {author}", "Por {author}"),
     ("Bye", "Bye"),
@@ -146,6 +146,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Flagship Battle", "Flagship Battle"),
     ("Game {n}", "Partida {n}"),
     ("Games", "Partidas"),
+    ("Gathered from Bandai TCG+", "Obtenido de Bandai TCG+"),
     ("Going 1st", "Yendo 1º"),
     ("Going 2nd", "Yendo 2º"),
     ("Green", "Verde"),
@@ -156,6 +157,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Installing Timtapper {version}…", "Instalando Timtapper {version}…"),
     ("L", "D"),
     ("Language", "Idioma"),
+    ("Last updated from TCG+ {when}", "Actualizado desde TCG+ {when}"),
     ("Leader data from optcgapi.com.", "Datos de líderes de optcgapi.com."),
     (
         "Leader portraits are small crops of the official card art, which belongs to its owners.",
@@ -247,9 +249,11 @@ pub static ES: &[(&str, &str)] = &[
     ("Pirates Party", "Pirates Party"),
     ("Pirates Party #{n}", "Pirates Party #{n}"),
     ("Placement", "Puesto"),
+    ("Player", "Jugador"),
     ("Players", "Jugadores"),
     ("Playing", "Jugando"),
     ("Playing {leader}", "Jugando {leader}"),
+    ("Points", "Puntos"),
     (
         "Poppins font: SIL Open Font License 1.1",
         "Fuente Poppins: SIL Open Font License 1.1",
@@ -299,9 +303,13 @@ pub static ES: &[(&str, &str)] = &[
     ("Share matchups", "Compartir enfrentamientos"),
     ("Share result", "Compartir resultado"),
     ("Share summary", "Compartir resumen"),
+    ("Show all {n} players", "Mostrar los {n} jugadores"),
+    ("Show fewer", "Mostrar menos"),
+    ("Simulate this event", "Simular este evento"),
     ("Simulator", "Simulador"),
     ("Skip this version", "Omitir esta versión"),
     ("Source code", "Código fuente"),
+    ("Standings", "Clasificación"),
     ("Stats", "Estadísticas"),
     ("Stop skipping {version}", "Dejar de omitir {version}"),
     ("Store Championship", "Store Championship"),
@@ -311,6 +319,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Swiss", "Suiza"),
     ("System", "Sistema"),
     ("TC", "TC"),
+    ("Table {table}", "Mesa {table}"),
     ("Tap to choose your leader", "Toca para elegir tu líder"),
     ("Target", "Objetivo"),
     ("Team battle", "Por equipos"),
@@ -727,6 +736,7 @@ pub static ES: &[(&str, &str)] = &[
         "la partida {game_no} no forma parte de un al mejor de {best_of}",
     ),
     ("games {record}", "partidas {record}"),
+    ("just now", "justo ahora"),
     (
         "kind must be one of {kinds}",
         "el tipo de ronda tiene que ser uno de {kinds}",
@@ -844,15 +854,19 @@ pub static ES: &[(&str, &str)] = &[
         "went_first must be true, false or None",
         "el turno tiene que ser sí, no o desconocido",
     ),
+    ("{n} d ago", "hace {n} d"),
     ("{n} events", "{n} eventos"),
+    ("{n} h ago", "hace {n} h"),
     (
         "{n} leaders in the catalogue. New sets are added automatically.",
         "{n} líderes en el catálogo. Las colecciones nuevas se añaden solas.",
     ),
+    ("{n} min ago", "hace {n} min"),
     (
         "{n} pictures could not be downloaded",
         "{n} imágenes no se pudieron descargar",
     ),
+    ("{n} players not shown", "{n} jugadores sin mostrar"),
     ("{n} rounds", "{n} rondas"),
     ("{platform} release", "versión oficial para {platform}"),
     ("{players} players", "{players} jugadores"),

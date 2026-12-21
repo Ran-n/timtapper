@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.197183
-+ Revised: 	2026/12/15 21:09:46.702243
++ Revised: 	2026/12/21 15:20:58.055476
 */
 
 //! The event "New event" just made, as it was made (the Python app's (1.5.0) `ui/context.py`'s `draft`): leaving its
@@ -90,3 +90,7 @@ pub fn use_draft() -> Draft {
 pub fn event_path(id: i64) -> String {
     format!("/event/{id}")
 }
+
+/// The path of the rank simulator, for an event's "Simulate this event" (the workspace test pins it to its
+/// `Route::Simulator`).
+pub const SIMULATOR_PATH: &str = "/simulator";

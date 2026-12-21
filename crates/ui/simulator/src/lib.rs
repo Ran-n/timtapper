@@ -1,24 +1,25 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 19:48:10.788572
-+ Revised: 	2026/12/21 14:20:42.688304
++ Revised: 	2026/12/21 15:20:58.229906
 */
 
 //! The Simulator tab: type how many players there are and step a Swiss record (4-1, 3-3 …); it shows the top that
-//! record finishes in and the ranks it stands for (`timtapper_events::standing`, by wins only), and every record of
+//! record finishes in and the best and worst ranks it can still finish at (exact, by wins only), and every record of
 //! as many rounds, best first, the one asked about marked (tap one to ask about it). The field size and the record
 //! are remembered.
 
 mod answer;
 mod controls;
 mod fields;
+mod finish;
 mod outcome;
 mod record;
 mod steppers;
 mod table;
 
 use dioxus::prelude::*;
-use timtapper_events::{COUNT_MAX, Projection, Refusal, StoreError, standing};
+use timtapper_events::{COUNT_MAX, Projection, Refusal, StoreError};
 use timtapper_i18n::{ranks_label, simulated_top};
 use timtapper_prefs::{SIMULATOR_CUT, SIMULATOR_PLAYERS, SIMULATOR_RECORD, SIMULATOR_ROUNDS, SIMULATOR_TARGET};
 use timtapper_standings::{Race, format_for};
@@ -32,6 +33,7 @@ pub use record::{Side, SimRecord};
 use crate::answer::Answer;
 use crate::controls::{Defaults, Limits, kept};
 use crate::fields::{cut_typed, rounds_typed, target_typed};
+use crate::finish::finish_of;
 use crate::outcome::assess;
 
 use crate::{steppers::Steppers, table::RecordTable};
@@ -143,7 +145,7 @@ pub fn SimulatorTab() -> Element {
     let type_players = use_players_typed(players);
     let field = players().map(|n| n.to_string()).unwrap_or_default();
     let current = record();
-    let result = players().and_then(|n| standing(n, current.rounds(), current.wins));
+    let result = players().and_then(|n| finish_of(n, current));
     let rounds = use_signal(|| kept(services.settings.as_ref(), SIMULATOR_ROUNDS, rounds_typed));
     let cut = use_signal(|| kept(services.settings.as_ref(), SIMULATOR_CUT, cut_typed));
     let target = use_signal(|| kept(services.settings.as_ref(), SIMULATOR_TARGET, target_typed));
@@ -197,7 +199,7 @@ fn Projected(projection: Projection, record: SimRecord, on_pick: Callback<SimRec
             span { class: "text", "data-testid": "sim-ranks", {appearance.with_tr(|t| ranks_label(t, projection))} }
         }
         RecordTable { players: projection.players, record, on_pick }
-        p { class: "text sim-note", {tr("By wins only: tiebreakers aren't known, so the ranks are an estimate.")} }
+        p { class: "text sim-note", {tr("By wins only: the best and worst rank still possible, as tiebreakers aren't known.")} }
     }
 }
 

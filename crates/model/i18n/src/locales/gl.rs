@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/21 14:27:55.157802
++ Revised: 	2026/12/21 15:20:55.757368
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -45,8 +45,8 @@ pub static GL: &[(&str, &str)] = &[
     ("Blue", "Azul"),
     ("Built from source", "Compilada desde o código fonte"),
     (
-        "By wins only: tiebreakers aren't known, so the ranks are an estimate.",
-        "Só por vitorias: non se coñecen os desempates, así que os postos son unha estimación.",
+        "By wins only: the best and worst rank still possible, as tiebreakers aren't known.",
+        "Só por vitorias: o mellor e o peor posto aínda posibles, porque os desempates non se coñecen.",
     ),
     ("By {author}", "Por {author}"),
     ("Bye", "Bye"),
@@ -146,6 +146,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Flagship Battle", "Flagship Battle"),
     ("Game {n}", "Partida {n}"),
     ("Games", "Partidas"),
+    ("Gathered from Bandai TCG+", "Obtido de Bandai TCG+"),
     ("Going 1st", "Indo 1º"),
     ("Going 2nd", "Indo 2º"),
     ("Green", "Verde"),
@@ -156,6 +157,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Installing Timtapper {version}…", "Instalando Timtapper {version}…"),
     ("L", "D"),
     ("Language", "Idioma"),
+    ("Last updated from TCG+ {when}", "Actualizado desde TCG+ {when}"),
     ("Leader data from optcgapi.com.", "Datos de líderes de optcgapi.com."),
     (
         "Leader portraits are small crops of the official card art, which belongs to its owners.",
@@ -247,9 +249,11 @@ pub static GL: &[(&str, &str)] = &[
     ("Pirates Party", "Pirates Party"),
     ("Pirates Party #{n}", "Pirates Party #{n}"),
     ("Placement", "Posto"),
+    ("Player", "Xogador"),
     ("Players", "Xogadores"),
     ("Playing", "Xogando"),
     ("Playing {leader}", "Xogando {leader}"),
+    ("Points", "Puntos"),
     (
         "Poppins font: SIL Open Font License 1.1",
         "Fonte Poppins: SIL Open Font License 1.1",
@@ -299,9 +303,13 @@ pub static GL: &[(&str, &str)] = &[
     ("Share matchups", "Compartir enfrontamentos"),
     ("Share result", "Compartir resultado"),
     ("Share summary", "Compartir resumo"),
+    ("Show all {n} players", "Amosar os {n} xogadores"),
+    ("Show fewer", "Amosar menos"),
+    ("Simulate this event", "Simular este evento"),
     ("Simulator", "Simulador"),
     ("Skip this version", "Omitir esta versión"),
     ("Source code", "Código fonte"),
+    ("Standings", "Clasificación"),
     ("Stats", "Estatísticas"),
     ("Stop skipping {version}", "Deixar de omitir {version}"),
     ("Store Championship", "Store Championship"),
@@ -311,6 +319,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Swiss", "Suíza"),
     ("System", "Sistema"),
     ("TC", "TC"),
+    ("Table {table}", "Mesa {table}"),
     ("Tap to choose your leader", "Toca para escoller o teu líder"),
     ("Target", "Obxectivo"),
     ("Team battle", "Por equipos"),
@@ -727,6 +736,7 @@ pub static GL: &[(&str, &str)] = &[
         "a partida {game_no} non forma parte dun ao mellor de {best_of}",
     ),
     ("games {record}", "partidas {record}"),
+    ("just now", "agora mesmo"),
     (
         "kind must be one of {kinds}",
         "o tipo de rolda ten que ser un de {kinds}",
@@ -844,15 +854,19 @@ pub static GL: &[(&str, &str)] = &[
         "went_first must be true, false or None",
         "a quenda ten que ser si, non ou descoñecida",
     ),
+    ("{n} d ago", "hai {n} d"),
     ("{n} events", "{n} eventos"),
+    ("{n} h ago", "hai {n} h"),
     (
         "{n} leaders in the catalogue. New sets are added automatically.",
         "{n} líderes no catálogo. As coleccións novas engádense soas.",
     ),
+    ("{n} min ago", "hai {n} min"),
     (
         "{n} pictures could not be downloaded",
         "{n} imaxes non se puideron descargar",
     ),
+    ("{n} players not shown", "{n} xogadores non amosados"),
     ("{n} rounds", "{n} roldas"),
     ("{platform} release", "versión oficial para {platform}"),
     ("{players} players", "{players} xogadores"),
