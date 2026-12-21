@@ -180,6 +180,10 @@ class Target:
             files=[{"name": name, "mimeType": "application/json", "buffer": data}]
         )
 
+    def data_folder(self) -> Path | None:
+        """The folder the app keeps its data in, where a test may leave a file for it (Windows); None elsewhere."""
+        return None
+
     def quit(self) -> None:
         raise NotImplementedError
 

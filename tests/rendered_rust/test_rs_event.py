@@ -194,7 +194,9 @@ def test_the_projection_follows_each_result_while_the_event_is_played(shown):
     shown.show("/event/{newest}")
     type_into(shown, "placement", "")
     line = shown.page.locator("[data-testid=projection]")
-    assert line.inner_text() == "On track for Top 16 · about #2–#16 of 32", "3-1 after four of five rounds: the exact range"
+    assert line.inner_text() == "On track for Top 16 · about #2–#16 of 32", (
+        "3-1 after four of five rounds: the exact range"
+    )
     round_box(shown, 5).locator("[data-testid=result-cycle]").click()
     shown.settle()
     assert line.inner_text() == "On track for Top 4 · about #2–#6 of 32", "4-1 after the fifth round's win"

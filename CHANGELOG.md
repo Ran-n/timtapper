@@ -10,6 +10,8 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
 ### Added
 
 - Live notices (Bandai TCG+) also go out as system notifications when Timtapper isn't in front (never twice while you look at it): a Windows toast, or an Android notification on the "Live events" channel that opens the app when tapped. Android asks for the notification permission when the first running event is followed or the live notices are turned on; a refusal (or notifications switched off in the system settings) shows a line in Settings. On Windows the toast needs a Start-menu shortcut that names the app: the installer's `Timtapper.lnk`, or one the app writes on its first toast (a portable build too). The web has no system notifications
@@ -24,10 +26,12 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - The Bandai TCG+ client (not on any screen yet) reads the player's past events (the history tab, with the flag TCG+ needs), an event's details, each round with its opponent and counts, the standings with the rules and the tiebreakers as fractions, the final placings, the registered deck's leader and the profile. It refreshes the session token, and every call waits its turn: one at a time, two seconds apart, and it stops at the first block from TCG+'s firewall or rate limit
 - The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
 - A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
+- Bandai TCG+ is tested without TCG+: a driven (test) build calls only a local fake server and keeps its sign-in in a test file, and a release client refuses plain http
 - Bandai TCG+ sign-in, on Windows and Android (the platform part; no screen yet): a sign-in window opens TCG+'s site with a clean profile, and the session token is kept in Windows Credential Manager or the Android Keystore, never in a backup and never in a log
 
 ### Changed
 
+- Test builds never reach Bandai TCG+: they call a local fake (only `http://127.0.0.1`) and keep a fake sign-in in their own data folder; a release still sends the sign-in only over https
 - The event screen's "On track for" line and the simulator's records use the exact best and worst finish still possible (the standings bounds, by wins only) instead of the binomial estimate; a linked event's line uses its latest stored standings table, and the bounds are memoised so a redraw doesn't search again
 - The binomial "Event::projection" and its estimate left the events model (no screen used them; the standings bounds replace them)
 - The database refuses what the code assumed: a date's shape, names up to 120 characters, card codes up to their widths, flags that are 0 or 1, at most 64 rounds per event, and no game past its round's best of (part of the same schema revision as the TCG+ import)
