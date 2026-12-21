@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/21 15:24:54.307552
++ Revised: 	2026/12/21 16:10:28.043616
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -36,6 +36,11 @@ pub static ES: &[(&str, &str)] = &[
     ("Automatic win", "Victoria automática"),
     ("Back", "Atrás"),
     ("Backup", "Copia de seguridad"),
+    ("Bandai TCG+", "Bandai TCG+"),
+    (
+        "Bandai TCG+ shows your events, pairings and standings. Timtapper signs in to it in a window and only reads from it.",
+        "Bandai TCG+ muestra tus eventos, emparejamientos y clasificaciones. Timtapper inicia sesión en él en una ventana y solo lee datos.",
+    ),
     ("Best matchup", "Mejor enfrentamiento"),
     ("Best of", "Al mejor de"),
     ("Best of 1", "Al mejor de 1"),
@@ -81,12 +86,20 @@ pub static ES: &[(&str, &str)] = &[
         "No se pudieron descargar los líderes — revisa tu conexión e inténtalo de nuevo",
     ),
     (
+        "Could not keep your TCG+ sign-in on this device.",
+        "No se pudo guardar tu inicio de sesión de TCG+ en este dispositivo.",
+    ),
+    (
         "Could not open the file picker ({error})",
         "No se pudo abrir el selector de archivos ({error})",
     ),
     ("Could not open this text", "No se pudo abrir este texto"),
     ("Could not read that file", "No se pudo leer ese archivo"),
     ("Could not read the data.", "No se pudieron leer los datos."),
+    (
+        "Could not read your events from TCG+.",
+        "No se pudieron leer tus eventos de TCG+.",
+    ),
     ("Could not save the change.", "No se pudo guardar el cambio."),
     (
         "Could not save this setting — it applies until the app restarts",
@@ -131,6 +144,10 @@ pub static ES: &[(&str, &str)] = &[
     ("Event type", "Tipo de evento"),
     ("Events", "Eventos"),
     ("Events restored: {n}", "Eventos restaurados: {n}"),
+    (
+        "Events you imported stay on this device after you sign out.",
+        "Los eventos que importaste siguen en este dispositivo después de cerrar sesión.",
+    ),
     ("Every record after {n} rounds", "Cada récord tras {n} rondas"),
     ("Export backup", "Exportar copia"),
     ("Extra Battle #{n}", "Extra Battle #{n}"),
@@ -144,6 +161,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Filters", "Filtros"),
     ("Flagship #{n}", "Flagship #{n}"),
     ("Flagship Battle", "Flagship Battle"),
+    ("From TCG+", "Desde TCG+"),
     ("Game {n}", "Partida {n}"),
     ("Games", "Partidas"),
     ("Going 1st", "Yendo 1º"),
@@ -152,7 +170,14 @@ pub static ES: &[(&str, &str)] = &[
     ("Heroines Battle", "Heroines Battle"),
     ("Heroines Battle #{n}", "Heroines Battle #{n}"),
     ("Hide", "Ocultar"),
+    ("Import", "Importar"),
+    ("Import all", "Importar todos"),
     ("Import backup", "Importar copia"),
+    (
+        "Import cancelled at {done} of {total}. Resume to continue.",
+        "Importación cancelada en {done} de {total}. Reanuda para continuar.",
+    ),
+    ("Imported", "Importado"),
     ("Installing Timtapper {version}…", "Instalando Timtapper {version}…"),
     ("L", "D"),
     ("Language", "Idioma"),
@@ -169,6 +194,7 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("Licence: {licence}", "Licencia: {licence}"),
     ("Light", "Claro"),
+    ("Loading your events…", "Cargando tus eventos…"),
     ("Local #{n}", "Local #{n}"),
     ("Locals", "Locales"),
     (
@@ -190,6 +216,7 @@ pub static ES: &[(&str, &str)] = &[
         "Material Icons: Apache License 2.0",
         "Iconos Material: licencia Apache 2.0",
     ),
+    ("Member number {member}", "Número de socio {member}"),
     ("MiB", "MiB"),
     ("Mode", "Modo"),
     ("More losses", "Más derrotas"),
@@ -216,6 +243,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Not a valid backup: {error}", "No es una copia válida: {error}"),
     ("Not checked yet", "Aún sin comprobar"),
     ("Not enough games", "No hay partidas suficientes"),
+    ("Not imported", "Sin importar"),
     (
         "Not listed yet? Pick this one and change it later.",
         "¿Aún no está en la lista? Elige este y cámbialo más tarde.",
@@ -236,6 +264,7 @@ pub static ES: &[(&str, &str)] = &[
         "On track to finish outside the top {n}",
         "En camino a quedar fuera del top {n}",
     ),
+    ("Open", "Abrir"),
     ("Opening…", "Abriendo…"),
     ("Opp", "Rival"),
     ("Opponent", "Rival"),
@@ -260,6 +289,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Recent form", "Forma reciente"),
     ("Record", "Récord"),
     ("Red", "Rojo"),
+    ("Refresh", "Actualizar"),
     ("Regional", "Regional"),
     ("Regional #{n}", "Regional #{n}"),
     ("Release #{n}", "Lanzamiento #{n}"),
@@ -278,11 +308,33 @@ pub static ES: &[(&str, &str)] = &[
     ("Restore this backup?", "¿Restaurar esta copia?"),
     ("Result", "Resultado"),
     ("Result — tap to change", "Resultado — toca para cambiar"),
+    ("Resume", "Reanudar"),
     ("Round kind", "Tipo de ronda"),
     ("Round notes", "Notas de la ronda"),
     (
         "Round {n}: the games this change drops hold results or turn orders, which will be removed.",
         "Ronda {n}: las partidas que este cambio quita tienen resultados o turnos anotados, que se eliminarán.",
+    ),
+    ("Round {round} is paired", "La ronda {round} está emparejada"),
+    (
+        "Round {round} is paired: a bye",
+        "La ronda {round} está emparejada: un bye",
+    ),
+    (
+        "Round {round} is paired: an automatic loss",
+        "La ronda {round} está emparejada: una derrota automática",
+    ),
+    (
+        "Round {round} is paired: table {table}",
+        "La ronda {round} está emparejada: mesa {table}",
+    ),
+    (
+        "Round {round} is paired: table {table} vs. {name}",
+        "La ronda {round} está emparejada: mesa {table} vs. {name}",
+    ),
+    (
+        "Round {round} is paired: vs. {name}",
+        "La ronda {round} está emparejada: vs. {name}",
     ),
     ("Rounds", "Rondas"),
     (
@@ -299,10 +351,19 @@ pub static ES: &[(&str, &str)] = &[
     ("Share matchups", "Compartir enfrentamientos"),
     ("Share result", "Compartir resultado"),
     ("Share summary", "Compartir resumen"),
+    ("Sign in to Bandai TCG+", "Iniciar sesión en Bandai TCG+"),
+    (
+        "Sign in to Bandai TCG+ in Settings to see your events.",
+        "Inicia sesión en Bandai TCG+ en Ajustes para ver tus eventos.",
+    ),
+    ("Sign out", "Cerrar sesión"),
+    ("Signed in as {name}", "Sesión iniciada como {name}"),
+    ("Signed in to Bandai TCG+", "Sesión iniciada en Bandai TCG+"),
     (
         "Signing in to TCG+ isn't available on this platform.",
         "Iniciar sesión en TCG+ no está disponible en esta plataforma.",
     ),
+    ("Signing in…", "Iniciando sesión…"),
     ("Simulator", "Simulador"),
     ("Skip this version", "Omitir esta versión"),
     ("Source code", "Código fuente"),
@@ -355,6 +416,14 @@ pub static ES: &[(&str, &str)] = &[
     (
         "The event and all its rounds will be removed. This can't be undone.",
         "Se eliminarán el evento y todas sus rondas. No se puede deshacer.",
+    ),
+    (
+        "The event has ended: you finished #{place}",
+        "El evento ha terminado: quedaste #{place}",
+    ),
+    (
+        "The event has ended: you finished #{place} of {players}",
+        "El evento ha terminado: quedaste #{place} de {players}",
     ),
     ("The final", "La final"),
     (
@@ -459,6 +528,7 @@ pub static ES: &[(&str, &str)] = &[
         "Timtapper's rules refused a part of this event (for example, more rounds than an event can hold).",
         "Las reglas de Timtapper rechazaron una parte de este evento (por ejemplo, más rondas de las que caben en un evento).",
     ),
+    ("Today", "Hoy"),
     ("Top cut", "Top cut"),
     (
         "Top cut: win {n} in a row from #{seed}",
@@ -476,6 +546,8 @@ pub static ES: &[(&str, &str)] = &[
     ("Treasure Cup #{n}", "Treasure Cup #{n}"),
     ("Try again", "Reintentar"),
     ("Try another search or filter.", "Prueba otra búsqueda u otro filtro."),
+    ("Turn live notices off", "Desactivar avisos en directo"),
+    ("Turn live notices on", "Activar avisos en directo"),
     ("Turn order", "Orden de turno"),
     ("Turn order — tap to change", "Orden de turno — toca para cambiar"),
     ("Type", "Tipo"),
@@ -494,6 +566,10 @@ pub static ES: &[(&str, &str)] = &[
     ("W-L", "V-D"),
     ("Went 1st", "Fui 1º"),
     ("Went 2nd", "Fui 2º"),
+    (
+        "While an event is open and running, Timtapper says when a round is paired and when the event ends.",
+        "Mientras un evento está abierto y en curso, Timtapper avisa cuando una ronda se empareja y cuando termina el evento.",
+    ),
     ("Who chose the turn", "Quién eligió el turno"),
     (
         "Who chose the turn order — tap to change",
@@ -520,10 +596,19 @@ pub static ES: &[(&str, &str)] = &[
         "You didn't play this event on TCG+, so it can't be imported.",
         "No jugaste este evento en TCG+, así que no se puede importar.",
     ),
+    ("You have no events on TCG+ yet.", "Todavía no tienes eventos en TCG+."),
     ("You need {record} from here", "Necesitas {record} desde aquí"),
+    (
+        "Your TCG+ sign-in has expired. Sign in again to keep importing.",
+        "Tu inicio de sesión de TCG+ ha caducado. Inicia sesión de nuevo para seguir importando.",
+    ),
     (
         "Your TCG+ sign-in has expired. Sign in again, then resume the import.",
         "Tu inicio de sesión en TCG+ ha caducado. Vuelve a iniciar sesión y reanuda la importación.",
+    ),
+    (
+        "Your TCG+ sign-in stays on this device; Timtapper only reads your events from TCG+.",
+        "Tu inicio de sesión de TCG+ se queda en este dispositivo; Timtapper solo lee tus eventos de TCG+.",
     ),
     (
         "Your data changed in another tab, so this tab stopped saving. Reload this tab to see it; changes made here since are not kept.",
@@ -897,6 +982,15 @@ pub static ES: &[(&str, &str)] = &[
     (
         "went_first must be true, false or None",
         "el turno tiene que ser sí, no o desconocido",
+    ),
+    ("{done} of {total}", "{done} de {total}"),
+    (
+        "{done} of {total} imported · {skipped} skipped",
+        "{done} de {total} importados · {skipped} omitidos",
+    ),
+    (
+        "{done} of {total} · importing {title}",
+        "{done} de {total} · importando {title}",
     ),
     ("{n} events", "{n} eventos"),
     (

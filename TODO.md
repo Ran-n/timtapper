@@ -375,6 +375,11 @@ registered deck's leader), the player's to pick elsewhere.
    a Monte Carlo of the remaining Swiss rounds for "likely"; top cut as single elimination.
 8. **Screens**: Settings section, Events "From TCG+" list and import run, event screen provenance tags + refresh +
    standings table, simulator upgrade, notifications (Android notification, Windows toast); every locale.
+   *Status (2026-12-21):* done: the Settings section, the "From TCG+" list, the import run with progress, cancel,
+   resume and stop reasons, Refresh, the live refresh every 3 minutes with in-app notices (and their switch), the
+   wiring (owner task, prefs queue, vault), every locale. Still open: the event screen's provenance tags, standings
+   table and simulator (other agent's screens), OS notifications (Windows toast, Android notification), the rendered
+   suite, and the driven Windows run.
 
 ### Tests
 - Parsers against recorded (anonymised) responses; refusal and expiry paths; the token never logged.

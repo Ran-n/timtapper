@@ -49,6 +49,14 @@ about you or your matches:
   yours; they ask only for your own events, rounds and standings, one call at a time with a pause between them. Bandai's
   privacy policy covers what Bandai does with them. The web version has no sign-in.
 
+**What timtapper reads from Bandai TCG+, and keeps.** Only your own events: the list of events you entered or played,
+each event's details, the rounds you played (the opponent's name and member number, the table, the result), the
+standings of the events you played (every player's rank, name, member number and record), the final placings, your
+registered deck's leader, and your profile (name and member number). The other players' names and member numbers from
+the standings and rounds are kept with the event, on your device and in the backup files you make. Timtapper sends
+none of it anywhere else. Your name and member number are kept on the device so Settings can show them offline; "Sign
+out" clears them, and the imported events stay until you delete them.
+
 The web version is itself downloaded from **GitHub Pages** (timtapper.breren.com), **Codeberg Pages**
 (ran-n.codeberg.page) or **GitLab Pages** (ran-n.gitlab.io); after that it runs entirely in your browser and sends
 nothing back. Everything it runs comes from that same site; the only other sites it asks are the card-data ones

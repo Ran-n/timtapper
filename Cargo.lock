@@ -5942,8 +5942,12 @@ dependencies = [
  "timtapper-share-sheet",
  "timtapper-stats",
  "timtapper-storage",
+ "timtapper-tcg-import",
+ "timtapper-tcg-importer",
+ "timtapper-tcg-plus",
  "timtapper-tcg-plus-session",
  "timtapper-ui-shared",
+ "timtapper-ui-tcg-plus",
  "timtapper-ui-workspace",
  "timtapper-updater",
  "tracing",
@@ -6279,6 +6283,7 @@ dependencies = [
  "timtapper-share-sheet",
  "timtapper-storage",
  "timtapper-ui-shared",
+ "timtapper-ui-tcg-plus",
  "tracing",
  "tracing-subscriber",
 ]
@@ -6335,6 +6340,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "timtapper-ui-tcg-plus"
+version = "2.5.1"
+dependencies = [
+ "dioxus",
+ "dioxus-ssr",
+ "timtapper-clock",
+ "timtapper-events",
+ "timtapper-i18n",
+ "timtapper-prefs",
+ "timtapper-storage",
+ "timtapper-tcg-import",
+ "timtapper-ui-shared",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "timtapper-ui-workspace"
 version = "2.5.1"
 dependencies = [
@@ -6354,6 +6376,7 @@ dependencies = [
  "timtapper-ui-shared",
  "timtapper-ui-simulator",
  "timtapper-ui-stats",
+ "timtapper-ui-tcg-plus",
  "tracing",
 ]
 

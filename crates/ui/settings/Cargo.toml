@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/05 21:44:44.233917
-#+ Revised: 	2026/12/07 23:29:12.106357
+#+ Revised: 	2026/12/21 16:10:28.485217
 # ------------------------------------------------------------------------------
 
 # The Settings tab: language, theme and mode, the leader update, and backups.
@@ -24,6 +24,7 @@ timtapper-i18n.workspace = true
 timtapper-share-sheet.workspace = true
 timtapper-storage.workspace = true
 timtapper-ui-shared.workspace = true
+timtapper-ui-tcg-plus.workspace = true
 dioxus = { workspace = true, features = ["macro", "html", "signals", "hooks", "router"] }
 tracing.workspace = true
 # About reads its licence texts through the page's fetch
