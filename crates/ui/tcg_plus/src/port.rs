@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.429634
-+ Revised: 	2026/12/21 16:10:33.653064
++ Revised: 	2026/12/21 17:09:42.071858
 */
 
 //! What the TCG+ screens ask of the app: the sign-in, the listing, the import run and the live refresh. The app does
@@ -129,8 +129,15 @@ pub trait TcgPlusPort {
     fn expired(&self) -> Signal<bool>;
     /// Whether the live notices are on (a setting, kept on the device).
     fn live_notices(&self) -> bool;
-    /// Turns the live notices on or off, and keeps the choice.
+    /// Turns the live notices on or off, and keeps the choice. Turning them on asks the system for the permission the
+    /// notices need, where the system has one.
     fn set_live_notices(&self, notices: LiveNotices);
+    /// Shows a live notice as a system notification too, on `channel`, titled `title` (outside the app, where the
+    /// person can't see the app's own notice).
+    fn system_notice(&self, channel: &str, title: &str, text: &str);
+    /// Whether the system blocks the app's notifications now (the permission is not granted, or they are switched off
+    /// in the system settings).
+    fn system_notices_blocked(&self) -> bool;
     /// Signs in with TCG+'s window; the answer is the text the screens show when it fails (in `lang`).
     fn sign_in(&self, lang: Lang) -> LocalFuture<Result<(), String>>;
     /// Forgets the sign-in, the cached account and the queued imports; imported events stay.

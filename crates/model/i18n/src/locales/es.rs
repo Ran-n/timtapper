@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/21 16:10:28.043616
++ Revised: 	2026/12/21 17:09:41.627692
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -37,6 +37,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Back", "Atrás"),
     ("Backup", "Copia de seguridad"),
     ("Bandai TCG+", "Bandai TCG+"),
+    ("Bandai TCG+ event", "Evento de Bandai TCG+"),
     (
         "Bandai TCG+ shows your events, pairings and standings. Timtapper signs in to it in a window and only reads from it.",
         "Bandai TCG+ muestra tus eventos, emparejamientos y clasificaciones. Timtapper inicia sesión en él en una ventana y solo lee datos.",
@@ -196,6 +197,7 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("Licence: {licence}", "Licencia: {licence}"),
     ("Light", "Claro"),
+    ("Live events", "Eventos en directo"),
     ("Loading your events…", "Cargando tus eventos…"),
     ("Local #{n}", "Local #{n}"),
     ("Locals", "Locales"),
@@ -260,6 +262,10 @@ pub static ES: &[(&str, &str)] = &[
         "No se guardó: escribe un número entero desde 1, o deja el campo vacío",
     ),
     ("Notes", "Notas"),
+    (
+        "Notifications are off in the system settings: allow them for Timtapper to see live notices outside the app.",
+        "Las notificaciones están desactivadas en los ajustes del sistema: permítelas para Timtapper para ver los avisos en directo fuera de la app.",
+    ),
     ("On track for Top {n}", "En camino al Top {n}"),
     ("On track for the final", "En camino a la final"),
     (
@@ -576,8 +582,8 @@ pub static ES: &[(&str, &str)] = &[
     ("Went 1st", "Fui 1º"),
     ("Went 2nd", "Fui 2º"),
     (
-        "While an event is open and running, Timtapper says when a round is paired and when the event ends.",
-        "Mientras un evento está abierto y en curso, Timtapper avisa cuando una ronda se empareja y cuando termina el evento.",
+        "While an event is open and running, Timtapper says when a round is paired and when the event ends, in the app and as a system notification.",
+        "Mientras un evento está abierto y en curso, Timtapper avisa cuando una ronda se empareja y cuando termina el evento, en la app y como notificación del sistema.",
     ),
     ("Who chose the turn", "Quién eligió el turno"),
     (

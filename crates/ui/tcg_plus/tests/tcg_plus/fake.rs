@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:21.052891
-+ Revised: 	2026/12/21 16:10:34.924901
++ Revised: 	2026/12/21 17:09:42.457409
 */
 
 //! A scripted TCG+ port and the page that shows the screens with it, rendered to HTML (dioxus-ssr).
@@ -81,6 +81,12 @@ impl TcgPlusPort for Scripted {
 
     fn set_live_notices(&self, notices: LiveNotices) {
         *self.notices.borrow_mut() = notices == LiveNotices::On;
+    }
+
+    fn system_notice(&self, _channel: &str, _title: &str, _text: &str) {}
+
+    fn system_notices_blocked(&self) -> bool {
+        false
     }
 
     fn sign_in(&self, _lang: Lang) -> LocalFuture<Result<(), String>> {

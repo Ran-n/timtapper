@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/21 15:26:22.509759
++ Revised: 	2026/12/21 17:09:30.106307
 -->
 
 # Changelog
@@ -12,6 +12,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
+- Live notices (Bandai TCG+) also go out as system notifications: a Windows toast, or an Android notification on the
+  "Live events" channel that opens the app when tapped. Android asks for the notification permission only when the
+  live notices are turned on; a refusal (or notifications switched off in the system settings) shows a line in
+  Settings. On Windows the toast needs a Start-menu shortcut that names the app: the installer's `Timtapper.lnk`, or
+  one the app writes on its first toast (a portable build too). The web has no system notifications.
 - Bandai TCG+ in the app (Windows and Android; the web version has none of it): Settings › Bandai TCG+ signs in and out, shows the player's name and member number (kept for offline use), and switches the live notices on or off. Events › "From TCG+" lists the player's entered and past events, newest first, each imported or not; one event is imported or refreshed, "Import all" runs in the background with its progress (12 of 354 · importing …), and Cancel and Resume stop and continue it with the reason in words. A running event (today) offers Refresh. While a TCG+ event that starts today is open, it is refreshed every three minutes, and the app says in a notice when a round is paired and when the event has ended. Not done yet: Windows toast and Android system notifications (the notices are in-app only)
 - Bandai TCG+ events can be gathered into the app (no screen yet): the player's entered and past events, marked when stored; one event imported or refreshed with its rounds, results, opponents' names and numbers, the final standings table saved per round, the own leader from the registered deck; an "import all" run that is queued, one event at a time, stops at a block or an expired sign-in and resumes (after a new sign-in, when the old one expired), and can be cancelled; an event that can't be imported says why, in the person's language (not played, no date, unsupported, refused by the rules). A refresh keeps what the person changed and any round the person added by hand
 - Events gathered from Bandai TCG+ show a **TCG+** tag beside each field and round that came from TCG+ (none on your own data or on a field you changed), say when they were last updated, and offer **Leader to fill** on a round whose opponent's leader isn't picked; a round shows its table and the opponent's name

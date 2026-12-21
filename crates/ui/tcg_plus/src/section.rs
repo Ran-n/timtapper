@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.874020
-+ Revised: 	2026/12/21 16:10:34.559119
++ Revised: 	2026/12/21 17:09:42.299337
 */
 
 //! Settings' Bandai TCG+ section: signed out, the sign-in (its failure in words); signed in, the player's name and
@@ -157,7 +157,10 @@ fn SignedIn(version: Signal<u64>) -> Element {
     };
     rsx! {
         AccountLines { account }
-        p { class: "text note", {appearance.tr("While an event is open and running, Timtapper says when a round is paired and when the event ends.")} }
+        p { class: "text note", {appearance.tr("While an event is open and running, Timtapper says when a round is paired and when the event ends, in the app and as a system notification.")} }
+        if notices && port.system_notices_blocked() {
+            p { class: "text note", "data-testid": "tcg-plus-notices-blocked", {appearance.tr("Notifications are off in the system settings: allow them for Timtapper to see live notices outside the app.")} }
+        }
         div { class: "buttons",
             button { class: "tonal-button", "data-testid": "tcg-plus-live-notices", onclick: toggle, "{notice_label}" }
             button { class: "tonal-button", "data-testid": "tcg-plus-sign-out", onclick: sign_out,

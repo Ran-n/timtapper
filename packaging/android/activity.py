@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 23:53:18.605889
-Revised: 2026/12/21 14:43:16.684866
+Revised: 2026/12/21 17:09:42.973957
 
 Put timtapper's own Android parts into the Gradle project dx generated, before Gradle builds it (dx 0.7.10 writes
 its own project on every build):
@@ -34,6 +34,7 @@ SOURCES = (
     HERE / "UpdateInstaller.kt",
     HERE / "TcgPlusSignIn.kt",
     HERE / "TokenVault.kt",
+    HERE / "LiveNotifier.kt",
 )
 MAIN = Path("app") / "src" / "main"
 GENERATED = MAIN / "kotlin" / "dev" / "dioxus" / "main" / "MainActivity.kt"
@@ -51,6 +52,7 @@ PROVIDER = """
     """
 
 PERMISSION = '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n'
+NOTIFICATION_PERMISSION = '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'
 
 PATHS_XML = """<?xml version="1.0" encoding="utf-8"?>
 <!-- what timtapper hands to other apps: shared cards (MainActivity.shareFile) -->
@@ -86,6 +88,7 @@ def install_activity(gradle_project: Path) -> None:
         shutil.copyfile(source, target.parent / source.name)
     take_config_changes(manifest)
     add_provider(manifest)
+    add_notification_permission(manifest)
     paths = gradle_project / PATHS
     paths.parent.mkdir(parents=True, exist_ok=True)
     paths.write_text(PATHS_XML, encoding="utf-8")
@@ -103,6 +106,18 @@ def take_config_changes(manifest: Path) -> None:
     tag = re.sub(r'\s*android:configChanges="[^"]*"', "", activity.group())
     tag = tag.replace("<activity", f'<activity android:configChanges="{CONFIG_CHANGES}"', 1)
     manifest.write_text(text[: activity.start()] + tag + text[activity.end() :], encoding="utf-8")
+
+
+def add_notification_permission(manifest: Path) -> None:
+    """The notification permission (Android 13 and later asks the person for it, when live notices are turned on) in
+    `manifest`, once. It is separate from `add_provider`, whose early return would skip it on a manifest patched
+    before."""
+    text = manifest.read_text(encoding="utf-8")
+    if NOTIFICATION_PERMISSION in text:
+        return
+    if text.count("<application") != 1:
+        raise SystemExit(f"{manifest}: expected one <application>, dx changed its manifest")
+    manifest.write_text(text.replace("<application", NOTIFICATION_PERMISSION + "\n    <application"), encoding="utf-8")
 
 
 def add_provider(manifest: Path) -> None:

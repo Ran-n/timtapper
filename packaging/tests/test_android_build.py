@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:25.587195
-Revised: 2026/12/20 17:15:21.012341
+Revised: 2026/12/21 17:09:43.268626
 
 packaging/android/build.py, activity.py and launcher_icon.py: version codes, file names, checksums, the manifest's
 FileProvider and the launcher icon, without building anything.
@@ -190,6 +190,20 @@ def test_the_activity_and_file_provider_go_in_once(tmp_path):
     assert "updates" not in paths  # an update goes to Android through a session, not the provider
     for source in activity.SOURCES:
         assert (project / activity.GENERATED).parent.joinpath(source.name).read_text() == source.read_text()
+
+
+def test_the_notification_permission_goes_in_once_even_after_the_provider(tmp_path):
+    project = gradle_project(tmp_path)
+    activity.install_activity(project)
+    manifest_path = project / activity.MANIFEST
+    text = manifest_path.read_text().replace(activity.NOTIFICATION_PERMISSION + "\n", "")
+    manifest_path.write_text(text)  # a manifest patched before the permission existed
+    activity.add_notification_permission(manifest_path)
+    activity.add_notification_permission(manifest_path)
+    manifest = manifest_path.read_text()
+    assert manifest.count("android.permission.POST_NOTIFICATIONS") == 1
+    assert manifest.index("POST_NOTIFICATIONS") < manifest.index("<application")
+    assert (project / activity.GENERATED).parent.joinpath("LiveNotifier.kt").exists()
 
 
 def test_an_update_is_installed_through_a_package_installer_session():

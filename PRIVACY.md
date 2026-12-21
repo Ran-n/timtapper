@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 11:08:24.982110
-+ Revised: 	2026/12/21 14:43:15.951402
++ Revised: 	2026/12/21 17:09:30.375517
 -->
 
 # Privacy policy
@@ -29,6 +29,12 @@ stays on your device only: Windows Credential Manager holds it on Windows, and t
 Android, under a key that stays in the system. Neither copy goes into a backup file, the app's database or its log.
 Android's own backup doesn't copy it either. The sign-in window keeps no copy of its own: its site storage and its
 browser profile are cleared after each sign-in.
+
+**Notifications.** With live notices on, Timtapper shows the round and result news as system notifications. Android
+asks for the notification permission (`POST_NOTIFICATIONS`) only when you turn the notices on, and a notification
+holds the opponent's name. On Windows, the toast needs a Start-menu shortcut named `Timtapper.lnk` in your Programs
+folder that names the app; the app writes it there on the first toast, a portable build included. Nothing leaves the
+device for a notification.
 
 ## Network requests
 
