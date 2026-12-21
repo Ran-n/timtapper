@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.792025
-+ Revised: 	2026/12/15 14:43:26.166971
++ Revised: 	2026/12/21 08:11:48.851604
 */
 
 //! Putting an update in place, on scratch files (never the test binary): the swap and its rollback, the start-up
@@ -79,13 +79,12 @@ fn the_start_up_cleanups_take_only_their_own_old_files() {
     assert_eq!(left, ["notes.txt", "timtapper.exe"]);
 
     let downloads = tempfile::tempdir().expect("dir");
-    let live = std::fs::File::create(downloads.path().join("timtapper-update-1-2")).expect("created");
-    live.try_lock().expect("locked");
+    write(&downloads.path().join("timtapper-update-1-2"), b"a fresh download");
     write(&downloads.path().join("other.bin"), b"not ours");
     clean_leftovers(downloads.path());
     assert!(
         downloads.path().join("timtapper-update-1-2").exists(),
-        "a locked download is left"
+        "a fresh download is left"
     );
     assert!(downloads.path().join("other.bin").exists());
 }
@@ -152,6 +151,8 @@ fn installed_at(folder: &str, version: &str) -> Memory {
     record
 }
 
+/// The installed-app record is Windows' own.
+#[cfg(windows)]
 #[test]
 fn the_record_follows_the_running_version_only_for_its_own_folder() {
     let exe = Path::new(r"C:\Users\x\AppData\Local\Programs\Timtapper\timtapper.exe");
@@ -181,6 +182,8 @@ fn the_record_follows_the_running_version_only_for_its_own_folder() {
     );
 }
 
+/// The installed-app record is Windows' own.
+#[cfg(windows)]
 #[test]
 fn the_record_key_is_the_installers_app_id() {
     let iss =
@@ -196,6 +199,17 @@ fn the_record_key_is_the_installers_app_id() {
     );
 }
 
+/// Sets `path`'s modified time 41 minutes back: past the download limit plus the cleanup's margin.
+fn age(path: &Path) {
+    let then = std::time::SystemTime::now() - std::time::Duration::from_mins(41);
+    std::fs::File::options()
+        .write(true)
+        .open(path)
+        .and_then(|f| f.set_modified(then))
+        .expect("dated");
+}
+
+#[cfg(not(target_os = "android"))]
 #[test]
 fn a_partial_download_is_removed_unless_a_run_holds_it_and_finished_ones_wait_out_the_limit() {
     let downloads = tempfile::tempdir().expect("dir");
@@ -210,12 +224,7 @@ fn a_partial_download_is_removed_unless_a_run_holds_it_and_finished_ones_wait_ou
     write(&finished, b"a verified download awaiting its installer");
     let aged = at("timtapper-update-1-4");
     write(&aged, b"an old download");
-    let then = std::time::SystemTime::now() - std::time::Duration::from_mins(41);
-    std::fs::File::options()
-        .write(true)
-        .open(&aged)
-        .and_then(|f| f.set_modified(then))
-        .expect("dated");
+    age(&aged);
     write(&at("other.bin"), b"not ours");
     clean_leftovers(downloads.path());
     assert!(
@@ -229,6 +238,26 @@ fn a_partial_download_is_removed_unless_a_run_holds_it_and_finished_ones_wait_ou
     drop(writing);
     clean_leftovers(downloads.path());
     assert!(!live.exists(), "once its run has ended, the partial is removed");
+}
+
+/// Android has no file locks, so a download there writes unlocked and its partial file goes only once older than any
+/// download can be.
+#[cfg(target_os = "android")]
+#[test]
+fn without_file_locks_a_partial_download_is_removed_only_once_past_the_limit() {
+    let downloads = tempfile::tempdir().expect("dir");
+    let at = |name: &str| downloads.path().join(name);
+    let live = at("timtapper-update-1-1.part");
+    write(&live, b"a download maybe still being written");
+    let dead = at("timtapper-update-1-2.part");
+    write(&dead, b"a partial file left by a run that quit long ago");
+    age(&dead);
+    clean_leftovers(downloads.path());
+    assert!(
+        live.exists(),
+        "a partial no older than a download can be may still be written"
+    );
+    assert!(!dead.exists(), "past the limit no download can still be writing it");
 }
 
 #[test]

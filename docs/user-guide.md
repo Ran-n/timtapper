@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/21 00:58:36.153637
++ Revised: 	2026/12/21 08:11:48.923174
 -->
 
 # User guide
@@ -139,6 +139,10 @@ Nothing is installed unless it is genuine: the app first fetches the file's chec
 the signature is by timtapper's release key and names this exact version and file, and only then downloads the file
 and checks its bytes against both. On Windows the program is replaced and starts again; on Android the update goes to
 Android's own installer, which asks you (the first time, Android asks you to allow timtapper to install apps).
+
+On Android, versions 2.4.0 and 2.5.0 can't download their updates: *Update and restart* says "the file couldn't be
+saved". Install the next version once from the release page (https://github.com/Ran-n/timtapper/releases/latest);
+your events and settings stay, and the updates after it install from the app again.
 
 *Settings → Updates* shows the version, the last check, *Check now* and the switch for the daily check. A copy built
 from source never checks: update it with `git pull` and a new build. The web version updates itself when you reload.

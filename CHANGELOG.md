@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/21 01:46:13.271290
++ Revised: 	2026/12/21 08:11:48.888192
 -->
 
 # Changelog
@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Fixed
+
+- On Android, *Update and restart* failed with "the file couldn't be saved" since 2.4.0. 2.4.0 and 2.5.0 can't fetch this fix themselves: install it once from the release page, and the updates after it work again
 
 ## [2.5.0] — 2026-12-21
 
