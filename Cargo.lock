@@ -6142,6 +6142,9 @@ dependencies = [
 name = "timtapper-tcg-plus"
 version = "2.5.1"
 dependencies = [
+ "futures-channel",
+ "futures-util",
+ "js-sys",
  "reqwest",
  "serde",
  "serde_json",
@@ -6150,6 +6153,9 @@ dependencies = [
  "timtapper-tcg-plus",
  "tokio",
  "tracing",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]

@@ -1,0 +1,1 @@
+{"success":{"event":{"id":1001,"event_series_title":"Store Tournament"},"rankings":[{"rank":1,"users":[{"id":501,"player_name":"Player A","public_id":"PUB-0001"}]},{"rank":2,"users":[{"id":502,"player_name":"Player B","public_id":"PUB-0002"},{"id":503,"player_name":"Player C","public_id":"PUB-0003"}]}]}}
