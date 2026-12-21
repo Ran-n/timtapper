@@ -17,6 +17,8 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - The database is at schema revision 0007, ready for events gathered from Bandai TCG+: each event and round says where it came from, a round can wait for its leader ("Leader to fill"), each field the person changes on a gathered event is marked as theirs, and each round's standings table is kept. A 0006 database upgrades in place keeping every row; a row the new rules refuse stops the upgrade, with the rule named and the file unchanged
 - Backups: version 4 carries the TCG+ fields, the marks and the standings tables; versions 1 to 3 still restore
 
+- The Bandai TCG+ client (not on any screen yet) reads the player's past events (the history tab, with the flag TCG+ needs), an event's details, each round with its opponent and counts, the standings with the rules and the tiebreakers as fractions, the final placings, the registered deck's leader and the profile. It refreshes the session token, and every call waits its turn: one at a time, two seconds apart, and it stops at the first block from TCG+'s firewall or rate limit
+
 ### Changed
 
 - The database refuses what the code assumed: a date's shape, names up to 120 characters, card codes up to their widths, flags that are 0 or 1, at most 64 rounds per event, and no game past its round's best of (part of the same schema revision as the TCG+ import)
