@@ -58,7 +58,30 @@ title, "Last updated from TCG+ 2 h ago" says when the event was last gathered.
 - **Placement and players** take whole numbers (placement no higher than the players); anything else is refused with
   a message and the saved number comes back, without moving you out of the field.
 
-## Rounds
+## Bandai TCG+
+
+Timtapper can read your events from Bandai TCG+ (the official app's events, pairings and results). It only reads:
+it never enters a result on TCG+. On Windows and Android only; the web version doesn't have it.
+
+- **Sign in:** Settings › Bandai TCG+ › "Sign in to Bandai TCG+". A TCG+ window opens; sign in there as usual and
+  close it when done. Your name and member number then show in Settings. The sign-in stays on this device (Windows
+  Credential Manager, or the Android Keystore), never in a backup. "Sign out" forgets it; the events you imported stay.
+- **Import one:** Events › "From TCG+" lists your events, newest first. "Import" stores one with its rounds, results,
+  placing and the final standings. "Open" goes to an imported event.
+- **Import all:** the same screen, "Import all". It runs in the background while Timtapper is open, one event at a
+  time with a pause, and shows its progress. "Cancel" stops it before the next event, "Resume" carries on. A stop says
+  why in words: TCG+ blocked the calls, the sign-in expired (sign in again, then Resume), TCG+ couldn't be reached, or
+  the device couldn't keep the progress. Nothing is imported until you press Import all.
+- **Refresh:** a running event (its day is today) offers Refresh. While you have an imported event that starts today
+  open, Timtapper also refreshes it every three minutes and says in a notice when a round is paired and when the event
+  has ended.
+
+**What is automatic and what stays yours.** TCG+ gives the event, its date, type, store and players, each round's
+table and result, the opponent's name, and the standings. Timtapper fills those in and marks them as gathered from TCG+.
+Your own leader is filled in automatically only when the event has deck registration (Regionals and up), from the deck
+you registered. The opponents' leaders, the die roll and the turn order are not on TCG+: those stay yours to pick, as
+"Leader to fill" on the rounds. A field you change on an imported event is yours, and a refresh never overwrites it.
+
 
 Each round is **Swiss**, **top cut** or a **bye** (no opponent, an automatic win, shown with a jester where a leader
 would be).

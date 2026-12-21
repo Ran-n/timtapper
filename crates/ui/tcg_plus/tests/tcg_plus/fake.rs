@@ -1,0 +1,169 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/21 16:02:21.052891
++ Revised: 	2026/12/21 16:10:34.924901
+*/
+
+//! A scripted TCG+ port and the page that shows the screens with it, rendered to HTML (dioxus-ssr).
+
+use std::{cell::RefCell, rc::Rc, time::Duration};
+
+use dioxus::prelude::*;
+use timtapper_i18n::Lang;
+use timtapper_tcg_import::ImportReason;
+use timtapper_ui_shared::{
+    LocalFuture,
+    test_support::{Harness, Setup},
+};
+use timtapper_ui_tcg_plus::{
+    Account, LiveNotices, LiveUpdate, RunView, TcgPlusPort, TcgPlusScreen, TcgPlusSection, TcgRow,
+};
+
+/// What the scripted port answers.
+#[derive(Clone, PartialEq)]
+pub struct Scene {
+    /// Whether a sign-in is saved.
+    pub signed_in: bool,
+    /// The cached account.
+    pub account: Option<Account>,
+    /// Whether TCG+ reported the sign-in expired.
+    pub expired: bool,
+    /// The listing's answer.
+    pub listing: Result<Vec<TcgRow>, ImportReason>,
+    /// The run's progress.
+    pub run: RunView,
+}
+
+impl Default for Scene {
+    fn default() -> Self {
+        Self {
+            signed_in: true,
+            account: Some(Account {
+                name: Some("Ana Ejemplo".to_owned()),
+                member: Some("000123".to_owned()),
+            }),
+            expired: false,
+            listing: Ok(Vec::new()),
+            run: RunView::idle(),
+        }
+    }
+}
+
+/// The scripted port: answers from its scene, and keeps the run's progress in a signal.
+struct Scripted {
+    scene: Scene,
+    progress: Signal<RunView>,
+    expired: Signal<bool>,
+    notices: RefCell<bool>,
+}
+
+impl TcgPlusPort for Scripted {
+    fn signed_in(&self) -> bool {
+        self.scene.signed_in
+    }
+
+    fn account(&self) -> Option<Account> {
+        self.scene.signed_in.then(|| {
+            self.scene.account.clone().unwrap_or(Account {
+                name: None,
+                member: None,
+            })
+        })
+    }
+
+    fn expired(&self) -> Signal<bool> {
+        self.expired
+    }
+
+    fn live_notices(&self) -> bool {
+        *self.notices.borrow()
+    }
+
+    fn set_live_notices(&self, notices: LiveNotices) {
+        *self.notices.borrow_mut() = notices == LiveNotices::On;
+    }
+
+    fn sign_in(&self, _lang: Lang) -> LocalFuture<Result<(), String>> {
+        Box::pin(async { Ok(()) })
+    }
+
+    fn sign_out(&self) {}
+
+    fn refresh_account(&self) -> LocalFuture<Result<Account, ImportReason>> {
+        let answer = self.scene.account.clone().ok_or(ImportReason::Other);
+        Box::pin(async move { answer })
+    }
+
+    fn listing(&self) -> LocalFuture<Result<Vec<TcgRow>, ImportReason>> {
+        let answer = self.scene.listing.clone();
+        Box::pin(async move { answer })
+    }
+
+    fn import_one(&self, _tcg_id: i64) -> LocalFuture<Result<i64, ImportReason>> {
+        Box::pin(async { Ok(1) })
+    }
+
+    fn refresh(&self, _event_id: i64) -> LocalFuture<Result<(), ImportReason>> {
+        Box::pin(async { Ok(()) })
+    }
+
+    fn start_run(&self) {}
+
+    fn resume(&self) {}
+
+    fn cancel(&self) {}
+
+    fn run_view(&self) -> Signal<RunView> {
+        self.progress
+    }
+
+    fn live_check(&self, _event_id: i64) -> LocalFuture<Result<Vec<LiveUpdate>, ImportReason>> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
+
+    fn wait(&self, _duration: Duration) -> LocalFuture<()> {
+        Box::pin(std::future::pending())
+    }
+}
+
+/// What the page shows.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Show {
+    /// The Settings section.
+    Section,
+    /// The "From TCG+" screen.
+    Screen,
+}
+
+/// The page under test: the scene's port, then what `show` names.
+#[component]
+fn Page(scene: Scene, show: Show) -> Element {
+    let progress = use_signal(|| scene.run.clone());
+    let expired = use_signal(|| scene.expired);
+    let port: Rc<dyn TcgPlusPort> = use_hook(|| {
+        Rc::new(Scripted {
+            scene: scene.clone(),
+            progress,
+            expired,
+            notices: RefCell::new(true),
+        })
+    });
+    use_context_provider(move || port.clone());
+    match show {
+        Show::Section => rsx! { TcgPlusSection {} },
+        Show::Screen => rsx! { TcgPlusScreen { on_back: Callback::new(|()| {}), on_open: Callback::new(|_: i64| {}) } },
+    }
+}
+
+/// Renders what `show` names for `scene` in `setup`'s language and theme.
+#[must_use]
+pub fn page(scene: Scene, show: Show, setup: Setup) -> String {
+    timtapper_ui_shared::test_support::render_with(
+        |(scene, show, setup): (Scene, Show, Setup)| {
+            rsx! {
+                Harness { setup, Page { scene, show } }
+            }
+        },
+        (scene, show, setup),
+    )
+}

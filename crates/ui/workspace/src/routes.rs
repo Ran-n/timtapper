@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.918254
-+ Revised: 	2026/12/20 17:52:58.208396
++ Revised: 	2026/12/21 16:10:29.722067
 */
 
 //! The app's routes (the Python app's (1.5.0) `ui/app.py`): four tabs that replace one another, and above them an
@@ -13,9 +13,10 @@ use timtapper_ui_events::EventsTab;
 use timtapper_ui_settings::SettingsTab;
 use timtapper_ui_shared::use_services;
 use timtapper_ui_simulator::SimulatorTab;
+use timtapper_ui_tcg_plus::TcgPlusEntry;
 
 use crate::watch::RouteWatch;
-use crate::{event_route::EventRoute, shell::TabShell, stats_route::StatsRoute};
+use crate::{event_route::EventRoute, shell::TabShell, stats_route::StatsRoute, tcg_plus_route::TcgPlusRoute};
 
 /// Every screen, by path.
 #[derive(Routable, Clone, PartialEq, Debug)]
@@ -46,6 +47,9 @@ pub enum Route {
         /// The event's id.
         id: i64,
     },
+    /// Bandai TCG+: the player's events to import.
+    #[route("/tcg-plus")]
+    TcgPlus {},
     #[end_layout]
     /// Anything else: the events list (it redirects, so it needs no record).
     #[route("/:..rest")]
@@ -129,7 +133,13 @@ fn Start() -> Element {
 
 #[component]
 fn Events() -> Element {
-    rsx! { EventsTab {} }
+    let navigate = Callback::new(|()| {
+        navigator().push(Route::TcgPlus {});
+    });
+    rsx! {
+        TcgPlusEntry { on_open: navigate }
+        EventsTab {}
+    }
 }
 
 #[component]
@@ -150,6 +160,11 @@ fn Settings() -> Element {
 #[component]
 fn Event(id: i64) -> Element {
     rsx! { EventRoute { id } }
+}
+
+#[component]
+fn TcgPlus() -> Element {
+    rsx! { TcgPlusRoute {} }
 }
 
 #[component]

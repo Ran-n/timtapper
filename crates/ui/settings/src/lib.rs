@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.485142
-+ Revised: 	2026/12/20 17:52:56.233518
++ Revised: 	2026/12/21 16:10:28.643747
 */
 
 //! The Settings tab (the Python app's (1.5.0) `ui/settings_view.py`): language, theme and mode; the leader catalogue
@@ -30,6 +30,7 @@ pub fn SettingsTab() -> Element {
         document::Stylesheet { href: SETTINGS_CSS }
         look::Look {}
         leaders::Leaders {}
+        timtapper_ui_tcg_plus::TcgPlusSection {}
         backup::Backup {}
         updates::Updates {}
         about::About {}

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:32.945049
-+ Revised: 	2026/12/20 12:43:16.860060
++ Revised: 	2026/12/21 16:10:27.516773
 */
 
 //! The root component: on the web, first checks that this tab is the one allowed to open the database (another tab
@@ -270,6 +270,9 @@ fn Ready(store: Shared, settings: Settings, opening: Opening, unsaved: Option<St
         }
     });
     use_context_provider(|| services.clone());
+    // the Bandai TCG+ port: on the web there is none, so the TCG+ screens show nothing there
+    #[cfg(not(target_arch = "wasm32"))]
+    crate::tcg_plus::provide(&store.0, &settings.0);
     use_context_provider(app_facts);
     let background = use_context_provider(|| BackgroundChange {
         count: Signal::new(0_u64),
