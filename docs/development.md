@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/21 15:24:53.206131
++ Revised: 	2026/12/21 15:39:29.872982
 -->
 
 # Development guide
@@ -1205,8 +1205,17 @@ catalogue codes for `with_leaders`, and the screens.
 replaced client, cancel, skips, a refused queue, the optional parts, Bo3 results, reasons, a real in-memory store and
 the app's store); `crates/platform/storage/tests/imports` (hand-added rounds, round gaps). No test calls the network.
 
-**Still unverified** (the first real event checks them): the `round_no` meaning, `event_result` on a running event, the
-recipe's leader field, the start time's zone, the live pairing, a top cut's rounds.
+**Checked live on 2026-12-21** (two real past events imported into a throwaway store: a 23-player best-of-one
+Store Treasure Cup and a 1280-player Regional the player didn't make the cut of): the date (the first 10 characters of
+`start_datetime`, already the local day in Europe), the event type from the series title, the player count, the
+placement, every round with its table and result, the standings with tiebreakers (OMW / OOMW as TCG+ shows them), and
+the recipe's leader (`extra_deck`, `type` "Leader", a catalogue code such as `ST10-002`). The same run found two client
+bugs, fixed: calls without a browser-style User-Agent are refused by TCG+'s firewall, and the rules flags
+(`is_best_of_one`, `only_swiss` …) sit beside `event`, not inside it. At the Regional, standings' `round_no` (10) was
+the Swiss rounds played, with neither flag set (the event had a top cut).
+
+**Still unverified** (a running event, or a top cut the player plays, checks them): `event_result` on a running event,
+the live pairing, a top cut's rounds in `history`.
 
 ## Leader catalogue and portraits
 
