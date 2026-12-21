@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 00:22:19.556037
-+ Revised: 	2026/12/07 00:22:19.556037
++ Revised: 	2026/12/21 11:38:12.011827
 */
 
 //! What a debug build reads from its environment so the tests can act as a release (`TIMTAPPER_RELEASE_TARGET`,
@@ -16,7 +16,7 @@ use std::process::Command;
 
 use server::{Reply, Server};
 use timtapper_updater::install::download_folder;
-use timtapper_updater::signature::{RELEASE_KEYS, trusted_keys};
+use timtapper_updater::signature::{RELEASE_KEYS, helper_keys, trusted_keys};
 use timtapper_updater::source::HttpSource;
 use timtapper_updater::target::release_target;
 
@@ -59,6 +59,13 @@ fn child() {
     println!(
         "ANSWER keys {:?}",
         trusted_keys().map(|keys| keys
+            .iter()
+            .map(timtapper_updater::signature::PublicKey::to_hex)
+            .collect::<Vec<_>>())
+    );
+    println!(
+        "ANSWER helper {:?}",
+        helper_keys().map(|keys| keys
             .iter()
             .map(timtapper_updater::signature::PublicKey::to_hex)
             .collect::<Vec<_>>())
@@ -127,6 +134,17 @@ fn a_debug_build_takes_the_tests_target_key_folder_and_servers() {
         "read, not refused: {gitlab}"
     );
     assert_eq!((server.hits("/gh"), server.hits("/gl")), (1, 1));
+}
+
+#[test]
+fn the_elevated_helper_never_takes_a_key_from_the_environment() {
+    // a user can set variables the administrator's copy also gets: only compiled-in keys may reach it
+    let answers = run_child(&[("TIMTAPPER_UPDATE_KEY", RELEASE_KEYS[1])], &[]);
+    assert_eq!(answer(&answers, "keys"), format!("Ok([{:?}])", RELEASE_KEYS[1]));
+    assert_eq!(
+        answer(&answers, "helper"),
+        format!("Ok({:?})", RELEASE_KEYS.map(str::to_owned))
+    );
 }
 
 #[test]

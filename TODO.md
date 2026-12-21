@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/21 09:00:56.221242
++ Revised: 	2026/12/21 11:38:11.058312
 -->
 
 # TODO
@@ -12,7 +12,7 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **9** | **2** |
+| **8** | **2** |
 
 Next item number: 53
 
@@ -26,7 +26,6 @@ Next item number: 53
 - [49. Build the Android app in CI](#49-build-the-android-app-in-ci)
 - [50. Updater: try the other forge when a signature fails](#50-updater-try-the-other-forge-when-a-signature-fails)
 - [51. New leaders added by a daily job](#51-new-leaders-added-by-a-daily-job)
-- [52. Run the all-users update test](#52-run-the-all-users-update-test)
 
 ## Adding an item
 
@@ -398,34 +397,3 @@ hand. The app must not read Bandai's page itself: it is a web page, whose redesi
 - [ ] Tests read saved copies of the pages (a starter deck, a booster, one with no leader, a broken one).
 - [ ] The job has opened a pull request for a set the card API lacked, or a dry run shows what it would open.
 - [ ] `docs/development.md` ("Leader catalogue and portraits") says the job does it.
-
-## 52. Run the all-users update test
-
-**Why:** 2.4.0 shipped without `packaging/tests/test_self_update_all_users.py` (marker `windows_admin`) having run on
-it: it needs a person at the PC to answer three Windows UAC prompts, and the user wasn't there (2026-12-20). It is the
-only check of the in-app updater on an install in Program Files (the elevated helper, `elevated.rs`, swapping the
-program and correcting the all-users record). The other release checks passed on 2.4.0.
-**Goal:** the test has run and passed on the current code, before the next release at the latest. Do it whenever the
-user says they are at the PC, whatever else is above it.
-
-### Behaviour
-- Windows asks three times: the test's own install, the update (the step under test), the uninstall. Each needs Yes.
-
-### Out of scope
-- Changing the test, unless it fails.
-
-### Implementation
-1. Ask the user (AskUserQuestion) to be at the PC for about 10 minutes and to answer Yes to three Windows prompts.
-2. Run `uv run pytest packaging/tests/test_self_update_all_users.py -m windows_admin` (docs/development.md, "Testing").
-3. On a failure: find the cause, fix it with a test, and release the fix as a patch version.
-4. Afterwards, check `C:\Program Files\Timtapper-update-test` is gone and no `timtapper.exe` is left running.
-
-### Tests
-- The test itself; nothing new unless it finds a bug.
-
-### Docs
-- None, unless a fix changes the updater. Changelog: only for a fix.
-
-### Done when
-- [ ] The test passed on the current main, with the pytest summary line quoted in the hand-over.
-- [ ] No test install or process is left behind.

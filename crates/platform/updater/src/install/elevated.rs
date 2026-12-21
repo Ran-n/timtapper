@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:29.024017
-+ Revised: 	2026/12/16 00:34:30.913527
++ Revised: 	2026/12/21 11:38:11.703312
 */
 
 //! Updating an all-users install (a folder this user can't write, such as `C:\Program Files\Timtapper`): the app
@@ -124,8 +124,8 @@ pub fn run_helper(args: &[String]) -> i32 {
 fn replace_from_args(args: &[String]) -> Result<PathBuf, InstallError> {
     let request = trusted_request(args)?;
     let me = std::env::current_exe().map_err(|e| InstallError(format!("the helper's program is unknown: {e}")))?;
-    // the built-in keys only: a debug build's override never reaches the administrator's copy
-    let keys = crate::signature::built_in_keys().map_err(|e| InstallError(e.to_string()))?;
+    // compiled-in keys only: the environment, which a user can set for the administrator's copy too, is never read
+    let keys = crate::signature::helper_keys().map_err(|e| InstallError(e.to_string()))?;
     let trust = Trust {
         me: &me,
         keys: &keys,

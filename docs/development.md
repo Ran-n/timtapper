@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/21 09:51:16.236276
++ Revised: 	2026/12/21 11:38:11.396454
 -->
 
 # Development guide
@@ -549,7 +549,8 @@ signature's trusted comment (`timtapper-release-v2 version:<v> file:<name> blake
 key before a byte of the file is fetched, and the bytes must match both hashes after. Windows swaps the running exe
 (an all-users install through an elevated copy of itself, `--replace-installed <exe> <download> <blake3> <version> <file>`,
 which checks the target is its own program and verifies the release signature again from `<download>.minisig`, since
-the download folder is the user's to write) and restarts; Android hands the APK
+the download folder is the user's to write; it trusts only keys compiled into it, never the environment, which a user
+can set for the administrator's copy too: the built-in keys, or a debug build's compiled-in test key, `helper_keys`) and restarts; Android hands the APK
 to the package installer through a `PackageInstaller` session (`packaging/android/UpdateInstaller.kt`), Android's
 API for an app updating itself (renar-admin's way too); until 2.2.0 it opened the APK with `ACTION_VIEW`, as a browser
 opens a download, and 2.2.0 then met Play Protect's "Harmful app blocked". The network config is dx's, untouched:
@@ -591,6 +592,10 @@ uv run pytest packaging/tests/test_self_update.py -m rust_windows               
 uv run pytest packaging/tests/test_self_update_all_users.py -m windows_admin   # all users: answer Yes three times
 uv run pytest packaging/tests/test_self_update_android.py -m rust_android                                 # Android
 ```
+
+On a PC where Windows raises administrator rights without asking (`ConsentPromptBehaviorAdmin` 0, as on the
+maintainer's), the all-users test shows no prompt at all. It first passed on 2026-12-21, once the helper took the
+test's compiled-in key (`helper_keys`): until then it checked only the release keys and refused the test's update.
 
 **Keys.** The two public keys are built in (`RELEASE_KEYS` in `crates/platform/updater/src/signature.rs`, the signing
 key first, then the backup) and printed in the README. The signing key is to live GPG-encrypted in
