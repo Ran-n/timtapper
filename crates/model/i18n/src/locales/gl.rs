@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/21 00:58:35.212978
++ Revised: 	2026/12/21 14:43:16.349952
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -289,6 +289,10 @@ pub static GL: &[(&str, &str)] = &[
     ("Share matchups", "Compartir enfrontamentos"),
     ("Share result", "Compartir resultado"),
     ("Share summary", "Compartir resumo"),
+    (
+        "Signing in to TCG+ isn't available on this platform.",
+        "Iniciar sesión en TCG+ non está dispoñible nesta plataforma.",
+    ),
     ("Simulator", "Simulador"),
     ("Skip this version", "Omitir esta versión"),
     ("Source code", "Código fonte"),
@@ -301,6 +305,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Swiss", "Suíza"),
     ("System", "Sistema"),
     ("TC", "TC"),
+    ("TCG+ sign-in", "Inicio de sesión en TCG+"),
     ("Tap to choose your leader", "Toca para escoller o teu líder"),
     ("Team battle", "Por equipos"),
     ("Team battle #{n}", "Equipos #{n}"),
@@ -329,6 +334,19 @@ pub static GL: &[(&str, &str)] = &[
     (
         "The new event you left untouched could not be deleted, so it stays in your events.",
         "O evento novo que deixaches sen tocar non se puido borrar, así que segue nos teus eventos.",
+    ),
+    ("The sign-in failed.", "Non se puido iniciar sesión."),
+    (
+        "The sign-in took too long and was stopped.",
+        "O inicio de sesión tardou demasiado e deteuse.",
+    ),
+    (
+        "The sign-in window was closed before the sign-in finished.",
+        "Pechouse a xanela antes de rematar o inicio de sesión.",
+    ),
+    (
+        "The web engine the sign-in window needs is missing.",
+        "Falta o motor web que necesita a xanela de inicio de sesión.",
     ),
     (
         "The year must be from {first} to {last}",

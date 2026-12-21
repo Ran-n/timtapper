@@ -2182,6 +2182,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "gdkx11"
+version = "0.18.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3caa00e14351bebbc8183b3c36690327eb77c49abc2268dd4bd36b856db3fbfe"
+dependencies = [
+ "gdk",
+ "gdkx11-sys",
+ "gio",
+ "glib",
+ "libc",
+ "x11",
+]
+
+[[package]]
 name = "gdkx11-sys"
 version = "0.18.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5928,6 +5942,7 @@ dependencies = [
  "timtapper-share-sheet",
  "timtapper-stats",
  "timtapper-storage",
+ "timtapper-tcg-plus-session",
  "timtapper-ui-shared",
  "timtapper-ui-workspace",
  "timtapper-updater",
@@ -6150,6 +6165,27 @@ dependencies = [
  "timtapper-tcg-plus",
  "tokio",
  "tracing",
+]
+
+[[package]]
+name = "timtapper-tcg-plus-session"
+version = "2.5.1"
+dependencies = [
+ "futures-channel",
+ "jni 0.21.1",
+ "serde",
+ "serde_json",
+ "tao",
+ "tempfile",
+ "thiserror 2.0.21",
+ "timtapper-android",
+ "timtapper-i18n",
+ "timtapper-paths",
+ "timtapper-tcg-plus-session",
+ "tracing",
+ "tracing-subscriber",
+ "windows-sys 0.61.2",
+ "wry",
 ]
 
 [[package]]
@@ -7610,6 +7646,7 @@ dependencies = [
  "dirs",
  "dpi",
  "dunce",
+ "gdkx11",
  "gtk",
  "html5ever",
  "http",
@@ -7638,6 +7675,7 @@ dependencies = [
  "windows",
  "windows-core",
  "windows-version",
+ "x11-dl",
 ]
 
 [[package]]

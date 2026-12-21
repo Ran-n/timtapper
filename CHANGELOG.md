@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/21 11:38:11.481189
++ Revised: 	2026/12/21 14:43:15.792928
 -->
 
 # Changelog
@@ -11,6 +11,12 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+
+- Bandai TCG+ sign-in, on Windows and Android (the platform part; no screen yet): a sign-in window opens TCG+'s site
+  with a clean profile, and the session token is kept in Windows Credential Manager or the Android Keystore, never in a
+  backup and never in a log
 
 ### Fixed
 
