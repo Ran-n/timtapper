@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:26.993127
-+ Revised: 	2026/12/19 23:22:41.117250
++ Revised: 	2026/12/21 14:27:56.062794
 */
 
 //! Event filters: leader, type, set and the name search.
@@ -14,6 +14,10 @@ use crate::builders::{L, W, ev, leader, of_type, won_lost};
 
 fn named(id: i64, name: &str) -> Event {
     Event {
+        source: timtapper_events::Source::Manual,
+        tcg_plus_event_id: None,
+        refreshed_at: None,
+        user_set: std::collections::BTreeSet::default(),
         name: name.into(),
         ..ev(id, vec![])
     }
@@ -61,10 +65,18 @@ fn filtering_keeps_the_order() {
 #[test]
 fn filters_by_set() {
     let a = Event {
+        source: timtapper_events::Source::Manual,
+        tcg_plus_event_id: None,
+        refreshed_at: None,
+        user_set: std::collections::BTreeSet::default(),
         set_code: Some("OP16".into()),
         ..ev(1, vec![])
     };
     let b = Event {
+        source: timtapper_events::Source::Manual,
+        tcg_plus_event_id: None,
+        refreshed_at: None,
+        user_set: std::collections::BTreeSet::default(),
         set_code: Some("OP15".into()),
         ..ev(2, vec![])
     };
@@ -110,6 +122,7 @@ proptest! {
         kind in prop_oneof![Just(None), Just(Some("locals")), Just(Some("regional"))],
     ) {
         let events: Vec<Event> = specs.iter().zip(1..).map(|((who, regional, results), id)| Event {
+            source: timtapper_events::Source::Manual, tcg_plus_event_id: None, refreshed_at: None, user_set: std::collections::BTreeSet::default(),
             leader: Some(leader(*who)),
             event_type: of_type(if *regional { "regional" } else { "locals" }),
             ..ev(id, (1..).zip(results).map(|(no, won)| won_lost(no, 4 + no % 3, if *won { W } else { L })).collect())

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:22.903912
-+ Revised: 	2026/12/05 22:26:55.860104
++ Revised: 	2026/12/21 14:27:57.451096
 */
 
 //! The events the tests show.
@@ -18,6 +18,11 @@ fn leader(name: &str) -> LeaderRef {
 fn round(round_no: u32, kind: Kind, result: Option<GameResult>) -> Round {
     let is_bye = kind == Kind::Bye;
     Round {
+        source: timtapper_events::Source::Manual,
+        table_no: None,
+        opponent_name: None,
+        opponent_member: None,
+        user_set: std::collections::BTreeSet::default(),
         round_no,
         kind,
         opponent: (!is_bye).then(|| leader("Donquixote Doflamingo")),
@@ -37,6 +42,10 @@ fn round(round_no: u32, kind: Kind, result: Option<GameResult>) -> Round {
 
 pub fn locals() -> Event {
     Event {
+        source: timtapper_events::Source::Manual,
+        tcg_plus_event_id: None,
+        refreshed_at: None,
+        user_set: std::collections::BTreeSet::default(),
         id: 7,
         name: "Sunday locals".into(),
         event_type: EventType::from_key("locals").expect("known"),

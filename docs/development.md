@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/21 11:38:11.396454
++ Revised: 	2026/12/21 14:27:57.642976
 -->
 
 # Development guide
@@ -161,8 +161,8 @@ opens Android's share sheet.
 
 Data compatibility, kept by design and covered by `crates/platform/storage/tests/python_database.rs`:
 
-- The database is the Python app's file at Alembic revision 0006, opened in place. A fresh install creates exactly
-  that schema (`crates/platform/storage/src/schema.sql`), so either app opens it.
+- The database is the Python app's file at Alembic revision 0006. Opened in place it is upgraded to 0007 (see Schema
+  below); the Python app can't open a 0007 file afterwards, and an older Rust build reads it as newer data.
 - The data folder is `%APPDATA%\Breren\timtapper\data` on Windows. The Python app (Flet's runner left Flutter's
   template company name) and the first Rust builds kept it in `%APPDATA%\Your Company\Timtapper\data`; the first
   start after the upgrade moves it, before anything opens it (`timtapper_paths::prepare`, `migrate.rs`): a rename, else
@@ -230,7 +230,7 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   rounds up to `ROUNDS_MAX` (64), but an older database may hold more, so a backup reader accepts up to
   `BACKUP_ROUNDS_MAX` (1000) rounds per event: a bound on a hostile file, not the app's rule, and a file over it is
   refused (`crates/model/backup/tests/formats.rs`).
-- The schema is still the Python app's 0006; a change to it comes as a migration of its own. An event type added since
+- The schema is 0007 (see Schema below); a later change comes as a migration of its own. An event type added since
   (`store_treasure_cup`, 2.4.0) is a row, not a schema change: `event_type_id` adds it the first time an event uses it.
   An older version opens the file as before until an event has that type; then it can't read the events and says so.
 - Languages: `crates/model/i18n` keeps the Python app's scheme: every text is keyed by its English wording, and
@@ -973,6 +973,39 @@ flutter_assets/fonts/MaterialIcons-Regular.otf`) but not the `codepoints` list: 
 as `materialicons-regular.otf` and write `codepoints` from its own glyph names (Flutter's names are the glyph names
 without `_baseline`), one `<name> <hex>` line per codepoint from U+E000 up (done for `leaderboard`, `leaderboard_outlined` and `remove` on 2026-12-13;
 every existing icon kept its codepoint).
+
+## Schema
+
+The database is at revision 0007 (`SCHEMA_REVISION`, `crates/platform/storage/src/store.rs`). Revision 0006 is the
+Python app's; a fresh install creates the 0006 schema (`schema.sql`) and upgrades it at once, so a fresh database and
+a migrated one are the same (`crates/platform/storage/tests/schema/upgrade.rs`).
+
+- **The upgrade** (`migrate.rs`, `migrate_0007.sql`): foreign keys are off, the tables with new rules are copied into
+  new ones and renamed over the old (a `DROP` with foreign keys on would cascade into the children), every row keeps its
+  id, and the whole runs in one transaction with a foreign-key check before the commit. A row a new rule refuses (a name
+  over 120 characters, a bad date, a code over its width, a flag other than 0 or 1, a round kind SQLite never checked)
+  stops the upgrade: the error names the rule and the file stays at 0006. Nothing is dropped to make it pass.
+- **Provenance**: `event.source` and `match.source` (`manual` or `tcg_plus`, default manual), `event.tcg_plus_event_id`
+  (unique: the import's dedup key), `event.refreshed_at`, `match.table_no`, `match.opponent_name`,
+  `match.opponent_member` (personal data: never logged).
+- **Leader to fill**: a non-bye round may have no opponent leader (`ck_match_bye_has_no_opponent` now reads "a bye has
+  no opponent"). Only a gathered round can be left so; a manual round still needs one in the app. Stats count such a
+  round in the records and no matchup; the share cards and round tiles say "Leader to fill".
+- **Marks**: `user_edit(entity, entity_id, field)`, one row per field the person changed on a gathered event or round
+  (`event`: name, event_type, date, leader, notes, placement, players, dropped, set; `match`: kind, best_of, opponent,
+  notes, games). Written only when a change really changes the value; a manual row gets none. The triggers
+  `trg_event_deleted_marks` and `trg_match_deleted_marks` remove a deleted event's or round's marks, cascades included.
+  A TCG+ refresh (`merge_imported_event`) reads them and never writes them.
+- **Standings**: `standing(event_id, round_no, position, rank, …)`, keyed by `(event_id, round_no, position)`, not by
+  rank: TCG+ can give two players one rank, and a membership number may be hidden. A round's table is replaced whole.
+- **Rules the database keeps** (`ck_*` and triggers, tested in `tests/schema/`): the date's shape, name at most 120,
+  card set codes at most 16 and leader codes at most 24 characters, `dropped`, `went_first` and `chose_turn` 0 or 1,
+  at most 64 rounds per event (`trg_match_round_cap`), no game past a round's best of (`trg_game_past_best_of`), no
+  best of shrunk over a game it still holds (`trg_match_best_of_over_games`; the write path drops those games first).
+  A restore drops the round cap while it writes the backup's events, then puts it back, so a backup of an older
+  database with more rounds still restores (`import.rs`).
+- **Backups**: version 4 (`crates/model/backup`) carries the provenance, the marks and every saved standings table;
+  versions 1 to 3 still restore, as typed by hand. A version 4 file is for this app: the Python app reads 1 to 3 only.
 
 ## Bandai TCG+
 

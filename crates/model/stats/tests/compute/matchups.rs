@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:27.093754
-+ Revised: 	2026/12/20 17:15:18.291135
++ Revised: 	2026/12/21 14:27:56.162814
 */
 
 //! Matchups and the best and worst of them.
@@ -92,8 +92,9 @@ fn on_equal_rates_more_matches_win_the_best_and_the_worst() {
 }
 
 #[test]
-fn a_round_with_no_noted_opponent_is_never_the_best_or_the_worst() {
-    // regression: "Best matchup: Unknown leader 4-0" when the rounds without a leader noted were 4-0
+fn a_round_with_no_noted_opponent_is_no_matchup_and_never_the_best_or_the_worst() {
+    // regression: "Best matchup: Unknown leader 4-0" when the rounds without a leader noted were 4-0; such rounds stay
+    // in the records (see the summary tests) and get no matchup row, as there is no "unknown" leader to compare
     let mut rounds = results(9, 1, "WWWW");
     for round in &mut rounds {
         round.opponent = None;
@@ -101,7 +102,8 @@ fn a_round_with_no_noted_opponent_is_never_the_best_or_the_worst() {
     rounds.extend(results(5, 5, "WLW"));
     rounds.extend(results(6, 8, "LLL"));
     let ms = matchups(&[ev(1, rounds)], &Filters::default());
-    assert!(ms.iter().any(|m| m.opponent.is_none()), "kept in the list");
+    assert!(ms.iter().all(|m| m.opponent.is_some()), "no unknown row");
+    assert_eq!(ms.len(), 2, "only the two noted leaders");
     let (best, worst) = best_and_worst(&ms, MIN_MATCHUP_GAMES);
     assert_eq!(best.and_then(|m| m.opponent.clone()), Some(leader(5)));
     assert_eq!(worst.and_then(|m| m.opponent.clone()), Some(leader(6)));

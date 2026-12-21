@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.543277
-+ Revised: 	2026/12/20 12:27:07.874175
++ Revised: 	2026/12/21 14:27:56.942398
 */
 
 //! Adding, changing and deleting events, as `EventRepository.create`, `update` and `delete` do in the Python app.
@@ -34,8 +34,16 @@ pub(crate) fn create(conn: &Connection, new: &NewEvent) -> Result<i64, StoreErro
 /// One column's new value.
 type Set = (&'static str, Box<dyn ToSql>);
 
-/// Applies `change` to event `id`, whose standing is `now` before the change.
+/// Applies `change` to event `now` (as it stands before the change) and marks the fields it really changes as the
+/// person's, when the event came from TCG+.
 pub(crate) fn update(conn: &Connection, now: &Event, change: &EventChange) -> Result<(), StoreError> {
+    apply(conn, now, change)?;
+    crate::user_edit::mark_event(conn, now, &change.touched(now))
+}
+
+/// Writes `change` to event `now` without marking anything: the screens' changes go through [`update`], a TCG+ refresh
+/// writes what the person hasn't marked through here.
+pub(crate) fn apply(conn: &Connection, now: &Event, change: &EventChange) -> Result<(), StoreError> {
     let mut sets = own_fields(change)?;
     sets.extend(linked_fields(conn, change)?);
     check_placement(change.placement.flatten())?;

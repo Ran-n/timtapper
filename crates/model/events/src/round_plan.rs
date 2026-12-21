@@ -1,19 +1,19 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:04.839309
-+ Revised: 	2026/12/15 12:49:58.549480
++ Revised: 	2026/12/21 14:27:53.610866
 */
 
 //! What adding or changing a round does to its opponent, kind, best-of and games (`add_round` and `update_round`
 //! in `events/repository.py`).
 
 use crate::checks::check_best_of;
-use crate::{Kind, NewRound, Refusal, Round, RoundChange};
+use crate::{Kind, NewRound, Refusal, Round, RoundChange, Source};
 
 /// What a new round becomes: its opponent, kind, best-of and how many empty games it gets (a bye: none).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RoundPlan {
-    /// The opponent's card code; none for a bye.
+    /// The opponent's card code; none for a bye, and for a gathered round whose leader is still to be picked.
     pub opponent: Option<String>,
     /// Swiss, top cut or bye.
     pub kind: Kind,
@@ -88,7 +88,12 @@ fn change_plan(round: &Round, change: &RoundChange) -> Result<RoundPlan, Refusal
             games: Some(0),
         });
     }
-    let opponent = opponent.ok_or(Refusal::OpponentRequired)?;
+    let opponent = match opponent {
+        Some(code) => Some(code),
+        // a gathered round may stay without its leader ("leader to fill"); a manual one needs one, as before
+        None if round.source == Source::TcgPlus => None,
+        None => return Err(Refusal::OpponentRequired),
+    };
     let switched = kind != round.kind && round.kind != Kind::Bye && best_of.is_none();
     let usual = kind.default_best_of();
     let best_of = match best_of {
@@ -101,7 +106,7 @@ fn change_plan(round: &Round, change: &RoundChange) -> Result<RoundPlan, Refusal
         best_of.filter(|b| *b != round.best_of)
     };
     Ok(RoundPlan {
-        opponent: Some(opponent),
+        opponent,
         kind,
         best_of: games.unwrap_or(round.best_of),
         games,

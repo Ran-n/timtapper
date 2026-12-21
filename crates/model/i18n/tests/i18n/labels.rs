@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/20 02:58:38.088405
-+ Revised: 	2026/12/20 02:58:38.088405
++ Revised: 	2026/12/21 14:27:55.248413
 */
 
 //! The labels the translated tables produce: event types and names, colours, standings, brackets, projections and the
@@ -64,6 +64,10 @@ fn standings_read_as_python() {
 
 fn at((placement, dropped): (Option<u32>, bool)) -> Event {
     Event {
+        source: timtapper_events::Source::Manual,
+        tcg_plus_event_id: None,
+        refreshed_at: None,
+        user_set: std::collections::BTreeSet::default(),
         id: 1,
         name: "Locals".into(),
         event_type: EventType::from_key("locals").expect("a type"),

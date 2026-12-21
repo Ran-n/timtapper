@@ -1,13 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.870429
-+ Revised: 	2026/12/19 23:22:40.524062
++ Revised: 	2026/12/21 14:27:53.846503
 */
 
 //! What the app asks of the storage that keeps its events. The platform layer implements it with `SQLite`.
 
+use std::collections::BTreeMap;
+
 use crate::{
-    Event, EventChange, EventType, GameChange, LeaderRef, NewEvent, NewRound, Refusal, Round, RoundAt, RoundChange,
+    Event, EventChange, EventType, GameChange, ImportedEvent, LeaderRef, NewEvent, NewRound, Refusal, Round, RoundAt,
+    RoundChange, StandingRow,
 };
 
 /// Why the storage could not answer.
@@ -106,4 +109,47 @@ pub trait EventStore {
     /// # Errors
     /// [`StoreError::Database`].
     fn last_used_leader(&self) -> Result<Option<LeaderRef>, StoreError>;
+
+    /// The event gathered from TCG+ with this id, if one is stored (the importer's dedup lookup).
+    ///
+    /// # Errors
+    /// [`StoreError::Database`].
+    fn event_by_tcg_plus_id(&self, tcg_plus_event_id: i64) -> Result<Option<Event>, StoreError>;
+
+    /// Stores an event gathered from TCG+ with all its rounds, in one transaction; returns it.
+    ///
+    /// # Errors
+    /// [`Refusal::AlreadyImported`] when that TCG+ id is stored (merge instead); a [`Refusal`] for an invalid name,
+    /// date, leader or set, a bye with an opponent, a game past the best of, or more rounds than [`crate::ROUNDS_MAX`];
+    /// or [`StoreError::Database`].
+    fn create_imported_event(&mut self, new: &ImportedEvent) -> Result<Event, StoreError>;
+
+    /// Merges a refresh from TCG+ into event `id` (found by its TCG+ id): each event field and each round field the
+    /// person hasn't changed (`user_set`) takes the refreshed value, rounds the event lacks are added, and its refresh
+    /// time is set. Nothing the person changed is written, and a merge makes no marks. Returns the event.
+    ///
+    /// # Errors
+    /// [`Refusal::NotFromTcgPlus`] for a manual event, [`Refusal::EventNotFound`], or the refusals of
+    /// [`EventStore::create_imported_event`] for the values written.
+    fn merge_imported_event(&mut self, id: i64, incoming: &ImportedEvent) -> Result<Event, StoreError>;
+
+    /// Replaces the standings saved for round `round_no` of event `event_id` with `rows`.
+    ///
+    /// # Errors
+    /// [`Refusal::EventNotFound`] for a missing event, or [`StoreError::Database`] (a row the rules refuse, e.g. a
+    /// rank of 0).
+    fn replace_standings(&mut self, event_id: i64, round_no: u32, rows: &[StandingRow]) -> Result<(), StoreError>;
+
+    /// The standings saved for round `round_no` of event `event_id`, in the order TCG+ listed them; empty when none
+    /// were saved.
+    ///
+    /// # Errors
+    /// [`StoreError::Database`].
+    fn standings(&self, event_id: i64, round_no: u32) -> Result<Vec<StandingRow>, StoreError>;
+
+    /// Every saved standings row of every event, as `(round number, row)` lists by event id: what a backup holds.
+    ///
+    /// # Errors
+    /// [`StoreError::Database`].
+    fn all_standings(&self) -> Result<BTreeMap<i64, Vec<(u32, StandingRow)>>, StoreError>;
 }

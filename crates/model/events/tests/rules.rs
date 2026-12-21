@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.927322
-+ Revised: 	2026/12/05 21:44:38.176473
++ Revised: 	2026/12/21 14:27:54.842473
 */
 
 //! The round and event rules ported from `events/domain.py`: results, turn-order choice and records.
@@ -26,6 +26,11 @@ fn round(kind: Kind, best_of: u8, results: &[Option<GameResult>]) -> Round {
         name: "Donquixote".into(),
     });
     Round {
+        source: timtapper_events::Source::Manual,
+        table_no: None,
+        opponent_name: None,
+        opponent_member: None,
+        user_set: std::collections::BTreeSet::default(),
         round_no: 1,
         kind,
         opponent,
@@ -37,6 +42,10 @@ fn round(kind: Kind, best_of: u8, results: &[Option<GameResult>]) -> Round {
 
 fn event(rounds: Vec<Round>) -> Event {
     Event {
+        source: timtapper_events::Source::Manual,
+        tcg_plus_event_id: None,
+        refreshed_at: None,
+        user_set: std::collections::BTreeSet::default(),
         id: 1,
         name: "Sunday locals".into(),
         event_type: EventType::from_key("locals").expect("a known type"),

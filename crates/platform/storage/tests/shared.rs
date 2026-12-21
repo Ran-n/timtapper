@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 16:10:03.717457
-+ Revised: 	2026/12/08 16:11:29.188354
++ Revised: 	2026/12/21 14:27:57.145814
 */
 
 //! The store every screen shares: each call reaches the one database, every clone sees the same one, and the test
@@ -137,7 +137,8 @@ fn a_backup_replaces_the_events_and_says_how_many() {
         .iter()
         .map(|name| source.create_event(&locals(name)).expect("created"))
         .collect();
-    let backup = timtapper_backup::export_backup(&events, "2026-12-08T00:00:00Z").expect("exported");
+    let backup = timtapper_backup::export_backup(&events, &std::collections::BTreeMap::new(), "2026-12-08T00:00:00Z")
+        .expect("exported");
     let (_other_dir, target) = shared();
     assert_eq!(target.import_backup(&backup).expect("imported"), 2);
     let names: Vec<_> = target.events().expect("reads").into_iter().map(|e| e.name).collect();

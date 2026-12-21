@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/21 11:38:11.481189
++ Revised: 	2026/12/21 14:27:50.126331
 -->
 
 # Changelog
@@ -12,8 +12,18 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [Unreleased]
 
+### Added
+
+- The database is at schema revision 0007, ready for events gathered from Bandai TCG+: each event and round says where it came from, a round can wait for its leader ("Leader to fill"), each field the person changes on a gathered event is marked as theirs, and each round's standings table is kept. A 0006 database upgrades in place keeping every row; a row the new rules refuse stops the upgrade, with the rule named and the file unchanged
+- Backups: version 4 carries the TCG+ fields, the marks and the standings tables; versions 1 to 3 still restore
+
+### Changed
+
+- The database refuses what the code assumed: a date's shape, names up to 120 characters, card codes up to their widths, flags that are 0 or 1, at most 64 rounds per event, and no game past its round's best of (part of the same schema revision as the TCG+ import)
+
 ### Fixed
 
+- A round whose leader isn't picked yet no longer makes an "Unknown leader" matchup: it counts in the records, and the share cards and round tiles say "Leader to fill"
 - The Android screen tests no longer fail on some emulator boots with every narrow screen 19 px too tall
 - The all-users update test passes: the elevated helper of a test build trusts the key compiled into it (a release build still trusts only the release keys, and no build takes one from the environment)
 

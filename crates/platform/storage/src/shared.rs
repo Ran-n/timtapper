@@ -1,27 +1,24 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:26.653703
-+ Revised: 	2026/12/20 03:06:45.487637
++ Revised: 	2026/12/21 14:27:56.796914
 */
 
 //! One database for the whole app, shared by every screen and the background leader check. Each call borrows the
 //! store only for itself, so an async task that awaits the network between two calls (the leader update) never
 //! holds it while a screen reads. Dioxus runs on one thread, so a `RefCell` is enough.
-
 #[cfg(target_arch = "wasm32")]
 use std::cell::Cell;
-use std::{cell::RefCell, collections::BTreeMap, future::Future, rc::Rc};
+use std::{cell::RefCell, future::Future, rc::Rc};
 
-use timtapper_catalog::{Leader, LeaderRecord, LeaderStore, Upserted};
-use timtapper_events::{
-    Event, EventChange, EventStore, EventType, GameChange, LeaderRef, NewEvent, NewRound, Round, RoundAt, RoundChange,
-    StoreError,
-};
+use timtapper_events::StoreError;
 
 use crate::keep::KeepQueue;
 #[cfg(feature = "test-probes")]
 use crate::probes::{Failures, Reads};
 use crate::{SqliteStore, Write};
+
+mod trait_impls;
 
 /// A handle on the app's one [`SqliteStore`]; clones share it.
 #[derive(Clone)]
@@ -226,82 +223,6 @@ async fn detached(
 #[cfg(not(target_arch = "wasm32"))]
 async fn detached(task: impl Future<Output = Result<(), StoreError>>, _parked: Parked) -> Result<(), StoreError> {
     task.await
-}
-
-impl EventStore for SharedStore {
-    fn events(&self) -> Result<Vec<Event>, StoreError> {
-        self.store.borrow().events()
-    }
-
-    fn event(&self, id: i64) -> Result<Event, StoreError> {
-        self.store.borrow().event(id)
-    }
-
-    fn create_event(&mut self, new: &NewEvent) -> Result<Event, StoreError> {
-        self.check(Write::CreateEvent)?;
-        self.store.borrow_mut().create_event(new)
-    }
-
-    fn update_event(&mut self, id: i64, change: &EventChange) -> Result<Event, StoreError> {
-        self.check(Write::UpdateEvent)?;
-        self.store.borrow_mut().update_event(id, change)
-    }
-
-    fn delete_event(&mut self, id: i64) -> Result<(), StoreError> {
-        self.check(Write::DeleteEvent)?;
-        self.store.borrow_mut().delete_event(id)
-    }
-
-    fn add_round(&mut self, event_id: i64, new: &NewRound) -> Result<Round, StoreError> {
-        self.check(Write::AddRound)?;
-        self.store.borrow_mut().add_round(event_id, new)
-    }
-
-    fn update_round(&mut self, at: RoundAt, change: &RoundChange) -> Result<Round, StoreError> {
-        self.check(Write::UpdateRound)?;
-        self.store.borrow_mut().update_round(at, change)
-    }
-
-    fn update_game(&mut self, at: RoundAt, game_no: u8, change: &GameChange) -> Result<Round, StoreError> {
-        self.check(Write::UpdateGame)?;
-        self.store.borrow_mut().update_game(at, game_no, change)
-    }
-
-    fn delete_round(&mut self, at: RoundAt) -> Result<(), StoreError> {
-        self.check(Write::DeleteRound)?;
-        self.store.borrow_mut().delete_round(at)
-    }
-
-    fn names_of_type(&self, event_type: EventType, except: Option<i64>) -> Result<Vec<String>, StoreError> {
-        self.store.borrow().names_of_type(event_type, except)
-    }
-
-    fn last_used_leader(&self) -> Result<Option<LeaderRef>, StoreError> {
-        self.store.borrow().last_used_leader()
-    }
-}
-
-impl LeaderStore for SharedStore {
-    type Error = StoreError;
-
-    fn upsert_leaders(&mut self, records: &[LeaderRecord]) -> Result<Upserted, StoreError> {
-        self.check(Write::Leaders)?;
-        self.store.borrow_mut().upsert_leaders(records)
-    }
-
-    fn set_releases(&mut self, releases: &BTreeMap<String, String>) -> Result<usize, StoreError> {
-        self.store.borrow_mut().set_releases(releases)
-    }
-
-    fn release_dates(&self) -> Result<BTreeMap<String, String>, StoreError> {
-        self.store.borrow().release_dates()
-    }
-
-    fn leaders(&self) -> Result<Vec<Leader>, StoreError> {
-        #[cfg(feature = "test-probes")]
-        self.leader_reads.note();
-        self.store.borrow().leaders()
-    }
 }
 
 #[cfg(test)]

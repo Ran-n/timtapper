@@ -1,12 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.634479
-+ Revised: 	2026/12/20 17:15:17.379712
++ Revised: 	2026/12/21 14:27:52.665540
 */
 
 //! An event, its tier, and the record derived from its rounds.
 
-use crate::{Record, Round};
+use std::collections::BTreeSet;
+
+use crate::{EventField, Record, Round, Source};
 
 /// Bandai's event tiers, casual to world level, plus testing and other, in display order. A key
 /// the Python app didn't have (`store_treasure_cup`) joins the database the first time an event uses it.
@@ -93,6 +95,15 @@ pub struct Event {
     pub dropped: bool,
     /// The set it was played in (its newest legal set, e.g. `"OP16"`).
     pub set_code: Option<String>,
+    /// Typed by hand, or gathered from Bandai TCG+.
+    pub source: Source,
+    /// TCG+'s id of the event (the dedup key); `None` for a manual event.
+    pub tcg_plus_event_id: Option<i64>,
+    /// When it was last gathered from TCG+, `YYYY-MM-DD HH:MM:SS` (UTC); `None` for a manual event.
+    pub refreshed_at: Option<String>,
+    /// The fields the person changed by hand after the event came from TCG+: a refresh never writes them. Always
+    /// empty for a manual event (everything in it is the person's).
+    pub user_set: BTreeSet<EventField>,
 }
 
 impl Event {

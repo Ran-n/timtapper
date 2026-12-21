@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.117571
-+ Revised: 	2026/12/15 20:14:29.528197
++ Revised: 	2026/12/21 14:39:27.306937
 */
 
 //! One round as an expandable tile (the Python app's (1.5.0) `ui/event_view.py`'s `_round_tile`, `_round_label`): the
@@ -85,7 +85,11 @@ fn Opponent(round: Round) -> Element {
     rsx! {
         LeaderRow {
             leader: opponent,
-            placeholder: tr("Unknown leader"),
+            placeholder: if round.opponent.is_none() {
+                tr("Leader to fill")
+            } else {
+                tr("Unknown leader")
+            },
             look: RowLook { size: 11.0, portrait: Some(30.0), short: true, hide_code: true },
         }
     }

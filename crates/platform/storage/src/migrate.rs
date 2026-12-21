@@ -1,0 +1,84 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/21 14:27:40.736599
++ Revised: 	2026/12/21 14:27:40.736599
+*/
+
+//! Upgrading a 0006 database (the Python app's, or a fresh install's schema) to 0007: the rebuild in `migrate_0007.sql`,
+//! run in one transaction with foreign keys off, then the triggers that keep the new rules. An upgrade that fails
+//! changes nothing: the file stays at 0006 and the error says why.
+
+use rusqlite::{Connection, TransactionBehavior};
+use timtapper_events::{ROUNDS_MAX, StoreError};
+
+use crate::store::db_error;
+
+/// The rebuild of the tables with new rules (see `migrate_0007.sql`).
+const REBUILD: &str = include_str!("migrate_0007.sql");
+
+/// The most rounds an event holds from 0007 on: a round added past it is refused, whatever writes it. A restore of a
+/// backup (more rounds than this, from an older database) drops it while it writes, then makes it again.
+pub(crate) fn round_cap_trigger() -> String {
+    format!(
+        "CREATE TRIGGER trg_match_round_cap BEFORE INSERT ON \"match\"
+         WHEN (SELECT count(*) FROM \"match\" WHERE event_id = NEW.event_id) >= {ROUNDS_MAX}
+         BEGIN SELECT RAISE(ABORT, 'an event holds at most {ROUNDS_MAX} rounds'); END;"
+    )
+}
+
+/// The other triggers of 0007: a game past its round's best of, a best of shrunk over its games, and the marks of a
+/// deleted event or round removed with it (a cascade deletes rows too, and fires these).
+const TRIGGERS: &str = "
+CREATE TRIGGER trg_game_past_best_of BEFORE INSERT ON game
+WHEN NEW.game_no > (SELECT best_of FROM \"match\" WHERE id = NEW.match_id)
+BEGIN SELECT RAISE(ABORT, 'a game lies past the best of its round'); END;
+
+CREATE TRIGGER trg_match_best_of_over_games BEFORE UPDATE OF best_of ON \"match\"
+WHEN EXISTS (SELECT 1 FROM game WHERE match_id = NEW.id AND game_no > NEW.best_of)
+BEGIN SELECT RAISE(ABORT, 'a round keeps a game past its best of'); END;
+
+CREATE TRIGGER trg_event_deleted_marks AFTER DELETE ON event
+BEGIN DELETE FROM user_edit WHERE entity = 'event' AND entity_id = OLD.id; END;
+
+CREATE TRIGGER trg_match_deleted_marks AFTER DELETE ON \"match\"
+BEGIN DELETE FROM user_edit WHERE entity = 'match' AND entity_id = OLD.id; END;
+";
+
+/// Upgrades `conn` from 0006 to 0007. Foreign keys are off while the tables are rebuilt and on again afterwards,
+/// whether the upgrade worked or not.
+///
+/// # Errors
+/// [`StoreError::Database`] when a row breaks a new rule (named by SQLite) or the database refuses; nothing is changed.
+pub(crate) fn to_0007(conn: &mut Connection) -> Result<(), StoreError> {
+    conn.pragma_update(None, "foreign_keys", false)
+        .map_err(|e| db_error(&e))?;
+    let outcome = run(conn);
+    let restored = conn.pragma_update(None, "foreign_keys", true).map_err(|e| db_error(&e));
+    outcome.and(restored)?;
+    tracing::info!("database upgraded to schema revision 0007");
+    Ok(())
+}
+
+fn run(conn: &mut Connection) -> Result<(), StoreError> {
+    let tx = conn
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(|e| db_error(&e))?;
+    let script = format!("{REBUILD}\n{}\n{TRIGGERS}", round_cap_trigger());
+    if let Err(e) = tx.execute_batch(&script) {
+        tracing::error!(error = %e, "upgrade to schema revision 0007 refused: nothing changed");
+        return Err(StoreError::Database(format!(
+            "the database could not be upgraded to schema revision 0007, so nothing changed: {e}"
+        )));
+    }
+    let broken = {
+        let mut stmt = tx.prepare("PRAGMA foreign_key_check").map_err(|e| db_error(&e))?;
+        let mut rows = stmt.query([]).map_err(|e| db_error(&e))?;
+        rows.next().map_err(|e| db_error(&e))?.is_some()
+    };
+    if broken {
+        return Err(StoreError::Database(
+            "the upgrade to schema revision 0007 left a dangling reference, so nothing changed".into(),
+        ));
+    }
+    tx.commit().map_err(|e| db_error(&e))
+}

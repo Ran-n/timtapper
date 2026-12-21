@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.772936
-+ Revised: 	2026/12/20 12:27:07.921392
++ Revised: 	2026/12/21 14:27:57.083216
 */
 
 //! The Rust app opens what the Python app left behind. `fixtures/python-0006.db` was built by the Python app's
@@ -16,17 +16,12 @@ use timtapper_events::{EventStore, EventType, GameResult, Kind, NewEvent, Record
 use timtapper_storage::SqliteStore;
 
 const FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/python-0006.db");
-const GOLDEN: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../model/backup/tests/golden");
 
 /// A copy of the fixture in its own temp folder: opening in place must never touch the checked-in file.
 fn copy_of_fixture(dir: &Path) -> PathBuf {
     let path = dir.join("timtapper.db");
     std::fs::copy(FIXTURE, &path).expect("copy the fixture");
     path
-}
-
-fn golden(version: u8) -> Vec<u8> {
-    std::fs::read(format!("{GOLDEN}/v{version}.json")).expect("read a golden backup")
 }
 
 #[test]
@@ -93,8 +88,10 @@ fn another_schema_revision_is_refused_and_a_later_one_is_a_newer_versions() {
         conn.execute("UPDATE alembic_version SET version_num = ?1", [revision])
             .expect("set");
     };
+    set("0008");
+    assert!(matches!(SqliteStore::open(&path), Err(StoreError::Newer(r)) if r == "0008"));
     set("0007");
-    assert!(matches!(SqliteStore::open(&path), Err(StoreError::Newer(r)) if r == "0007"));
+    assert!(SqliteStore::open(&path).is_ok(), "the current revision opens");
     set("0005");
     // an older schema is told to be opened once in the Python app first
     assert!(matches!(SqliteStore::open(&path), Err(StoreError::Older(r)) if r == "0005"));
@@ -134,8 +131,12 @@ fn a_fresh_install_creates_the_python_schema() {
     let store = SqliteStore::open_or_create(&path).expect("created");
     assert!(store.events().expect("events").is_empty());
     drop(store);
-    assert!(SqliteStore::open(&path).is_ok(), "reopens as a 0006 database");
-    let fixture = rusqlite::Connection::open(FIXTURE).expect("open fixture");
+    assert!(SqliteStore::open(&path).is_ok(), "reopens at the current revision");
+    // the fixture upgraded in place: a fresh install is upgraded the same way, so the two must match exactly
+    let other = tempfile::tempdir().expect("temp dir");
+    let upgraded = copy_of_fixture(other.path());
+    drop(SqliteStore::open(&upgraded).expect("the fixture upgrades"));
+    let fixture = rusqlite::Connection::open(&upgraded).expect("open upgraded fixture");
     let created = rusqlite::Connection::open(&path).expect("open created");
     let schema = |c: &rusqlite::Connection| -> Vec<String> {
         let mut stmt = c
@@ -149,7 +150,7 @@ fn a_fresh_install_creates_the_python_schema() {
     assert_eq!(
         schema(&created),
         schema(&fixture),
-        "the very same tables, keys and checks"
+        "the very same tables, keys and checks as a migrated 0006 database"
     );
 }
 
@@ -161,96 +162,46 @@ fn an_existing_database_is_opened_not_recreated() {
 }
 
 #[test]
-fn every_python_backup_format_restores() {
-    for (version, events) in [(1, 2), (2, 2), (3, 2)] {
-        let mut store = SqliteStore::create_in_memory().expect("fresh");
-        assert_eq!(
-            store.import_backup(&golden(version)).expect("restores"),
-            events,
-            "v{version}"
-        );
-        let restored = store.events().expect("events");
-        assert_eq!(restored.len(), events);
-        let parsed = timtapper_backup::parse_backup(&golden(version)).expect("parses");
-        // the same events, each with its name, date and number of rounds, whatever order the store lists them in
-        let mut restored: Vec<(String, String, usize)> = restored
-            .iter()
-            .map(|e| (e.name.clone(), e.date.clone(), e.rounds.len()))
-            .collect();
-        let mut parsed: Vec<(String, String, usize)> = parsed
-            .iter()
-            .map(|e| (e.name.clone(), e.date.clone(), e.rounds.len()))
-            .collect();
-        restored.sort();
-        parsed.sort();
-        assert_eq!(restored, parsed, "v{version}: every event and round restored");
-    }
-}
-
-#[test]
-fn a_restore_fills_every_game_of_the_best_of() {
-    let mut store = SqliteStore::create_in_memory().expect("fresh");
-    store.import_backup(&golden(3)).expect("restores");
-    for round in store.events().expect("events").iter().flat_map(|e| &e.rounds) {
-        let expected = if round.kind == Kind::Bye {
-            0
-        } else {
-            usize::from(round.best_of)
-        };
-        assert_eq!(round.games.len(), expected);
-    }
-}
-
-#[test]
-fn a_restore_replaces_the_events_and_adds_unknown_leaders() {
-    let mut store = SqliteStore::create_in_memory().expect("fresh: no leaders at all");
-    store.import_backup(&golden(3)).expect("restores");
-    store.import_backup(&golden(3)).expect("restores again");
-    let events = store.events().expect("events");
-    assert_eq!(events.len(), 2, "replaced, not appended");
-    let leader = events[1].leader.as_ref().expect("a leader");
-    assert_eq!(
-        leader.name, leader.code,
-        "an unknown leader is a placeholder named after its code"
-    );
-}
-
-#[test]
-fn a_broken_backup_changes_nothing() {
+fn a_row_the_rules_refuse_stops_the_upgrade_and_changes_nothing() {
     let dir = tempfile::tempdir().expect("temp dir");
-    let mut store = SqliteStore::open(&copy_of_fixture(dir.path())).expect("opens");
-    let broken = br#"{"format": "timtapper-backup", "version": 3, "events": [{"name": "x"}]}"#;
-    assert!(matches!(
-        store.import_backup(broken),
-        Err(timtapper_storage::ImportError::Invalid(_))
-    ));
-    assert_eq!(store.events().expect("events").len(), 2);
+    let path = copy_of_fixture(dir.path());
+    rusqlite::Connection::open(&path)
+        .expect("open")
+        .execute_batch(
+            "PRAGMA foreign_keys = OFF; PRAGMA ignore_check_constraints = ON; UPDATE \"match\" SET kind = 'bracket';",
+        )
+        .expect("damage");
+    match SqliteStore::open(&path) {
+        Err(StoreError::Database(text)) => {
+            assert!(
+                text.contains("ck_match_kind") && text.contains("nothing changed"),
+                "{text}"
+            );
+        }
+        Ok(_) => panic!("the upgrade should refuse the row"),
+        Err(other) => panic!("the upgrade should refuse the row with a database error: {other:?}"),
+    }
+    let revision: String = rusqlite::Connection::open(&path)
+        .expect("open")
+        .query_row("SELECT version_num FROM alembic_version", [], |r| r.get(0))
+        .expect("revision");
+    assert_eq!(revision, "0006", "the file stays at the old revision");
 }
 
 #[test]
-fn a_value_this_version_doesnt_know_is_an_error_not_a_guess() {
-    for (change, said) in [
-        (
-            "UPDATE event_type SET \"key\" = 'league' WHERE id = (SELECT event_type_id FROM event LIMIT 1)",
-            "unknown event type \"league\"",
-        ),
-        (
-            "UPDATE \"match\" SET kind = 'bracket'",
-            "unknown round kind \"bracket\"",
-        ),
-    ] {
-        let dir = tempfile::tempdir().expect("temp dir");
-        let path = copy_of_fixture(dir.path());
-        rusqlite::Connection::open(&path)
-            .expect("open")
-            .execute_batch(&format!(
-                "PRAGMA foreign_keys = OFF; PRAGMA ignore_check_constraints = ON; {change}"
-            ))
-            .expect("change");
-        let store = SqliteStore::open(&path).expect("opens");
-        match store.events() {
-            Err(StoreError::Database(text)) => assert!(text.contains(said), "{text}"),
-            other => panic!("{change}: {other:?}"),
-        }
+fn an_unknown_event_type_is_an_error_when_read_not_a_guess() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = copy_of_fixture(dir.path());
+    rusqlite::Connection::open(&path)
+        .expect("open")
+        .execute_batch(
+            "PRAGMA foreign_keys = OFF; PRAGMA ignore_check_constraints = ON;
+             UPDATE event_type SET \"key\" = 'league' WHERE id = (SELECT event_type_id FROM event LIMIT 1);",
+        )
+        .expect("change");
+    let store = SqliteStore::open(&path).expect("opens: the upgrade has no rule about event types");
+    match store.events() {
+        Err(StoreError::Database(text)) => assert!(text.contains("unknown event type \"league\""), "{text}"),
+        other => panic!("an unknown type is an error: {other:?}"),
     }
 }

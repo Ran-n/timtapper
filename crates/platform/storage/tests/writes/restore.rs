@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:16:46.949278
-+ Revised: 	2026/12/15 14:43:26.885323
++ Revised: 	2026/12/21 14:27:57.271215
 */
 
 //! A restore is one transaction: a database failure part way through changes nothing, and a damaged row fails the
@@ -37,7 +37,12 @@ fn two_events() -> (tempfile::TempDir, std::path::PathBuf, SqliteStore) {
 #[test]
 fn a_database_failure_midway_through_a_restore_rolls_everything_back() {
     let (_dir, path, mut store) = two_events();
-    let before = export_backup(&store.events().expect("reads"), EXPORTED).expect("exports");
+    let before = export_backup(
+        &store.events().expect("reads"),
+        &std::collections::BTreeMap::new(),
+        EXPORTED,
+    )
+    .expect("exports");
     // the second event's insert fails once the first has been written: the restore's delete and first insert must
     // both be undone
     Connection::open(&path)
@@ -51,15 +56,23 @@ fn a_database_failure_midway_through_a_restore_rolls_everything_back() {
         .expect("the failure is injected");
     let outcome = store.import_backup(&before);
     assert!(matches!(outcome, Err(ImportError::Store(_))), "{outcome:?}");
-    let after = export_backup(&store.events().expect("reads"), EXPORTED).expect("exports");
+    let after = export_backup(
+        &store.events().expect("reads"),
+        &std::collections::BTreeMap::new(),
+        EXPORTED,
+    )
+    .expect("exports");
     assert!(after == before, "the events are as they were before the restore");
 }
 
-#[test]
-fn a_backup_of_an_event_with_more_rounds_than_the_app_adds_restores_whole() {
-    // an older database may hold 65 rounds (the app adds up to 64): its backup must restore, not be refused
-    let (_dir, _path, mut store) = two_events();
+/// A 65-round event: the most an older database may hold, one more than the app adds.
+fn sixty_five_rounds() -> Event {
     let round = |round_no| Round {
+        source: timtapper_events::Source::Manual,
+        table_no: None,
+        opponent_name: None,
+        opponent_member: None,
+        user_set: std::collections::BTreeSet::default(),
         round_no,
         kind: Kind::Swiss,
         opponent: Some(LeaderRef {
@@ -70,7 +83,11 @@ fn a_backup_of_an_event_with_more_rounds_than_the_app_adds_restores_whole() {
         notes: String::new(),
         games: Vec::new(),
     };
-    let long = Event {
+    Event {
+        source: timtapper_events::Source::Manual,
+        tcg_plus_event_id: None,
+        refreshed_at: None,
+        user_set: std::collections::BTreeSet::default(),
         id: 0,
         name: "Long event".into(),
         event_type: EventType::from_key("locals").expect("known"),
@@ -82,8 +99,20 @@ fn a_backup_of_an_event_with_more_rounds_than_the_app_adds_restores_whole() {
         players: None,
         dropped: false,
         set_code: None,
-    };
-    let file = export_backup(std::slice::from_ref(&long), EXPORTED).expect("exports");
+    }
+}
+
+#[test]
+fn a_backup_of_an_event_with_more_rounds_than_the_app_adds_restores_whole() {
+    // an older database may hold 65 rounds (the app adds up to 64): its backup must restore, not be refused
+    let (_dir, _path, mut store) = two_events();
+    let long = sixty_five_rounds();
+    let file = export_backup(
+        std::slice::from_ref(&long),
+        &std::collections::BTreeMap::new(),
+        EXPORTED,
+    )
+    .expect("exports");
     store.import_backup(&file).expect("restores");
     let restored = store.events().expect("reads");
     let back = restored.iter().find(|e| e.name == "Long event").expect("restored");

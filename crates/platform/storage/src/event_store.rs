@@ -1,20 +1,22 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.038173
-+ Revised: 	2026/12/02 21:15:24.528552
++ Revised: 	2026/12/21 14:27:56.358185
 */
 
 //! The events model's [`EventStore`] on SQLite. Every write runs in one transaction: a refused or failed change
 //! leaves the database as it was.
 
+use std::collections::BTreeMap;
+
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use timtapper_events::{
-    Event, EventChange, EventStore, EventType, GameChange, LeaderRef, NewEvent, NewRound, Refusal, Round, RoundAt,
-    RoundChange, StoreError,
+    Event, EventChange, EventStore, EventType, GameChange, ImportedEvent, LeaderRef, NewEvent, NewRound, Refusal,
+    Round, RoundAt, RoundChange, StandingRow, StoreError,
 };
 
 use crate::store::db_error;
-use crate::{SqliteStore, read, write_event, write_round};
+use crate::{SqliteStore, read, standings, write_event, write_imported, write_round};
 
 impl SqliteStore {
     /// Runs `write` in a transaction, committed only when it succeeds.
@@ -133,5 +135,38 @@ impl EventStore for SqliteStore {
             )
             .optional()
             .map_err(|e| db_error(&e))
+    }
+
+    fn event_by_tcg_plus_id(&self, tcg_plus_event_id: i64) -> Result<Option<Event>, StoreError> {
+        match write_imported::stored_id(&self.conn, tcg_plus_event_id)? {
+            Some(id) => read::event(&self.conn, id).map_err(|e| db_error(&e)),
+            None => Ok(None),
+        }
+    }
+
+    fn create_imported_event(&mut self, new: &ImportedEvent) -> Result<Event, StoreError> {
+        self.in_transaction(|tx| {
+            let id = write_imported::create(tx, new)?;
+            load_event(tx, id)
+        })
+    }
+
+    fn merge_imported_event(&mut self, id: i64, incoming: &ImportedEvent) -> Result<Event, StoreError> {
+        self.in_transaction(|tx| {
+            write_imported::merge(tx, id, incoming)?;
+            load_event(tx, id)
+        })
+    }
+
+    fn replace_standings(&mut self, event_id: i64, round_no: u32, rows: &[StandingRow]) -> Result<(), StoreError> {
+        self.in_transaction(|tx| standings::replace(tx, event_id, round_no, rows))
+    }
+
+    fn standings(&self, event_id: i64, round_no: u32) -> Result<Vec<StandingRow>, StoreError> {
+        standings::read(&self.conn, event_id, round_no)
+    }
+
+    fn all_standings(&self) -> Result<BTreeMap<i64, Vec<(u32, StandingRow)>>, StoreError> {
+        standings::read_all(&self.conn)
     }
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:26.755893
-+ Revised: 	2026/12/20 17:15:18.198792
++ Revised: 	2026/12/21 14:27:55.827983
 */
 
 //! How you do against each opposing leader, and your best and worst matchups.
@@ -17,7 +17,8 @@ use crate::{Filters, games, matches};
 /// Your matches and games against one opposing leader.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Matchup {
-    /// The opposing leader; `None` gathers rounds whose opponent wasn't noted.
+    /// The opposing leader. A round whose leader isn't picked yet ("leader to fill") is in the records but in no matchup.
+    /// Always `Some` in the list [`matchups`] returns.
     pub opponent: Option<LeaderRef>,
     /// Matches.
     pub record: Record,
@@ -36,19 +37,24 @@ pub(crate) fn tally(games: &[&GamePlayed], side: impl Fn(&GamePlayed) -> Option<
 /// Per opposing leader, most-played first; ties go to the better win rate, then the leader's code.
 #[must_use]
 pub fn matchups(events: &[Event], filters: &Filters) -> Vec<Matchup> {
-    let mut records: HashMap<Option<LeaderRef>, Record> = HashMap::new();
+    let mut records: HashMap<LeaderRef, Record> = HashMap::new();
     for m in matches(events, filters) {
-        let record = records.entry(m.opponent).or_default();
+        // a round with no leader picked yet counts in the records (summary, win rates) but names no matchup
+        let Some(opponent) = m.opponent else { continue };
+        let record = records.entry(opponent).or_default();
         *record = record.counting(m.result);
     }
     let played = games(events, filters);
     let mut out: Vec<Matchup> = records
         .into_iter()
         .map(|(opponent, record)| {
-            let against: Vec<&GamePlayed> = played.iter().filter(|g| g.opponent == opponent).collect();
+            let against: Vec<&GamePlayed> = played
+                .iter()
+                .filter(|g| g.opponent.as_ref() == Some(&opponent))
+                .collect();
             let (first, second) = tally(&against, |g| g.went_first);
             Matchup {
-                opponent,
+                opponent: Some(opponent),
                 record,
                 first,
                 second,
@@ -77,9 +83,9 @@ fn by_rate(a: Record, b: Record) -> Ordering {
 }
 
 /// The highest and lowest win-rate matchups with at least `min_games` matches (at least 1). No worst when it would
-/// win as often as the best: two matchups at the same rate aren't a best and a worst. A matchup without a noted
-/// opponent, or against the stand-in leader (it can be several), is never a best or a worst (it stays in the list). On equal rates both prefer the matchup with more
-/// matches, then the earlier one in `ms`.
+/// win as often as the best: two matchups at the same rate aren't a best and a worst. Against the stand-in leader (it
+/// can be several leaders) a matchup is never a best or a worst; it stays in the list. On equal rates both prefer the
+/// matchup with more matches, then the earlier one in `ms`.
 #[must_use]
 pub fn best_and_worst(ms: &[Matchup], min_games: usize) -> (Option<&Matchup>, Option<&Matchup>) {
     let eligible = ms
