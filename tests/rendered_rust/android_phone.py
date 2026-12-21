@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/13 23:47:06.054826
-Revised: 2026/12/20 17:15:21.715570
+Revised: 2026/12/21 09:48:10.855664
 
 Drive an Android phone, normally the test emulator, through adb (the Android SDK's platform-tools): boot it when none is
 running, install and start apps, capture the screen between the system bars, and send real touches, keys and drags. Used
@@ -56,6 +56,25 @@ def sdk_tool(relative: str) -> Path:
 
 class PhoneError(RuntimeError):
     """adb failed, or the phone didn't come up."""
+
+
+BAR = r"type=(?:{}) frame=\[0,(\d+)\]\[(\d+),(\d+)\]"
+STATUS_BAR = BAR.format("statusBars|ITYPE_STATUS_BAR")  # Android 11's names: ITYPE_STATUS_BAR / ITYPE_NAVIGATION_BAR
+NAVIGATION_BAR = BAR.format("navigationBars|ITYPE_NAVIGATION_BAR")
+
+
+def bars_at(windows: str, width: int) -> tuple[int, int]:
+    """The status bar's and navigation bar's heights in `dumpsys window`'s text, for a display `width` pixels wide.
+    After a resize the dump still holds some windows' bars at the old width, in an order that changes from boot to
+    boot: taking the first one sized narrow pages from the full width's bars, 19 px off."""
+
+    def height(pattern: str) -> int:
+        frames = [(int(t), int(b)) for t, right, b in re.findall(pattern, windows) if int(right) == width]
+        if not frames:
+            raise PhoneError(f"`dumpsys window` shows no bar {width} px wide ({pattern})")
+        return frames[-1][1] - frames[-1][0]
+
+    return height(STATUS_BAR), height(NAVIGATION_BAR)
 
 
 class Phone:
@@ -268,13 +287,16 @@ class Phone:
         return self.density / 160
 
     def bars(self) -> tuple[int, int]:
-        """The status bar's and navigation bar's heights in pixels."""
-        windows = self.shell("dumpsys", "window")  # Android 11 names them ITYPE_STATUS_BAR / ITYPE_NAVIGATION_BAR
-        top = re.search(r"type=(?:statusBars|ITYPE_STATUS_BAR) frame=\[\d+,\d+\]\[\d+,(\d+)\]", windows)
-        bottom = re.search(r"type=(?:navigationBars|ITYPE_NAVIGATION_BAR) frame=\[\d+,(\d+)\]\[\d+,(\d+)\]", windows)
-        if not top or not bottom:
-            raise PhoneError("could not read the status and navigation bars from `dumpsys window`")
-        return int(top.group(1)), int(bottom.group(2)) - int(bottom.group(1))
+        """The status bar's and navigation bar's heights in pixels, at the display's current width."""
+        return bars_at(self.shell("dumpsys", "window"), self.display_width())
+
+    def display_width(self) -> int:
+        """The display's width in pixels: `wm size`'s override when one is set, else the physical one."""
+        sizes = dict(re.findall(r"(Physical|Override) size: (\d+)x\d+", self.shell("wm", "size")))
+        width = sizes.get("Override") or sizes.get("Physical")
+        if width is None:
+            raise PhoneError("could not read the display size from `wm size`")
+        return int(width)
 
     def size_app(self, width_dp: int, height_dp: int) -> None:
         """Size the display so apps get `width_dp` x `height_dp` between the status and navigation bars. The bars'

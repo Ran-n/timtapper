@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/20 10:59:28.655204
-Revised: 2026/12/20 11:04:10.500458
+Revised: 2026/12/21 09:48:10.816191
 
 android_phone.Phone: a start that fails puts back what it changed on the phone, and stops only an emulator this run
 booted. Adb and the emulator are faked: no device is touched and the PIN is never typed.
@@ -127,3 +127,24 @@ def test_an_emulator_this_run_booted_is_stopped_and_its_log_closed(monkeypatch, 
     assert ("run", "emu", "kill") in adb.calls
     assert phone.emulator is None
     assert phone._emulator_log.closed
+
+
+# `dumpsys window` at 945 px wide, as the emulator gave it on 2026-12-21: one window still holds the 1080 px bars
+RESIZED_DUMP = """
+      InsetsSource id=1 type=statusBars frame=[0,0][1080,136] visible=true
+      InsetsSource id=2 type=navigationBars frame=[0,2337][1080,2400] visible=true
+      InsetsSource id=3 type=statusBars frame=[0,0][945,119] visible=true
+      InsetsSource id=4 type=navigationBars frame=[0,2337][945,2400] visible=true
+"""
+
+
+def test_the_bars_are_read_at_the_displays_width_whatever_the_order():
+    assert android_phone.bars_at(RESIZED_DUMP, 945) == (119, 63)
+    assert android_phone.bars_at(RESIZED_DUMP, 1080) == (136, 63)
+    reordered = "\n".join(reversed(RESIZED_DUMP.splitlines()))
+    assert android_phone.bars_at(reordered, 945) == (119, 63)
+
+
+def test_a_dump_without_bars_at_the_width_is_an_error():
+    with pytest.raises(PhoneError, match="no bar 720 px wide"):
+        android_phone.bars_at(RESIZED_DUMP, 720)
