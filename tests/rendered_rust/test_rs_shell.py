@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.969564
-Revised: 2026/12/21 00:58:36.355771
+Revised: 2026/12/21 18:53:03.680271
 
 The shell and the tabs, tapped as a person does: the navigation, Settings' look (theme swatches, mode, language),
 the events list's search, filters and new event, the logo's cheer and About's logo full screen, the leader picker's
@@ -11,6 +11,7 @@ tests/ui/test_shell.py, test_events_list.py.
 """
 
 import re
+from urllib.parse import urlsplit
 
 import pytest
 from playwright.sync_api import expect
@@ -21,6 +22,7 @@ pytestmark = pytest.mark.regression
 
 # any web address the app's log names (the quote, bracket and comma ends of a logged URL are not part of it)
 LOGGED_URL = re.compile(r"https?://[^\s\"'<>),\]]+")
+LOCAL_HOSTS = ("127.0.0.1", "localhost")
 LOCAL_SOURCE = "http://127.0.0.1:1"  # the closed address a driven build's leader and update sources point at
 
 
@@ -73,7 +75,15 @@ def test_an_event_opens_at_its_top_and_the_list_comes_back_where_it_was(shown):
     shown.page.wait_for_function("window.scrollY === 0")
 
 
-SCREEN_STYLESHEETS = ["shared", "events", "event", "stats", "simulator", "settings"]
+SCREEN_STYLESHEETS = [
+    "shared",
+    "events",
+    "event",
+    "stats",
+    "simulator",
+    "settings",
+    "tcg_plus",
+]  # every build links all
 
 
 def stylesheets(app):
@@ -321,5 +331,10 @@ def test_a_driven_build_never_goes_online(shown):
     assert notice.startswith("Could not"), notice
     log = shown.log_text()
     assert LOCAL_SOURCE in log, "the app never named its local leader source in its log"
-    outside = [url for url in LOGGED_URL.findall(log) if not url.startswith(LOCAL_SOURCE)]
+    outside = [url for url in LOGGED_URL.findall(log) if not is_this_machine(url)]
     assert not outside, f"the driven app logged other addresses: {outside[:5]}"
+
+
+def is_this_machine(url: str) -> bool:
+    """Whether a logged address names this machine: its loopback, by host (not by a prefix of the port)."""
+    return urlsplit(url).hostname in LOCAL_HOSTS

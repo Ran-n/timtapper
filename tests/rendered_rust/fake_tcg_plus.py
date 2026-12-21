@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:00:00.000000
-Revised: 2026/12/21 17:00:00.000000
+Revised: 2026/12/21 18:53:03.201728
 
 A local fake of Bandai TCG+'s player API for the driven builds' rendered tests. It serves anonymised answers (the client
 crate's fixtures: fake names such as "Player A", fake member numbers, fixed past dates), in the shapes TCG+ sends them,
@@ -51,11 +51,26 @@ def event_detail(event_id: int) -> dict:
     return body
 
 
+# the field's size: the fixture's four players, then more of the same shape (the standings fold past the top ten)
+FIELD = 14
+
+
 def standings() -> dict:
-    """The fixture's standings with the rules flags beside `event`, where the live answer keeps them."""
+    """The fixture's standings with the rules flags beside `event`, where the live answer keeps them, and a field of
+    FIELD players (fake names and numbers) so the table folds the way a real one does."""
     body = fixture_json("standings_swiss.json")
     event = body["success"]["event"]
     body["success"].update({name: event.pop(name) for name in RULES})
+    template = event["rankings"][-1]
+    for rank in range(len(event["rankings"]) + 1, FIELD + 1):
+        name = f"Player {rank}"
+        event["rankings"].append({
+            **template,
+            "rank": rank,
+            "display_name": name,
+            "users": [{"player_name": name, "membership_number": f"{rank:010d}"}],
+            "is_own_team": False,
+        })
     return body
 
 
@@ -169,6 +184,9 @@ class TcgPlusFake:
         event_id = event_of(path)
         if event_id in self.starts:
             body["success"]["event"]["start_datetime"] = self.starts[event_id]
+        for played in body["success"].get("events", []):  # the player's history lists the same events, dated alike
+            if played["id"] in self.starts:
+                played["start_datetime"] = self.starts[played["id"]]
         return 200, json.dumps(body, ensure_ascii=False)
 
     def start(self) -> str:
