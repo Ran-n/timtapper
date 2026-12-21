@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:47.092932
-+ Revised: 	2026/12/20 17:52:58.874590
++ Revised: 	2026/12/21 16:10:30.479907
 */
 
 //! Routing (the Python app's (1.5.0) `ui/app.py`): each route opens its screen in the shell, `/` reopens the last tab,
@@ -371,4 +371,14 @@ fn leaving_a_screen_closes_its_open_question_and_its_sheet() {
         None,
         "the sheet stayed open"
     );
+}
+
+#[test]
+fn without_a_tcg_plus_port_there_is_no_tcg_plus_entry_or_screen() {
+    // the web build provides no port: the entry and the "From TCG+" screen both show nothing
+    let html = page(Setup::new(), "/events");
+    assert!(!html.contains("data-testid=\"tcg-plus-entry\""), "{html}");
+    let screen = page(Setup::new(), "/tcg-plus");
+    assert!(!screen.contains("From TCG+"), "{screen}");
+    assert!(!screen.contains("data-testid=\"tcg-plus-screen\""), "{screen}");
 }

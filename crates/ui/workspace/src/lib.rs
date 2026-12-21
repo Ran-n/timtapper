@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.859612
-+ Revised: 	2026/12/21 00:58:35.991890
++ Revised: 	2026/12/21 16:10:29.417345
 */
 
 //! The shell every screen sits in (the Python app's (1.5.0) `ui/app.py`): it provides the appearance, notices and the
@@ -17,6 +17,7 @@ mod routes;
 mod scroll;
 mod shell;
 mod stats_route;
+mod tcg_plus_route;
 mod watch;
 
 use changes::ChangeWatch;
@@ -101,6 +102,7 @@ fn Look() -> Element {
         document::Stylesheet { href: timtapper_ui_stats::STATS_CSS }
         document::Stylesheet { href: timtapper_ui_simulator::SIMULATOR_CSS }
         document::Stylesheet { href: timtapper_ui_settings::SETTINGS_CSS }
+        document::Stylesheet { href: timtapper_ui_tcg_plus::TCG_PLUS_CSS }
         style { "data-testid": "theme-style", {css} }
     }
 }

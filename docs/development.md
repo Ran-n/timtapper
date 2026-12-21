@@ -1191,14 +1191,39 @@ and standings: `NotPlayed` leaves them out, any other refusal skips the event.
 - Not persisted: the run's done and skipped counts (they restart with the next batch). A refresh while a run is
   going needs a second `Importer` on a clone of the client, since the run owns its client.
 
-**How the screens call it** (not wired yet; the app's pattern is `spawn_forever` with state in signals, as
-`updates.rs`): the screen holds a clone of the `SharedStore` and an importer built with `connect` (base
-`API_BASE`, the proxy setting when given). "Import all" is `spawn_forever(async move { importer.import_all(&store).await })`,
-with `on_progress` writing a progress signal and a Cancel button calling `canceller().cancel()`. The screen shows
-`RunState::Stopped` through `ImportReason::label`, and offers "Resume" (after `replace_client` on a sign-in). The web
-build hides the section: the proxy is refused there, and the browser's `fetch` follows redirects itself (see the
-client's notes). Still to write: the prefs-backed `Queue`, the secret-store `TokenVault` (the sign-in agent's), the
-catalogue codes for `with_leaders`, and the screens.
+**How the screens call it** (`crates/ui/tcg_plus`, `timtapper-ui-tcg-plus`, and the app's `src/tcg_plus/`). The UI crate
+holds the screens and depends on no client: it asks the app through `TcgPlusPort` (the trait in `port.rs`), which the
+app provides as an `Rc<dyn TcgPlusPort>` context from `Ready` on native targets only. Without one (the web) the Settings
+section, the "From TCG+" entry and route, and the live watch render nothing; `crates/ui/workspace/tests/routes.rs`
+checks it.
+
+- **The owner task** (`src/tcg_plus/owner.rs`): one `spawn_forever` task holds the client, the importer and the run.
+  Every screen request is a `Command` with a `oneshot` answer, handled one at a time, so the importer's `&mut self`
+  and its pacer are never shared. A run takes as long as its queue; commands (a live check, a listing) wait behind it,
+  while Cancel is a flag the run checks before each event. `Reconnect` (after a sign-in) drops the client and importer,
+  which are built again from the saved token; `SignedOut` also clears the queue and the cached account.
+- **Progress** is a `Signal<RunView>` created at the app's root (so it survives leaving the screen), written from the
+  importer's `on_progress`; the titles of the last listing resolve the event being imported. The expiry flag
+  (`Signal<bool>`) is set by a `SignedOut` answer and cleared by a success or a sign-in.
+- **Queue** (`src/tcg_plus/queue.rs`): the ids in the settings (`tcg_plus_queue`). A value that isn't a list of numbers
+  is logged and read as empty (the whole value is refused, not patched). The importer's `Queue` trait is implemented
+  there; `encode_ids` writes it.
+- **Vault** (`src/tcg_plus/vault.rs`): the importer's `TokenVault` over the session's `TokenVault::tcg_plus()`. A store
+  that can't be read is logged by kind and reads as signed out.
+- **Live check** (`src/tcg_plus/live.rs`): the owner refreshes the event (the importer's `refresh`), then reports, once
+  each, the end (the stored placement, which is set only when the event is over) or the round paired since the last
+  check (`pairing`, a round with its result in is not news). The last state told is kept per event in
+  `tcg_plus_live:<event id>` (`r<round>` or `ended`). `LiveWatch` (in the event route) calls it at once and every
+  `LIVE_EVERY` (3 minutes) while the event is stored, starts today and has a TCG+ id; the notices are in-app
+  (`Notifier`), and `tcg_plus_live_notices` turns them off (the checks go on, the notices don't).
+- **Sign-in** (`AppTcgPlus::sign_in`): the session's `sign_in` with the window's title and `SignInError::text` for the
+  failure; the token is kept in the vault, then `Reconnect`, then the account is read and cached (`tcg_plus_name`,
+  `tcg_plus_member`) so it shows offline.
+- **Web and tests**: nothing under `src/tcg_plus/` compiles for wasm. The UI crate's tests (`tests/tcg_plus`) render the
+  section and the screen with a scripted port (`fake.rs`) in each state the port can be in; the click paths (the
+  sign-in button, Import, Cancel, Resume) are not reachable from dioxus-ssr and are for the rendered suite.
+- Not built: OS notifications (Windows toast, Android notification), a proxy setting for TCG+, and a test against a
+  local fake TCG+ server through the owner (the owner takes its base and vault from constants today).
 
 **Tests**: `crates/model/tcg_import/tests` (mapping, titles, games, standings, no I/O); `crates/platform/tcg_importer/tests`
 (a fake TCG+ server with scripted replies: the listing and its paging, imports, merges, the block, the renewal, a

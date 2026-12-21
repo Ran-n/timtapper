@@ -54,6 +54,8 @@ into numbers you can act on: which matchups you lose, whether you should choose 
   type and set.
 - **Keeps up with new sets.** Every leader up to the newest set ships with the app, and new sets arrive on their own.
 - **Shares your results.** Event, matchup and summary pictures, ready for your group chat.
+- **Reads your Bandai TCG+ events.** On Windows and Android, sign in to Bandai TCG+ and import your events, rounds and
+  standings; it only reads, and it tells you when a round is paired or an event ends.
 - **Your data stays yours.** No account, nothing sent anywhere; a backup file moves it to another device.
 
 ---
@@ -156,6 +158,9 @@ Every screen in detail: the [user guide](docs/user-guide.md).
 - **No account, no tracking.** Timtapper has no analytics, no ads and no crash reports; the developer receives nothing.
 - **Your events stay on your device.** In the browser they stay in that browser; clearing the site's data deletes
   them.
+- **Bandai TCG+ (optional).** Signing in to Bandai TCG+ keeps your session on your device only. Timtapper then reads
+  your events from TCG+ and nothing else; the other players' names and member numbers from the standings and rounds
+  are kept on your device and in the backups you make. See [PRIVACY.md](PRIVACY.md).
 - **What goes over the network:** the list of One Piece TCG sets and new leaders from optcgapi.com (and the newest ones
   from Timtapper's own list on GitHub), set release dates from Limitless TCG, and once a day whether a new version is out (GitHub and GitLab; turn it off in **Settings ›
   Updates**). None of it carries anything about you or your matches.
