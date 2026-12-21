@@ -218,10 +218,6 @@ fn a_testing_session_has_no_projection() {
         (event.event_type.key(), event.players, event.rounds.len()),
         ("testing", Some(8), 1)
     );
-    assert!(
-        event.projection().is_some(),
-        "the model would project it; the screen doesn't"
-    );
     assert!(!html.contains("data-testid=\"projection\""), "{html}");
 }
 

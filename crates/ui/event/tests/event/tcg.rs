@@ -218,3 +218,25 @@ fn the_standings_round_picker_appears_with_two_tables_and_the_later_one_is_picke
     assert!(html.contains("data-testid=\"standings-round-1\""), "{html}");
     assert!(html.contains("data-round=\"2\""), "{html}");
 }
+
+/// Times the render of the 1280-row table (the window, then show all): printed, not asserted, since the bound is the
+/// row count in `a_1280_row_table_draws_a_window_of_rows_and_show_all_draws_them_all`.
+#[test]
+#[ignore = "timing only: run with --ignored --nocapture"]
+fn a_1280_row_table_renders_in_measured_time() {
+    let setup = timtapper_ui_shared::test_support::Setup::new();
+    let id = imported(&setup);
+    setup
+        .store
+        .clone()
+        .replace_standings(id, 1, &table(1280, 900))
+        .expect("stored");
+    setup.settings.set(STANDINGS_OPEN, "true").expect("kept");
+    let start = std::time::Instant::now();
+    let windowed = page(&setup, id);
+    println!("1280 rows, window: {:?} ({} bytes)", start.elapsed(), windowed.len());
+    setup.settings.set(STANDINGS_ALL, "true").expect("kept");
+    let start = std::time::Instant::now();
+    let all = page(&setup, id);
+    println!("1280 rows, show all: {:?} ({} bytes)", start.elapsed(), all.len());
+}
