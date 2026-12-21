@@ -1,0 +1,173 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/21 16:02:20.429634
++ Revised: 	2026/12/21 16:10:33.653064
+*/
+
+//! What the TCG+ screens ask of the app: the sign-in, the listing, the import run and the live refresh. The app does
+//! the calls (paced, one at a time) and keeps the tokens; the screens only show what the port reports. The port is
+//! provided as an `Rc<dyn TcgPlusPort>` context on native targets; on the web none is, and nothing here shows.
+
+use std::{rc::Rc, time::Duration};
+
+use dioxus::prelude::*;
+use timtapper_i18n::Lang;
+use timtapper_tcg_import::ImportReason;
+use timtapper_ui_shared::LocalFuture;
+
+/// The player's TCG+ account as shown: the name and member number (kept on the device for offline use).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Account {
+    /// The player's name on TCG+.
+    pub name: Option<String>,
+    /// The member number, as TCG+ writes it.
+    pub member: Option<String>,
+}
+
+/// One of the player's TCG+ events, as the list shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TcgRow {
+    /// TCG+'s id of the event.
+    pub tcg_id: i64,
+    /// The event's name (its series title, or a placeholder when TCG+ gives none).
+    pub title: String,
+    /// The store or organiser, when given.
+    pub store: Option<String>,
+    /// The day it starts (`YYYY-MM-DD`), when given.
+    pub date: Option<String>,
+    /// The stored event's id, once it is imported.
+    pub stored: Option<i64>,
+    /// Whether it starts today (an event that may still be running).
+    pub today: bool,
+}
+
+/// Where the import run is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RunPhase {
+    /// Nothing has run yet.
+    Idle,
+    /// Working through the queue.
+    Running,
+    /// Stopped at an event, which stays queued for a resume.
+    Stopped(ImportReason),
+    /// Cancelled by the person; the queue is kept.
+    Cancelled,
+    /// The queue is empty.
+    Finished,
+}
+
+/// The import run's progress, as the screens show it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunView {
+    /// Where the run is.
+    pub phase: RunPhase,
+    /// The events of the batch (done, skipped and still queued).
+    pub total: usize,
+    /// Events imported.
+    pub done: usize,
+    /// Events skipped.
+    pub skipped: usize,
+    /// The title of the event being imported, when one is.
+    pub current: Option<String>,
+}
+
+impl RunView {
+    /// Nothing has run.
+    #[must_use]
+    pub fn idle() -> Self {
+        Self {
+            phase: RunPhase::Idle,
+            total: 0,
+            done: 0,
+            skipped: 0,
+            current: None,
+        }
+    }
+}
+
+/// Who the player faces in a round the live pairing shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PairedWith {
+    /// A player, by the name TCG+ shows.
+    Player(String),
+    /// A bye.
+    Bye,
+    /// An automatic loss.
+    Loss,
+    /// TCG+ shows no name.
+    Unknown,
+}
+
+/// What a live check found new on a running event.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LiveUpdate {
+    /// A round is paired (first seen now).
+    Paired {
+        /// The round's number.
+        round: u32,
+        /// The table, as TCG+ names it.
+        table: Option<String>,
+        /// The opponent.
+        opponent: PairedWith,
+    },
+    /// The event has ended with the player's placing.
+    Ended {
+        /// The place.
+        place: u32,
+        /// The players in the event, when known.
+        players: Option<u32>,
+    },
+}
+
+/// The work the TCG+ screens ask of the app. Every call is for the signed-in player only.
+pub trait TcgPlusPort {
+    /// Whether a sign-in is saved on this device.
+    fn signed_in(&self) -> bool;
+    /// The cached account, when signed in (shown offline too).
+    fn account(&self) -> Option<Account>;
+    /// Whether TCG+ said the sign-in has expired and a renewal didn't renew it (until the next sign-in).
+    fn expired(&self) -> Signal<bool>;
+    /// Whether the live notices are on (a setting, kept on the device).
+    fn live_notices(&self) -> bool;
+    /// Turns the live notices on or off, and keeps the choice.
+    fn set_live_notices(&self, notices: LiveNotices);
+    /// Signs in with TCG+'s window; the answer is the text the screens show when it fails (in `lang`).
+    fn sign_in(&self, lang: Lang) -> LocalFuture<Result<(), String>>;
+    /// Forgets the sign-in, the cached account and the queued imports; imported events stay.
+    fn sign_out(&self);
+    /// Fetches the account again (for the cache) when signed in.
+    fn refresh_account(&self) -> LocalFuture<Result<Account, ImportReason>>;
+    /// The player's events, each marked when it is stored.
+    fn listing(&self) -> LocalFuture<Result<Vec<TcgRow>, ImportReason>>;
+    /// Imports one event (or refreshes it, when stored): the stored event's id.
+    fn import_one(&self, tcg_id: i64) -> LocalFuture<Result<i64, ImportReason>>;
+    /// Refreshes a stored TCG+ event.
+    fn refresh(&self, event_id: i64) -> LocalFuture<Result<(), ImportReason>>;
+    /// Queues every event not yet stored and runs the queue in the background; the progress is [`Self::run_view`].
+    fn start_run(&self);
+    /// Runs the queue on from a stop (after a new sign-in when the sign-in expired).
+    fn resume(&self);
+    /// Stops the run before its next event.
+    fn cancel(&self);
+    /// The run's progress, shared by every screen (it outlives the screen that started it).
+    fn run_view(&self) -> Signal<RunView>;
+    /// A live check of a running event: refreshes it and says what is new (a round paired, the event ended).
+    fn live_check(&self, event_id: i64) -> LocalFuture<Result<Vec<LiveUpdate>, ImportReason>>;
+    /// Waits `duration` (the live refresh's pause; the browser's timer on the web).
+    fn wait(&self, duration: Duration) -> LocalFuture<()>;
+}
+
+/// Whether the live notices are on or off.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LiveNotices {
+    /// Posted as an event is followed.
+    On,
+    /// Not posted (the checks go on).
+    Off,
+}
+
+/// The port, when the app provides one (native targets).
+#[must_use]
+pub fn port() -> Option<Rc<dyn TcgPlusPort>> {
+    try_consume_context::<Rc<dyn TcgPlusPort>>()
+}

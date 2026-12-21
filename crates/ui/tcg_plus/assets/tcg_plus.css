@@ -1,0 +1,38 @@
+/* The Bandai TCG+ screens: the list of imported and not-yet-imported events and the run's progress. */
+.tcg-plus-entry {
+    margin: 0 0 12px;
+}
+
+.tcg-run {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 16px;
+}
+
+.tcg-events {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+}
+
+.tcg-event {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 4px 12px;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface, transparent);
+}
+
+.tcg-event .title {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.tcg-event .buttons {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+}

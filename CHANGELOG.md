@@ -10,10 +10,9 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
 ### Added
 
+- Bandai TCG+ in the app (Windows and Android; the web version has none of it): Settings › Bandai TCG+ signs in and out, shows the player's name and member number (kept for offline use), and switches the live notices on or off. Events › "From TCG+" lists the player's entered and past events, newest first, each imported or not; one event is imported or refreshed, "Import all" runs in the background with its progress (12 of 354 · importing …), and Cancel and Resume stop and continue it with the reason in words. A running event (today) offers Refresh. While a TCG+ event that starts today is open, it is refreshed every three minutes, and the app says in a notice when a round is paired and when the event has ended. Not done yet: Windows toast and Android system notifications (the notices are in-app only)
 - Bandai TCG+ events can be gathered into the app (no screen yet): the player's entered and past events, marked when stored; one event imported or refreshed with its rounds, results, opponents' names and numbers, the final standings table saved per round, the own leader from the registered deck; an "import all" run that is queued, one event at a time, stops at a block or an expired sign-in and resumes (after a new sign-in, when the old one expired), and can be cancelled; an event that can't be imported says why, in the person's language (not played, no date, unsupported, refused by the rules). A refresh keeps what the person changed and any round the person added by hand
 - The database is at schema revision 0007, ready for events gathered from Bandai TCG+: each event and round says where it came from, a round can wait for its leader ("Leader to fill"), each field the person changes on a gathered event is marked as theirs, and each round's standings table is kept. A 0006 database upgrades in place keeping every row; a row the new rules refuse stops the upgrade, with the rule named and the file unchanged
 - Backups: version 4 carries the TCG+ fields, the marks and the standings tables; versions 1 to 3 still restore

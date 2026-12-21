@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.240194
-+ Revised: 	2026/12/21 14:20:41.957880
++ Revised: 	2026/12/21 16:10:28.362883
 */
 
 //! Small remembered values (the leader check's state now; every setting later): text by key, kept in
@@ -75,3 +75,14 @@ pub const STATS_FILTER_TYPE: &str = "stats_filter_type";
 pub const STATS_FILTER_QUERY: &str = "stats_filter_query";
 /// The key the Stats tab's set filter is kept under (a set code, empty for all sets).
 pub const STATS_FILTER_SET: &str = "stats_filter_set";
+/// The key the Bandai TCG+ import queue is kept under (the ids still to import, comma-joined).
+pub const TCG_PLUS_QUEUE: &str = "tcg_plus_queue";
+/// The key the signed-in TCG+ player's name is kept under, for showing offline (empty when signed out).
+pub const TCG_PLUS_NAME: &str = "tcg_plus_name";
+/// The key the signed-in TCG+ player's member number is kept under, for showing offline (empty when signed out).
+pub const TCG_PLUS_MEMBER: &str = "tcg_plus_member";
+/// The key whether the live notices of a running TCG+ event are on (`"true"` or `"false"`; on when unset).
+pub const TCG_PLUS_LIVE_NOTICES: &str = "tcg_plus_live_notices";
+/// The prefix of the key each TCG+ event's live state is kept under (`tcg_plus_live:<event id>`): `r<round>` for the
+/// last round told, `ended` once the end was told.
+pub const TCG_PLUS_LIVE_PREFIX: &str = "tcg_plus_live:";

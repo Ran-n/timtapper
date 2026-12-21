@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:58.645419
-+ Revised: 	2026/12/15 21:09:46.875401
++ Revised: 	2026/12/21 16:10:29.242166
 */
 
 //! An event's place in the routes: its screen (`timtapper_ui_event`), and leaving an untouched new event for another
@@ -15,6 +15,7 @@ use crate::back::{BackFrom, BackHandler, Trail, back_arrow};
 use crate::driver::DriverState;
 use crate::routes::Route;
 use crate::scroll::ScrollPlace;
+use timtapper_ui_tcg_plus::LiveWatch;
 
 /// The event screen for event `id`.
 #[component]
@@ -31,6 +32,7 @@ pub fn EventRoute(id: i64) -> Element {
     }));
     let parent = Route::Events {};
     rsx! {
+        LiveWatch { key: "{id}", id }
         // a keyed list of one: another event is a new page (Dioxus compares keys only within a list), its state (the
         // rounds open) read afresh for it
         for shown in [id] {

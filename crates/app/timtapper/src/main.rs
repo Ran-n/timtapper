@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:23.619096
-+ Revised: 	2026/12/21 14:43:16.197398
++ Revised: 	2026/12/21 16:10:27.677482
 */
 
 //! timtapper: a local-first One Piece TCG match tracker with shareable stat cards. This crate is the composition
@@ -44,6 +44,8 @@ mod start_colour;
 #[cfg(all(feature = "desktop", not(target_os = "android")))]
 mod start_window;
 mod store;
+#[cfg(not(target_arch = "wasm32"))]
+mod tcg_plus;
 #[cfg(not(target_arch = "wasm32"))]
 mod updates;
 
