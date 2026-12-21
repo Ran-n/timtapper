@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:18.632521
-+ Revised: 	2026/12/21 14:43:16.548234
++ Revised: 	2026/12/21 17:09:42.713038
 */
 
 // timtapper's Android activity, copied over the one dx generates (packaging/android/activity.py) before Gradle runs.
@@ -307,6 +307,23 @@ class MainActivity : WryActivity() {
     /** Removes the stored secret `name` (TokenVault.kt). */
     @Keep
     fun tokenForget(name: String) = TokenVault(this).forget(name)
+
+    /** Posts a live notice (LiveNotifier.kt); null once posted, else why not. */
+    @Keep
+    fun notifyPost(channel: String, title: String, body: String): String? =
+        LiveNotifier(this).post(channel, title, body)
+
+    /** Whether the app may post notices now (the Android 13 permission, or none needed). */
+    @Keep
+    fun notifyPermitted(): Boolean = LiveNotifier(this).permitted()
+
+    /** Whether the app's notifications are switched on in the system settings. */
+    @Keep
+    fun notifyEnabled(): Boolean = LiveNotifier(this).enabled()
+
+    /** Asks for the notification permission (LiveNotifier.kt). */
+    @Keep
+    fun notifyRequest() = LiveNotifier(this).request()
 
     private companion object {
         /** A backup's size limit, `timtapper_backup::MAX_BYTES` (50 MiB); `test_android_build.py` keeps them equal. */

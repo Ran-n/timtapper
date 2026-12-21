@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/21 15:39:29.872982
++ Revised: 	2026/12/21 17:09:29.933615
 -->
 
 # Development guide
@@ -48,6 +48,9 @@ ideas not planned yet are parked in [BACKLOG.md](../BACKLOG.md).
 - Web builds compile SQLite's C code for wasm: point `CC_wasm32_unknown_unknown` and `AR_wasm32_unknown_unknown`
   at a clang that has the WebAssembly target, e.g. the NDK's `toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe`
   and `llvm-ar.exe`; Node for the web build's brotli copies.
+  The web's compile check, with the feature set the web build uses (`packaging/web/build.py`): with the NDK's clang in
+  `CC_wasm32_unknown_unknown` and its `llvm-ar` in `AR_wasm32_unknown_unknown`, run
+  `cargo check -p timtapper --target wasm32-unknown-unknown --features timtapper/web` (the whole app, not one crate).
 - Android builds: `ANDROID_HOME` (the SDK), `NDK_HOME` (an NDK, 28.2 tested) and `JAVA_HOME` (JDK 21).
   dx 0.7.10 on Windows hands the NDK clang its argument file with backslashes that clang drops, so
   `.cargo/config.toml` routes Android links through `packaging/android/ndk_link.py`; on another host set
@@ -73,6 +76,7 @@ Each crate, and the part of the Python app (tag `v1.5.0`) it was ported from, wi
 | `crates/platform/tcg_plus` | a read-only Bandai TCG+ client (events and their details, rounds, standings, results, deck leader, profile, token refresh, paced calls); no screen uses it yet ([Bandai TCG+](#bandai-tcg)) |
 | `crates/model/tcg_import` | the mapping of TCG+ answers into an event, its rounds and standings (pure: plain input types, no client); series title to event type; games from the counts |
 | `crates/platform/tcg_importer` | the import over the read-only client: the player's list, one import or refresh (standings saved per round), the resumable "import all" queue, the sign-in renewal |
+| `crates/platform/notify`  | system notifications for live TCG+ notices: a Windows toast (WinRT; the Start-menu shortcut `Timtapper.lnk` that carries the app id, `shortcut.rs`: the installer's, or one a portable build writes on its first toast; the test writes and removes `Timtapper test.lnk`), an Android notification through `packaging/android/LiveNotifier.kt`, none on the web (`Unsupported`); the access decision is pure (`policy.rs`) |
 | `crates/platform/clock`   | the clock: now (backup stamps, the leader check) and today's local date, the browser's on the web |
 | `crates/ui/shared`        | `ui/theme.py`, `ui/widgets.py`, the notifier and confirm dialog, the logo's cheer (`widgets/brand.rs`, drawn from `assets/champion.svg`) and the full-screen logo (`showcase.rs`); `Services`, what the app wires and screens use; the translated sentence of every store error |
 | `crates/ui/workspace`     | `ui/app.py`: the routes, the top and navigation bars, the theme on the page |
@@ -1109,6 +1113,13 @@ timeout. Back and the close mark answer `cancelled`. The answer is the same JSON
 `packaging/android/TokenVault.kt` keeps the token encrypted with an AES-256/GCM key in the Android Keystore
 (`timtapper.secrets`), in `noBackupFilesDir/secrets/<name>.bin` (12-byte IV, then the ciphertext), so neither Android's
 backup nor a device transfer carries it. Both files are copied beside `MainActivity.kt` by `activity.py`.
+
+**Notifications.** `packaging/android/LiveNotifier.kt` posts on the "Live events" channel (created on API 26 and later;
+a plain notification before that) with `Notification.Builder` (no AndroidX), and a tap opens the app's launch activity
+in its own task. `MainActivity` answers `notifyPost`, `notifyPermitted`, `notifyEnabled` and `notifyRequest` for
+`crates/platform/notify/src/android.rs`. `POST_NOTIFICATIONS` is declared in the manifest by `activity.py`
+(`add_notification_permission`, its own step so a manifest patched earlier still gets it) and requested at runtime
+on API 33+ only when the person turns live notices on; the API 24 minimum is kept.
 
 **Tests.** Unit tests: the answer protocol (`answer.rs`), the token script and host check (`page.rs`), the config
 (`request.rs`), the token's `Debug`. Windows integration tests (`tests/session`, feature `test-host`, the test host is

@@ -40,6 +40,7 @@ sys-locale = { workspace = true, features = ["js"] }
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # the Bandai TCG+ sign-in and the secret store (TODO 46); the Windows child window is this exe (src/main.rs)
 timtapper-tcg-plus-session.workspace = true
+timtapper-platform-notify.workspace = true
 timtapper-tcg-importer.workspace = true
 timtapper-tcg-plus.workspace = true
 timtapper-tcg-import.workspace = true

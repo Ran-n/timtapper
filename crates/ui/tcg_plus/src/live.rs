@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.331749
-+ Revised: 	2026/12/21 16:10:33.461930
++ Revised: 	2026/12/21 17:09:41.956191
 */
 
 //! The live refresh of a running event (the event screen is open, and the event starts today): it refreshes the
@@ -76,21 +76,19 @@ async fn watch(port: &dyn TcgPlusPort, services: &Services, watching: Watching) 
     }
 }
 
-/// Posts the updates as notices, when the live notices are on.
+/// Posts the updates when the live notices are on: in the app, and as a system notification too (the person may be in
+/// another app, and the app's own notice is the one they see when they look at it).
 fn post(updates: &[LiveUpdate], watching: Watching) {
-    if !live_notices_on() {
+    let Some(port) = port().filter(|port| port.live_notices()) else {
         return;
-    }
+    };
     for update in updates {
-        watching
-            .notifier
-            .info(watching.appearance.with_tr(|tr| live_text(update, tr)));
+        let (text, channel, title) = watching
+            .appearance
+            .with_tr(|tr| (live_text(update, tr), tr("Live events"), tr("Bandai TCG+ event")));
+        port.system_notice(&channel, &title, &text);
+        watching.notifier.info(text);
     }
-}
-
-/// Whether the live notices are on (the port keeps the choice).
-fn live_notices_on() -> bool {
-    port().is_some_and(|port| port.live_notices())
 }
 
 /// Whether the stored event `id` is a TCG+ event starting today.

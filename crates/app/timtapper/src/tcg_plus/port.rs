@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.462459
-+ Revised: 	2026/12/21 16:10:31.550752
++ Revised: 	2026/12/21 17:09:41.400815
 */
 
 //! The app's [`TcgPlusPort`]: the sign-in (its window, then the secret store), and every other request sent to the owner
@@ -12,6 +12,7 @@ use std::{rc::Rc, time::Duration};
 use dioxus::prelude::*;
 use futures_channel::{mpsc::UnboundedSender, oneshot};
 use timtapper_i18n::Lang;
+use timtapper_platform_notify as notify;
 use timtapper_tcg_import::ImportReason;
 use timtapper_tcg_plus_session::window_title;
 use timtapper_ui_shared::{LocalFuture, SettingsStore};
@@ -96,6 +97,19 @@ impl TcgPlusPort for AppTcgPlus {
         if let Err(why) = self.settings.set(timtapper_prefs::TCG_PLUS_LIVE_NOTICES, value) {
             tracing::error!(%why, "the live notices setting was not kept");
         }
+        if notices == LiveNotices::On && notify::access() == notify::Access::Ask {
+            ask_notice_permission();
+        }
+    }
+
+    fn system_notice(&self, channel: &str, title: &str, text: &str) {
+        if let Err(why) = notify::notify(channel, title, text) {
+            tracing::error!(%why, "the live notice was not shown as a system notification");
+        }
+    }
+
+    fn system_notices_blocked(&self) -> bool {
+        notify::access() != notify::Access::Allowed
     }
 
     fn sign_in(&self, lang: Lang) -> LocalFuture<Result<(), String>> {
@@ -197,5 +211,12 @@ async fn wait(duration: Duration) {
             tracing::error!(%why, "no timer for the TCG+ live check: it stops");
             std::future::pending::<()>().await;
         }
+    }
+}
+
+/// Asks the system for the notification permission (Android 13 and later), once the person turns the notices on.
+fn ask_notice_permission() {
+    if let Err(why) = notify::request_permission() {
+        tracing::error!(%why, "the notification permission was not asked for");
     }
 }

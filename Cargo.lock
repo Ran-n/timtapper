@@ -5937,6 +5937,7 @@ dependencies = [
  "timtapper-i18n",
  "timtapper-lifecycle",
  "timtapper-paths",
+ "timtapper-platform-notify",
  "timtapper-prefs",
  "timtapper-share",
  "timtapper-share-sheet",
@@ -6072,6 +6073,17 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "timtapper-android",
+]
+
+[[package]]
+name = "timtapper-platform-notify"
+version = "2.5.1"
+dependencies = [
+ "jni 0.21.1",
+ "thiserror 2.0.21",
+ "timtapper-android",
+ "tracing",
+ "windows",
 ]
 
 [[package]]
