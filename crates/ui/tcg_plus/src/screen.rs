@@ -12,7 +12,7 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 use timtapper_tcg_import::ImportReason;
-use timtapper_ui_shared::{use_appearance, use_notifier, use_services};
+use timtapper_ui_shared::{BackBar, use_appearance, use_notifier, use_services};
 
 use crate::labels::progress_line;
 use crate::port::{RunPhase, RunView, TcgPlusPort, TcgRow, port};
@@ -41,11 +41,11 @@ pub fn TcgPlusScreen(on_back: Callback<()>, on_open: Callback<i64>) -> Element {
     let load = use_listing(Rc::clone(&port), reload);
     use_finished_run(view, reload);
     rsx! {
+        // the same top bar as the other screens opened from a tab: the way back and the title, staying on top
+        div { class: "top-area",
+            BackBar { title: appearance.tr("From TCG+"), on_back, children: rsx! {} }
+        }
         main { class: "screen tcg-plus", "data-testid": "tcg-plus-screen",
-            button { class: "text-button", "data-testid": "tcg-plus-back", onclick: move |_| on_back.call(()),
-                {appearance.tr("Back")}
-            }
-            h1 { {appearance.tr("From TCG+")} }
             if port.signed_in() {
                 RunBar {}
                 Events { load, reload, on_open }
@@ -151,6 +151,8 @@ fn Events(load: Signal<Load>, reload: Signal<u64>, on_open: Callback<i64>) -> El
                 {appearance.tr("Your TCG+ sign-in has expired. Sign in again to keep importing.")}
             }
         },
+        // the run's bar above already says why it stopped: the listing, refused for the same reason, says nothing more
+        Load::Failed(reason) if stopped_for(&reason) => rsx! {},
         Load::Failed(reason) => {
             let why = appearance.with_tr(|tr| reason.label(tr));
             rsx! {
@@ -188,4 +190,9 @@ fn EventList(rows: Vec<TcgRow>, ui: Ui, on_open: Callback<i64>) -> Element {
             }
         }
     }
+}
+
+/// Whether the import run stopped for `reason`, so its bar already shows it.
+fn stopped_for(reason: &ImportReason) -> bool {
+    port().is_some_and(|port| port.run_view().peek().phase == RunPhase::Stopped(*reason))
 }

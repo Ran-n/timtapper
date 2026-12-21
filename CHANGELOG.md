@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/21 21:22:24.787398
++ Revised: 	2026/12/21 22:49:31.336043
 -->
 
 # Changelog
@@ -27,7 +27,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
 - A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 - Bandai TCG+ is tested without TCG+: a driven (test) build calls only a local fake server and keeps its sign-in in a test file, and a release client refuses plain http
-- Bandai TCG+ sign-in, on Windows and Android (the platform part; no screen yet): a sign-in window opens TCG+'s site with a clean profile, and the session token is kept in Windows Credential Manager or the Android Keystore, never in a backup and never in a log
+- Bandai TCG+ sign-in, on Windows and Android (the platform part; no screen yet): a sign-in window opens TCG+'s site with a clean profile, and the session token is kept in Windows Credential Manager or the Android Keystore, never in a backup and never in a log; the window's profile, which holds the site's own storage, is deleted after each sign-in and checked to stay deleted (WebView2's helpers can write to it a moment longer)
 
 ### Changed
 
