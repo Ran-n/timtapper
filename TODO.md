@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/21 11:38:11.058312
++ Revised: 	2026/12/21 13:36:56.752160
 -->
 
 # TODO
@@ -243,14 +243,45 @@ the API from another site): **read first** (pairing, standings, history, the eve
 calls go **through Tor first** (`socks5h://127.0.0.1:9050`), and if Bandai refuses Tor, ask the user before any
 other route.
 
+**Decided with the user (2026-12-21):** Bandai refuses Tor: `api.bandai-tcg-plus.com` answers a plain nginx 403 to
+every call from a Tor exit, reads included. The user chose direct calls for their own account, **read-only, one at
+a time, a pause between calls** (bursts trip the same 403 firewall). The app should still offer a proxy setting.
+
+**Asked by the user (2026-12-21):** sign in with the TCG+ account; events added automatically with the right
+data (type, store, date, participants, rounds and opponents, record, rank, tiebreakers); everything automatic
+except what TCG+ can't know; manual adding kept; each event, round and field shows whether it was **entered by
+hand or gathered from TCG+**; the simulator tells, mid-event, the best finish still reachable ("can I still make
+top 64 / the top cut?").
+
+**Opponents' leaders (researched 2026-12-21):** TCG+ never gives them (standings and history carry names and
+member numbers only), and no official Bandai source lists a player's leader for an event. Limitless
+(`onepiece.limitlesstcg.com`, data "by The Egman") publishes only the top 8–32 of some big events, matched on
+names only; not used. So opponents' leaders stay the player's to pick, prompted as "leader to fill" on imported
+rounds. The player's **own** leader is automatic at events with deck registration (Regionals and up: the
+registered deck's leader), the player's to pick elsewhere.
+
 ### Behaviour
-- Settings › Bandai TCG+: sign in (a sign-in window), shows the player name, sign out. The token
-  is kept like other secrets of the platform (never in logs; the backup leaves it out).
-- On an event linked to a TCG+ event: "Refresh from TCG+" fills rounds (opponent's name in the round notes; the
-  opponent's leader stays the user's to pick, TCG+ doesn't know it), results, the player count and the final
-  placement.
-- Notifications ("Round 3 is paired", "The event has ended: you finished #5") while the app runs, if TCG+ exposes
-  pairings; otherwise none.
+- Settings › Bandai TCG+: sign in (a sign-in window on TCG+'s site: Windows and Android; the web build hides the
+  section), shows the player name and member number, sign out. The token is kept in the platform's secret store
+  (Windows Credential Manager, Android Keystore), never in logs, never in a backup.
+- Events › "From TCG+": the player's TCG+ events (entered and past), each marked already imported or not; import
+  one, or "Import all" as a slow, resumable background run (one call at a time, a pause between, stops at the first
+  refusal: 403 / 429 / signed out) with its progress shown. Never a bulk import on sign-in by itself.
+- An imported event gets: name (series title), event type (mapped from the series), date, store, player count,
+  placement, dropped, own leader where registered, each round (Swiss / top cut / bye, result, table, opponent's name
+  and member number), and the final standings table (every player's rank, name, member number, record, match points,
+  OMW / OGW / OOMW). The die, turn order and opponents' leaders stay the player's.
+- Provenance: every event and round carries where it came from (by hand / TCG+); every field the user changes on an
+  imported event or round is marked as the user's, and a refresh never overwrites it. The event screen marks TCG+
+  data with a small TCG+ tag and the user's own with nothing, and says when it was last refreshed.
+- "Refresh from TCG+" on a linked event, and on a running event an automatic refresh every few minutes while the
+  event screen is open: new rounds, results, standings (each round's standings table saved as it comes, since TCG+
+  only gives the latest). Notifications ("Round 3 is paired: table 12 vs. <name>", "The event has ended: you finished
+  #5") while the app runs.
+- Simulator: from the record so far, the rounds left and the field (from TCG+'s live standings on a linked event,
+  else the field size and the manual's Swiss/top-cut table), the **best and worst finish still possible** and the
+  likely one, and whether the top cut or a prize threshold (top 64 …) is still reachable; then the top cut's rounds
+  as single elimination ("win 3 in a row from #8 to take it").
 
 ### Out of scope
 - Entering events on TCG+ (the user's other app does it).
@@ -268,12 +299,72 @@ other route.
    - `my/event` (`selected_tab` picks the list) → the player's events;
    - `POST match/{matchId}/result` (form: win, lose and draw counts, `both_lose`, `lang`) and
      `PUT match/{matchId}/result/confirm`: how players report and confirm a result on TCG+.
-   Still to see with the user signed in (a past event is enough): each answer's exact fields. Only the live
-   behaviour (how a new pairing shows up) needs a real event.
-2. Route every TCG+ call through Tor (decided above); if Bandai refuses it, stop and ask the user.
-3. The existing `crates/platform/tcg_plus` crate (native and web where possible), put behind a model trait as the
-   leader fetch is.
-4. Settings section, event screen button, notifications (Android notification, Windows toast).
+   **Confirmed signed in on 2026-12-21** against the user's real past events (a 4-round Swiss store event and a
+   10-round Regional). Every call sends `X-Authentication: <token>` and `X-Accept-Version: v1`; One Piece (English)
+   is `game_title_id=4`:
+   - `my/event?selected_tab=3&game_title_id=4&past_event_display_flg=1&limit&offset` → `events[]`, `total`: the
+     player's past events, newest first (`id`, `start_datetime`, `timezone`, `event_series_title`,
+     `organizer_name`, `team_count`, `team_status_id`, …). **Without `past_event_display_flg=1` every tab answers
+     total 0.** Tabs: 1 = applied, 2 = lottery results (Japan only), 3 = history.
+   - `event/{eventId}` → `event`: the event type and setting (`event_series_title`, `event_series_type`,
+     `event_format`, `game_format_ids`, `entry_type`, `max_join_count`, `entry_fee` + `entry_fee_currency_code`,
+     `organizer_name`, `start_datetime`, `timezone`), plus `count_applicants`.
+   - `event/{eventId}/history` → `user`, `event`, `rounds[]`: per round `round_no`, `table_no`, `win_count`,
+     `lose_count`, `draw_count`, `match_point`, `is_win`, `is_both_win`, `is_both_lose`, `is_win_ascendance`,
+     `opponent_users[]` (`player_name`, `membership_number`, `image_url`), `is_user_data_hidden`.
+   - `event/{eventId}/standing` → `event.rankings[]` (`rank`, `display_name`, W/L/D counts, `match_point`,
+     `game_win_percentage`, `opp_match_win_percentage`, `opp_game_win_percentage`,
+     `opp_opp_match_win_percentage`, `users[]` with `player_name` + `membership_number`, `is_own_team`,
+     `users_count`, `is_user_data_hidden`), `event.round_no` (rounds played), and the flags `is_best_of_one`,
+     `only_swiss`, `only_bracket_single`, `is_battle_royale`, `use_percentage`. Counts and percentages come as
+     strings ("4", "58.3%").
+     The standings have no round parameter: a finished event shows its final table only, and a running one
+     presumably the table after its last finished round (to confirm live). A table per round therefore means
+     saving each one while the event runs, since TCG+ doesn't give a past event's rounds for every player.
+     Tiebreakers, checked against two real best-of-one Swiss tables (2026-12-21: 23 players / 4 rounds, and
+     1280 players / 10 rounds): **the order is match points, then OMW %, then OOMW %**. That order puts every
+     adjacent pair of the 1280-player table in order (0 out of order); match points, OMW, OGW, OOMW leaves 190
+     out of order, so OGW doesn't decide the order in best-of-one. OMW = the mean of each opponent's
+     match-win rate, **each floored at 33 %** (the floor reproduces 58.3 % on the small table; a player with no
+     matches shows 33 %). OGW = the opponents' game-win rates, not floored (56.3 %), shown but not used to
+     order. OOMW = the mean of the opponents' OMW (62.4 %).
+   - Decks: `event/deck/{eventId}` → `registered_deck` (`url_code`, `deck_name`, `is_publish`) for events with
+     deck registration (Regionals and up); `deck/recipe?url_code=…&game_title_id=4` → `extra_deck` holds the
+     **leader** (`card_number`, e.g. `ST10-002`, `type` "Leader"), so the player's own leader is known there.
+     The standings and results carry no opponent deck (`users[]`: `player_name`, `membership_number`,
+     `public_id`, `image_url`), so opponents' leaders stay the player's to enter.
+   - `ranking/event_result/{eventId}` → `event`, `rankings[]` of `{rank, users[]}`: the final placings.
+   - `my/event/{eventId}` → `event`, `team`, `rankings`, deck-registration flags.
+   - `profile` → `player_name`, `membership_number`, `country_id`, `user_game_title`.
+   - `ranking/seasons?game_title_id=4` → no seasons for One Piece English, so there's no season ranking to read.
+   - Standings, history and results answer 400 `match_not_found` (`ECEventStanding001`, `ECPairing001`) for
+     events the player didn't play: only the player's own events can be read. `pairing/{eventId}` is the live
+     round only (400 once the event is over), so its fields still need a real event.
+   - Battle royale events use `event/{eventId}/history/battle_royale` and `pairing/battle_royale/{eventId}`.
+2. Calls go direct, read-only, one at a time with a pause (decided 2026-12-21, above), with an optional proxy.
+3. **Schema 0007** (one migration, with TODO 48's checks folded in): `event.source` (`manual` / `tcg_plus`),
+   `event.tcg_plus_event_id` (unique, the dedup key), `event.refreshed_at`, `match.source`, `match.table_no`,
+   `match.opponent_name`, `match.opponent_member`, an opponent leader that may be empty on a non-bye round
+   ("leader to fill"), a `user_set` mark per field the user changed (a table `user_edit(entity, id, field)`, BCNF),
+   and `standing(event_id, round_no, rank, player_name, member, wins, losses, draws, points, omw, ogw, oomw,
+   is_self)`. Backups carry all of it (a new backup version; old ones still read); the `python-0006` fixture
+   test migrates. Stats: an unknown leader counts in records, not in matchups.
+4. **Client** (`crates/platform/tcg_plus`): past events (`selected_tab=3`, `past_event_display_flg=1`), event
+   details, history, standings with tiebreakers, results, registered deck → leader, profile, token refresh; a
+   pacer (one call at a time, ≥ 2 s apart, stop on 403 / 429); recorded anonymised answers as fixtures.
+5. **Mapping** (model, pure): TCG+ answers → event + rounds + standings; series title → event type
+   (`Store Treasure Cup` → `store_treasure_cup`, `Regionals` → `regional`, `Store Tournament` → `locals`, …,
+   unknown → `other`); draws and both-lose → losses (no draws); merge into an existing event without touching
+   `user_set` fields.
+6. **Sign-in and secrets** (platform): Windows: a `wry` window in a child process reading `localStorage.userToken`
+   on `www.bandai-tcg-plus.com` (as the other app does); Android: a Kotlin WebView dialog doing the same, the token
+   in the Android Keystore; Windows Credential Manager on desktop.
+7. **Standings math** (model, pure): OMW (each opponent floored at 0.33, byes out), OOMW, order MP > OMW > OOMW;
+   the manual's Swiss rounds / top-cut table (4–8: 3 / none … 1025–2048: 11 / top 32), overridden by TCG+'s own round
+   count when linked; best / worst reachable rank from point brackets (exact bounds: who can still pass or be passed),
+   a Monte Carlo of the remaining Swiss rounds for "likely"; top cut as single elimination.
+8. **Screens**: Settings section, Events "From TCG+" list and import run, event screen provenance tags + refresh +
+   standings table, simulator upgrade, notifications (Android notification, Windows toast); every locale.
 
 ### Tests
 - Parsers against recorded (anonymised) responses; refusal and expiry paths; the token never logged.
@@ -283,7 +374,8 @@ other route.
 - README feature line and Privacy section (what goes to Bandai), user guide section, development docs.
 
 ### Done when
-- [ ] Discovery done and reported to the user, and they chose to go on.
+- [x] Discovery done and reported to the user, and they chose to go on (2026-12-21).
+- [ ] The live pairing's fields seen at a real event.
 - [ ] Signed in, an event is filled from TCG+, on every target the API allows.
 
 ## 47. Register the app with Google's Android developer verification
@@ -291,7 +383,8 @@ other route.
 **Why:** the user saw Play Protect's "may be harmful" / scan prompts installing the APK (2026-12-13). The APK asks
 only `INTERNET` and `REQUEST_INSTALL_PACKAGES`, none of the permissions that make Play Protect block an install
 (https://developers.google.com/android/play-protect/warning-dev-guidance); the prompts are the "unknown app" ones,
-which appeals don't remove. The target SDK part is done (API 36 since 2.2.0, `packaging/android/sdk_level.py`).
+which appeals don't remove. Some releases are blocked outright all the same ("Harmful app blocked": 2.2.0 on
+2026-12-14, 2.5.1 on 2026-12-21, on the user's own phone). The target SDK part is done (API 36 since 2.2.0, `packaging/android/sdk_level.py`).
 Google's Android developer verification (Play Console › Android developer verification; register the package name
 with the signing key's certificate, https://support.google.com/googleplay/android-developer/answer/16761053) ties
 sideloaded apps to a verified developer.
