@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 23:29:58.190556
-+ Revised: 	2026/12/20 17:52:57.233835
++ Revised: 	2026/12/21 00:58:35.425203
 */
 
 //! Settings › About rendered to HTML (dioxus-ssr): its version and build, author, Breren, licence, fan-made notice and
@@ -210,4 +210,28 @@ fn the_breren_logos_are_decorative_because_the_link_names_them() {
     assert_eq!(link.matches("alt=\"\"").count(), 2, "both logos are empty alt: {link}");
     assert!(!link.contains("alt=\"Breren\""), "{link}");
     assert!(link.contains("Made by Breren"), "{link}");
+}
+
+#[test]
+fn the_app_s_logo_is_a_button_that_cheers_in_each_language() {
+    for (lang, label) in [
+        (Lang::En, "Make the champion cheer"),
+        (Lang::Es, "Hacer que el campeón lo celebre"),
+        (Lang::Gl, "Facer que o campión o celebre"),
+    ] {
+        let mut setup = Setup::new();
+        setup.lang = lang;
+        let page = settings_page(setup);
+        let about = section(&page, "about");
+        let logo = &about[about.find("data-testid=\"logo\"").expect("the logo's button")..];
+        assert!(about.contains(&format!("aria-label=\"{label}\"")), "{lang:?}: {about}");
+        assert!(
+            logo.contains("class=\"champion\""),
+            "drawn in place, still until tapped: {logo}"
+        );
+        assert!(
+            !page.contains("data-testid=\"showcase\""),
+            "full screen only once double tapped: {page}"
+        );
+    }
 }

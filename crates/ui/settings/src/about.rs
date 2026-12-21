@@ -1,18 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 23:26:58.099146
-+ Revised: 	2026/12/20 17:52:55.754227
++ Revised: 	2026/12/21 00:58:35.354309
 */
 
-//! Settings › About (the global About standard), the app and its author first: the app's mark and name, its version and
-//! which build it is, the author and what the app does; Breren with its logo, linking breren.com; the `PayBack`
-//! License, read in place, with the licences of what isn't Breren's under its text (`third_party.rs`); the links to the
-//! source, the releases, the changelog and where to report a problem; and, last and small, the fan-made notice. The card
-//! fits the window without scrolling.
+//! Settings › About (the global About standard), the app and its author first: the app's mark (a tap cheers, a double
+//! tap shows it full screen, `Showcase`) and name, its version and which build it is, the author and what the app does; Breren with its
+//! logo, linking breren.com; the `PayBack` License, read in place, with the licences of what isn't Breren's under its
+//! text (`third_party.rs`); the links to the source, the releases, the changelog and where to report a problem; and,
+//! last and small, the fan-made notice. The card fits the window without scrolling.
 
 use dioxus::prelude::*;
 use timtapper_i18n::fill;
-use timtapper_ui_shared::{Build, Logo, Section, use_app_facts, use_appearance};
+use timtapper_ui_shared::{Build, Logo, Section, use_app_facts, use_appearance, use_showcase};
 
 use crate::{licence_text::LicenceText, third_party::ThirdParty};
 
@@ -33,13 +33,14 @@ pub fn About() -> Element {
     let appearance = use_appearance();
     let tr = |s: &str| appearance.tr(s);
     let facts = use_app_facts();
+    let showcase = use_showcase();
     let build = build_line(&facts.build, tr);
     let version = fill(&tr("Version {version}"), &[("version", facts.version)]);
     rsx! {
         Section { title: tr("About") }
         div { class: "card about", "data-testid": "about",
             div { class: "about-head",
-                Logo { size: 48.0 }
+                Logo { size: 48.0, on_double_tap: move |()| showcase.show() }
                 div {
                     p { class: "about-name", "Timtapper" }
                     p { class: "text small", "data-testid": "about-version", "{version} · {build}" }

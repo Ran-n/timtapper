@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.672214
-+ Revised: 	2026/12/15 15:01:56.877635
++ Revised: 	2026/12/21 00:58:35.843517
 */
 
 //! The shared components render as the screens expect (the Python app's (1.5.0) `tests/ui/test_widgets.py`).
@@ -11,8 +11,8 @@ use timtapper_catalog::Leader;
 use timtapper_events::{GameResult, Record};
 use timtapper_i18n::Lang;
 use timtapper_ui_shared::{
-    ByePortrait, ChooserBadge, DieBadge, EmptyState, EventTypePill, IconView, LeaderRow, RecordBadges, ResultBadge,
-    RowLook, ScoreBadge, TurnBadge, breakable, color_bands, icons, portrait_border,
+    ByePortrait, ChooserBadge, DieBadge, EmptyState, EventTypePill, IconView, LeaderRow, Logo, RecordBadges,
+    ResultBadge, RowLook, ScoreBadge, TurnBadge, breakable, cheer_class, color_bands, icons, portrait_border,
     test_support::{Harness, Setup, render, render_with},
 };
 
@@ -201,7 +201,6 @@ fn an_empty_screen_has_its_icon_title_and_help() {
 fn the_bundled_pictures_are_the_shared_ones() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     for (copy, original) in [
-        ("assets/logo_mark.png", "../../../assets/logo_mark.png"),
         ("assets/bye_joker.png", "../../../assets/bye_joker.png"),
         (
             "assets/fonts/Poppins-Regular.ttf",
@@ -220,4 +219,36 @@ fn the_bundled_pictures_are_the_shared_ones() {
         let b = std::fs::read(root.join(original)).expect("original");
         assert!(a == b, "{copy} differs from {original}: copy it again");
     }
+}
+
+#[test]
+fn each_tap_starts_the_cheer_again_under_the_other_name() {
+    assert_eq!(cheer_class(0), "champion", "still until the first tap");
+    assert_eq!(cheer_class(1), "champion cheer-a");
+    assert_eq!(cheer_class(2), "champion cheer-b");
+    assert_eq!(cheer_class(3), "champion cheer-a");
+}
+
+#[test]
+fn the_logo_is_the_champion_drawn_with_parts_that_move() {
+    let html = render(|| rsx! { Harness { setup: Setup::new(), Logo { size: 48.0 } } });
+    let start = html.find("<button class=\"logo\"").expect("the logo");
+    let page = &html[start..start + html[start..].find("</button>").expect("its end")];
+    for part in [
+        "class=\"jump\"",
+        "class=\"arm-l\"",
+        "class=\"arm-r\"",
+        "class=\"leg-l\"",
+        "class=\"leg-r\"",
+        "class=\"crown\"",
+        "class=\"mouth\"",
+    ] {
+        assert!(page.contains(part), "{part}: {page}");
+    }
+    assert!(page.contains("width: 48px; height: 48px;"), "{page}");
+    assert!(page.contains("aria-label=\"Make the champion cheer\""), "{page}");
+    assert!(
+        !page.contains(" id=\""),
+        "shown more than once a page, so no ids: {page}"
+    );
 }

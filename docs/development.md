@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/20 22:45:55.751537
++ Revised: 	2026/12/21 00:58:36.102478
 -->
 
 # Development guide
@@ -72,7 +72,7 @@ Each crate, and the part of the Python app (tag `v1.5.0`) it was ported from, wi
 | `crates/platform/storage` | `events/repository.py`, `catalog/repository.py`'s tables, restoring backups, the web's IndexedDB copy; `SharedStore`, the one database every screen shares |
 | `crates/platform/tcg_plus` | a read-only Bandai TCG+ client (events, pairing, rounds, standings); no screen uses it yet ([Bandai TCG+](#bandai-tcg)) |
 | `crates/platform/clock`   | the clock: now (backup stamps, the leader check) and today's local date, the browser's on the web |
-| `crates/ui/shared`        | `ui/theme.py`, `ui/widgets.py`, the notifier and confirm dialog; `Services`, what the app wires and screens use; the translated sentence of every store error |
+| `crates/ui/shared`        | `ui/theme.py`, `ui/widgets.py`, the notifier and confirm dialog, the logo's cheer (`widgets/brand.rs`, drawn from `assets/champion.svg`) and the full-screen logo (`showcase.rs`); `Services`, what the app wires and screens use; the translated sentence of every store error |
 | `crates/ui/workspace`     | `ui/app.py`: the routes, the top and navigation bars, the theme on the page |
 | `crates/ui/settings`      | `ui/settings_view.py` (language, theme and mode, leader update, backup) |
 | `crates/ui/events`        | `ui/events_view.py`, `ui/filters.py` (the Events tab: search, filters, new event) |
@@ -896,9 +896,11 @@ timed out on shields.io); only the version badge loads live. To change one, fetc
 ### App icon
 
 The logo is the Champion, a crowned card that won its match. `packaging/icons/logo.svg` is its source;
-`uv run python packaging/icons/draw_logo.py` draws every file that shows it (the app's and share images' mark, which is
-the champion alone, with no background and blue limbs that read on light and dark; the README's logo and the two icon
-files) and is run again after a change to it. Icons up to 32 px leave out the arms and
+`uv run python packaging/icons/draw_logo.py` draws every file that shows it (share images' mark, which is the champion
+alone, with no background and blue limbs that read on light and dark; the app's own champion, the same drawing in
+`crates/ui/shared/assets/champion.svg` with each part that moves in a class of its own, which the app draws in place so a
+tap can play his cheer; the README's logo and the two icon files) and is run again after a change to it
+(`packaging/tests/test_logo.py` fails while one is out of date). Icons up to 32 px leave out the arms and
 legs, which only blur there. The icon files are `packaging/icon.png` (1024 px, the logo on its blue background, small
 enough for Android's adaptive-icon safe circle) and `packaging/windows/timtapper.ico` (16 to 256 px). dx gives
 every build Dioxus' own icon unless told otherwise, so each target takes ours its own way

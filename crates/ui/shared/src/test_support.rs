@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.014930
-+ Revised: 	2026/12/20 02:24:05.281889
++ Revised: 	2026/12/21 00:58:35.577610
 */
 
 //! Stand-ins for the services the app wires (feature `test-support`, for the UI crates' tests only): a real SQLite
@@ -27,7 +27,7 @@ pub use failing::{Unreadable, logged, redraw_after_write};
 use crate::{
     AppFacts, AppTheme, Appearance, Build, CardPainter, ConfirmDialog, Confirmer, Draft, LeaderPickerSheet,
     LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, Mode, NoticeOnce, Notices, Notifier, Picker,
-    Portraits, Services, SettingsStore, get_theme,
+    Portraits, Services, SettingsStore, Showcase, ShowcaseView, get_theme,
 };
 
 /// Settings kept in a map; `refuse` makes every save fail, as a full disk would.
@@ -174,12 +174,14 @@ pub fn Harness(setup: Setup, children: Element) -> Element {
     use_context_provider(Confirmer::new);
     use_context_provider(Draft::new);
     use_context_provider(Picker::new);
+    use_context_provider(Showcase::new);
     crate::provide_leaders();
     rsx! {
         {children}
         Notices {}
         ConfirmDialog {}
         LeaderPickerSheet {}
+        ShowcaseView {}
     }
 }
 

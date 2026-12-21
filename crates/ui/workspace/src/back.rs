@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:50.658228
-+ Revised: 	2026/12/20 17:52:57.925771
++ Revised: 	2026/12/21 00:58:35.892471
 */
 
 //! Android's back button (the Python app's (1.5.0) `ui/app.py`'s `view_pop`): the activity
@@ -9,17 +9,20 @@
 //! screen above the tabs (an event) back returns to the screen before it; on a tab a first press says "Press
 //! back again to exit" and a second within two seconds answers `exit`, which moves the app to the background. Other
 //! platforms never call it (their back is the browser's or none). The same rule serves the Back arrows of those screens
-//! (see [`back_to`]). An overlay that is open (the confirm dialog, the leader sheet, the event's ⋮ menu) takes the
+//! (see [`back_to`]). An overlay that is open (the confirm dialog, the leader sheet, the event's ⋮ menu, the full-screen
+//! logo) takes the
 //! press first: it closes and back goes no further, as on Android.
 
 use dioxus::prelude::*;
-use timtapper_ui_shared::{Confirmer, Picker, js_string, use_appearance, use_confirmer, use_notifier, use_picker};
+use timtapper_ui_shared::{
+    Confirmer, Picker, Showcase, js_string, use_appearance, use_confirmer, use_notifier, use_picker, use_showcase,
+};
 
 use crate::routes::Route;
 
-/// The elements of the overlays a Back press closes first: the confirm dialog, the leader sheet and the event's ⋮ menu
-/// (ids in `ui/shared` and `ui/event`).
-const OVERLAYS: &str = "#confirm-dialog, #leader-picker-sheet, #event-menu";
+/// The elements of the overlays a Back press closes first: the confirm dialog, the leader sheet, the event's ⋮ menu and
+/// the full-screen logo (ids in `ui/shared` and `ui/event`).
+const OVERLAYS: &str = "#confirm-dialog, #leader-picker-sheet, #event-menu, #showcase";
 
 /// The routes shown in this session, oldest first; the last is the screen on top.
 ///
@@ -95,7 +98,12 @@ pub fn BackHandler(from: BackFrom, #[props(default)] menu: Option<Signal<bool>>)
     let notifier = use_notifier();
     let appearance = use_appearance();
     let trail = use_context::<Signal<Trail>>();
-    let (confirmer, picker) = (use_confirmer(), use_picker());
+    let overlays = Overlays {
+        confirmer: use_confirmer(),
+        picker: use_picker(),
+        showcase: use_showcase(),
+        menu,
+    };
     use_hook(move || {
         spawn(async move {
             let mut channel = document::eval(&bridge(&from));
@@ -103,7 +111,7 @@ pub fn BackHandler(from: BackFrom, #[props(default)] menu: Option<Signal<bool>>)
                 match press.as_str() {
                     "back" => back_from_page(&from, trail),
                     "overlay" => {
-                        close_overlays(confirmer, picker, menu);
+                        close_overlays(overlays);
                     }
                     "hint" => notifier.info(appearance.tr("Press back again to exit")),
                     other => tracing::warn!(other, "back: unknown message from the page"),
@@ -114,12 +122,26 @@ pub fn BackHandler(from: BackFrom, #[props(default)] menu: Option<Signal<bool>>)
     rsx! {}
 }
 
-/// Closes what is open over the screen: the confirm dialog, the leader sheet and the ⋮ menu. The page asks only when one
-/// of them is on screen (see [`bridge`]), so nothing here reports whether anything was open.
-pub fn close_overlays(confirmer: Confirmer, picker: Picker, menu: Option<Signal<bool>>) {
-    confirmer.close();
-    picker.dismiss();
-    if let Some(mut menu) = menu
+/// What can be open over a screen: the confirm dialog, the leader sheet, the full-screen logo and the screen's ⋮ menu.
+#[derive(Clone, Copy)]
+pub struct Overlays {
+    /// The confirm dialog.
+    pub confirmer: Confirmer,
+    /// The leader sheet.
+    pub picker: Picker,
+    /// The full-screen logo.
+    pub showcase: Showcase,
+    /// The screen's ⋮ menu, on the screens that have one.
+    pub menu: Option<Signal<bool>>,
+}
+
+/// Closes what is open over the screen. The page asks only when one of them is on screen (see [`bridge`]), so nothing
+/// here reports whether anything was open.
+pub fn close_overlays(overlays: Overlays) {
+    overlays.confirmer.close();
+    overlays.picker.dismiss();
+    overlays.showcase.close();
+    if let Some(mut menu) = overlays.menu
         && let Ok(mut open) = menu.try_write()
     {
         *open = false;
@@ -157,12 +179,12 @@ mod tests {
 
     use dioxus::prelude::*;
     use timtapper_ui_shared::{
-        Action, Confirmer, PickRequest, Picker, Question,
+        Action, PickRequest, Question, SHOWCASE,
         test_support::{Harness, Setup},
-        use_confirmer, use_picker,
+        use_confirmer, use_picker, use_showcase,
     };
 
-    use super::{BackFrom, OVERLAYS, Route, Trail, bridge, close_overlays};
+    use super::{BackFrom, OVERLAYS, Overlays, Route, Trail, bridge, close_overlays};
     use timtapper_ui_shared::js_string;
 
     fn events() -> Route {
@@ -175,13 +197,13 @@ mod tests {
 
     thread_local! {
         /// The overlays the test's screen opened, handed to the test.
-        static OPENED: RefCell<Option<(Confirmer, Picker, Signal<bool>)>> = const { RefCell::new(None) };
+        static OPENED: RefCell<Option<Overlays>> = const { RefCell::new(None) };
     }
 
-    /// A screen that opens a question, the leader sheet and its ⋮ menu as it first renders.
+    /// A screen that opens a question, the leader sheet, the full-screen logo and its ⋮ menu as it first renders.
     #[component]
     fn Opened() -> Element {
-        let (confirmer, picker) = (use_confirmer(), use_picker());
+        let (confirmer, picker, showcase) = (use_confirmer(), use_picker(), use_showcase());
         let menu = use_signal(|| true);
         use_hook(move || {
             confirmer.ask(Question {
@@ -195,7 +217,14 @@ mod tests {
                 title: "Your leader".into(),
                 on_pick: Action::new(|_| {}),
             });
-            OPENED.with_borrow_mut(|opened| *opened = Some((confirmer, picker, menu)));
+            showcase.show();
+            let overlays = Overlays {
+                confirmer,
+                picker,
+                showcase,
+                menu: Some(menu),
+            };
+            OPENED.with_borrow_mut(|opened| *opened = Some(overlays));
         });
         rsx! {}
     }
@@ -208,17 +237,36 @@ mod tests {
     fn back_with_overlays_open_closes_them() {
         let mut dom = VirtualDom::new_with_props(opened_page, Setup::new());
         dom.rebuild_in_place();
-        let (confirmer, picker, menu) = OPENED.with_borrow(|opened| opened.expect("the screen opened them"));
-        dom.in_scope(ScopeId::ROOT, || close_overlays(confirmer, picker, Some(menu)));
-        assert!(!dom.in_scope(ScopeId::ROOT, || confirmer.asking().is_some()
-            || picker.showing().is_some()));
-        assert!(!dom.in_scope(ScopeId::ROOT, || *menu.peek()), "the ⋮ menu closed too");
-        dom.in_scope(ScopeId::ROOT, || close_overlays(confirmer, picker, Some(menu)));
+        let overlays = OPENED.with_borrow(|opened| opened.expect("the screen opened them"));
+        let any_open = |o: Overlays| {
+            o.confirmer.asking().is_some()
+                || o.picker.showing().is_some()
+                || o.showcase.showing()
+                || o.menu.is_some_and(|menu| *menu.peek())
+        };
         assert!(
-            !dom.in_scope(ScopeId::ROOT, || confirmer.asking().is_some()
-                || picker.showing().is_some()),
+            dom.in_scope(ScopeId::ROOT, || all_open(overlays)),
+            "the screen opened all four"
+        );
+        dom.in_scope(ScopeId::ROOT, || close_overlays(overlays));
+        assert!(!dom.in_scope(ScopeId::ROOT, || any_open(overlays)));
+        dom.in_scope(ScopeId::ROOT, || close_overlays(overlays));
+        assert!(
+            !dom.in_scope(ScopeId::ROOT, || any_open(overlays)),
             "a second press changes nothing"
         );
+    }
+
+    fn all_open(o: Overlays) -> bool {
+        o.confirmer.asking().is_some()
+            && o.picker.showing().is_some()
+            && o.showcase.showing()
+            && o.menu.is_some_and(|menu| *menu.peek())
+    }
+
+    #[test]
+    fn back_looks_for_the_full_screen_logo() {
+        assert!(OVERLAYS.contains(&format!("#{SHOWCASE}")), "{OVERLAYS}");
     }
 
     #[test]

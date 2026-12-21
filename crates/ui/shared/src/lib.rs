@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.784322
-+ Revised: 	2026/12/20 12:27:08.314629
++ Revised: 	2026/12/21 00:58:35.531581
 */
 
 //! What every screen shares, as the Python app's (1.5.0) `ui/theme.py` and the Python app's (1.5.0) `ui/widgets.py`:
@@ -36,6 +36,7 @@ mod reporter;
 mod save_notice;
 mod saved_text;
 mod services;
+mod showcase;
 mod stale;
 #[cfg(feature = "test-support")]
 pub mod test_support;
@@ -76,6 +77,7 @@ pub use services::{
     BackgroundChange, CardPainter, LeaderUpdateError, LeaderUpdates, LeadersUpdated, LocalFuture, Portraits, Services,
     SettingsStore, StatsCardKind, StatsCardRequest, use_portraits, use_services,
 };
+pub use showcase::{SHOWCASE, Showcase, ShowcaseView, use_showcase};
 pub use stale::StaleBanner;
 pub use theme::{AppTheme, Brightness, DEFAULT_THEME, Mode, Scheme, ThemeName, get_theme, themes};
 pub use updates::{

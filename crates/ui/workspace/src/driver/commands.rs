@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:41:56.652485
-+ Revised: 	2026/12/14 19:24:28.652286
++ Revised: 	2026/12/21 00:58:35.937659
 */
 
 //! The command channel: a script on the page queues each `window.timtapperDriver(command)` call and sends it to
@@ -9,7 +9,8 @@
 //!
 //! Commands: `appearance {lang?, theme?, mode?}`; `reset` (the demo events, filters, tab and scroll positions
 //! forgotten, dialogs closed, screens rebuilt as the state's next `generation`; replies the newest event's id); `clear` (every event
-//! deleted); `event {id}` (as stored); `go {route}`; `close` (the picker and the confirm dialog dismissed);
+//! deleted); `event {id}` (as stored); `go {route}`; `close` (the picker, the confirm dialog and the full-screen
+//! logo dismissed);
 //! `dialogs`; `shared` (the files shared so far); `shared_file {index}` (one's bytes, base64); `real_share {on}` (hand
 //! files to the platform again, or record them); `updates {status, task?, error?}` (the updater's state as the
 //! screens see it, [`super::updates`]).
@@ -21,8 +22,8 @@ use timtapper_i18n::Lang;
 use timtapper_prefs::{OPEN_ROUNDS, PICKER_COLORS, PICKER_QUERY, PICKER_SET, SIMULATOR_PLAYERS, SIMULATOR_RECORD, TAB};
 use timtapper_share_sheet::Handover;
 use timtapper_ui_shared::{
-    Appearance, Confirmer, FilterScope, Mode, Picker, Services, Updates, get_theme, remember_filters, use_appearance,
-    use_confirmer, use_picker, use_services, use_updates,
+    Appearance, Confirmer, FilterScope, Mode, Picker, Services, Showcase, Updates, get_theme, remember_filters,
+    use_appearance, use_confirmer, use_picker, use_services, use_showcase, use_updates,
 };
 
 use super::{demo, json::event_json};
@@ -53,6 +54,7 @@ struct Hands {
     appearance: Appearance,
     confirmer: Confirmer,
     picker: Picker,
+    showcase: Showcase,
     updates: Option<Updates>,
     generation: Signal<u32>,
     goto: Signal<Option<String>>,
@@ -67,6 +69,7 @@ pub fn use_commands() -> u32 {
         appearance: use_appearance(),
         confirmer: use_confirmer(),
         picker: use_picker(),
+        showcase: use_showcase(),
         updates: use_updates(),
         generation,
         goto: goto.0,
@@ -112,7 +115,11 @@ impl Hands {
             "event" => self.event(command.get("id").and_then(Value::as_i64)),
             "go" => self.go(text("route")),
             "close" => Ok(self.close()),
-            "dialogs" => Ok(json!({"confirm": self.confirmer.asking(), "picker": self.picker.showing()})),
+            "dialogs" => Ok(json!({
+                "confirm": self.confirmer.asking(),
+                "picker": self.picker.showing(),
+                "showcase": self.showcase.showing(),
+            })),
             "shared" => Ok(shared()),
             "shared_file" => shared_file(command.get("index").and_then(Value::as_u64)),
             "real_share" => {
@@ -196,6 +203,7 @@ impl Hands {
         if self.confirmer.asking().is_some() {
             self.confirmer.answer_no();
         }
+        self.showcase.close();
         Value::Null
     }
 }

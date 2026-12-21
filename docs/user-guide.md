@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/20 17:53:00.001078
++ Revised: 	2026/12/21 00:58:36.153637
 -->
 
 # User guide
@@ -175,6 +175,8 @@ restores.
 Settings › About says which version you run and which build it is (a release for your platform, or built from
 source), who makes the app (Ran#, published by Breren), that it is fan-made and not affiliated with Bandai, its
 licence, readable in place, and links to the source code, the releases, the changelog and where to report a problem.
+Tap the logo there, or anywhere else, and the champion cheers; double-tap it to see him full screen, and tap beside him,
+the close button, Escape or Back to close it.
 
 Under **Read the licence**, after the app's own, are the licences of what it uses that isn't its own: the Poppins font,
 Material Icons, the bye's jester (Microsoft's Fluent Emoji) and the Rust libraries; and the notices that leader portraits
