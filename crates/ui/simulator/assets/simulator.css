@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 19:48:10.891726
-+ Revised: 	2026/12/20 12:27:08.518047
++ Revised: 	2026/12/21 16:09:35.754354
 */
 
 /* The Simulator tab: the field size, the record's steppers, the result and every record of as many rounds. */
@@ -35,3 +35,9 @@
 .sim-result > * + * { margin-top: 4px; }
 .sim-table > * + * { margin-top: 4px; }
 .sim-row > * + * { margin-left: 12px; }
+/* the rounds, top cut and target fields sit in one block, so the screen's own spacing doesn't reach between them:
+   the same 10px here, or the boxes touch and each label covers the box above */
+.sim-limits > * + * { margin-top: 10px; }
+/* the answer's lines are paragraphs: no browser margins (they left a blank band at the card's top), even spacing */
+.sim-answer p { margin: 0; }
+.sim-answer > * + * { margin-top: 8px; }
