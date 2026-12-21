@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/21 14:27:50.126331
++ Revised: 	2026/12/21 15:26:22.509759
 -->
 
 # Changelog
@@ -14,6 +14,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
+- Bandai TCG+ events can be gathered into the app (no screen yet): the player's entered and past events, marked when stored; one event imported or refreshed with its rounds, results, opponents' names and numbers, the final standings table saved per round, the own leader from the registered deck; an "import all" run that is queued, one event at a time, stops at a block or an expired sign-in and resumes (after a new sign-in, when the old one expired), and can be cancelled; an event that can't be imported says why, in the person's language (not played, no date, unsupported, refused by the rules). A refresh keeps what the person changed and any round the person added by hand
 - The database is at schema revision 0007, ready for events gathered from Bandai TCG+: each event and round says where it came from, a round can wait for its leader ("Leader to fill"), each field the person changes on a gathered event is marked as theirs, and each round's standings table is kept. A 0006 database upgrades in place keeping every row; a row the new rules refuse stops the upgrade, with the rule named and the file unchanged
 - Backups: version 4 carries the TCG+ fields, the marks and the standings tables; versions 1 to 3 still restore
 - The Bandai TCG+ client (not on any screen yet) reads the player's past events (the history tab, with the flag TCG+ needs), an event's details, each round with its opponent and counts, the standings with the rules and the tiebreakers as fractions, the final placings, the registered deck's leader and the profile. It refreshes the session token, and every call waits its turn: one at a time, two seconds apart, and it stops at the first block from TCG+'s firewall or rate limit

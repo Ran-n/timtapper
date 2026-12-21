@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/21 12:56:24.251381
++ Revised: 	2026/12/21 15:24:53.206131
 -->
 
 # Development guide
@@ -71,6 +71,8 @@ Each crate, and the part of the Python app (tag `v1.5.0`) it was ported from, wi
 | `crates/model/share`      | the event, matchups and summary cards of `share/render.py`                  |
 | `crates/platform/storage` | `events/repository.py`, `catalog/repository.py`'s tables, restoring backups, the web's IndexedDB copy; `SharedStore`, the one database every screen shares |
 | `crates/platform/tcg_plus` | a read-only Bandai TCG+ client (events and their details, rounds, standings, results, deck leader, profile, token refresh, paced calls); no screen uses it yet ([Bandai TCG+](#bandai-tcg)) |
+| `crates/model/tcg_import` | the mapping of TCG+ answers into an event, its rounds and standings (pure: plain input types, no client); series title to event type; games from the counts |
+| `crates/platform/tcg_importer` | the import over the read-only client: the player's list, one import or refresh (standings saved per round), the resumable "import all" queue, the sign-in renewal |
 | `crates/platform/clock`   | the clock: now (backup stamps, the leader check) and today's local date, the browser's on the web |
 | `crates/ui/shared`        | `ui/theme.py`, `ui/widgets.py`, the notifier and confirm dialog, the logo's cheer (`widgets/brand.rs`, drawn from `assets/champion.svg`) and the full-screen logo (`showcase.rs`); `Services`, what the app wires and screens use; the translated sentence of every store error |
 | `crates/ui/workspace`     | `ui/app.py`: the routes, the top and navigation bars, the theme on the page |
@@ -1117,6 +1119,94 @@ see the window. The driven build (`tests/rendered_rust/build_driven.py`) runs on
 file `tcg_plus_check.txt` is in the data folder: `url=`, `host=` and `timeout=` lines. The app writes
 `tcg_plus_check.out` (the sign-in's outcome, the token's length only, and the vault's round trip) and removes the
 trigger first.
+
+
+### Importing TCG+ events (`timtapper-tcg-import`, `timtapper-tcg-importer`)
+
+**Mapping** (`crates/model/tcg_import`, pure): `map_event(&TcgEvent, known_leader)` gives an `ImportedEvent` with the
+counts of skipped and contradicted rounds; `standings_of(rows)` gives the `StandingRow`s. The input is the mapping's own
+plain types, so the model depends on no client: the importer converts the client's answers.
+
+- **Series title → event type**: the first rule that matches, in TODO 46's order, case-insensitively, each pattern
+  starting a word (so "national" is not inside "International"). A blank or unknown title is `other`. "world" also
+  matches "Worldwide": a known gap.
+- **Name**: the series title; else the store; else `TCG+ event <id>`. At most 120 characters.
+- **Date**: the first ten characters of `start_datetime`, read as the event's local day. Only the anonymised fixtures
+  (an `Asia/Tokyo` event) have been read; whether TCG+ writes the player's European events in local time is **not
+  confirmed**: the first real import checks it. No timezone database is used; a UTC answer would need converting. No
+  start date refuses the event (`MapError::NoDate`).
+- **Store**: kept in the event's notes (the event has no store field). A refresh doesn't write notes the person edited.
+- **Players**: the standings' rows, else the applicants. **Placement**: the own row's rank, only once the event is over
+  (a running table is a standing, not a result), and only when it fits the field.
+- **Finished**: the final results (`ranking/event_result`) are out; a refusal of that call reads as not out yet
+  (unverified on a running event). **Dropped**: only in a Swiss-only event, over, with fewer rounds than its Swiss
+  count. In an event with a top cut the count is not verified, so a player out of the cut is never read as dropped.
+- **Stages and kinds**: the standings' `only_swiss` / `only_bracket_single`. In a mixed event, rounds past the
+  standings' `round_no` are top cut: **unverified** (is `round_no` the Swiss count or the total? to check at a Regional
+  with a cut). Without standings every round is Swiss.
+- **Games**: best of one when the standings say `is_best_of_one`, else three; without standings, three when a round
+  has more than one game. TCG+ gives counts, not order: wins are written first, then losses and draws. The round's
+  result is TCG+'s `is_win`: a missing game is added as that result says (an automatic loss has no counts), and counts
+  that give the other result are replaced by games of TCG+'s result (`contradicted_rounds`). A hidden round with no
+  result has no games: it is not a loss. Draws count as losses.
+- **Byes**: `is_by_win` or `BYE@@@` is a bye (kind `bye`, no games, a win). `LOSS@@@` is a loss with no opponent.
+  A round with no usable number, or a number already seen, is skipped and counted.
+- **Standings table**: rank from TCG+ (the position when none); rates as percentages with one decimal (TCG+ gives
+  fractions); a hidden name is an empty text; `ogw` is the opponents' game-win rate.
+- **Leader**: the registered deck's leader (`deck/recipe`, the `Leader` card), kept only when the catalogue holds the
+  code: the store refuses an unknown leader, which would refuse the whole event.
+
+**Store writes** (`timtapper-storage`): `merge_imported_event` writes what the person didn't change (`user_set`) and
+adds rounds the event lacks. A round the person added by hand (`source = manual`) is never written over, even where
+TCG+ has a round with the same number, so that TCG+ round is not imported (a known, rare limit). A new round after
+gathered ones takes the next number after the last (`MAX(round_no) + 1`), so a gap in TCG+'s numbers is kept and
+nothing collides.
+
+**Importer** (`timtapper-tcg-importer`): the calls are the client's (paced, one at a time). Optional parts (the final
+results, the registered deck, its recipe) that TCG+ refuses are left out and logged by kind; a block, an expired
+sign-in or no network stops the import, as does any other failure of a call the event needs. The player's history
+and standings: `NotPlayed` leaves them out, any other refusal skips the event.
+
+- `connect(&dyn TokenVault, base, proxy)` makes the client from the saved token (`SignedOut` when there is none).
+  `TokenVault` is `load` and `save` (the sign-in's secret store). `TokenVault::save` is called after a renewal.
+- `Importer::new(tcg, vault, queue)`, then `.with_leaders(|code| …)` (the catalogue's card codes) and
+  `.on_progress(|&Progress| …)`. `canceller()` gives a `Canceller` that stops a run before its next event.
+- `listing(&store)`: the entered and past events, each marked `imported`; pages until TCG+'s total.
+- `import_one(&store, id)` creates or merges the event and saves its standings under the round they are (`Imported`
+  says what happened). `refresh(&store, event_id)` does the same for a stored TCG+ event.
+- `queue_unimported(&store)`, `run(&store)`, `resume(&store)` (clears TCG+'s block, then runs), `import_all(&store)`.
+  A run takes one event at a time and ends in `RunState`: `Finished`, `Cancelled`, or `Stopped(ImportReason)`. A stop
+  keeps the event at the head of the queue for a resume: `Blocked`, `SignedOut`, `Network`, `NotKept`. After a
+  `SignedOut` stop, sign in again, then `replace_client(connect(…))` and `resume`. Any other failure skips the event
+  and counts it.
+- A 401 renews the sign-in once (`refresh_token`), saves the new token through the vault, and retries the call.
+- `Queue` (`load`, `save`) is the app's storage of the queued ids: `encode_ids` / `decode_ids` for a text store.
+- `ImportError::reason()` gives the `ImportReason` for the screen; `ImportReason::label(tr)` gives its sentence in the
+  reader's language (en, es, gl). Nothing else reaches the screen: the error's text holds TCG+'s words.
+- `Shared` is the store the importer writes to, lent for one call: `with(|store| …)` and `keep()` (the browser's copy).
+  `SharedStore` (the app's handle, clones share the database) and `RefCell<E>` implement it. The importer never holds
+  the store across a network call.
+- Logs go to the `timtapper::tcg_import` target: TCG+ ids, counts, seconds and error kinds. Never names, member numbers
+  or tokens.
+- Not persisted: the run's done and skipped counts (they restart with the next batch). A refresh while a run is
+  going needs a second `Importer` on a clone of the client, since the run owns its client.
+
+**How the screens call it** (not wired yet; the app's pattern is `spawn_forever` with state in signals, as
+`updates.rs`): the screen holds a clone of the `SharedStore` and an importer built with `connect` (base
+`API_BASE`, the proxy setting when given). "Import all" is `spawn_forever(async move { importer.import_all(&store).await })`,
+with `on_progress` writing a progress signal and a Cancel button calling `canceller().cancel()`. The screen shows
+`RunState::Stopped` through `ImportReason::label`, and offers "Resume" (after `replace_client` on a sign-in). The web
+build hides the section: the proxy is refused there, and the browser's `fetch` follows redirects itself (see the
+client's notes). Still to write: the prefs-backed `Queue`, the secret-store `TokenVault` (the sign-in agent's), the
+catalogue codes for `with_leaders`, and the screens.
+
+**Tests**: `crates/model/tcg_import/tests` (mapping, titles, games, standings, no I/O); `crates/platform/tcg_importer/tests`
+(a fake TCG+ server with scripted replies: the listing and its paging, imports, merges, the block, the renewal, a
+replaced client, cancel, skips, a refused queue, the optional parts, Bo3 results, reasons, a real in-memory store and
+the app's store); `crates/platform/storage/tests/imports` (hand-added rounds, round gaps). No test calls the network.
+
+**Still unverified** (the first real event checks them): the `round_no` meaning, `event_result` on a running event, the
+recipe's leader field, the start time's zone, the live pairing, a top cut's rounds.
 
 ## Leader catalogue and portraits
 

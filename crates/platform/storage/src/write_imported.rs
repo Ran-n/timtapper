@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:44.362478
-+ Revised: 	2026/12/21 14:27:44.362478
++ Revised: 	2026/12/21 15:17:40.530201
 */
 
 //! Storing events gathered from Bandai TCG+: a new one with its rounds, or a refresh merged into the one already stored,
@@ -43,6 +43,8 @@ pub(crate) fn merge(conn: &Connection, id: i64, incoming: &ImportedEvent) -> Res
     write_event::apply(conn, &now, &EventChange::from_import(incoming, &now.user_set))?;
     for round in &incoming.rounds {
         match now.rounds.iter().find(|r| r.round_no == round.round_no) {
+            // a round the person added by hand is theirs whole: a refresh never writes over it
+            Some(stored) if stored.source == Source::Manual => {}
             Some(stored) => write_imported_rounds::merge(conn, id, round, stored)?,
             None => write_imported_rounds::insert(conn, id, round)?,
         }
