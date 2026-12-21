@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:00:00.000000
-Revised: 2026/12/21 18:53:03.201728
+Revised: 2026/12/21 21:22:28.351906
 
 A local fake of Bandai TCG+'s player API for the driven builds' rendered tests. It serves anonymised answers (the client
 crate's fixtures: fake names such as "Player A", fake member numbers, fixed past dates), in the shapes TCG+ sends them,
@@ -19,115 +19,12 @@ import re
 import threading
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-ROOT = Path(__file__).resolve().parents[2]
-FIXTURES = ROOT / "crates" / "platform" / "tcg_plus" / "tests" / "tcg_plus" / "fixtures"
+from fake_tcg_plus_answers import default_answer, event_of, fixture
+
 # the session token the driven build's fake sign-in saves (the app's `FAKE_TOKEN`)
 FAKE_SESSION = "driven-sign-in" + "-token"
-RULES = ("is_best_of_one", "only_swiss", "only_bracket_single", "is_battle_royale", "use_percentage")
-# the three events the fake's player entered (2001) or played (1001, 1002): fixed past dates, fake titles
-EVENTS = {
-    1001: ("Store Tournament", "2026-12-20 10:00:00", "Store A"),
-    1002: ("Regionals", "2026-12-13 14:00:00", "Store B"),
-}
-ENTERED = {2001: ("Team Event", "2026-12-28 09:30:00", "Store C")}
-
-
-def fixture(name: str) -> str:
-    return (FIXTURES / name).read_text(encoding="utf-8")
-
-
-def fixture_json(name: str) -> dict:
-    return json.loads(fixture(name))
-
-
-def event_detail(event_id: int) -> dict:
-    """The fixture's event with this event's title, date and store."""
-    body = fixture_json("event_detail.json")
-    title, start, store = {**EVENTS, **ENTERED}.get(event_id, ("Regionals", "2026-12-13 14:00:00", "Store B"))
-    body["success"]["event"].update(event_series_title=title, start_datetime=start, organizer_name=store)
-    return body
-
-
-# the field's size: the fixture's four players, then more of the same shape (the standings fold past the top ten)
-FIELD = 14
-
-
-def standings() -> dict:
-    """The fixture's standings with the rules flags beside `event`, where the live answer keeps them, and a field of
-    FIELD players (fake names and numbers) so the table folds the way a real one does."""
-    body = fixture_json("standings_swiss.json")
-    event = body["success"]["event"]
-    body["success"].update({name: event.pop(name) for name in RULES})
-    template = event["rankings"][-1]
-    for rank in range(len(event["rankings"]) + 1, FIELD + 1):
-        name = f"Player {rank}"
-        event["rankings"].append({
-            **template,
-            "rank": rank,
-            "display_name": name,
-            "users": [{"player_name": name, "membership_number": f"{rank:010d}"}],
-            "is_own_team": False,
-        })
-    return body
-
-
-def my_events(tab: int) -> dict:
-    if tab == 1:
-        return {
-            "success": {
-                "events": [
-                    {
-                        "id": i,
-                        "start_datetime": s,
-                        "timezone": "Asia/Tokyo",
-                        "event_series_title": t,
-                        "organizer_name": o,
-                        "team_count": "4",
-                        "team_status_id": 2,
-                    }
-                    for i, (t, s, o) in ENTERED.items()
-                ],
-                "total": len(ENTERED),
-            }
-        }
-    if tab == 3:
-        return fixture_json("my_event_history.json")
-    return {"success": {"events": [], "total": 0}}
-
-
-def event_of(path: str) -> int | None:
-    """The event id of an event's details path (`/api/user/event/<id>`), else None."""
-    match = re.fullmatch(r"/api/user/event/(\d+)", path)
-    return int(match.group(1)) if match else None
-
-
-def event_history(event_id: int, query: dict) -> dict:
-    """The player's rounds of an event (the same fixture for each event)."""
-    return fixture_json("history_swiss.json")
-
-
-# the fake's routes: a path pattern (`\d+` is an event id) and the answer for a call to it
-ROUTES = (
-    ("/api/user/profile", lambda event_id, query: fixture_json("profile.json")),
-    ("/api/user/my/event", lambda event_id, query: my_events(int(query.get("selected_tab", ["1"])[0]))),
-    (r"/api/user/event/(\d+)", lambda event_id, query: event_detail(event_id)),
-    (r"/api/user/event/(\d+)/history", event_history),
-    (r"/api/user/event/(\d+)/standing", lambda event_id, query: standings()),
-    (r"/api/user/ranking/event_result/(\d+)", lambda event_id, query: fixture_json("event_result.json")),
-    (r"/api/user/event/deck/(\d+)", lambda event_id, query: fixture_json("deck_none.json")),
-)
-
-
-def default_answer(path: str, query: dict) -> dict | None:
-    """The answer to a call the fake knows, or None."""
-    for pattern, answer in ROUTES:
-        match = re.fullmatch(pattern, path)
-        if match:
-            return answer(int(match.group(1)) if match.groups() else 0, query)
-    return None
 
 
 class TcgPlusFake:
@@ -138,6 +35,8 @@ class TcgPlusFake:
         self.overrides: dict[str, dict] = {}
         self.blocks: dict[str, int] = {}
         self.starts: dict[int, str] = {}
+        self.pairings: dict[int, dict] = {}
+        self.held: set[str] = set()
         self.calls: list[str] = []
         self.problems: list[str] = []
         self._lock = threading.Lock()
@@ -149,6 +48,24 @@ class TcgPlusFake:
     def start_on(self, event_id: int, start: str) -> None:
         """The event `event_id` starts at `start` (`YYYY-MM-DD HH:MM:SS`), whatever its fixture says."""
         self.starts[event_id] = start
+
+    def set_pairing(self, event_id: int, round_no: int, *, opponent: str, table: int) -> None:
+        """The round being played for `event_id` (the live pairing): `round_no`, its table and the opponent's name."""
+        self.pairings[event_id] = {
+            "success": {
+                "match": {"round_no": round_no, "table_no": str(table), "has_result": False},
+                "opponent_name": opponent,
+                "your_win_count": 0,
+                "opponent_win_count": 0,
+            }
+        }
+
+    def hold(self, path: str) -> None:
+        """The path answers TCG+'s "not played" refusal until `release`: a running event has no final results yet."""
+        self.held.add(path)
+
+    def release(self, path: str) -> None:
+        self.held.discard(path)
 
     def block(self, path: str, times: int = 1) -> None:
         """The next `times` calls to `path` get TCG+'s firewall page (a plain 403), then answers return."""
@@ -174,9 +91,14 @@ class TcgPlusFake:
         return None
 
     def _answer(self, path: str, query: dict) -> tuple[int, str]:
-        if re.fullmatch(r"/api/user/pairing/\d+", path):
-            # a player not in the event: TCG+ answers its match_not_found (the live check's "not played")
+        if path in self.held:
+            # a path held back (a running event's final results): TCG+'s "not played" answer
             return 400, fixture("match_not_found.json")
+        pairing = re.fullmatch(r"/api/user/pairing/(\d+)", path)
+        if pairing:
+            # no round being played (or none set for this event): the same "not played" answer a finished event gives
+            live = self.pairings.get(int(pairing.group(1)))
+            return (200, json.dumps(live, ensure_ascii=False)) if live else (400, fixture("match_not_found.json"))
         body = self.overrides.get(path) or default_answer(path, query)
         if body is None:
             self.problems.append(f"{path}: a path the fake doesn't know")

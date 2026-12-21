@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:41:56.652485
-+ Revised: 	2026/12/21 18:53:02.700320
++ Revised: 	2026/12/21 21:22:27.388778
 */
 
 //! The command channel: a script on the page queues each `window.timtapperDriver(command)` call and sends it to
@@ -19,7 +19,10 @@ use dioxus::prelude::*;
 use serde_json::{Value, json};
 use timtapper_events::EventStore;
 use timtapper_i18n::Lang;
-use timtapper_prefs::{OPEN_ROUNDS, PICKER_COLORS, PICKER_QUERY, PICKER_SET, SIMULATOR_PLAYERS, SIMULATOR_RECORD, TAB};
+use timtapper_prefs::{
+    OPEN_ROUNDS, PICKER_COLORS, PICKER_QUERY, PICKER_SET, SIMULATOR_CUT, SIMULATOR_PLAYERS, SIMULATOR_RECORD,
+    SIMULATOR_ROUNDS, SIMULATOR_TARGET, STANDINGS_ALL, STANDINGS_OPEN, STANDINGS_ROUND, TAB, TCG_PLUS_LIVE_PREFIX,
+};
 use timtapper_share_sheet::Handover;
 use timtapper_ui_shared::{
     Appearance, Confirmer, FilterScope, Mode, Picker, Services, Showcase, Updates, get_theme, remember_filters,
@@ -127,6 +130,7 @@ impl Hands {
                 timtapper_share_sheet::set_handover(if real { Handover::Real } else { Handover::Recorded });
                 Ok(Value::Null)
             }
+            "notices" | "notice_real" | "front" | "permission_asks" => super::notices::run(command),
             "updates" => super::updates::set(self.updates.as_ref(), command),
             other => Err(format!("unknown command {other:?}")),
         }
@@ -153,26 +157,7 @@ impl Hands {
         self.close();
         self.clear()?;
         let newest = self.services.write(demo::seed).map_err(|e| e.to_string())?;
-        let settings = &self.services.settings;
-        for scope in [FilterScope::Events, FilterScope::Stats] {
-            remember_filters(settings.as_ref(), scope, &timtapper_stats::Filters::default())?;
-        }
-        settings.set(timtapper_prefs::EVENTS_FILTERS_OPEN, "false")?;
-        settings.set(SIMULATOR_PLAYERS, "")?;
-        settings.set(SIMULATOR_RECORD, "")?;
-        for key in [PICKER_QUERY, PICKER_COLORS, PICKER_SET, OPEN_ROUNDS] {
-            settings.set(key, "")?;
-        }
-        settings.set(TAB, "events")?;
-        // a TCG+ import queue, the account read at sign-in and the live notices are the demo's too: none carries over
-        for key in [
-            timtapper_prefs::TCG_PLUS_QUEUE,
-            timtapper_prefs::TCG_PLUS_NAME,
-            timtapper_prefs::TCG_PLUS_MEMBER,
-            timtapper_prefs::TCG_PLUS_LIVE_NOTICES,
-        ] {
-            settings.set(key, "")?;
-        }
+        self.forget_settings()?;
         // each test starts at the top: the scroll positions remembered for the tabs are forgotten
         document::eval("const m = window.__timtapperScroll; if (m) { m.at = {}; m.path = null; m.y = 0; }");
         let (mut goto, mut generation) = (self.goto, self.generation);
@@ -181,15 +166,62 @@ impl Hands {
         Ok(json!(newest))
     }
 
+    /// Clears what the screens remember between runs, so each reset starts the same: the filters, the simulator and
+    /// standings (a test that left one behind would change the next test's pictures), the picker, the tab, the TCG+
+    /// import queue and account, and the live notices (the demo's too).
+    fn forget_settings(&self) -> Result<(), String> {
+        let settings = &self.services.settings;
+        for scope in [FilterScope::Events, FilterScope::Stats] {
+            remember_filters(settings.as_ref(), scope, &timtapper_stats::Filters::default())?;
+        }
+        settings.set(timtapper_prefs::EVENTS_FILTERS_OPEN, "false")?;
+        for key in [
+            SIMULATOR_PLAYERS,
+            SIMULATOR_RECORD,
+            SIMULATOR_ROUNDS,
+            SIMULATOR_CUT,
+            SIMULATOR_TARGET,
+            STANDINGS_OPEN,
+            STANDINGS_ROUND,
+            STANDINGS_ALL,
+            PICKER_QUERY,
+            PICKER_COLORS,
+            PICKER_SET,
+            OPEN_ROUNDS,
+            timtapper_prefs::TCG_PLUS_QUEUE,
+            timtapper_prefs::TCG_PLUS_NAME,
+            timtapper_prefs::TCG_PLUS_MEMBER,
+            timtapper_prefs::TCG_PLUS_LIVE_NOTICES,
+        ] {
+            settings.set(key, "")?;
+        }
+        super::notices::forget();
+        settings.set(TAB, "events")?;
+        Ok(())
+    }
+
     fn clear(&self) -> Result<(), String> {
+        let ids: Vec<i64> = self
+            .services
+            .read(|store| {
+                store
+                    .events()
+                    .map(|events| events.iter().map(|event| event.id).collect())
+            })
+            .map_err(|e| e.to_string())?;
         self.services
             .write(|store| {
-                for event in store.events()? {
-                    store.delete_event(event.id)?;
+                for id in &ids {
+                    store.delete_event(*id)?;
                 }
                 Ok(())
             })
-            .map_err(|e| e.to_string())
+            .map_err(|e| e.to_string())?;
+        // a deleted event's live state goes with it: its id can be given to the next event
+        for id in ids {
+            self.services.settings.set(&format!("{TCG_PLUS_LIVE_PREFIX}{id}"), "")?;
+        }
+        Ok(())
     }
 
     fn event(&self, id: Option<i64>) -> Result<Value, String> {

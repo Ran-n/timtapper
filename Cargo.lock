@@ -6381,6 +6381,7 @@ dependencies = [
  "timtapper-android",
  "timtapper-events",
  "timtapper-i18n",
+ "timtapper-platform-notify",
  "timtapper-prefs",
  "timtapper-share-sheet",
  "timtapper-stats",

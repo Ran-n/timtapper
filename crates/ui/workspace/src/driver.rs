@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:41:56.623788
-+ Revised: 	2026/12/06 16:48:39.346394
++ Revised: 	2026/12/21 21:22:27.173099
 */
 
 //! The UI's half of the test driver (feature `test-driver`, never in a release; the app crate's `driver` holds
@@ -15,6 +15,8 @@ mod commands;
 mod demo;
 #[cfg(feature = "test-driver")]
 mod json;
+#[cfg(feature = "test-driver")]
+mod notices;
 mod state;
 #[cfg(feature = "test-driver")]
 mod updates;

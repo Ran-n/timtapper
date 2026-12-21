@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.331749
-+ Revised: 	2026/12/21 18:53:01.781046
++ Revised: 	2026/12/21 21:22:26.900606
 */
 
 //! The live refresh of a running event (the event screen is open, and the event starts today): it refreshes the
@@ -16,6 +16,7 @@ use timtapper_events::EventStore;
 use timtapper_tcg_import::ImportReason;
 use timtapper_ui_shared::{Appearance, Notifier, Services, use_appearance, use_notifier, use_services};
 
+use crate::front_override;
 use crate::labels::live_text;
 use crate::port::{LiveNotices, LiveUpdate, TcgPlusPort, port};
 
@@ -113,6 +114,9 @@ const IN_FRONT_SCRIPT: &str = "dioxus.send(document.visibilityState === 'visible
 /// Whether the person is looking at the app. When it can't be told, they're taken not to be, so the notice still
 /// reaches them as a system notification.
 async fn in_front() -> bool {
+    if let Some(front) = front_override::forced() {
+        return front;
+    }
     match document::eval(IN_FRONT_SCRIPT).recv::<bool>().await {
         Ok(front) => front,
         Err(why) => {

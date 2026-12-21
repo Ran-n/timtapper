@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/21 16:02:19.882929
-#+ Revised: 	2026/12/21 16:10:32.317678
+#+ Revised: 	2026/12/21 21:22:26.610242
 # ------------------------------------------------------------------------------
 
 
@@ -17,6 +17,10 @@ rust-version.workspace = true
 authors.workspace = true
 license-file.workspace = true
 publish.workspace = true
+
+[features]
+# the test driver can say whether the app is in front (src/front_override.rs); never in a release
+test-driver = []
 
 [dependencies]
 timtapper-events.workspace = true

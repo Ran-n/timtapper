@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.750907
-Revised: 2026/12/20 17:15:21.808727
+Revised: 2026/12/21 21:22:28.519039
 
 The driven APK (`com.breren.timtapper.driven`) on an Android emulator, driven through its WebView's developer tools
 socket, forwarded by adb. tests/rendered_rust/android_phone.py boots the emulator headless when none runs; everything
@@ -185,6 +185,32 @@ class AndroidTarget(Target):
         if self.phone.shell("pidof", PACKAGE, check=False).strip() != pid:
             raise DriverError("the app was started again: it had died")
         self.settle()
+
+    def write_data_file(self, name: str, text: str) -> None:
+        """Leaves the app a file in its data folder (files/data): the debug build's run-as copies it in from the
+        phone's scratch folder, as the app's own user does."""
+        local = self.scratch / name
+        local.write_text(text, encoding="utf-8")
+        staged = f"/data/local/tmp/{name}"
+        self.phone.run("push", str(local), staged)
+        self.phone.shell("run-as", PACKAGE, "sh", "-c", f"mkdir -p files/data && cp {staged} files/data/{name}")
+        self.phone.shell("rm", "-f", staged, check=False)
+
+    def today(self) -> str:
+        """Today on the phone's clock, which is the app's."""
+        return self.phone.shell("date", "+%Y-%m-%d").strip()
+
+    def reach_fake(self, port: int) -> None:
+        """The phone's loopback reaches this machine's `port` through adb reverse (a transport of adb's own)."""
+        self.phone.run("reverse", f"tcp:{port}", f"tcp:{port}")
+
+    def unreach_fake(self, port: int) -> None:
+        self.phone.run("reverse", "--remove", f"tcp:{port}", check=False)
+
+    def set_notification_permission(self, granted: bool) -> None:
+        """The runtime permission, granted or revoked through pm (the debug build allows it)."""
+        verb = "grant" if granted else "revoke"
+        self.phone.shell("pm", verb, PACKAGE, "android.permission.POST_NOTIFICATIONS")
 
     def log_text(self) -> str:
         """The app's log files, read as the debug build allows (run-as); the app writes them under its files folder."""

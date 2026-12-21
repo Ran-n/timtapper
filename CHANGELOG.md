@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/21 17:09:30.106307
++ Revised: 	2026/12/21 21:22:24.787398
 -->
 
 # Changelog
@@ -31,6 +31,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Changed
 
+- Rendered tests of the live TCG+ notices: a round paired and the event's end are checked in the app and as system notices (out of front only, once each), the first followed running event's notification permission is checked on Android (asked, refused, allowed), and a live notice is read from the phone's notification list. The driver's reset forgets every simulator and standings setting, and the live state of each deleted event; a TCG+ test signs out when it ends
 - Test builds never reach Bandai TCG+: they call a local fake (only `http://127.0.0.1`) and keep a fake sign-in in their own data folder; a release still sends the sign-in only over https
 - The event screen's "On track for" line and the simulator's records use the exact best and worst finish still possible (the standings bounds, by wins only) instead of the binomial estimate; a linked event's line uses its latest stored standings table, and the bounds are memoised so a redraw doesn't search again
 - The binomial "Event::projection" and its estimate left the events model (no screen used them; the standings bounds replace them)
