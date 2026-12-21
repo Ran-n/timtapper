@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:58:00.550179
-+ Revised: 	2026/12/21 14:43:18.111199
++ Revised: 	2026/12/21 22:46:54.053709
 */
 
 //! The app's side of the sign-in window on Windows: it starts the window's process, sends it the configuration on
@@ -26,6 +26,8 @@ const REAP_WAIT: Duration = Duration::from_secs(5);
 const REAP_POLL: Duration = Duration::from_millis(100);
 /// How long the profile may stay locked by WebView2's processes after the window has closed.
 const PROFILE_WAIT: Duration = Duration::from_secs(5);
+/// How long a removed profile must stay gone to count as removed (WebView2's processes may still be writing to it).
+const SETTLE_WAIT: Duration = Duration::from_millis(300);
 
 /// The result of one sign-in window, started, configured, awaited and closed.
 pub(crate) fn sign_in(request: &SignInRequest) -> Result<Token, SignInError> {
@@ -49,15 +51,25 @@ fn reset_profile(profile: &Path) -> Result<(), SignInError> {
         .map_err(|error| SignInError::Failed(format!("could not create the sign-in profile: {error}")))
 }
 
-/// Removes the profile once WebView2's processes have let go of it, which takes a moment after the window closes.
+/// Removes the profile once WebView2's processes have let go of it, which takes a moment after the window closes. Those
+/// processes can still write to it just after a removal, which brings the folder (and the site's storage) back, so it
+/// counts as gone only when it is still gone a moment later.
 fn remove_profile_when_free(profile: &Path) -> std::io::Result<()> {
     let deadline = Instant::now() + PROFILE_WAIT;
     loop {
-        match remove_profile(profile) {
-            Ok(()) => return Ok(()),
-            Err(error) if Instant::now() >= deadline => return Err(error),
-            Err(_) => thread::sleep(REAP_POLL),
+        let removed = remove_profile(profile);
+        if removed.is_ok() {
+            thread::sleep(SETTLE_WAIT);
+            if !profile.exists() {
+                return Ok(());
+            }
         }
+        if Instant::now() >= deadline {
+            return removed.and(Err(std::io::Error::other(
+                "WebView2 kept writing to the sign-in profile",
+            )));
+        }
+        thread::sleep(REAP_POLL);
     }
 }
 

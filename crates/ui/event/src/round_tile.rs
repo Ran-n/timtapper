@@ -92,10 +92,12 @@ fn Opponent(round: Round) -> Element {
         };
     }
     let opponent = round.opponent.as_ref().map(|r| leader_of(r, &leaders));
+    // a round without its leader shows only the blank portrait: the "Leader to fill" button beside it says the rest,
+    // and a label here too said it twice
     rsx! {
         LeaderRow {
             leader: opponent,
-            placeholder: tr("Unknown leader"),
+            placeholder: String::new(),
             look: RowLook { size: 11.0, portrait: Some(30.0), short: true, hide_code: true },
         }
     }
