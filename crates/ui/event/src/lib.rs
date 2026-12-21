@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.833804
-+ Revised: 	2026/12/15 15:01:53.528984
++ Revised: 	2026/12/21 15:20:56.719301
 */
 
 //! The event screen (the Python app's (1.5.0) `ui/event_view.py`): everything edited in place. The header holds the
@@ -13,13 +13,22 @@
 mod badges;
 mod cycles;
 mod edits;
+#[cfg(test)]
+mod fixtures;
 mod header;
 mod notes;
+mod on_track;
 mod open_rounds;
 mod page;
 mod round_editors;
 mod round_tile;
 mod share;
+mod simulate_event;
+mod standings_read;
+mod standings_section;
+mod standings_table;
+mod standings_window;
+mod tcg;
 
 pub use badges::{RESULT_CYCLE, TRISTATE_CYCLE};
 pub use cycles::{next_in, next_kind};

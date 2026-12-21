@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:48:24.764701
-+ Revised: 	2026/12/21 14:20:44.278783
++ Revised: 	2026/12/21 15:20:55.904956
 */
 
 //! The best and worst finish a record can still reach, exactly, under the Swiss pairing rules (`pairing`).
@@ -25,7 +25,7 @@ use crate::pairing::round_outcomes;
 pub const MAX_ROUNDS: usize = 20;
 
 /// A tracked record in a field: `players` entered, `rounds` in all, `played` of them done with `wins` won.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Race {
     /// Players entered.
     pub players: u32,
@@ -87,6 +87,15 @@ pub fn outlook(race: Race) -> Option<Outlook> {
     (!finals.is_empty()).then_some(Outlook { finals })
 }
 
+/// Every (counts, tracked wins) the rules reach after `rounds`, from the counts after `played` rounds.
+pub(crate) fn states_from(counts: Vec<u32>, played: usize, rounds: usize, wins: usize) -> BTreeSet<(Vec<u32>, usize)> {
+    let mut states = BTreeSet::from([(counts, wins)]);
+    for _ in played..rounds {
+        states = advance(&states);
+    }
+    states
+}
+
 /// Every (counts, tracked wins) the rules reach after all of `race`'s rounds.
 fn states_at_end(race: Race) -> BTreeSet<(Vec<u32>, usize)> {
     let mut counts = vec![0; race.rounds + 1];
@@ -114,7 +123,7 @@ fn advance(states: &BTreeSet<(Vec<u32>, usize)>) -> BTreeSet<(Vec<u32>, usize)> 
 }
 
 /// The best and worst rank for each final win count the states reach.
-fn final_ranks(players: u32, states: &BTreeSet<(Vec<u32>, usize)>) -> Vec<FinalRank> {
+pub(crate) fn final_ranks(players: u32, states: &BTreeSet<(Vec<u32>, usize)>) -> Vec<FinalRank> {
     let mut by_wins: BTreeMap<usize, (u32, u32)> = BTreeMap::new();
     for (counts, wins) in states {
         let above: u32 = counts[wins + 1..].iter().sum();

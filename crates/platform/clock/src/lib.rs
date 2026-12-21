@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:41.771305
-+ Revised: 	2026/12/10 21:29:41.125638
++ Revised: 	2026/12/21 15:20:56.071681
 */
 
 //! The clock, the same on every target (on the web, the browser's): the time now for stamps (a backup's
@@ -42,6 +42,16 @@ pub fn local_time_hm(unix: i64) -> String {
         .unwrap_or_default()
 }
 
+/// The Unix seconds of a UTC stamp `YYYY-MM-DD HH:MM:SS` (as `refreshed_at` keeps it); `None` for any other text.
+#[must_use]
+pub fn unix_of_utc_stamp(stamp: &str) -> Option<i64> {
+    let civil = jiff::civil::DateTime::strptime("%Y-%m-%d %H:%M:%S", stamp).ok()?;
+    jiff::tz::Offset::UTC
+        .to_timestamp(civil)
+        .ok()
+        .map(jiff::Timestamp::as_second)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -64,5 +74,16 @@ mod tests {
         assert_eq!(shown.len(), 5, "{shown}");
         assert_eq!(shown.as_bytes()[2], b':', "{shown}");
         assert_eq!(local_time_hm(i64::MAX), "");
+    }
+
+    #[test]
+    fn a_utc_stamp_is_read_as_its_unix_seconds_and_other_text_is_refused() {
+        assert_eq!(unix_of_utc_stamp("1970-01-02 00:00:00"), Some(86_400));
+        let (ten, eleven) = (
+            unix_of_utc_stamp("2026-12-21 10:00:00"),
+            unix_of_utc_stamp("2026-12-21 11:00:00"),
+        );
+        assert_eq!(eleven.zip(ten).map(|(a, b)| a - b), Some(3_600));
+        assert_eq!(unix_of_utc_stamp("21/12/2026 10:00"), None);
     }
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.018819
-+ Revised: 	2026/12/15 20:14:29.354239
++ Revised: 	2026/12/21 15:20:56.831039
 */
 
 //! An opened round's editors (the Python app's (1.5.0) `ui/event_view.py`'s `_round_tile` controls and
@@ -86,7 +86,7 @@ fn RoundActions(round: Round, edits: Edits, open: Signal<BTreeSet<u32>>) -> Elem
 }
 
 /// Opens the leader picker for round `round_no`'s opponent: the pick is saved as it is made.
-fn open_opponent_picker(edits: &Edits, picker: Picker, title: String, round_no: u32) {
+pub(crate) fn open_opponent_picker(edits: &Edits, picker: Picker, title: String, round_no: u32) {
     let edits = edits.clone();
     picker.open(PickRequest {
         title,

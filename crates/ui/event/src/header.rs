@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.738257
-+ Revised: 	2026/12/20 17:15:19.767329
++ Revised: 	2026/12/21 15:20:56.360704
 */
 
 //! The event's header, edited in place (the Python app's (1.5.0) `ui/event_view.py`'s `_header`, `_standing_fields`,
@@ -12,15 +12,23 @@
 
 mod format;
 mod own_leader;
+mod projection;
 mod standing;
 
 use dioxus::prelude::*;
-use timtapper_events::{Event, EventChange, EventType};
-use timtapper_i18n::{UNRANKED_EVENT_TYPES, event_type_label, projection_label};
+use timtapper_events::{Event, EventChange, EventField, EventType};
+use timtapper_i18n::{UNRANKED_EVENT_TYPES, event_type_label};
 use timtapper_ui_shared::{IconView, icons, use_appearance, use_saved_text, verbatim};
 
-use self::{format::Format, own_leader::OwnLeader, standing::Standing};
-use crate::{edits::Edits, notes::NotesField, share::ShareButton};
+use self::{format::Format, own_leader::OwnLeader, projection::Projection, standing::Standing};
+use crate::{
+    edits::Edits,
+    notes::NotesField,
+    share::ShareButton,
+    simulate_event::SimulateEvent,
+    standings_section::StandingsSection,
+    tcg::{Refreshed, TcgTag, event_field},
+};
 
 /// The earliest day the date picker offers (the OPTCG's English release year).
 const FIRST_DAY: &str = "2022-01-01";
@@ -39,6 +47,11 @@ pub fn Header(event: Event, edits: Edits) -> Element {
         OwnLeader { event: event.clone(), edits: edits.clone() }
         if ranked {
             Projection { event: event.clone() }
+            SimulateEvent { event: event.clone() }
+        }
+        Refreshed { refreshed_at: event.refreshed_at.clone() }
+        if event.tcg_plus_event_id.is_some() {
+            StandingsSection { event_id: event.id, rounds: event.rounds.len() }
         }
         NotesField {
             stored: event.notes.clone(),
@@ -92,6 +105,7 @@ fn NameField(event: Event, edits: Edits) -> Element {
     rsx! {
         label { class: "field big", "data-testid": "name",
             span { class: "field-label", {tr("Event name")} }
+            TcgTag { provenance: event_field(&event, EventField::Name) }
             input {
                 value: "{event.name}",
                 "aria-label": tr("Event name"),
@@ -128,6 +142,7 @@ fn TypeField(event: Event, edits: Edits) -> Element {
     rsx! {
         label { class: "field dense grow", "data-testid": "type",
             span { class: "field-label", {tr("Type")} }
+            TcgTag { provenance: event_field(&event, EventField::EventType) }
             select {
                 "aria-label": tr("Type"),
                 onchange: move |e| {
@@ -163,6 +178,7 @@ fn DateField(event: Event, edits: Edits) -> Element {
     rsx! {
         label { class: "outlined-button date", "data-testid": "date",
             IconView { icon: icons::CALENDAR_MONTH, size: 18.0 }
+            TcgTag { provenance: event_field(&event, EventField::Date) }
             input {
                 r#type: "date",
                 value: "{event.date}",
@@ -189,20 +205,6 @@ fn DateField(event: Event, edits: Edits) -> Element {
                     }
                 },
             }
-        }
-    }
-}
-
-/// While the event is played, which top the Swiss record so far is on track for.
-#[component]
-fn Projection(event: Event) -> Element {
-    let appearance = use_appearance();
-    let Some(projection) = event.projection() else {
-        return rsx! {};
-    };
-    rsx! {
-        p { class: "text muted projection", "data-testid": "projection",
-            {appearance.with_tr(|t| projection_label(t, projection))}
         }
     }
 }

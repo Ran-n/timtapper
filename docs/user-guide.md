@@ -26,10 +26,26 @@ Standings read the way players say them ("Top 4 · #3 of 32", "1st place", "Drop
 
 While the event is being played, once you've typed in how many players there are, the event shows which top your
 Swiss record so far is on track for and the ranks it stands for, e.g. "On track for Top 64 · about #20–#94 of 300"
-after going 3-1 in four rounds. It updates with every result; byes count as wins, top-cut rounds don't count. It is
-an estimate by wins only: in a field with no draws, each round splits every score group in half, so after `r` rounds
-about `players × C(r, k) / 2^r` players have `k` wins; tiebreakers aren't known, hence "about". The top named is the
-smallest one (4, 8 … 512) that holds the middle of the range; once you enter your placement, or drop, it gives way.
+after going 3-1 in four rounds. It updates with every result; byes count as wins, top-cut rounds don't count. The range
+is exact by wins only: the best and worst rank the record can still finish at, given every result the Swiss pairing
+rules allow. Tiebreakers aren't known while the event runs, hence "about". On an event gathered from TCG+ with a
+standings table stored, the field is the real win count of every player after the last table's round; otherwise it is
+the field size with the rules' Swiss rounds. The top named is the smallest one (4, 8 … 512) that holds the middle of
+the range; once you enter your placement, or drop, it gives way.
+
+**Events gathered from Bandai TCG+** carry a small **TCG+** tag beside each field and round that came from TCG+ (the
+name, type, date, placement and players, a round's result, its table and opponent's name). A field you change by hand
+loses its tag and is kept when TCG+ is read again; your own events, and your own changes, carry no tag. Under the
+title, "Last updated from TCG+ 2 h ago" says when the event was last gathered.
+
+- **Leader to fill**: a round TCG+ gave has no opponent's leader (TCG+ doesn't tell it). Tap **Leader to fill** on the
+  round to pick it in the leader picker, as on any round.
+- **Standings**: a collapsed section, when TCG+ gave a table. Open it for the table of the latest round, with a button
+  for each round that has one (**R1**, **R2** …). Your row is highlighted; the top rows and the rows around yours are
+  drawn, and **Show all** draws the rest (a 1,280-player table folds to about 40 rows). Open or closed, the round picked
+  and Show all stay as you left them.
+- **Simulate this event**: opens the simulator with this event's field size, its Swiss rounds and top cut (the
+  table below, since TCG+'s own round count isn't kept) and your record so far.
 
 - **Search and filters**: search the list by name, or narrow it by your leader, event type and set. Filters stay set
   while you open an event and come back.
@@ -95,9 +111,9 @@ The answer under the record:
 - **Top cut**: the rounds to win the cut and the first opponent from your seat ("win 4 in a row from #1").
 
 Below it, the top the record finishes in ("Top 8", "The final") and the ranks it stands for ("about #3–#10 of 32"),
-then every record of as many rounds, best first; tap one to ask about it. That table still counts wins only (the
-binomial estimate, the same as the event screen's "On track for" line); the tiebreakers aren't known while the event
-runs. Swiss rounds and top cut by registered players (Bandai Tournament Rules Manual, October 2025):
+then every record of as many rounds, best first; tap one to ask about it. Each record's ranks are the exact best and
+worst still possible, by wins only (the same bounds as the event screen's "On track for" line); the tiebreakers aren't
+known while the event runs. Swiss rounds and top cut by registered players (Bandai Tournament Rules Manual, October 2025):
 
 | Players | Swiss rounds | Top cut |
 | ------- | ------------ | ------- |

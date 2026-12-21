@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.784322
-+ Revised: 	2026/12/21 00:58:35.531581
++ Revised: 	2026/12/21 15:20:58.126200
 */
 
 //! What every screen shares, as the Python app's (1.5.0) `ui/theme.py` and the Python app's (1.5.0) `ui/widgets.py`:
@@ -52,7 +52,7 @@ pub use color::{contrast, mix};
 pub use confirm::{ConfirmDialog, Confirmer, Question, use_confirmer};
 pub use count::{CountText, not_whole_count, read_count};
 pub use delivery::hand_over;
-pub use draft::{Draft, event_path, use_draft};
+pub use draft::{Draft, SIMULATOR_PATH, event_path, use_draft};
 pub use errors::{
     FailureOnce, join_sentences, open_error_sentence, open_failed_sentence, read_error_sentence, refusal_reason,
     store_error_sentence,
