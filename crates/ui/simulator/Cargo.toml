@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/13 19:48:10.762275
-#+ Revised: 	2026/12/13 19:48:10.762275
+#+ Revised: 	2026/12/21 14:20:43.415043
 # ------------------------------------------------------------------------------
 
 # The Simulator tab: the ranks a Swiss record finishes in, for a field of a given size.
@@ -17,6 +17,7 @@ publish.workspace = true
 
 [dependencies]
 timtapper-events.workspace = true
+timtapper-standings.workspace = true
 timtapper-i18n.workspace = true
 timtapper-prefs.workspace = true
 timtapper-ui-shared.workspace = true

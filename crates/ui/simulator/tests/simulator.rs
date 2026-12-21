@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 19:48:10.917199
-+ Revised: 	2026/12/15 18:43:49.753709
++ Revised: 	2026/12/21 14:20:42.972963
 */
 
 //! The rank simulator: the record's steps and bounds, and the tab rendered to HTML (dioxus-ssr) from what it
@@ -165,4 +165,26 @@ fn a_stepper_below_its_limit_is_enabled() {
         .and_then(|rest| rest.split('>').next())
         .expect("the more-wins button");
     assert!(more.contains("aria-disabled=\"false\""), "{more}");
+}
+
+#[test]
+fn a_record_in_a_field_shows_the_best_worst_likely_and_cut_answer() {
+    let html = page(remembering("300", "2-0"));
+    assert!(html.contains("data-testid=\"sim-answer\""), "{html}");
+    assert!(html.contains("Best still possible: #"), "{html}");
+    assert!(html.contains("Worst still possible: #"), "{html}");
+    assert!(html.contains("Most likely: #"), "{html}");
+    assert!(html.contains("Top cut: win 4 in a row from #"), "{html}");
+}
+
+#[test]
+fn the_answer_follows_the_rounds_and_target_kept_for_the_tab() {
+    let setup = remembering("300", "2-0");
+    setup
+        .settings
+        .set(timtapper_prefs::SIMULATOR_TARGET, "64")
+        .expect("kept");
+    let html = page(setup);
+    assert!(html.contains("data-testid=\"sim-target\""), "{html}");
+    assert!(html.contains("Top 64 is"), "{html}");
 }
