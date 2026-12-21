@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:28.640351
-+ Revised: 	2026/12/15 11:36:56.798017
++ Revised: 	2026/12/21 08:11:48.674820
 */
 
 //! The verified download. Nothing of the file is requested before its checksum and signature are fetched and the
@@ -17,6 +17,7 @@ use std::time::{Duration, Instant};
 
 use crate::check::Offer;
 use crate::http::{Http, PROOF_CAP};
+use crate::lock::{may_write, try_hold};
 use crate::signature::hashes::{Digests, Hashes, parse_b3};
 use crate::signature::minisign::{Signature, SignatureError, Statement};
 use crate::signature::{KeyError, PublicKey};
@@ -202,8 +203,7 @@ impl Download<'_> {
         }
         let mut file = File::create(path).map_err(|e| DownloadError::Disk(e.to_string()))?;
         // held while written, so a start-up cleanup in another process leaves it ([`crate::install::clean_leftovers`])
-        file.try_lock()
-            .map_err(|e| DownloadError::Disk(format!("the file is locked: {e}")))?;
+        may_write(try_hold(&file))?;
         let mut reader = answer.body_mut().as_reader();
         let digests = self.copy(&mut reader, &mut file, &mut |done| progress(done, declared))?;
         file.sync_all().map_err(|e| DownloadError::Disk(e.to_string()))?;

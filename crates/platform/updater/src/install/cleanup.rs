@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 15:46:43.743922
-+ Revised: 	2026/12/15 16:34:36.192200
++ Revised: 	2026/12/21 08:11:48.715506
 */
 
 //! Deleting what updates leave behind: the downloads a run quit on or finished without placing, and the program a swap
@@ -11,6 +11,7 @@
 use std::path::Path;
 
 use crate::download::{PARTIAL, PREFIX, WHOLE};
+use crate::lock::{Hold, try_hold};
 
 /// The old program: deleted now if nothing runs it, else once this process exits.
 pub(super) fn delete_old(old: &Path) {
@@ -91,7 +92,8 @@ pub fn clean_old_copies(exe: &Path) {
 
 /// Deletes the downloads an earlier run left in `folder`. A partial file (one still being written when its run quit)
 /// is removed unless another run holds its lock, which the download takes while it writes ([`crate::download`]): the
-/// lock ends with its process, so a lock that can be taken is a run that is gone. A finished download, or its
+/// lock ends with its process, so a lock that can be taken is a run that is gone (where files can't be locked, a partial
+/// file goes once older than any download can be). A finished download, or its
 /// signature, may still await its installer or the elevated helper, so it is removed only once older than any
 /// download can be. Other files stay.
 pub fn clean_leftovers(folder: &Path) {
@@ -128,15 +130,18 @@ fn listing(folder: &Path) -> Option<std::fs::ReadDir> {
     }
 }
 
-/// Whether no running download holds the file at `path`: its lock can be taken (and is given back at once).
+/// Whether no running download holds the file at `path`: its lock can be taken (and is given back at once). On a
+/// system without file locks (Android) a download writes unlocked, so a partial file there is stale once older than
+/// any download can be.
 fn unheld(path: &Path) -> bool {
     let Ok(file) = std::fs::File::open(path) else {
         return false; // gone since it was listed
     };
-    match file.try_lock() {
-        Ok(()) => true,
-        Err(std::fs::TryLockError::WouldBlock) => false,
-        Err(std::fs::TryLockError::Error(err)) => {
+    match try_hold(&file) {
+        Hold::Taken => true,
+        Hold::Elsewhere => false,
+        Hold::Unsupported => aged(path),
+        Hold::Failed(err) => {
             tracing::warn!(target: "timtapper::update", %err, path = %path.display(), "a leftover's lock can't be tested");
             false
         }

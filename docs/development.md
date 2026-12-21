@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/21 00:58:36.102478
++ Revised: 	2026/12/21 08:11:48.954974
 -->
 
 # Development guide
@@ -668,6 +668,12 @@ verification (TODO 47) is the lasting fix. Since 2.3.0 the app installs its upda
 session (`packaging/android/UpdateInstaller.kt`), the API Android gives an app to update itself; 2.2.0 and older
 still hand theirs to Android like a downloaded file (`ACTION_VIEW`), so their update to 2.3.0 may still be blocked
 (install it from the release page then; their code can't be changed after the fact).
+
+Rust's standard library has no file locks on Android (`File::try_lock` answers `Unsupported`), so 2.4.0 and 2.5.0,
+which required the download's lock, fail every Android update with "the file couldn't be saved"; since 2.5.1 a
+system without locks writes the download unlocked and the start-up tidy removes its partial file by age instead
+(`crates/platform/updater/src/lock.rs`). Those two versions need the release page once. Run
+`test_self_update_android.py` before every release: it was skipped for both, and catches this.
 
 Every push and merge request runs the lint and tests on GitHub (`.github/workflows/ci.yml`: all three targets);
 GitLab runs the tooling's lint and tests (`packaging/ci.sh`). The release workflow also runs the installer test with
