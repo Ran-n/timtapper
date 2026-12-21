@@ -1,0 +1,88 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/21 15:15:17.715569
++ Revised: 	2026/12/21 15:24:53.863965
+*/
+
+//! The player's list: entered and past events once each, each marked when stored, paged to the end.
+
+use crate::{
+    MemQueue, Vault, importer, list_routes, played,
+    server::{Route, ok, serve},
+    store, tcg,
+};
+
+#[tokio::test]
+async fn the_list_holds_each_event_once_and_marks_the_stored_ones() {
+    let (base, seen) = serve(list_routes().into_iter().chain(played(1002)).collect()).await;
+    let vault = Vault::default();
+    *vault.0.borrow_mut() = Some("a-token".into());
+    let store = store();
+    let mut importer = importer(tcg(&base), &vault, MemQueue::default());
+    importer.import_one(&store, 1002).await.expect("imported");
+    let listed = importer.listing(&store).await.expect("listed");
+    let ids: Vec<(i64, bool)> = listed.iter().map(|l| (l.id, l.imported)).collect();
+    assert_eq!(
+        ids,
+        [(2001, false), (1001, false), (1002, true)],
+        "entered first, then past"
+    );
+    assert!(listed[2].series_title.is_some(), "the series title is read");
+    assert_eq!(
+        seen.lock()
+            .expect("not poisoned")
+            .iter()
+            .filter(|r| r.contains("selected_tab=3"))
+            .count(),
+        1
+    );
+}
+
+/// Three pages of 50 past events (the same ids on each: the list keeps each once) and an empty entered tab.
+fn paged_routes() -> Vec<Route> {
+    let events: Vec<String> = (0..50)
+        .map(|n| {
+            format!(
+                r#"{{"id":{},"start_datetime":"2026-12-13 10:00:00","timezone":"Asia/Tokyo"}}"#,
+                5000 + n
+            )
+        })
+        .collect();
+    let page = format!(r#"{{"success":{{"events":[{}],"total":120}}}}"#, events.join(","));
+    let past = "/api/user/my/event?selected_tab=3&game_title_id=4&past_event_display_flg=1&limit=50&offset=";
+    vec![
+        (
+            "/api/user/my/event?selected_tab=1".into(),
+            vec![ok(r#"{"success":{"events":[],"total":0}}"#)],
+        ),
+        (format!("{past}0"), vec![ok(&page)]),
+        (format!("{past}50"), vec![ok(&page)]),
+        (format!("{past}100"), vec![ok(&page)]),
+    ]
+}
+
+#[tokio::test]
+async fn a_full_page_asks_for_the_next_until_the_total_is_reached() {
+    let (base, seen) = serve(paged_routes()).await;
+    let vault = Vault::default();
+    *vault.0.borrow_mut() = Some("a-token".into());
+    let store = store();
+    let mut importer = importer(tcg(&base), &vault, MemQueue::default());
+    let listed = importer.listing(&store).await.expect("listed");
+    assert_eq!(listed.len(), 50, "the same 50 ids on each page are kept once");
+    assert_eq!(
+        seen.lock()
+            .expect("not poisoned")
+            .iter()
+            .filter(|r| r.contains("selected_tab=3"))
+            .count(),
+        3
+    );
+}
+
+#[test]
+fn the_queue_text_keeps_its_order_and_skips_what_isnt_a_number() {
+    assert_eq!(timtapper_tcg_importer::encode_ids(&[3, 1, 2]), "3,1,2");
+    assert_eq!(timtapper_tcg_importer::decode_ids(" 3, x,1,,2 "), [3, 1, 2]);
+    assert!(timtapper_tcg_importer::decode_ids("").is_empty());
+}

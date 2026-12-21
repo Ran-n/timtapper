@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 08:35:22.762340
-#+ Revised: 	2026/12/21 14:20:43.564471
+#+ Revised: 	2026/12/21 15:24:54.446805
 # ------------------------------------------------------------------------------
 
 # Timtapper: one workspace, layers as crate groups (docs/development.md, "Stack").
@@ -24,6 +24,9 @@ timtapper-standings = { path = "crates/model/standings" }
 timtapper-backup = { path = "crates/model/backup" }
 timtapper-share = { path = "crates/model/share" }
 timtapper-stats = { path = "crates/model/stats" }
+timtapper-tcg-import = { path = "crates/model/tcg_import" }
+timtapper-tcg-plus = { path = "crates/platform/tcg_plus" }
+timtapper-tcg-importer = { path = "crates/platform/tcg_importer" }
 timtapper-i18n = { path = "crates/model/i18n" }
 timtapper-catalog = { path = "crates/model/catalog" }
 timtapper-storage = { path = "crates/platform/storage" }
