@@ -6110,6 +6110,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "timtapper-standings"
+version = "2.5.1"
+dependencies = [
+ "proptest",
+ "tracing",
+]
+
+[[package]]
 name = "timtapper-stats"
 version = "2.5.1"
 dependencies = [
@@ -6239,6 +6247,7 @@ dependencies = [
  "timtapper-events",
  "timtapper-i18n",
  "timtapper-prefs",
+ "timtapper-standings",
  "timtapper-ui-shared",
  "tracing",
 ]

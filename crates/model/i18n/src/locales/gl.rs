@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/21 00:58:35.212978
++ Revised: 	2026/12/21 14:20:42.491534
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -40,6 +40,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Best of", "Ao mellor de"),
     ("Best of 1", "Ao mellor de 1"),
     ("Best of 3", "Ao mellor de 3"),
+    ("Best still possible: #{n}", "Mellor posto aínda posible: #{n}"),
     ("Black", "Negro"),
     ("Blue", "Azul"),
     ("Built from source", "Compilada desde o código fonte"),
@@ -193,6 +194,10 @@ pub static GL: &[(&str, &str)] = &[
     ("More losses", "Máis derrotas"),
     ("More options", "Máis opcións"),
     ("More wins", "Máis vitorias"),
+    (
+        "Most likely: #{from}–#{to}, median #{median} ({trials} simulated)",
+        "Máis probable: #{from}–#{to}, mediana #{median} ({trials} simulados)",
+    ),
     ("Name, code or color", "Nome, código ou cor"),
     ("National", "Nacional"),
     ("National #{n}", "Nacional #{n}"),
@@ -215,6 +220,10 @@ pub static GL: &[(&str, &str)] = &[
         "Aínda non está na lista? Escolle este e cámbiao máis tarde.",
     ),
     ("Not noted", "Sen anotar"),
+    (
+        "Not saved: the top cut is 0 for none, or a power of two",
+        "Non gardado: o top cut é 0 se non hai, ou unha potencia de dous",
+    ),
     (
         "Not saved: type a whole number from 1 up, or leave the field empty",
         "Non se gardou: escribe un número enteiro desde 1, ou deixa o campo baleiro",
@@ -302,6 +311,7 @@ pub static GL: &[(&str, &str)] = &[
     ("System", "Sistema"),
     ("TC", "TC"),
     ("Tap to choose your leader", "Toca para escoller o teu líder"),
+    ("Target", "Obxectivo"),
     ("Team battle", "Por equipos"),
     ("Team battle #{n}", "Equipos #{n}"),
     ("Testing", "Testeo"),
@@ -403,7 +413,14 @@ pub static GL: &[(&str, &str)] = &[
     ),
     // "Top cut" is the game's own term, kept as written: not checked against an official translation
     ("Top cut", "Top cut"),
+    (
+        "Top cut: win {n} in a row from #{seed}",
+        "Top cut: gaña {n} seguidas desde o #{seed}",
+    ),
     ("Top {n}", "Top {n}"),
+    ("Top {n} is guaranteed", "O Top {n} está asegurado"),
+    ("Top {n} is out of reach", "O Top {n} queda fóra de alcance"),
+    ("Top {n} is still possible", "O Top {n} segue sendo posible"),
     (
         "Tracked with timtapper · One Piece TCG",
         "Rexistrado con timtapper · One Piece TCG",
@@ -448,9 +465,11 @@ pub static GL: &[(&str, &str)] = &[
     ("World Championship", "Mundial"),
     ("Worlds #{n}", "Mundial #{n}"),
     ("Worst matchup", "Peor enfrontamento"),
+    ("Worst still possible: #{n}", "Peor posto aínda posible: #{n}"),
     ("Yellow", "Amarelo"),
     ("You", "Ti"),
     ("You chose turn", "Escolliches a quenda"),
+    ("You need {record} from here", "Necesitas {record} desde aquí"),
     (
         "Your data changed in another tab, so this tab stopped saving. Reload this tab to see it; changes made here since are not kept.",
         "Os teus datos cambiaron noutra pestana, así que esta pestana deixou de gardar. Recarga esta pestana para velos; os cambios feitos aquí desde entón non se gardan.",
@@ -765,6 +784,10 @@ pub static GL: &[(&str, &str)] = &[
     ("{platform} release", "versión oficial para {platform}"),
     ("{players} players", "{players} xogadores"),
     ("{rate} win rate", "{rate} de vitorias"),
+    (
+        "{record} from here makes it only on tiebreakers",
+        "{record} desde aquí chega só por desempate",
+    ),
     ("{shown} of {total} events", "{shown} de {total} eventos"),
     (
         "{shown} of {total} leaders — search to find the rest",

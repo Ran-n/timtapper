@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/21 08:32:42.327791
++ Revised: 	2026/12/21 14:20:41.738101
 -->
 
 # User guide
@@ -81,11 +81,38 @@ search, dots and set stay as you left them the next time you open the picker, al
 ## Simulator
 
 Where a Swiss record finishes, before or after an event: type how many players there are, then step the wins and
-losses (4-1, 3-3 …; up to 20 rounds). It shows the top the record finishes in ("Top 8", "The final") and the ranks it
-stands for ("about #3–#10 of 32"), then every record of as many rounds, best first; tap one to ask about it. It counts
-wins only (tiebreakers aren't known): after `r` rounds about `players × C(r, k) / 2^r` players have `k` wins, the same
-estimate as the event screen's "On track for" line. The field size and the record are remembered; a field size that
-isn't a whole number from 1 up is refused with a message (an empty field clears it).
+losses (4-1, 3-3 …; up to 20 rounds). The field size fills in the rules' Swiss rounds and top cut (the table below);
+type your own **Rounds**, **Top cut** (a power of two, `0` for no cut) or **Target** (a rank such as `64`, blank for
+the cut) to change them. Blank fields follow the table.
+
+The answer under the record:
+
+- **Best still possible** and **Worst still possible**: the exact best and worst finish any remaining results allow
+  (ties won for the best, lost for the worst). They come from every result the Swiss pairing rules allow.
+- **Most likely**: the middle of 300 simulated finishes (the 10th to 90th percentile, and the median).
+- **Top N is guaranteed / still possible / out of reach** for the target, with the record you need from here ("You
+  need 3-1 from here"); "only on tiebreakers" when that record is enough only if the tiebreakers go your way.
+- **Top cut**: the rounds to win the cut and the first opponent from your seat ("win 4 in a row from #1").
+
+Below it, the top the record finishes in ("Top 8", "The final") and the ranks it stands for ("about #3–#10 of 32"),
+then every record of as many rounds, best first; tap one to ask about it. That table still counts wins only (the
+binomial estimate, the same as the event screen's "On track for" line); the tiebreakers aren't known while the event
+runs. Swiss rounds and top cut by registered players (Bandai Tournament Rules Manual, October 2025):
+
+| Players | Swiss rounds | Top cut |
+| ------- | ------------ | ------- |
+| 4–8 | 3 | none |
+| 9–16 | 4 | 2 |
+| 17–32 | 5 | 4 |
+| 33–64 | 6 | 8 |
+| 65–128 | 7 | 8 |
+| 129–256 | 8 | 16 |
+| 257–512 | 9 | 16 |
+| 513–1024 | 10 | 32 |
+| 1025–2048 | 11 | 32 |
+
+The field size, rounds, cut, target and record are remembered; a value that isn't usable is refused with a message
+(an empty field clears it).
 
 ## Share images
 
