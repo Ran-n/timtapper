@@ -70,7 +70,7 @@ Each crate, and the part of the Python app (tag `v1.5.0`) it was ported from, wi
 | `crates/model/i18n`       | `i18n/__init__.py` and `i18n/translations.py` (Spanish and Galician tables) |
 | `crates/model/share`      | the event, matchups and summary cards of `share/render.py`                  |
 | `crates/platform/storage` | `events/repository.py`, `catalog/repository.py`'s tables, restoring backups, the web's IndexedDB copy; `SharedStore`, the one database every screen shares |
-| `crates/platform/tcg_plus` | a read-only Bandai TCG+ client (events, pairing, rounds, standings); no screen uses it yet ([Bandai TCG+](#bandai-tcg)) |
+| `crates/platform/tcg_plus` | a read-only Bandai TCG+ client (events and their details, rounds, standings, results, deck leader, profile, token refresh, paced calls); no screen uses it yet ([Bandai TCG+](#bandai-tcg)) |
 | `crates/platform/clock`   | the clock: now (backup stamps, the leader check) and today's local date, the browser's on the web |
 | `crates/ui/shared`        | `ui/theme.py`, `ui/widgets.py`, the notifier and confirm dialog, the logo's cheer (`widgets/brand.rs`, drawn from `assets/champion.svg`) and the full-screen logo (`showcase.rs`); `Services`, what the app wires and screens use; the translated sentence of every store error |
 | `crates/ui/workspace`     | `ui/app.py`: the routes, the top and navigation bars, the theme on the page |
@@ -1024,24 +1024,52 @@ a migrated one are the same (`crates/platform/storage/tests/schema/upgrade.rs`).
 ## Bandai TCG+
 
 TODO 46 makes Timtapper an event companion for Bandai TCG+ (the official app's events, pairings and results); the
-user chose to read first and write later, and to try TCG+ through Tor first. Bandai publishes no API: the calls are
-the ones TCG+'s own website makes (`https://www.bandai-tcg-plus.com`; its script `/dist/js/bundle.js` names them and
-the fields it reads, the API base is in `/js/api_url.js`), as another app of the user's does for event entries. All
-are under `https://api.bandai-tcg-plus.com/api/user/`, with the player's session token in `X-Authentication` and
-`X-Accept-Version: v1`; answers are `{"success": …}` or `{"error": …}`:
+user chose to read first and write later, and to call TCG+ directly for their own account, one call at a time, with
+a pause (TCG+'s firewall answers a Tor exit with a plain 403, and bursts trip it too). Bandai publishes no API: the
+calls are the ones TCG+'s own website makes (`https://www.bandai-tcg-plus.com`; its script `/dist/js/bundle.js` names
+them and the fields it reads, the API base is in `/js/api_url.js`). All are under
+`https://api.bandai-tcg-plus.com/api/user/`, with the player's session token in `X-Authentication` and
+`X-Accept-Version: v1`; answers are `{"success": …}` or `{"error": …}`. One Piece (English) is `game_title_id=4`:
 
 | Call | Answer |
 |---|---|
-| `my/event?selected_tab=N` | the player's events (`events[]`: `id`, `title`, `start_datetime`, `organizer_name`) |
-| `pairing/{event}` | the round being played: `match` (`id`, `round_no`, `table_no`, `has_result`), `opponent_name` (`BYE@@@…` a bye, `LOSS@@@…` a loss), `your_win_count`, `opponent_win_count` |
-| `event/{event}/history` | the player's rounds: `rounds[]` (`round_no`, `table_no`, `opponent_users[].player_name`, `is_win`, `is_by_win`, `win_count`, `lose_count`, `draw_count`) |
-| `event/{event}/standing` | `event.rankings[]` (`rank`, `player_name`) |
-| `ranking/event_result/{event}` | the final `rankings` |
+| `my/event?selected_tab=N&game_title_id=4` (`&past_event_display_flg=1` for tab 3) | the player's events (`events[]`: `id`, `start_datetime`, `timezone`, `event_series_title`, `organizer_name`, `team_count`, `team_status_id`; `total`); tab 1 entered, 2 lottery (Japan), 3 history. Without the flag tab 3 answers `total` 0 |
+| `event/{event}` | `event` (`event_series_title`, `event_series_type`, `event_format`, `game_format_ids`, `entry_type`, `max_join_count`, `entry_fee`, `entry_fee_currency_code`, `organizer_name`, `start_datetime`, `timezone`, `no_use_tcg_plus`) and `count_applicants` |
+| `pairing/{event}` | the round being played (live only): `match`, `opponent_name` (`BYE@@@…` a bye, `LOSS@@@…` a loss), `your_win_count`, `opponent_win_count` |
+| `event/{event}/history` | the player's rounds: `rounds[]` (`round_no`, `table_no`, `opponent_users[]` with `player_name` and `membership_number`, `is_win`, `is_both_win`, `is_both_lose`, `is_win_ascendance`, `win_count`, `lose_count`, `draw_count`, `match_point`, `is_user_data_hidden`); `event.is_battle_royale` |
+| `event/{event}/standing` | `event`: `round_no` and the rules (`is_best_of_one`, `only_swiss`, `only_bracket_single`, `is_battle_royale`, `use_percentage`), `rankings[]` (`rank`, `display_name`, W/L/D counts, `match_point`, `game_win_percentage`, `opp_match_win_percentage`, `opp_game_win_percentage`, `opp_opp_match_win_percentage`, `users[]`, `is_own_team`, `users_count`, `is_user_data_hidden`) |
+| `ranking/event_result/{event}` | `rankings[]` of `{rank, users[{id, player_name, public_id}]}` |
+| `event/deck/{event}` | `registered_deck` (`url_code`, `deck_name`) or `null` (events with deck registration only) |
+| `deck/recipe?url_code=…&game_title_id=4` | `extra_deck`, an object or a list: the leader is the card with `type` "Leader" (`card_number`) |
+| `profile` | `player_name`, `membership_number`, `country_id`, `user_game_title` |
+| `register/refresh_token` | the new session token (text, or `token` in an object) |
 | `POST match/{match}/result`, `PUT match/{match}/result/confirm` | reporting and confirming a result (the later, writing step) |
 
-`crates/platform/tcg_plus` reads the first four (`TcgPlus`, optionally through a SOCKS proxy), tested against a
-local server answering in those shapes. The shapes come from the script, not yet from a signed-in answer: the first
-sign-in (a past event is enough) checks them before any screen uses the client.
+Percentages come as text with their `%` ("58.3%") and are read as fractions (0.583); counts come as text ("4").
+Standings and results answer 400 `match_not_found` (`ECEventStanding001`) for an event the player didn't play.
+Tiebreakers (checked against two real best-of-one Swiss tables on 2026-12-21): the order is match points, then OMW,
+then OOMW; OMW floors each opponent's match-win rate at 33 %.
+
+`crates/platform/tcg_plus` (`TcgPlus`, optionally through a SOCKS proxy) reads all of the above. Its API:
+
+- `my_events(EventTab, Page)`, `event`, `pairing`, `history`, `standings`, `event_result`, `registered_deck`,
+  `deck_leader`, `profile`, `refresh_token` (then `token()` gives the new one to store), `clear_block`.
+- Errors (`TcgPlusError`): `SignedOut` (401), `NotPlayed` (400 `match_not_found`), `Blocked` (429, or a 403 page that
+  isn't JSON), `Unsupported` (battle royale: detected, not misread), `Refused` (anything else TCG+ refuses),
+  `Network`, `Unexpected` (an answer that isn't read).
+- The pacer: every call waits its turn, one at a time, with a pause after each (`DEFAULT_PAUSE`, 2 s; `with_pause`
+  for another, zero in tests). After a `Blocked` every later call fails at once until `clear_block`, so an import
+  stops at the first refusal.
+- Logs go to the `timtapper::tcg_plus` target: the call's path (no query values), status and duration. The token and
+  names or member numbers are never logged.
+- The web build: the pause is the browser's timer and the duration its clock (`std::time::Instant` panics there);
+  check it with `cargo check -p timtapper-tcg-plus --target wasm32-unknown-unknown`.
+
+Tests run against a local server with anonymised fixtures in `crates/platform/tcg_plus/tests/tcg_plus/fixtures/`
+(written by hand from the field lists above, with fake names and member numbers). Not yet confirmed against a
+signed-in answer: the standings' W/L/D and `match_point` names, the refresh answer's shape, the recipe's card fields,
+where `count_applicants` and `no_use_tcg_plus` sit, and the shape of `user_game_title`. The first sign-in (a past
+event is enough) checks them before any screen uses the client.
 
 ## Leader catalogue and portraits
 
