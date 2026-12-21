@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/21 00:58:35.107175
++ Revised: 	2026/12/21 01:46:02.362072
 -->
 
 # Changelog
@@ -16,6 +16,10 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 - Tap the logo, wherever it is, and the champion cheers: he squats, jumps with his arms waving and his legs kicking, and his crown wobbles as he lands. Tap again to replay
 - Double-tap the logo in Settings › About to see him full screen; tap beside him, the close button, Escape or Back to close it
+
+### Fixed
+
+- A build from source without the desktop window no longer warns about the window's unused start colour
 
 ## [2.4.0] — 2026-12-20
 
