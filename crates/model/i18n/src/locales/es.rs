@@ -582,8 +582,8 @@ pub static ES: &[(&str, &str)] = &[
     ("Went 1st", "Fui 1º"),
     ("Went 2nd", "Fui 2º"),
     (
-        "While an event is open and running, Timtapper says when a round is paired and when the event ends, in the app and as a system notification.",
-        "Mientras un evento está abierto y en curso, Timtapper avisa cuando una ronda se empareja y cuando termina el evento, en la app y como notificación del sistema.",
+        "While an event is open and running, Timtapper says when a round is paired and when the event ends: in the app, and as a system notification when you're in another app.",
+        "Mientras un evento está abierto y en curso, Timtapper avisa cuando una ronda se empareja y cuando termina el evento: en la app y, si estás en otra app, como notificación del sistema.",
     ),
     ("Who chose the turn", "Quién eligió el turno"),
     (

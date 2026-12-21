@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.331749
-+ Revised: 	2026/12/21 17:09:41.956191
++ Revised: 	2026/12/21 17:17:41.465679
 */
 
 //! The live refresh of a running event (the event screen is open, and the event starts today): it refreshes the
@@ -17,7 +17,7 @@ use timtapper_tcg_import::ImportReason;
 use timtapper_ui_shared::{Appearance, Notifier, Services, use_appearance, use_notifier, use_services};
 
 use crate::labels::live_text;
-use crate::port::{LiveUpdate, TcgPlusPort, port};
+use crate::port::{LiveNotices, LiveUpdate, TcgPlusPort, port};
 
 /// The pause between two live checks.
 pub const LIVE_EVERY: Duration = Duration::from_mins(3);
@@ -59,12 +59,20 @@ struct Watching {
 
 /// Checks, posts and waits, until the event is over, the sign-in is gone, or the event isn't running today.
 async fn watch(port: &dyn TcgPlusPort, services: &Services, watching: Watching) {
+    if !running_today(services, watching.id) {
+        return;
+    }
+    if port.live_notices() {
+        // live notices are on by default, so the system permission (Android 13+) is asked here, when a running event
+        // is first followed, rather than never; setting it again is harmless when it's already granted or refused
+        port.set_live_notices(LiveNotices::On);
+    }
     while running_today(services, watching.id) {
         match port.live_check(watching.id).await {
             Ok(updates) => {
                 services.refresh();
                 let ended = updates.iter().any(|u| matches!(u, LiveUpdate::Ended { .. }));
-                post(&updates, watching);
+                post(&updates, watching).await;
                 if ended {
                     return;
                 }
@@ -76,18 +84,40 @@ async fn watch(port: &dyn TcgPlusPort, services: &Services, watching: Watching) 
     }
 }
 
-/// Posts the updates when the live notices are on: in the app, and as a system notification too (the person may be in
-/// another app, and the app's own notice is the one they see when they look at it).
-fn post(updates: &[LiveUpdate], watching: Watching) {
+/// Posts the updates when the live notices are on: always in the app, and as a system notification only when the
+/// person isn't looking at the app (in another app, or another window in front), so a notice never shows twice.
+async fn post(updates: &[LiveUpdate], watching: Watching) {
     let Some(port) = port().filter(|port| port.live_notices()) else {
         return;
     };
+    if updates.is_empty() {
+        return;
+    }
+    let looking = in_front().await;
     for update in updates {
         let (text, channel, title) = watching
             .appearance
             .with_tr(|tr| (live_text(update, tr), tr("Live events"), tr("Bandai TCG+ event")));
-        port.system_notice(&channel, &title, &text);
+        if !looking {
+            port.system_notice(&channel, &title, &text);
+        }
         watching.notifier.info(text);
+    }
+}
+
+/// The page script answering whether the app is in front: shown (Android pauses the web view, Windows hides a
+/// minimised window's page) and holding the focus (another window isn't in front).
+const IN_FRONT_SCRIPT: &str = "dioxus.send(document.visibilityState === 'visible' && document.hasFocus());";
+
+/// Whether the person is looking at the app. When it can't be told, they're taken not to be, so the notice still
+/// reaches them as a system notification.
+async fn in_front() -> bool {
+    match document::eval(IN_FRONT_SCRIPT).recv::<bool>().await {
+        Ok(front) => front,
+        Err(why) => {
+            tracing::warn!(error = %why, "couldn't tell whether the app is in front; the system notice goes out too");
+            false
+        }
     }
 }
 

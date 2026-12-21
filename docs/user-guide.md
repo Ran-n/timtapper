@@ -74,9 +74,10 @@ it never enters a result on TCG+. On Windows and Android only; the web version d
   the device couldn't keep the progress. Nothing is imported until you press Import all.
 - **Refresh:** a running event (its day is today) offers Refresh. While you have an imported event that starts today
   open, Timtapper also refreshes it every three minutes and says in a notice when a round is paired and when the event
-  has ended. With live notices on (Settings › Bandai TCG+), the same news also comes as a system notification: a Windows
-  toast, or an Android notification (tap it to open the app). On Android 13 and later, turning the live notices on asks
-  for permission to show notifications; if the permission is refused, or notifications are off for Timtapper in the
+  has ended. With live notices on (Settings › Bandai TCG+), the same news also comes as a system notification when you're in
+  another app (never twice while you're looking at Timtapper): a Windows toast, or an Android notification (tap it to
+  open the app). On Android 13 and later, the first running event you follow (or turning the live notices on) asks for
+  permission to show notifications; if the permission is refused, or notifications are off for Timtapper in the
   phone's settings, Settings says so and the notices stay in the app.
 
 **What is automatic and what stays yours.** TCG+ gives the event, its date, type, store and players, each round's

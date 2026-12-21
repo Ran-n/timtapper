@@ -582,8 +582,8 @@ pub static GL: &[(&str, &str)] = &[
     ("Went 1st", "Fun 1º"),
     ("Went 2nd", "Fun 2º"),
     (
-        "While an event is open and running, Timtapper says when a round is paired and when the event ends, in the app and as a system notification.",
-        "Mentres un evento está aberto e en curso, Timtapper avisa cando unha rolda se emparella e cando remata o evento, na app e como notificación do sistema.",
+        "While an event is open and running, Timtapper says when a round is paired and when the event ends: in the app, and as a system notification when you're in another app.",
+        "Mentres un evento está aberto e en curso, Timtapper avisa cando unha rolda se emparella e cando remata o evento: na app e, se estás noutra app, como notificación do sistema.",
     ),
     ("Who chose the turn", "Quen escolleu a quenda"),
     (
