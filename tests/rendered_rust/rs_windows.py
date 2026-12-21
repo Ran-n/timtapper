@@ -120,6 +120,9 @@ class WindowsTarget(Target):
         self.page.locator(f"[data-testid={testid}]").click(no_wait_after=True)
         open_file(self.proc.pid, str(picked))
 
+    def data_folder(self) -> Path:
+        return self.data / "data"
+
     def log_text(self) -> str:
         return self.log_path.read_text(encoding="utf-8", errors="replace")
 

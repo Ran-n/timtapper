@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.232856
-+ Revised: 	2026/12/21 16:10:31.378906
++ Revised: 	2026/12/21 16:42:15.110237
 */
 
 //! The one owner of the TCG+ client, the importer and the run: every command the screens send is handled here, one at
@@ -10,14 +10,13 @@
 
 use std::rc::Rc;
 
-use dioxus::prelude::{ReadableExt, WritableExt};
 use futures_channel::{mpsc::UnboundedReceiver, oneshot};
 use futures_util::StreamExt;
 use timtapper_catalog::LeaderStore;
 use timtapper_storage::SharedStore;
 use timtapper_tcg_import::ImportReason;
 use timtapper_tcg_importer::{ImportError, Importer, Progress, RunState, connect};
-use timtapper_tcg_plus::{API_BASE, TcgPlus};
+use timtapper_tcg_plus::TcgPlus;
 use timtapper_ui_shared::SettingsStore;
 use timtapper_ui_tcg_plus::{Account, LiveUpdate, RunPhase, RunView, TcgRow};
 
@@ -25,6 +24,7 @@ use super::link::Link;
 use super::live;
 use super::queue::PrefsQueue;
 use super::rows;
+use super::setup::Wiring;
 use super::vault::Vault;
 
 /// A command's answer, sent back to the screen that asked.
@@ -57,6 +57,7 @@ pub struct Owner {
     store: SharedStore,
     settings: Rc<dyn SettingsStore>,
     link: Link,
+    wiring: Wiring,
     client: Option<TcgPlus>,
     importer: Option<Importer<Vault, PrefsQueue>>,
 }
@@ -69,19 +70,21 @@ pub async fn run(mut owner: Owner, mut commands: UnboundedReceiver<Command>) {
 }
 
 impl Owner {
-    /// An owner with no client yet (built at the first call, from the saved sign-in).
+    /// An owner with no client yet (built at the first call, from the saved sign-in), calling the address and keeping
+    /// the sign-in where `wiring` says.
     #[must_use]
-    pub fn new(store: SharedStore, settings: Rc<dyn SettingsStore>, link: Link) -> Self {
+    pub fn new(store: SharedStore, settings: Rc<dyn SettingsStore>, link: Link, wiring: Wiring) -> Self {
         Self {
             store,
             settings,
             link,
+            wiring,
             client: None,
             importer: None,
         }
     }
 
-    async fn handle(&mut self, command: Command) {
+    pub(super) async fn handle(&mut self, command: Command) {
         match command {
             Command::Reconnect => self.drop_client(),
             Command::SignedOut => self.signed_out(),
@@ -134,15 +137,13 @@ impl Owner {
     fn settle<T>(&self, result: Result<T, ImportError>) -> Result<T, ImportReason> {
         match result {
             Ok(value) => {
-                let mut expired = self.link.expired;
-                expired.set(false);
+                self.link.reporter.clear_expired();
                 Ok(value)
             }
             Err(error) => {
                 let reason = error.reason();
                 if reason == ImportReason::SignedOut {
-                    let mut expired = self.link.expired;
-                    expired.set(true);
+                    self.link.reporter.expired();
                 }
                 Err(reason)
             }
@@ -154,7 +155,7 @@ impl Owner {
         if let Some(client) = &self.client {
             return Ok(client.clone());
         }
-        let client = connect(&Vault, API_BASE, None)?;
+        let client = connect(&self.wiring.vault, &(self.wiring.base)(), None)?.with_pause(self.wiring.pause);
         self.client = Some(client.clone());
         Ok(client)
     }
@@ -163,9 +164,13 @@ impl Owner {
     fn importer(&mut self) -> Result<&mut Importer<Vault, PrefsQueue>, ImportError> {
         if self.importer.is_none() {
             let client = self.connect_client()?;
-            let importer = Importer::new(client, Vault, PrefsQueue::new(Rc::clone(&self.settings)))
-                .with_leaders(known_leader(self.store.clone()))
-                .on_progress(report(self.link.clone()));
+            let importer = Importer::new(
+                client,
+                self.wiring.vault.clone(),
+                PrefsQueue::new(Rc::clone(&self.settings)),
+            )
+            .with_leaders(known_leader(self.store.clone()))
+            .on_progress(report(self.link.clone()));
             *self.link.canceller.borrow_mut() = Some(importer.canceller());
             self.importer = Some(importer);
         }
@@ -241,10 +246,10 @@ impl Owner {
 
     fn show_stop(&mut self, reason: ImportReason) {
         tracing::warn!(?reason, "TCG+ import run stopped before it started");
-        let mut progress = self.link.progress;
-        let mut view = progress.peek().clone();
-        view.phase = RunPhase::Stopped(reason);
-        progress.set(view);
+        self.link.reporter.progress(RunView {
+            phase: RunPhase::Stopped(reason),
+            ..RunView::idle()
+        });
     }
 
     /// One live check: refreshes a running event and says what is new (the end, or a round paired since the last check).
@@ -311,8 +316,7 @@ fn report(link: Link) -> impl Fn(&Progress) + 'static {
             skipped: progress.skipped,
             current: progress.current.and_then(|id| titles.get(&id).cloned()),
         };
-        let mut signal = link.progress;
-        signal.set(view);
+        link.reporter.progress(view);
     }
 }
 

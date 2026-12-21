@@ -20,6 +20,8 @@ publish.workspace = true
 [features]
 # This crate's own tests serve TCG+ from localhost over plain HTTP; nothing else may turn it on.
 plain-http-tests = []
+# the driven build (the app's `test-driver`): this machine's own address over plain HTTP, and nothing else
+test-driver = []
 
 [dependencies]
 futures-util.workspace = true
