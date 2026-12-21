@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/21 14:27:55.009511
++ Revised: 	2026/12/21 15:24:54.307552
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -311,6 +311,22 @@ pub static ES: &[(&str, &str)] = &[
     ("Swiss", "Suiza"),
     ("System", "Sistema"),
     ("TC", "TC"),
+    (
+        "TCG+ answers this kind of event in a way Timtapper doesn't read yet (a battle royale).",
+        "TCG+ responde a este tipo de evento de una forma que Timtapper aún no lee (un battle royale).",
+    ),
+    (
+        "TCG+ blocked the calls (its firewall or rate limit). Wait a while, then resume the import.",
+        "TCG+ bloqueó las llamadas (su cortafuegos o su límite de uso). Espera un rato y reanuda la importación.",
+    ),
+    (
+        "TCG+ couldn't be reached. Check the connection, then resume the import.",
+        "No se pudo conectar con TCG+. Revisa la conexión y reanuda la importación.",
+    ),
+    (
+        "TCG+ gave this event no date, so it can't be imported.",
+        "TCG+ no dio fecha a este evento, así que no se puede importar.",
+    ),
     ("Tap to choose your leader", "Toca para elegir tu líder"),
     ("Target", "Objetivo"),
     ("Team battle", "Por equipos"),
@@ -336,6 +352,10 @@ pub static ES: &[(&str, &str)] = &[
         "Se eliminarán el evento y todas sus rondas. No se puede deshacer.",
     ),
     ("The final", "La final"),
+    (
+        "The import couldn't save its progress on this device. Free some space, then resume.",
+        "La importación no pudo guardar su progreso en este dispositivo. Libera espacio y reanuda.",
+    ),
     ("The name stays as it is.", "El nombre se queda como está."),
     (
         "The new event you left untouched could not be deleted, so it stays in your events.",
@@ -351,6 +371,10 @@ pub static ES: &[(&str, &str)] = &[
     (
         "This copy was built from source. Update it with git pull and a new build.",
         "Esta copia se compiló desde el código fuente. Actualízala con git pull y una nueva compilación.",
+    ),
+    (
+        "This event couldn't be imported. Try again later.",
+        "No se pudo importar este evento. Inténtalo más tarde.",
     ),
     (
         "This event has {max} rounds, the most it can hold.",
@@ -413,6 +437,10 @@ pub static ES: &[(&str, &str)] = &[
         "Timtapper {version} se entregó al instalador de Android.",
     ),
     // "Top cut" is the game's own term, kept as written: not checked against an official translation
+    (
+        "Timtapper's rules refused a part of this event (for example, more rounds than an event can hold).",
+        "Las reglas de Timtapper rechazaron una parte de este evento (por ejemplo, más rondas de las que caben en un evento).",
+    ),
     ("Top cut", "Top cut"),
     (
         "Top cut: win {n} in a row from #{seed}",
@@ -470,7 +498,15 @@ pub static ES: &[(&str, &str)] = &[
     ("Yellow", "Amarillo"),
     ("You", "Tú"),
     ("You chose turn", "Elegiste el turno"),
+    (
+        "You didn't play this event on TCG+, so it can't be imported.",
+        "No jugaste este evento en TCG+, así que no se puede importar.",
+    ),
     ("You need {record} from here", "Necesitas {record} desde aquí"),
+    (
+        "Your TCG+ sign-in has expired. Sign in again, then resume the import.",
+        "Tu inicio de sesión en TCG+ ha caducado. Vuelve a iniciar sesión y reanuda la importación.",
+    ),
     (
         "Your data changed in another tab, so this tab stopped saving. Reload this tab to see it; changes made here since are not kept.",
         "Tus datos cambiaron en otra pestaña, así que esta pestaña dejó de guardar. Recarga esta pestaña para verlos; los cambios hechos aquí desde entonces no se guardan.",

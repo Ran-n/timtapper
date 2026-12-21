@@ -1,0 +1,32 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/21 15:07:09.604929
++ Revised: 	2026/12/21 15:24:53.666348
+*/
+
+//! Bandai TCG+ events, gathered by the read-only client and stored: the player's list (marked where already stored),
+//! one import or refresh, and the "import all" run: a persisted queue, one event at a time, paced by the client,
+//! resumable after a stop, and cancellable. Mapping is in `timtapper-tcg-import`; this crate does the I/O and the
+//! store writes, never holding the store across a network call.
+
+mod adapt;
+mod error;
+mod gather;
+mod importer;
+mod list;
+mod queue;
+mod save;
+mod shared;
+mod token;
+
+/// The log target of every line this crate writes.
+pub(crate) const LOG: &str = "timtapper::tcg_import";
+
+pub use error::ImportError;
+pub use gather::gather;
+pub use importer::{Canceller, Imported, Importer, Progress, RunState};
+pub use list::Listing;
+pub use queue::{Queue, decode_ids, encode_ids};
+pub use shared::Shared;
+pub use timtapper_tcg_import::ImportReason;
+pub use token::{TokenVault, connect};
