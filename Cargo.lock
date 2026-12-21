@@ -5950,6 +5950,7 @@ dependencies = [
  "timtapper-ui-tcg-plus",
  "timtapper-ui-workspace",
  "timtapper-updater",
+ "tokio",
  "tracing",
  "tracing-appender",
  "tracing-subscriber",

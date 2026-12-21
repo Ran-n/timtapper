@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.462459
-+ Revised: 	2026/12/21 16:10:31.550752
++ Revised: 	2026/12/21 16:42:15.335346
 */
 
 //! The app's [`TcgPlusPort`]: the sign-in (its window, then the secret store), and every other request sent to the owner
@@ -13,29 +13,47 @@ use dioxus::prelude::*;
 use futures_channel::{mpsc::UnboundedSender, oneshot};
 use timtapper_i18n::Lang;
 use timtapper_tcg_import::ImportReason;
-use timtapper_tcg_plus_session::window_title;
 use timtapper_ui_shared::{LocalFuture, SettingsStore};
 use timtapper_ui_tcg_plus::{Account, LiveNotices, LiveUpdate, RunView, TcgPlusPort, TcgRow};
 
-use super::link::Link;
+use super::link::{Link, Signals};
 use super::owner::{Command, Reply};
-use super::vault;
+use super::vault::Vault;
+
+/// What the port is built from: the owner's channel, the settings, the owner's link, the sign-in's store and the signals
+/// the screens read.
+pub struct PortParts {
+    /// The owner's channel.
+    pub commands: UnboundedSender<Command>,
+    /// The settings the account and the live notices are kept in.
+    pub settings: Rc<dyn SettingsStore>,
+    /// The owner's link (its canceller and reporter).
+    pub link: Link,
+    /// The sign-in's secret store.
+    pub vault: Vault,
+    /// The signals the screens read.
+    pub signals: Signals,
+}
 
 /// The port the screens use: it sends commands to the owner and keeps the sign-in's state.
 pub struct AppTcgPlus {
     commands: UnboundedSender<Command>,
     settings: Rc<dyn SettingsStore>,
     link: Link,
+    vault: Vault,
+    signals: Signals,
 }
 
 impl AppTcgPlus {
-    /// A port that sends to `commands`, with the settings and the screens' link.
+    /// A port built from its parts.
     #[must_use]
-    pub fn new(commands: UnboundedSender<Command>, settings: Rc<dyn SettingsStore>, link: Link) -> Self {
+    pub fn new(parts: PortParts) -> Self {
         Self {
-            commands,
-            settings,
-            link,
+            commands: parts.commands,
+            settings: parts.settings,
+            link: parts.link,
+            vault: parts.vault,
+            signals: parts.signals,
         }
     }
 
@@ -67,7 +85,7 @@ impl AppTcgPlus {
 
 impl TcgPlusPort for AppTcgPlus {
     fn signed_in(&self) -> bool {
-        vault::signed_in()
+        self.vault.signed_in()
     }
 
     fn account(&self) -> Option<Account> {
@@ -81,7 +99,7 @@ impl TcgPlusPort for AppTcgPlus {
     }
 
     fn expired(&self) -> Signal<bool> {
-        self.link.expired
+        self.signals.expired
     }
 
     fn live_notices(&self) -> bool {
@@ -100,17 +118,16 @@ impl TcgPlusPort for AppTcgPlus {
 
     fn sign_in(&self, lang: Lang) -> LocalFuture<Result<(), String>> {
         let commands = self.commands.clone();
-        let mut expired = self.link.expired;
+        let link = self.link.clone();
+        let vault = self.vault.clone();
         Box::pin(async move {
             let tr = |english: &str| lang.translate(english);
-            let token = timtapper_tcg_plus_session::sign_in(window_title(&tr))
-                .await
-                .map_err(|error| error.text(&tr))?;
-            if let Err(why) = vault::keep(token.as_str()) {
+            let token = sign_in_window(lang).await?;
+            if let Err(why) = vault.keep(&token) {
                 tracing::error!(%why, "the TCG+ sign-in could not be kept");
                 return Err(tr("Could not keep your TCG+ sign-in on this device."));
             }
-            expired.set(false);
+            link.reporter.clear_expired();
             if commands.unbounded_send(Command::Reconnect).is_err() {
                 tracing::error!("the TCG+ owner has stopped: the sign-in was not taken up");
             }
@@ -128,11 +145,10 @@ impl TcgPlusPort for AppTcgPlus {
         if let Some(canceller) = self.link.canceller.borrow().as_ref() {
             canceller.cancel();
         }
-        if let Err(why) = vault::forget() {
+        if let Err(why) = self.vault.forget() {
             tracing::error!(%why, "the TCG+ sign-in could not be forgotten");
         }
-        let mut expired = self.link.expired;
-        expired.set(false);
+        self.link.reporter.clear_expired();
         self.send(Command::SignedOut);
     }
 
@@ -167,7 +183,7 @@ impl TcgPlusPort for AppTcgPlus {
     }
 
     fn run_view(&self) -> Signal<RunView> {
-        self.link.progress
+        self.signals.progress
     }
 
     fn live_check(&self, event_id: i64) -> LocalFuture<Result<Vec<LiveUpdate>, ImportReason>> {
@@ -177,6 +193,22 @@ impl TcgPlusPort for AppTcgPlus {
     fn wait(&self, duration: Duration) -> LocalFuture<()> {
         Box::pin(wait(duration))
     }
+}
+
+/// The sign-in's window (its token, as text), or the reason it failed in the reader's language. A driven build has no
+/// window: its sign-in is the fake one, so no TCG+ page is ever opened.
+#[cfg(not(feature = "test-driver"))]
+async fn sign_in_window(lang: Lang) -> Result<String, String> {
+    let tr = |english: &str| lang.translate(english);
+    let token = timtapper_tcg_plus_session::sign_in(timtapper_tcg_plus_session::window_title(&tr))
+        .await
+        .map_err(|error| error.text(&tr))?;
+    Ok(token.as_str().to_owned())
+}
+
+#[cfg(feature = "test-driver")]
+fn sign_in_window(_lang: Lang) -> std::future::Ready<Result<String, String>> {
+    std::future::ready(Ok(super::setup::FAKE_TOKEN.to_owned()))
 }
 
 /// Waits for `duration` on a timer thread (the app's threads, not the UI's). A timer that can't start ends the wait
