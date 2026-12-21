@@ -18,8 +18,8 @@ use super::vault::Vault;
 
 /// Everything the owner's client needs from the build: the address, the pause and the secret store.
 pub struct Wiring {
-    /// The address the client calls.
-    pub base: String,
+    /// The address the client calls, read each time a client is made (a driven build's test may name it after start).
+    pub base: Box<dyn Fn() -> String>,
     /// The pause between two calls.
     pub pause: Duration,
     /// The sign-in's secret store.
@@ -31,7 +31,7 @@ pub struct Wiring {
 #[must_use]
 pub fn wiring() -> Wiring {
     Wiring {
-        base: API_BASE.to_owned(),
+        base: Box::new(|| API_BASE.to_owned()),
         pause: DEFAULT_PAUSE,
         vault: Vault::system(),
     }
@@ -41,10 +41,8 @@ pub fn wiring() -> Wiring {
 #[cfg(feature = "test-driver")]
 #[must_use]
 pub fn wiring() -> Wiring {
-    let base = driven::base();
-    tracing::info!(target: "timtapper::tcg_plus", base = %base, "driven build: TCG+ is at this address, no other is asked");
     Wiring {
-        base,
+        base: Box::new(driven::base),
         pause: Duration::ZERO,
         vault: Vault::system(),
     }
@@ -70,8 +68,11 @@ mod driven {
         let text = timtapper_paths::data_dir()
             .ok()
             .and_then(|dir| std::fs::read_to_string(dir.path().join(CONFIG)).ok());
-        text.as_deref()
+        let base = text
+            .as_deref()
             .and_then(|text| text.lines().find_map(|line| line.strip_prefix("base=")))
-            .map_or_else(|| CLOSED_BASE.to_owned(), |base| base.trim().to_owned())
+            .map_or_else(|| CLOSED_BASE.to_owned(), |base| base.trim().to_owned());
+        tracing::info!(target: "timtapper::tcg_plus", base = %base, "driven build: TCG+ is at this address, no other is asked");
+        base
     }
 }

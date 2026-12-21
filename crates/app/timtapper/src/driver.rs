@@ -20,6 +20,8 @@
 
 mod guard;
 mod share;
+// the TCG+ check needs the sign-in crate, which the web build doesn't have
+#[cfg(not(target_arch = "wasm32"))]
 mod tcg_plus;
 #[cfg(all(windows, feature = "desktop"))]
 mod window;
@@ -52,5 +54,6 @@ pub fn after_load(store: &SharedStore, lang: Lang) {
     #[cfg(all(windows, feature = "desktop"))]
     window::cloak_unless_shown();
     share::run(store, lang);
+    #[cfg(not(target_arch = "wasm32"))]
     tcg_plus::run_if_asked();
 }

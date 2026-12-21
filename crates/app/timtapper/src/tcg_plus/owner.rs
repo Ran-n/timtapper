@@ -155,7 +155,7 @@ impl Owner {
         if let Some(client) = &self.client {
             return Ok(client.clone());
         }
-        let client = connect(&self.wiring.vault, &self.wiring.base, None)?.with_pause(self.wiring.pause);
+        let client = connect(&self.wiring.vault, &(self.wiring.base)(), None)?.with_pause(self.wiring.pause);
         self.client = Some(client.clone());
         Ok(client)
     }

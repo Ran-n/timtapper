@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/21 16:46:59.666445
++ Revised: 	2026/12/21 17:20:31.926807
 -->
 
 # Changelog
@@ -9,6 +9,8 @@
 All notable changes to this project will be documented in this file.
 
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
 
 ### Added
 
@@ -28,6 +30,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Changed
 
+- Test builds never reach Bandai TCG+: they call a local fake (only `http://127.0.0.1`) and keep a fake sign-in in their own data folder; a release still sends the sign-in only over https
 - The event screen's "On track for" line and the simulator's records use the exact best and worst finish still possible (the standings bounds, by wins only) instead of the binomial estimate; a linked event's line uses its latest stored standings table, and the bounds are memoised so a redraw doesn't search again
 - The binomial "Event::projection" and its estimate left the events model (no screen used them; the standings bounds replace them)
 - The database refuses what the code assumed: a date's shape, names up to 120 characters, card codes up to their widths, flags that are 0 or 1, at most 64 rounds per event, and no game past its round's best of (part of the same schema revision as the TCG+ import)

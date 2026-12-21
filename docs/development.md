@@ -1222,8 +1222,26 @@ checks it.
 - **Web and tests**: nothing under `src/tcg_plus/` compiles for wasm. The UI crate's tests (`tests/tcg_plus`) render the
   section and the screen with a scripted port (`fake.rs`) in each state the port can be in; the click paths (the
   sign-in button, Import, Cancel, Resume) are not reachable from dioxus-ssr and are for the rendered suite.
-- Not built: OS notifications (Windows toast, Android notification), a proxy setting for TCG+, and a test against a
-  local fake TCG+ server through the owner (the owner takes its base and vault from constants today).
+- Not built: OS notifications (Windows toast, Android notification) and a proxy setting for TCG+.
+
+**Driven builds never reach TCG+.** The owner's wiring (`src/tcg_plus/setup.rs`) is the build's: a release calls
+`API_BASE` with the platform's secret store; a `test-driver` build calls the address in its data folder's
+`tcg_plus_driven.txt` (`base=http://127.0.0.1:<port>`, a local fake; closed port 1 when the file is absent), with no
+pause, and keeps its sign-in in `tcg_plus_vault.txt` (plain text, that file only). Its Sign in saves the fake token
+`driven-sign-in-token` without opening a window. The client accepts `http://127.0.0.1` only in that build
+(`BasePolicy::Loopback`, `timtapper-tcg-plus` feature `test-driver`), exact host, and `https://` only in a release:
+`net.rs`'s unit tests check both policies. The owner's wiring is read at each client build, so a test may change the
+address and sign in again.
+
+**Fake TCG+ (tests).** `tests/rendered_rust/fake_tcg_plus.py` serves the client crate's anonymised fixtures (fake
+names, fixed past dates, the rules flags beside `event` as the live answer sends them). It refuses a call without a
+`Mozilla/5.0` User-Agent (403 page) or a wrong token (401), can block a path once with TCG+'s firewall page, and records
+`problems` (a refusal, an unknown path); a rendered test fails on any problem. The owner's Rust test
+(`src/tcg_plus/owner_tests.rs`) uses the importer's own fake server (`crates/platform/tcg_importer/tests/importer/server.rs`,
+included by path) for the list, an import, a block stopped and resumed, and a renewal after a 401. Run them with
+`cargo test -p timtapper tcg_plus` and `uv run pytest tests/rendered_rust/test_rs_tcg_plus.py -m rust_windows`
+(after `build_driven.py windows`). The rendered flows run on the Windows build only: the web build has no TCG+ (the test
+checks it is absent), and Android's data folder isn't reachable from the tests yet.
 
 **Tests**: `crates/model/tcg_import/tests` (mapping, titles, games, standings, no I/O); `crates/platform/tcg_importer/tests`
 (a fake TCG+ server with scripted replies: the listing and its paging, imports, merges, the block, the renewal, a

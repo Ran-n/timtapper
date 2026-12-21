@@ -130,7 +130,7 @@ fn make_rig(base: String, token: Option<&str>) -> Rig {
     let keep = Rc::new(Keep::default());
     *keep.token.borrow_mut() = token.map(str::to_owned);
     let wiring = Wiring {
-        base,
+        base: Box::new(move || base.clone()),
         pause: Duration::ZERO,
         vault: Vault(keep.clone()),
     };
