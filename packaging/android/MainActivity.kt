@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:18.632521
-+ Revised: 	2026/12/20 12:27:08.672352
++ Revised: 	2026/12/21 14:43:16.548234
 */
 
 // timtapper's Android activity, copied over the one dx generates (packaging/android/activity.py) before Gradle runs.
@@ -278,6 +278,35 @@ class MainActivity : WryActivity() {
         }
         return UpdateInstaller(this).install(path)
     }
+
+    /**
+     * Opens the Bandai TCG+ sign-in window for `config`, the JSON that crates/platform/tcg_plus_session starts it with
+     * (TcgPlusSignIn.kt). Its answer comes through [tcgPlusPoll].
+     */
+    @Keep
+    fun tcgPlusStart(config: String) {
+        TcgPlusSignIn(this).start(config)
+    }
+
+    /** The sign-in window's answer (its JSON line) once it has one; null while the window is open. */
+    @Keep
+    fun tcgPlusPoll(): String? = TcgPlusSignIn.poll()
+
+    /** Closes the sign-in window if it is open (the Rust side gave up waiting for it). */
+    @Keep
+    fun tcgPlusCancel() = TcgPlusSignIn.cancel()
+
+    /** Stores `value` as the secret `name` (TokenVault.kt); a failure throws to the Rust side. */
+    @Keep
+    fun tokenSave(name: String, value: String) = TokenVault(this).save(name, value)
+
+    /** The stored secret `name`, or null when there is none (TokenVault.kt). */
+    @Keep
+    fun tokenLoad(name: String): String? = TokenVault(this).load(name)
+
+    /** Removes the stored secret `name` (TokenVault.kt). */
+    @Keep
+    fun tokenForget(name: String) = TokenVault(this).forget(name)
 
     private companion object {
         /** A backup's size limit, `timtapper_backup::MAX_BYTES` (50 MiB); `test_android_build.py` keeps them equal. */

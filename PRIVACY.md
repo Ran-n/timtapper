@@ -1,17 +1,18 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 11:08:24.982110
-+ Revised: 	2026/12/20 17:52:52.254297
++ Revised: 	2026/12/21 14:43:15.951402
 -->
 
 # Privacy policy
 
-Effective 20 December 2026. Applies to the timtapper app on Android and desktop, and to its web version.
+Effective 21 December 2026. Applies to the timtapper app on Android and desktop, and to its web version.
 
 ## What timtapper collects
 
 Nothing. timtapper has no account, no analytics, no ads, no crash reporting and no tracking. The developer receives
-no data from the app.
+no data from the app. The one secret timtapper can hold is your Bandai TCG+ session token, and only once you sign in
+to Bandai TCG+ (see below).
 
 ## What stays on your device
 
@@ -23,9 +24,16 @@ again; timtapper itself never sends them anywhere. In the web version they are s
 clearing the site's data deletes them. To open faster and work offline, the web version also keeps its own files
 there; they hold nothing you entered.
 
+**Your Bandai TCG+ session.** Signing in to Bandai TCG+ gives timtapper a session token from Bandai's site. The token
+stays on your device only: Windows Credential Manager holds it on Windows, and the Android Keystore encrypts it on
+Android, under a key that stays in the system. Neither copy goes into a backup file, the app's database or its log.
+Android's own backup doesn't copy it either. The sign-in window keeps no copy of its own: its site storage and its
+browser profile are cleared after each sign-in.
+
 ## Network requests
 
-The app downloads public card data. It sends nothing about you or your matches:
+Apart from Bandai TCG+ (below, and only once you sign in to it), the app downloads public card data. It sends nothing
+about you or your matches:
 
 - **optcgapi.com**: the list of leader cards and their card images, used to keep the leader list current.
 - **onepiece.limitlesstcg.com**: the release date of each set.
@@ -34,6 +42,12 @@ The app downloads public card data. It sends nothing about you or your matches:
 - **api.github.com** and **gitlab.com** (the Windows and Android apps, not the web version): once a day, whether a
   newer version of timtapper is out, and, when you choose to update, its file and signature. The request carries only
   the app's name and version. Turn it off in Settings › Updates ("Check for updates automatically").
+
+- **www.bandai-tcg-plus.com** and **api.bandai-tcg-plus.com** (Bandai TCG+; only if you sign in to it): the sign-in
+  window opens Bandai's own site, where you sign in with your Bandai Namco account. timtapper reads the session token
+  the site keeps on that site and nowhere else. Calls to Bandai's API carry that token, so Bandai can tell they are
+  yours; they ask only for your own events, rounds and standings, one call at a time with a pause between them. Bandai's
+  privacy policy covers what Bandai does with them. The web version has no sign-in.
 
 The web version is itself downloaded from **GitHub Pages** (timtapper.breren.com), **Codeberg Pages**
 (ran-n.codeberg.page) or **GitLab Pages** (ran-n.gitlab.io); after that it runs entirely in your browser and sends

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:34:50.924531
-+ Revised: 	2026/12/05 22:34:50.924531
++ Revised: 	2026/12/21 14:43:16.108527
 */
 
 //! The test driver (feature `test-driver`, never in a release): what the rendered tests (`tests/rendered_rust/`)
@@ -16,9 +16,11 @@
 //! - The UI writes its state to a hidden element (`timtapper-ui-workspace`'s `test-driver` feature).
 //! - `TIMTAPPER_DRIVER_SHARE_EVENT` / `TIMTAPPER_DRIVER_SHARE_TO` write an event's share card to a file
 //!   ([`share`]).
+//! - A `tcg_plus_check.txt` in the data folder runs the Bandai TCG+ sign-in and the secret store once ([`tcg_plus`]).
 
 mod guard;
 mod share;
+mod tcg_plus;
 #[cfg(all(windows, feature = "desktop"))]
 mod window;
 
@@ -50,4 +52,5 @@ pub fn after_load(store: &SharedStore, lang: Lang) {
     #[cfg(all(windows, feature = "desktop"))]
     window::cloak_unless_shown();
     share::run(store, lang);
+    tcg_plus::run_if_asked();
 }
