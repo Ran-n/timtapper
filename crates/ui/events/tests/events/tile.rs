@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:23.458614
-+ Revised: 	2026/12/05 22:26:55.914131
++ Revised: 	2026/12/21 15:20:57.905852
 */
 
 //! One tile in each state.
@@ -95,4 +95,15 @@ fn a_tile_speaks_the_chosen_language() {
         &|s: &str| Lang::Es.translate(s),
         "locals"
     )));
+}
+
+#[test]
+fn an_event_gathered_from_tcg_plus_carries_the_mark_and_a_typed_one_does_not() {
+    let typed = tile(locals(), Lang::En);
+    assert!(!typed.contains("event-tcg-mark"), "{typed}");
+    let mut gathered = locals();
+    gathered.source = timtapper_events::Source::TcgPlus;
+    let page = tile(gathered, Lang::Es);
+    assert!(page.contains("data-testid=\"event-tcg-mark\""), "{page}");
+    assert!(page.contains("TCG+"), "{page}");
 }

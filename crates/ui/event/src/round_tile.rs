@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.117571
-+ Revised: 	2026/12/21 14:39:27.306937
++ Revised: 	2026/12/21 15:20:57.022205
 */
 
 //! One round as an expandable tile (the Python app's (1.5.0) `ui/event_view.py`'s `_round_tile`, `_round_label`): the
@@ -12,14 +12,17 @@
 use std::collections::BTreeSet;
 
 use dioxus::prelude::*;
-use timtapper_events::{Kind, Round};
+use timtapper_events::{Kind, Round, RoundField};
 use timtapper_i18n::fill;
-use timtapper_ui_shared::{ByePortrait, LeaderRow, RowLook, leader_of, use_appearance, use_leaders};
+use timtapper_ui_shared::{
+    ByePortrait, IconView, LeaderRow, RowLook, icons, leader_of, use_appearance, use_leaders, use_picker,
+};
 
 use crate::{
     badges::{GameLines, Indicators},
     edits::Edits,
-    round_editors::RoundEditors,
+    round_editors::{RoundEditors, open_opponent_picker},
+    tcg::{TcgTag, round_field, round_gathered},
 };
 
 /// Round `round`'s tile; `open` holds the round numbers the person opened.
@@ -48,6 +51,13 @@ pub fn RoundTile(round: Round, edits: Edits, open: Signal<BTreeSet<u32>>) -> Ele
                         Opponent { round: round.clone() }
                     }
                     Indicators { round: round.clone(), edits: edits.clone() }
+                    TcgTag { provenance: round_field(&round, RoundField::Games) }
+                    if round.kind != Kind::Bye && round.opponent.is_none() {
+                        LeaderToFill { round_no, edits: edits.clone() }
+                    }
+                }
+                if round.kind != Kind::Bye && (round.opponent_name.is_some() || round.table_no.is_some()) {
+                    GatheredLine { round: round.clone() }
                 }
                 if played_bo3 {
                     GameLines { round: round.clone(), edits: edits.clone() }
@@ -85,12 +95,45 @@ fn Opponent(round: Round) -> Element {
     rsx! {
         LeaderRow {
             leader: opponent,
-            placeholder: if round.opponent.is_none() {
-                tr("Leader to fill")
-            } else {
-                tr("Unknown leader")
-            },
+            placeholder: tr("Unknown leader"),
             look: RowLook { size: 11.0, portrait: Some(30.0), short: true, hide_code: true },
+        }
+    }
+}
+
+/// The prompt on a round whose opponent's leader isn't picked (a round TCG+ gave, which never carries a leader): a
+/// button of its own beside the badges, opening the leader picker.
+#[component]
+fn LeaderToFill(round_no: u32, edits: Edits) -> Element {
+    let appearance = use_appearance();
+    let picker = use_picker();
+    let title = appearance.tr("Opponent's leader");
+    rsx! {
+        button { class: "cycler leader-to-fill", "data-testid": "leader-to-fill",
+            onclick: move |_| open_opponent_picker(&edits, picker, title.clone(), round_no),
+            IconView { icon: icons::SWAP_HORIZ, size: 16.0 }
+            {appearance.tr("Leader to fill")}
+        }
+    }
+}
+
+/// The table and the opponent's name of a round TCG+ gave: "Table 12 · Alex Tester", tagged where it came from TCG+.
+#[component]
+fn GatheredLine(round: Round) -> Element {
+    let appearance = use_appearance();
+    let table = round
+        .table_no
+        .clone()
+        .map(|t| fill(&appearance.tr("Table {table}"), &[("table", &t)]));
+    let text = [table, round.opponent_name.clone()]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" · ");
+    rsx! {
+        p { class: "row-gathered", "data-testid": "row-gathered",
+            TcgTag { provenance: round_gathered(&round) }
+            span { "{text}" }
         }
     }
 }

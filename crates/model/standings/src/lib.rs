@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:48:25.606295
-+ Revised: 	2026/12/21 14:20:45.943683
++ Revised: 	2026/12/21 15:20:56.012614
 */
 
 //! timtapper's standings math, with no I/O: the tiebreakers (OMW, OOMW) and the order they give, the Swiss and
@@ -9,6 +9,7 @@
 //! the simulated finish of a record in progress, and the top cut's path from a seed.
 
 mod bounds;
+mod field;
 mod format;
 mod montecarlo;
 mod pairing;
@@ -19,6 +20,7 @@ mod tiebreak;
 mod topcut;
 
 pub use bounds::{FinalRank, MAX_ROUNDS, Outlook, Race, outlook};
+pub use field::{Field, Memo, field_outlook};
 pub use format::{Format, format_for};
 pub use montecarlo::{Band, Estimate, Within, simulate};
 pub use pairing::round_outcomes;
