@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:49:40.541939
-+ Revised: 	2026/12/21 13:49:40.541939
++ Revised: 	2026/12/21 16:42:16.129123
 */
 
 //! The client: where TCG+ answers, the player's token (which a refresh can replace), the pacer and the pause.
@@ -13,7 +13,7 @@ use std::{
 
 use crate::{
     error::TcgPlusError,
-    net::{checked_base, client},
+    net::{build_policy, checked_base, client},
     pacer::Pacer,
 };
 
@@ -29,14 +29,6 @@ pub(crate) const BODY_CAP: usize = 4 << 20;
 pub(crate) const GAME_TITLE_ID: u8 = 4;
 /// The log target of every line this crate writes.
 pub(crate) const LOG: &str = "timtapper::tcg_plus";
-/// The schemes a base URL may use: `https://` only, plus `http://` in this crate's own tests, which serve it from
-/// localhost.
-const BASE_SCHEMES: &[&str] = if cfg!(feature = "plain-http-tests") {
-    &["https://", "http://"]
-} else {
-    &["https://"]
-};
-
 /// A signed-in player's way into TCG+, read only. Clones share the token, the pacer and any block. Its `Debug`
 /// leaves the session token out.
 #[derive(Clone)]
@@ -67,7 +59,7 @@ impl TcgPlus {
     pub fn new(base: &str, token: &str, proxy: Option<&str>) -> Result<Self, TcgPlusError> {
         Ok(Self {
             http: client(proxy)?,
-            base: checked_base(base, BASE_SCHEMES)?,
+            base: checked_base(base, build_policy())?,
             token: Arc::new(Mutex::new(token.to_owned())),
             pacer: Arc::new(Pacer::new(DEFAULT_PAUSE)),
         })

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 21:25:55.751938
-+ Revised: 	2026/12/21 13:49:43.538548
++ Revised: 	2026/12/21 16:42:16.568507
 */
 
 //! Bandai TCG+ for a signed-in player, read only: their events, their rounds, the standings, the final results, the
@@ -30,4 +30,4 @@ pub use answers::{
 };
 pub use client::{API_BASE, DEFAULT_PAUSE, TcgPlus};
 pub use error::TcgPlusError;
-pub use net::USER_AGENT;
+pub use net::{BasePolicy, Build, USER_AGENT, build_policy, policy_for};
