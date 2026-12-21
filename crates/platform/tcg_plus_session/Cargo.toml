@@ -1,0 +1,58 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/21 13:57:46.484999
+#+ Revised: 	2026/12/21 14:43:16.910090
+# ------------------------------------------------------------------------------
+
+# Bandai TCG+ sign-in and the secret store for its session token (TODO 46, step 6): a sign-in window (a child process
+# of the app on Windows, a full-screen WebView on Android), and the token kept in Windows Credential Manager or the
+# Android Keystore. Nothing else reads the token.
+[package]
+name = "timtapper-tcg-plus-session"
+description = "timtapper's Bandai TCG+ sign-in window and the secret store for its session token"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[features]
+# The test host (src/bin/timtapper-tcg-plus-session-host.rs) and the local site the tests serve; nothing else may turn it on.
+test-host = []
+
+[dependencies]
+timtapper-i18n.workspace = true
+futures-channel = "0.3"
+serde = { workspace = true }
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+timtapper-paths.workspace = true
+tao.workspace = true
+wry.workspace = true
+tracing-subscriber.workspace = true
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security_Credentials"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+timtapper-android.workspace = true
+jni.workspace = true
+
+[dev-dependencies]
+timtapper-tcg-plus-session = { path = ".", features = ["test-host"] }
+tempfile = "3"
+
+[[bin]]
+name = "timtapper-tcg-plus-session-host"
+path = "src/bin/timtapper-tcg-plus-session-host.rs"
+required-features = ["test-host"]
+
+[[test]]
+name = "session"
+path = "tests/session/main.rs"
+required-features = ["test-host"]
+
+[lints]
+workspace = true

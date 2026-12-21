@@ -19,6 +19,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - The Bandai TCG+ client (not on any screen yet) reads the player's past events (the history tab, with the flag TCG+ needs), an event's details, each round with its opponent and counts, the standings with the rules and the tiebreakers as fractions, the final placings, the registered deck's leader and the profile. It refreshes the session token, and every call waits its turn: one at a time, two seconds apart, and it stops at the first block from TCG+'s firewall or rate limit
 - The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
 - A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
+- Bandai TCG+ sign-in, on Windows and Android (the platform part; no screen yet): a sign-in window opens TCG+'s site with a clean profile, and the session token is kept in Windows Credential Manager or the Android Keystore, never in a backup and never in a log
 
 ### Changed
 

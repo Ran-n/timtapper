@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:23.619096
-+ Revised: 	2026/12/21 01:46:02.331964
++ Revised: 	2026/12/21 14:43:16.197398
 */
 
 //! timtapper: a local-first One Piece TCG match tracker with shareable stat cards. This crate is the composition
@@ -55,6 +55,11 @@ use timtapper_updater::target::VERSION;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 fn main() {
+    // the Bandai TCG+ sign-in window, run as a child of this exe: it answers its parent and never starts the app
+    #[cfg(windows)]
+    if timtapper_tcg_plus_session::is_sign_in_child(&std::env::args().collect::<Vec<_>>()) {
+        std::process::exit(timtapper_tcg_plus_session::run_sign_in_child());
+    }
     #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
     if let cli::Next::Exit(code) = cli::answer(&std::env::args().skip(1).collect::<Vec<_>>()) {
         std::process::exit(code);

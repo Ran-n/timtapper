@@ -1071,6 +1071,53 @@ signed-in answer: the standings' W/L/D and `match_point` names, the refresh answ
 where `count_applicants` and `no_use_tcg_plus` sit, and the shape of `user_game_title`. The first sign-in (a past
 event is enough) checks them before any screen uses the client.
 
+### Sign-in and the token's store
+
+`crates/platform/tcg_plus_session` (`timtapper-tcg-plus-session`) signs in and keeps the token. Its API:
+
+- `sign_in(title: String) -> Result<Token, SignInError>` (async; runs on a thread of its own). `title` is the window's
+  title, already translated (`window_title(tr)`). `sign_in_with(&SignInRequest)` is the blocking form the tests use.
+  `SignInError`: `Cancelled`, `EngineMissing`, `TimedOut`, `Unsupported`, `Failed(String)`; `text(tr)` gives the
+  screens' wording (en, es, gl). A web build answers `Unsupported`.
+- `TokenVault::tcg_plus()` (or `TokenVault::named`): `load() -> Result<Option<Token>, VaultError>`, `save(&str)`,
+  `forget()`. `Token`'s `Debug` prints `Token(<hidden>)`; `as_str()` is the only way to read it.
+
+**Windows.** The window is a child process of the app: `sign_in` starts the app's own exe with the argument
+`tcg-plus-sign-in`, which `main` answers first thing, before logging or Dioxus start (`run_sign_in_child`). The parent
+writes the configuration (title, URL, host, profile folder, hidden) as one JSON line on the child's stdin; the child
+opens `https://www.bandai-tcg-plus.com/` in a `tao` window with `wry` (WebView2), once a second asks the page for
+`localStorage.userToken` while the page is on TCG+'s host, and writes one JSON line on stdout: `token`, `cancelled`
+(the window was closed), `engine_missing` (no WebView2 runtime, checked with `wry::webview_version`) or `failed`. The
+parent stops the child after 10 minutes (`timed_out`). The WebView2 profile lives in `%APPDATA%\Breren\timtapper\data\
+tcg_plus_sign_in`: cleared before each sign-in, and removed after the answer, so the session stays only in the vault.
+The child logs navigations as URLs without their queries, and the parent forwards those lines to the app's log
+(`timtapper::tcg_plus::sign_in`).
+
+The token goes to Windows Credential Manager as a generic credential, target `timtapper/tcg_plus_token`, persisted for
+this user on this machine (`CRED_PERSIST_LOCAL_MACHINE`).
+
+**Android.** `packaging/android/TcgPlusSignIn.kt` shows a full-screen `Dialog` over the activity: a header (title and
+a close mark) and a `WebView` with JavaScript and DOM storage on. Before the window opens, TCG+'s own storage and
+cookies are cleared (never another site's): the first page is cleared with a script (`localStorage` and
+`sessionStorage`) and opened again, since clearing the storage natively is asynchronous and the page would read the old
+token first; the token is asked for only from that second page on. After the answer or the close the site's storage
+and cookies are cleared again. Rust starts it
+through `MainActivity.tcgPlusStart(config)` and polls `tcgPlusPoll()` every 300 ms; `tcgPlusCancel()` closes it at the
+timeout. Back and the close mark answer `cancelled`. The answer is the same JSON line as on Windows.
+`packaging/android/TokenVault.kt` keeps the token encrypted with an AES-256/GCM key in the Android Keystore
+(`timtapper.secrets`), in `noBackupFilesDir/secrets/<name>.bin` (12-byte IV, then the ciphertext), so neither Android's
+backup nor a device transfer carries it. Both files are copied beside `MainActivity.kt` by `activity.py`.
+
+**Tests.** Unit tests: the answer protocol (`answer.rs`), the token script and host check (`page.rs`), the config
+(`request.rs`), the token's `Debug`. Windows integration tests (`tests/session`, feature `test-host`, the test host is
+`timtapper-tcg-plus-session-host`): a hidden window signs in on a page served from `127.0.0.1` that stores the token,
+and the token comes back; a page that never signs in times out, and the profile is cleared; the Credential Manager
+round trip (save, replace, read, forget, nothing left) on a test-only name. Set `TIMTAPPER_SHOW_TEST_WINDOW=1` to
+see the window. The driven build (`tests/rendered_rust/build_driven.py`) runs one check on Android and Windows when a
+file `tcg_plus_check.txt` is in the data folder: `url=`, `host=` and `timeout=` lines. The app writes
+`tcg_plus_check.out` (the sign-in's outcome, the token's length only, and the vault's round trip) and removes the
+trigger first.
+
 ## Leader catalogue and portraits
 
 Before a release, refresh the bundled catalogue and portraits so fresh installs start current:

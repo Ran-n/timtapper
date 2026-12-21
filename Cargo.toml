@@ -36,6 +36,7 @@ timtapper-prefs = { path = "crates/platform/prefs" }
 timtapper-clock = { path = "crates/platform/clock" }
 timtapper-lifecycle = { path = "crates/platform/lifecycle" }
 timtapper-updater = { path = "crates/platform/updater" }
+timtapper-tcg-plus-session = { path = "crates/platform/tcg_plus_session" }
 timtapper-ui-events = { path = "crates/ui/events" }
 timtapper-ui-shared = { path = "crates/ui/shared" }
 timtapper-ui-workspace = { path = "crates/ui/workspace" }
@@ -68,6 +69,9 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 base64 = "0.22"
 sys-locale = "0.3"
 proptest = { version = "1", default-features = false, features = ["std"] }
+# the Windows sign-in window (TODO 46): the same versions Dioxus Desktop already builds
+wry = "0.53"
+tao = "0.34"
 
 [workspace.lints.rust]
 unsafe_code = "deny"
