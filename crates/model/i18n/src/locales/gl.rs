@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/21 00:58:35.212978
++ Revised: 	2026/12/21 14:27:55.157802
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -160,6 +160,7 @@ pub static GL: &[(&str, &str)] = &[
         "Leader portraits are small crops of the official card art, which belongs to its owners.",
         "Os retratos dos líderes son pequenos recortes da arte oficial das cartas, que pertence aos seus donos.",
     ),
+    ("Leader to fill", "Líder por escoller"),
     ("Leaders", "Líderes"),
     (
         "Leaders updated: {added} new, {updated} changed",
@@ -497,7 +498,15 @@ pub static GL: &[(&str, &str)] = &[
         "o nome do evento pasa de {max} caracteres",
     ),
     ("event name is required", "o evento precisa un nome"),
+    (
+        "event {event_id} from Bandai TCG+ is already stored",
+        "o evento {event_id} de Bandai TCG+ xa está gardado",
+    ),
     ("event {event_id} not found", "non se atopou o evento {event_id}"),
+    (
+        "event {event_id} was not gathered from Bandai TCG+",
+        "o evento {event_id} non se obtivo de Bandai TCG+",
+    ),
     (
         "event {event}, round {round}, game {game}: expected an object",
         "evento {event}, rolda {round}, partida {game}: agardábase un obxecto",
@@ -513,6 +522,10 @@ pub static GL: &[(&str, &str)] = &[
     (
         "event {event}, round {round}, game {game}: who chose the turn order must be true/false/null, not {value!r}",
         "evento {event}, rolda {round}, partida {game}: quen escolleu a quenda ten que ser true/false/null, non {value!r}",
+    ),
+    (
+        "event {event}, round {round}: a TCG+ text field must be text or null",
+        "evento {event}, rolda {round}: un campo de texto de TCG+ debe ser texto ou nulo",
     ),
     (
         "event {event}, round {round}: a bye has no opponent, not {value!r}",
@@ -543,6 +556,10 @@ pub static GL: &[(&str, &str)] = &[
         "evento {event}, rolda {round}: as partidas non son unha lista",
     ),
     (
+        "event {event}, round {round}: the marked fields are not a list",
+        "evento {event}, rolda {round}: os campos marcados non son unha lista",
+    ),
+    (
         "event {event}, round {round}: the notes must be text, not {value!r}",
         "evento {event}, rolda {round}: as notas teñen que ser texto, non {value!r}",
     ),
@@ -567,12 +584,32 @@ pub static GL: &[(&str, &str)] = &[
         "evento {event}, rolda {round}: tipo de rolda descoñecido {value!r}",
     ),
     (
+        "event {event}, round {round}: unknown marked field {value!r}",
+        "evento {event}, rolda {round}: campo marcado descoñecido {value!r}",
+    ),
+    (
+        "event {event}, round {round}: unknown source {value!r}",
+        "evento {event}, rolda {round}: orixe descoñecida {value!r}",
+    ),
+    (
+        "event {event}: a TCG+ text field must be text or null",
+        "evento {event}: un campo de texto de TCG+ debe ser texto ou nulo",
+    ),
+    (
+        "event {event}: a standing repeats its round and position",
+        "evento {event}: unha clasificación repite a súa rolda e a súa posición",
+    ),
+    (
         "event {event}: dropped must be true/false/null, not {value!r}",
         "evento {event}: abandonado ten que ser true/false/null, non {value!r}",
     ),
     (
         "event {event}: expected an object",
         "evento {event}: agardábase un obxecto",
+    ),
+    (
+        "event {event}: gathered from TCG+ but with no TCG+ id",
+        "evento {event}: reunido de TCG+ pero sen id de TCG+",
     ),
     (
         "event {event}: has more than {max} rounds",
@@ -583,8 +620,28 @@ pub static GL: &[(&str, &str)] = &[
         "evento {event}: data non válida {value!r}",
     ),
     (
+        "event {event}: its TCG+ event is listed twice in the file",
+        "evento {event}: o seu evento de TCG+ aparece dúas veces no ficheiro",
+    ),
+    (
         "event {event}: placement {placement} is past the {players} players",
         "evento {event}: o posto {placement} supera os {players} xogadores",
+    ),
+    (
+        "event {event}: standing {index} is not an object",
+        "evento {event}: a clasificación {index} non é un obxecto",
+    ),
+    (
+        "event {event}: standings field {key} is not a percentage",
+        "evento {event}: o campo {key} da clasificación non é unha porcentaxe",
+    ),
+    (
+        "event {event}: standings field {key} is not a whole number in range",
+        "evento {event}: o campo {key} da clasificación non é un número enteiro dentro do rango",
+    ),
+    (
+        "event {event}: the TCG+ id must be a whole number above 0",
+        "evento {event}: o id de TCG+ debe ser un número enteiro maior que 0",
     ),
     (
         "event {event}: the leader code is longer than {max} characters",
@@ -593,6 +650,10 @@ pub static GL: &[(&str, &str)] = &[
     (
         "event {event}: the leader must be a leader code, not {value!r}",
         "evento {event}: o líder ten que ser un código de líder, non {value!r}",
+    ),
+    (
+        "event {event}: the marked fields are not a list",
+        "evento {event}: os campos marcados non son unha lista",
     ),
     (
         "event {event}: the name is longer than {max} characters",
@@ -627,8 +688,20 @@ pub static GL: &[(&str, &str)] = &[
         "evento {event}: a colección ten que ser un código de colección, non {value!r}",
     ),
     (
+        "event {event}: the standings are not a list",
+        "evento {event}: as clasificacións non son unha lista",
+    ),
+    (
         "event {event}: unknown event type {value!r}",
         "evento {event}: tipo de evento descoñecido {value!r}",
+    ),
+    (
+        "event {event}: unknown marked field {value!r}",
+        "evento {event}: campo marcado descoñecido {value!r}",
+    ),
+    (
+        "event {event}: unknown source {value!r}",
+        "evento {event}: orixe descoñecida {value!r}",
     ),
     (
         "game {game_no} is not part of a best of {best_of}",

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.542269
-+ Revised: 	2026/12/19 23:22:41.697782
++ Revised: 	2026/12/21 14:27:57.329103
 */
 
 //! A game's badges on a round row (the Python app's (1.5.0) `ui/event_view.py`'s `_game_badges`, `_cycler`,
@@ -142,6 +142,11 @@ mod tests {
     /// A Swiss round whose game 1 has `result` and whose game 2 has the note `chose` (none when `None`).
     fn after_game_one(result: Option<GameResult>, chose: Option<bool>) -> Round {
         Round {
+            source: timtapper_events::Source::Manual,
+            table_no: None,
+            opponent_name: None,
+            opponent_member: None,
+            user_set: std::collections::BTreeSet::default(),
             round_no: 1,
             kind: Kind::Swiss,
             opponent: None,

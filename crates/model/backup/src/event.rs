@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.215315
-+ Revised: 	2026/12/15 14:43:26.696287
++ Revised: 	2026/12/21 14:27:51.760510
 */
 
 //! A whole backup file and its events.
@@ -9,19 +9,17 @@
 use serde_json::{Map, Value};
 use timtapper_events::EventType;
 
+use crate::EventOrigin;
 use crate::error::{At, BackupError};
+use crate::event_fields::{date, event_type, name, standing};
 use crate::fields::{CodeRule, Need};
 use crate::round::{BackupRound, parse_round};
 use crate::{
-    BACKUP_ROUNDS_MAX, CARD_CODE_MAX, EVENT_NAME_MAX, FORMAT, READABLE_VERSIONS, SET_CODE_MAX, fields, is_card_code,
-    is_set_code,
+    BACKUP_ROUNDS_MAX, CARD_CODE_MAX, FORMAT, READABLE_VERSIONS, SET_CODE_MAX, fields, is_card_code, is_set_code,
 };
 
-/// Event types since dropped, and what they restore as.
-const LEGACY_EVENT_TYPES: [(&str, &str); 1] = [("online", "other")];
-
 /// An event as the backup holds it, validated.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct BackupEvent {
     /// Its name, trimmed.
     pub name: String,
@@ -43,6 +41,8 @@ pub struct BackupEvent {
     pub set: Option<String>,
     /// Its rounds, in order.
     pub rounds: Vec<BackupRound>,
+    /// Where it came from and what the person changed since (version 4; older files: typed by hand).
+    pub origin: EventOrigin,
 }
 
 /// The largest backup file read: a whole career's events run to a few megabytes, so a file this size is no backup.
@@ -88,7 +88,7 @@ pub fn parse_backup(data: &[u8]) -> Result<Vec<BackupEvent>, BackupError> {
     let Some(Value::Array(events)) = payload.get("events") else {
         return Err(BackupError::new("the events are not a list"));
     };
-    (1..)
+    let parsed: Vec<BackupEvent> = (1..)
         .zip(events)
         .map(|(i, ev)| {
             parse_event(
@@ -100,7 +100,26 @@ pub fn parse_backup(data: &[u8]) -> Result<Vec<BackupEvent>, BackupError> {
                 version,
             )
         })
-        .collect()
+        .collect::<Result<_, _>>()?;
+    check_tcg_ids(&parsed)?;
+    Ok(parsed)
+}
+
+/// No TCG+ event id may be listed twice: the file would restore two events for one TCG+ event.
+fn check_tcg_ids(events: &[BackupEvent]) -> Result<(), BackupError> {
+    let mut seen = std::collections::BTreeSet::new();
+    for (i, ev) in (1..).zip(events) {
+        if let Some(id) = ev.origin.tcg_plus_event_id
+            && !seen.insert(id)
+        {
+            return Err(At {
+                event: i,
+                ..At::default()
+            }
+            .fail("its TCG+ event is listed twice in the file", &[]));
+        }
+    }
+    Ok(())
 }
 
 fn parse_event(value: &Value, at: At, version: u64) -> Result<BackupEvent, BackupError> {
@@ -141,36 +160,8 @@ fn parse_event(value: &Value, at: At, version: u64) -> Result<BackupEvent, Backu
             },
         )?,
         rounds,
+        origin: crate::tcg::event_origin(ev, at)?,
     })
-}
-
-/// The placement and player count, each a whole number or absent, the placement within the field.
-fn standing(ev: &Map<String, Value>, at: At) -> Result<(Option<u32>, Option<u32>), BackupError> {
-    let placement = fields::opt_count(ev.get("placement"), at, "the placement")?;
-    let players = fields::opt_count(ev.get("players"), at, "the players")?;
-    if let (Some(place), Some(field)) = (placement, players)
-        && place > field
-    {
-        return Err(at.fail(
-            "placement {placement} is past the {players} players",
-            &[("placement", &place.to_string()), ("players", &field.to_string())],
-        ));
-    }
-    Ok((placement, players))
-}
-
-/// The name, trimmed, at most [`EVENT_NAME_MAX`] characters.
-fn name(ev: &Map<String, Value>, at: At) -> Result<String, BackupError> {
-    let name = fields::text(ev.get("name"), at, "the name", Need::Required)?
-        .trim()
-        .to_owned();
-    if name.chars().count() > EVENT_NAME_MAX {
-        return Err(at.fail(
-            "the name is longer than {max} characters",
-            &[("max", &EVENT_NAME_MAX.to_string())],
-        ));
-    }
-    Ok(name)
 }
 
 fn parse_rounds(ev: &Map<String, Value>, at: At, version: u64) -> Result<Vec<BackupRound>, BackupError> {
@@ -184,32 +175,5 @@ fn parse_rounds(ev: &Map<String, Value>, at: At, version: u64) -> Result<Vec<Bac
             .map(|(j, r)| parse_round(r, At { round: Some(j), ..at }, version))
             .collect(),
         Some(_) => Err(at.fail("the rounds are not a list", &[])),
-    }
-}
-
-fn event_type(value: Option<&Value>, at: At) -> Result<EventType, BackupError> {
-    let raw = value.and_then(Value::as_str).unwrap_or_default();
-    let key = LEGACY_EVENT_TYPES
-        .iter()
-        .find(|(old, _)| *old == raw)
-        .map_or(raw, |(_, new)| new);
-    EventType::from_key(key).ok_or_else(|| {
-        at.fail(
-            "unknown event type {value!r}",
-            &[("value!r", &value.map_or("None".into(), fields::shown))],
-        )
-    })
-}
-
-/// An ISO date: four-digit year, month and day that exist.
-fn date(value: Option<&Value>, at: At) -> Result<String, BackupError> {
-    let raw = value.and_then(Value::as_str).unwrap_or_default();
-    if timtapper_events::is_iso_date(raw) {
-        Ok(raw.to_owned())
-    } else {
-        Err(at.fail(
-            "invalid date {value!r}",
-            &[("value!r", &value.map_or("None".into(), fields::shown))],
-        ))
     }
 }

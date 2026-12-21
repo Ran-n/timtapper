@@ -1,13 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.811293
-+ Revised: 	2026/12/19 23:22:40.407288
++ Revised: 	2026/12/21 14:27:53.400321
 */
 
 //! A round: a best of 1 or 3 won by whoever first wins most of its games, or a bye won without games. Ported
 //! from `events/domain.py`.
 
-use crate::{Game, GameResult, LeaderRef};
+use std::collections::BTreeSet;
+
+use crate::{Game, GameResult, LeaderRef, RoundField, Source};
 
 /// What kind of round it was.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,7 +58,8 @@ pub struct Round {
     pub round_no: u32,
     /// Swiss, top cut or bye.
     pub kind: Kind,
-    /// The opponent's leader; `None` for a bye.
+    /// The opponent's leader; `None` for a bye, and for a played round whose leader isn't picked yet ("leader to
+    /// fill", which only a gathered round can have). A bye is told by its kind, never by this being `None`.
     pub opponent: Option<LeaderRef>,
     /// 1 or 3.
     pub best_of: u8,
@@ -64,6 +67,17 @@ pub struct Round {
     pub notes: String,
     /// The games stored for it, in order.
     pub games: Vec<Game>,
+    /// Typed by hand, or gathered from Bandai TCG+.
+    pub source: Source,
+    /// The table the round was played at, as TCG+ gives it.
+    pub table_no: Option<String>,
+    /// The opponent's name, as TCG+ gives it (personal data: never logged).
+    pub opponent_name: Option<String>,
+    /// The opponent's membership number, as TCG+ gives it (personal data: never logged).
+    pub opponent_member: Option<String>,
+    /// The fields the person changed by hand after the round came from TCG+; a refresh never writes them. Always
+    /// empty for a manual round.
+    pub user_set: BTreeSet<RoundField>,
 }
 
 impl Round {

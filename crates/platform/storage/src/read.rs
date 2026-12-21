@@ -1,30 +1,37 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.215701
-+ Revised: 	2026/12/15 11:36:57.748736
++ Revised: 	2026/12/21 14:27:56.654122
 */
 
-//! Reading events with their rounds and games: three queries, joined in memory, newest event first.
+//! Reading events with their rounds, games and marks: five queries, joined in memory, newest event first.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use rusqlite::{Connection, Row};
-use timtapper_events::{Event, EventType, Game, GameResult, Kind, LeaderRef, Round};
+use timtapper_events::{Event, EventField, EventType, Game, GameResult, Kind, LeaderRef, Round, RoundField, Source};
 
 const EVENTS: &str = "SELECT e.id, e.name, t.key, e.date, l.code, l.name, e.notes, e.placement, e.players,
-        e.dropped, s.code
+        e.dropped, s.code, e.source, e.tcg_plus_event_id, e.refreshed_at
     FROM event e JOIN event_type t ON t.id = e.event_type_id
     LEFT JOIN leader l ON l.id = e.leader_id LEFT JOIN card_set s ON s.id = e.set_id
     WHERE ?1 IS NULL OR e.id = ?1
     ORDER BY e.date DESC, e.id DESC";
 
-const ROUNDS: &str = "SELECT m.id, m.event_id, m.round_no, m.kind, l.code, l.name, m.best_of, m.notes
+const ROUNDS: &str = "SELECT m.id, m.event_id, m.round_no, m.kind, l.code, l.name, m.best_of, m.notes,
+        m.source, m.table_no, m.opponent_name, m.opponent_member
     FROM \"match\" m LEFT JOIN leader l ON l.id = m.opponent_leader_id
     WHERE ?1 IS NULL OR m.event_id = ?1 ORDER BY m.event_id, m.round_no";
 
 const GAMES: &str = "SELECT g.match_id, g.game_no, g.result, g.went_first, g.chose_turn
     FROM game g JOIN \"match\" m ON m.id = g.match_id
     WHERE ?1 IS NULL OR m.event_id = ?1 ORDER BY g.match_id, g.game_no";
+
+const EVENT_MARKS: &str = "SELECT entity_id, field FROM user_edit
+    WHERE entity = 'event' AND (?1 IS NULL OR entity_id = ?1)";
+
+const ROUND_MARKS: &str = "SELECT u.entity_id, u.field FROM user_edit u JOIN \"match\" m ON m.id = u.entity_id
+    WHERE u.entity = 'match' AND (?1 IS NULL OR m.event_id = ?1)";
 
 /// Every event, its rounds and their games.
 pub(crate) fn events(conn: &Connection) -> rusqlite::Result<Vec<Event>> {
@@ -39,6 +46,7 @@ pub(crate) fn event(conn: &Connection, id: i64) -> rusqlite::Result<Option<Event
 /// The events `only` names (every event for `None`).
 fn scoped(conn: &Connection, only: Option<i64>) -> rusqlite::Result<Vec<Event>> {
     let mut games = games_by_round(conn, only)?;
+    let mut round_marks = marks(conn, ROUND_MARKS, only, RoundField::from_key)?;
     let mut rounds: HashMap<i64, Vec<Round>> = HashMap::new();
     let mut stmt = conn.prepare(ROUNDS)?;
     let rows = stmt.query_map([only], |row| {
@@ -47,11 +55,35 @@ fn scoped(conn: &Connection, only: Option<i64>) -> rusqlite::Result<Vec<Event>> 
     for row in rows {
         let (round_id, event_id, mut round) = row?;
         round.games = games.remove(&round_id).unwrap_or_default();
+        round.user_set = round_marks.remove(&round_id).unwrap_or_default();
         rounds.entry(event_id).or_default().push(round);
     }
+    let mut event_marks = marks(conn, EVENT_MARKS, only, EventField::from_key)?;
     let mut stmt = conn.prepare(EVENTS)?;
-    let events = stmt.query_map([only], |row| event_row(row, &mut rounds))?;
+    let events = stmt.query_map([only], |row| event_row(row, &mut rounds, &mut event_marks))?;
     events.collect()
+}
+
+/// The marks `sql` lists: each row an entity id and a field key, the fields by id.
+fn marks<F: Ord>(
+    conn: &Connection,
+    sql: &str,
+    only: Option<i64>,
+    parse: fn(&str) -> Option<F>,
+) -> rusqlite::Result<HashMap<i64, BTreeSet<F>>> {
+    let mut stmt = conn.prepare(sql)?;
+    let rows = stmt.query_map([only], |row| {
+        let key: String = row.get(1)?;
+        // a mark naming no field is a damaged row, which fails the read rather than drop the mark silently
+        let field = parse(&key).ok_or_else(|| invalid(1, "marked field", &key))?;
+        Ok((row.get::<_, i64>(0)?, field))
+    })?;
+    let mut out: HashMap<i64, BTreeSet<F>> = HashMap::new();
+    for row in rows {
+        let (id, field) = row?;
+        out.entry(id).or_default().insert(field);
+    }
+    Ok(out)
 }
 
 fn games_by_round(conn: &Connection, only: Option<i64>) -> rusqlite::Result<HashMap<i64, Vec<Game>>> {
@@ -97,6 +129,11 @@ fn invalid(column: usize, what: &str, value: &str) -> rusqlite::Error {
     )
 }
 
+fn source(row: &Row, at: usize) -> rusqlite::Result<Source> {
+    let key: String = row.get(at)?;
+    Source::from_key(&key).ok_or_else(|| invalid(at, "source", &key))
+}
+
 fn round(row: &Row) -> rusqlite::Result<Round> {
     let kind: String = row.get(3)?;
     Ok(Round {
@@ -106,10 +143,19 @@ fn round(row: &Row) -> rusqlite::Result<Round> {
         best_of: row.get(6)?,
         notes: row.get(7)?,
         games: Vec::new(),
+        source: source(row, 8)?,
+        table_no: row.get(9)?,
+        opponent_name: row.get(10)?,
+        opponent_member: row.get(11)?,
+        user_set: BTreeSet::new(),
     })
 }
 
-fn event_row(row: &Row, rounds: &mut HashMap<i64, Vec<Round>>) -> rusqlite::Result<Event> {
+fn event_row(
+    row: &Row,
+    rounds: &mut HashMap<i64, Vec<Round>>,
+    event_marks: &mut HashMap<i64, BTreeSet<EventField>>,
+) -> rusqlite::Result<Event> {
     let id: i64 = row.get(0)?;
     let type_key: String = row.get(2)?;
     Ok(Event {
@@ -124,5 +170,9 @@ fn event_row(row: &Row, rounds: &mut HashMap<i64, Vec<Round>>) -> rusqlite::Resu
         players: row.get(8)?,
         dropped: row.get(9)?,
         set_code: row.get(10)?,
+        source: source(row, 11)?,
+        tcg_plus_event_id: row.get(12)?,
+        refreshed_at: row.get(13)?,
+        user_set: event_marks.remove(&id).unwrap_or_default(),
     })
 }

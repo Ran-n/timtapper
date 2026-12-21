@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:26.474146
-+ Revised: 	2026/12/05 21:44:38.040913
++ Revised: 	2026/12/21 14:27:54.059464
 */
 
 //! What counts as noted about a game, and what cutting a round's games would lose (`tests/events/test_domain.py`).
@@ -18,6 +18,11 @@ fn game(game_no: u8) -> Game {
 
 fn bo3(games: Vec<Game>) -> Round {
     Round {
+        source: timtapper_events::Source::Manual,
+        table_no: None,
+        opponent_name: None,
+        opponent_member: None,
+        user_set: std::collections::BTreeSet::default(),
         round_no: 1,
         kind: Kind::TopCut,
         opponent: None,

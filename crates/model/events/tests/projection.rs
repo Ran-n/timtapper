@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 16:44:07.054223
-+ Revised: 	2026/12/15 12:49:58.580942
++ Revised: 	2026/12/21 14:27:54.245025
 */
 
 //! The live projection: which ranks a Swiss record so far stands for in a field of known size.
@@ -14,6 +14,11 @@ const L: GameResult = GameResult::Loss;
 
 fn round(round_no: u32, kind: Kind, result: Option<GameResult>) -> Round {
     Round {
+        source: timtapper_events::Source::Manual,
+        table_no: None,
+        opponent_name: None,
+        opponent_member: None,
+        user_set: std::collections::BTreeSet::default(),
         round_no,
         kind,
         opponent: None,
@@ -29,6 +34,10 @@ fn round(round_no: u32, kind: Kind, result: Option<GameResult>) -> Round {
 
 fn event(players: Option<u32>, rounds: Vec<Round>) -> Event {
     Event {
+        source: timtapper_events::Source::Manual,
+        tcg_plus_event_id: None,
+        refreshed_at: None,
+        user_set: std::collections::BTreeSet::default(),
         id: 1,
         name: "e1".into(),
         event_type: EventType::from_key("regional").expect("known"),

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.359408
-+ Revised: 	2026/12/15 15:46:06.950779
++ Revised: 	2026/12/21 14:27:57.517600
 */
 
 //! Settings' Backup section (the Python app's (1.5.0) `ui/settings_view.py`): export every event as a JSON backup
@@ -89,7 +89,11 @@ fn create_backup(services: &Services, reporter: Reporter) -> Result<Vec<u8>, Str
         tracing::error!(error = %e, "backup not created: the events are unreadable");
         reporter.with_tr(|tr| read_error_sentence(&e, tr))
     })?;
-    timtapper_backup::export_backup(&events, &timtapper_clock::now_iso_utc()).map_err(|e| {
+    let standings = services.store.all_standings().map_err(|e| {
+        tracing::error!(error = %e, "backup not created: the standings are unreadable");
+        reporter.with_tr(|tr| read_error_sentence(&e, tr))
+    })?;
+    timtapper_backup::export_backup(&events, &standings, &timtapper_clock::now_iso_utc()).map_err(|e| {
         tracing::error!(error = %e, "backup not created: the file could not be written");
         reporter.filled(
             "Could not create the file ({error})",

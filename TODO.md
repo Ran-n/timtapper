@@ -12,7 +12,7 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **8** | **2** |
+| **7** | **2** |
 
 Next item number: 53
 
@@ -22,7 +22,6 @@ Next item number: 53
 - [31. README, CONTRIBUTING and docs to the standard layouts](#31-readme-contributing-and-docs-to-the-standard-layouts)
 - [46. Link Bandai TCG+: fill in events, pairings and standings](#46-link-bandai-tcg-fill-in-events-pairings-and-standings)
 - [47. Register the app with Google's Android developer verification](#47-register-the-app-with-googles-android-developer-verification)
-- [48. Database constraints the code relies on](#48-database-constraints-the-code-relies-on)
 - [49. Build the Android app in CI](#49-build-the-android-app-in-ci)
 - [50. Updater: try the other forge when a signature fails](#50-updater-try-the-other-forge-when-a-signature-fails)
 - [51. New leaders added by a daily job](#51-new-leaders-added-by-a-daily-job)
@@ -409,32 +408,6 @@ identity.
 
 ### Done when
 - [ ] The user decided, and if yes the package is registered.
-
-## 48. Database constraints the code relies on
-
-**Why:** the 2.4.0 sweep (2026-12-15) found rules only the code enforces in `crates/platform/storage/src/schema.sql`
-(revision 0006, the Python app's, pinned to `crates/platform/storage/tests/fixtures/python-0006.db` by `python_database.rs`): `event.date`
-has no shape check, though screens sort it as text; `card_set.code` and `leader.code` are `VARCHAR(16|24)`, which
-SQLite doesn't enforce (a backup's codes are capped since 2.4.0, `crates/model/backup/src/fields.rs`, and the
-catalogue's from optcgapi too); `event.name`'s 120 characters and an event's 64 rounds (`crates/model/events/src/
-limits.rs`, `crates/platform/storage/src/write_round.rs`) are checked only in code; `game.went_first`, `chose_turn`
-and `dropped` have no `IN (0, 1)`; nothing ties a match's `game` rows to its `best_of`. They weren't added in 2.4.0
-because the schema is shared at 0006 with the Python app's database and changing it needs a migration.
-**Goal:** the database refuses what the code assumes can't happen.
-
-### Implementation
-1. Add revision 0007: `SCHEMA_REVISION` and `schema.sql` in `crates/platform/storage/src/store.rs`, and a migration
-   step from 0006 in `SqliteStore::checked` (copy each table into one with the CHECKs, in one transaction): `event.date`
-   `GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`, `length(code) <= 16|24`, `length(name) <= 120`, the three `IN (0, 1)`.
-2. A trigger refusing a 65th `match` row of an event (`ROUNDS_MAX`), beside the code's check; a backup's own bound
-   (`BACKUP_ROUNDS_MAX`, 1000) stays above it so older databases with more rounds still restore: decide whether the
-   trigger applies to restores (it mustn't refuse a backup the app wrote).
-3. A trigger (or the write paths in `crates/platform/storage/src/write_round.rs` only, documented) for games beyond `best_of`.
-4. A database at 0007 opened by 2.3.x reads as `Newer`, which already offers the update: check the message.
-
-### Done when
-- [ ] A 0006 database (the fixture) migrates to 0007 keeping every row; tests for each new CHECK refusing.
-- [ ] An older app meeting 0007 shows the newer-data message and offers the update.
 
 ## 49. Build the Android app in CI
 

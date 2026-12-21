@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.362434
-+ Revised: 	2026/12/15 14:43:26.606645
++ Revised: 	2026/12/21 14:27:51.934698
 */
 
 //! timtapper's JSON backup format. [`parse_backup`] validates a file written by any app version (1 to 3) and
@@ -11,22 +11,25 @@
 mod codes;
 mod error;
 mod event;
+mod event_fields;
 mod export;
 mod fields;
 mod round;
+mod tcg;
 
 pub use codes::{CARD_CODE_MAX, SET_CODE_MAX, is_card_code, is_set_code};
 pub use error::BackupError;
 pub use event::{BackupEvent, MAX_BYTES, parse_backup};
 pub use export::export_backup;
 pub use round::BackupRound;
+pub use tcg::{BackupStanding, EventOrigin, RoundOrigin};
 
 /// The `format` field of every backup.
 pub const FORMAT: &str = "timtapper-backup";
 /// The version this app writes.
-pub const VERSION: u64 = 3;
+pub const VERSION: u64 = 4;
 /// The versions this app reads: a v1 file restores with placement and players unknown.
-pub const READABLE_VERSIONS: [u64; 3] = [1, 2, VERSION];
+pub const READABLE_VERSIONS: [u64; 4] = [1, 2, 3, VERSION];
 pub use timtapper_events::{COUNT_MAX, EVENT_NAME_MAX, ROUNDS_MAX};
 
 /// The most rounds one event may have in a backup file this app reads. It bounds a hostile file, not the app's rule:
