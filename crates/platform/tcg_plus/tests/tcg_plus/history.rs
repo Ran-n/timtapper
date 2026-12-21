@@ -190,3 +190,17 @@ async fn a_percentage_without_its_sign_or_out_of_range_is_refused_not_guessed() 
         );
     }
 }
+
+/// Regression: the live answer sends the rules flags beside `event`, not inside it (2026-12-21); read only inside, a
+/// best-of-one Regional imported as best of three.
+#[tokio::test(flavor = "current_thread")]
+async fn the_rules_flags_beside_the_event_are_read() {
+    let body = r#"{"success":{"code":200,"event":{"rankings":[],"round_no":"10","win_count":"6"},
+        "use_percentage":true,"is_best_of_one":true,"not_finished_use_point_event_flg":false,
+        "only_swiss":false,"only_bracket_single":false,"is_battle_royale":false}}"#;
+    let (base, _) = serve(HashMap::from([("/api/user/event/1002/standing", ok(body))])).await;
+    let standings = client(&base).standings(1002).await.expect("an answer");
+    assert_eq!(standings.round_no, Some(10));
+    assert!(standings.rules.is_best_of_one && standings.rules.use_percentage);
+    assert!(!standings.rules.only_swiss && !standings.rules.only_bracket_single);
+}
