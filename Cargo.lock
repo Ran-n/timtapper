@@ -6162,6 +6162,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "timtapper-tcg-import"
+version = "2.5.1"
+dependencies = [
+ "thiserror 2.0.21",
+ "timtapper-events",
+ "timtapper-i18n",
+]
+
+[[package]]
+name = "timtapper-tcg-importer"
+version = "2.5.1"
+dependencies = [
+ "tempfile",
+ "thiserror 2.0.21",
+ "timtapper-catalog",
+ "timtapper-clock",
+ "timtapper-events",
+ "timtapper-storage",
+ "timtapper-tcg-import",
+ "timtapper-tcg-plus",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "timtapper-tcg-plus"
 version = "2.5.1"
 dependencies = [

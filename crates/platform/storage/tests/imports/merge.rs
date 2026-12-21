@@ -1,13 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:45.877386
-+ Revised: 	2026/12/21 14:27:45.877386
++ Revised: 	2026/12/21 15:24:54.270431
 */
 
 //! Creating an event gathered from TCG+, finding it again, and merging a refresh into it: the fields and rounds the
 //! person changed stay, everything else takes the refreshed value, and a merge marks nothing.
 
-use timtapper_events::{EventChange, EventStore, GameChange, GameResult, Refusal, RoundAt, RoundChange, StoreError};
+use timtapper_events::{
+    EventChange, EventStore, GameChange, GameResult, Kind, NewRound, Refusal, RoundAt, RoundChange, Source, StoreError,
+};
 use timtapper_storage::SqliteStore;
 
 use super::harness::{LEADER, OTHER, REFRESHED, TCG_ID, gathered, manual, round, store_in};
@@ -137,6 +139,68 @@ fn a_merge_adds_the_rounds_the_event_lacks() {
     assert_eq!(merged.rounds.len(), 4);
     assert_eq!(merged.rounds[3].round_no, 4);
     assert_eq!(merged.rounds[3].source, timtapper_events::Source::TcgPlus);
+}
+
+#[test]
+fn a_refresh_keeps_a_round_the_person_added_by_hand_even_where_tcg_plus_has_one() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let mut store = store_in(dir.path());
+    let id = stored(&mut store, 2);
+    store
+        .add_round(
+            id,
+            &NewRound {
+                opponent: Some(OTHER.into()),
+                kind: Kind::Swiss,
+                best_of: None,
+            },
+        )
+        .expect("the person adds round 3 by hand");
+    let at = RoundAt {
+        event_id: id,
+        round_no: 3,
+    };
+    store
+        .update_game(
+            at,
+            1,
+            &GameChange {
+                result: Some(Some(GameResult::Win)),
+                ..GameChange::default()
+            },
+        )
+        .expect("the person notes the game");
+    store.merge_imported_event(id, &gathered(3)).expect("merged");
+    let kept = &store.event(id).expect("reads").rounds[2];
+    assert_eq!(kept.source, Source::Manual, "the round stays the person's");
+    assert_eq!(kept.opponent.as_ref().map(|l| l.code.as_str()), Some(OTHER));
+    assert_eq!(kept.games[0].result, Some(GameResult::Win), "the noted game stays");
+    assert_eq!(kept.table_no, None, "no TCG+ table was written over it");
+    assert_eq!(kept.opponent_name, None, "no TCG+ opponent was written over it");
+}
+
+#[test]
+fn a_round_added_by_hand_after_gathered_rounds_with_a_gap_takes_the_next_number() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let mut store = store_in(dir.path());
+    let mut event = gathered(0);
+    event.rounds = vec![round(2), round(3), round(4)];
+    let id = store.create_imported_event(&event).expect("created").id;
+    let added = store
+        .add_round(
+            id,
+            &NewRound {
+                opponent: Some(OTHER.into()),
+                kind: Kind::Swiss,
+                best_of: None,
+            },
+        )
+        .expect("added");
+    assert_eq!(
+        added.round_no, 5,
+        "the number follows the last one, so nothing collides"
+    );
+    assert_eq!(store.event(id).expect("reads").rounds.len(), 4);
 }
 
 #[test]
