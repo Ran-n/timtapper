@@ -109,7 +109,7 @@ async fn an_event_details_fields_are_read() {
     assert_eq!(detail.game_format_ids, vec![1, 4]);
     assert_eq!(detail.entry_type.as_deref(), Some("deck_registration"));
     assert_eq!(detail.max_join_count, Some(128));
-    assert_eq!(detail.entry_fee, Some(3000));
+    assert_eq!(detail.entry_fee.as_deref(), Some("3000"));
     assert_eq!(detail.entry_fee_currency.as_deref(), Some("JPY"));
     assert_eq!(detail.organizer_name.as_deref(), Some("Store A"));
     assert_eq!(detail.start_datetime.as_deref(), Some("2026-12-13 10:00:00"));
@@ -137,4 +137,16 @@ async fn a_local_only_event_flag_and_null_details_read_as_missing() {
     assert_eq!(detail.entry_fee, None);
     assert!(detail.game_format_ids.is_empty());
     assert_eq!(detail.count_applicants, None);
+}
+
+/// Regression: TCG+ writes a euro fee with decimals ("10.000"); read as a whole number it made the whole event
+/// unreadable.
+#[tokio::test(flavor = "current_thread")]
+async fn a_fee_with_decimals_reads_as_written() {
+    let body = r#"{"success":{"event":{"event_series_title":"Store Treasure Cup","entry_fee":"10.000",
+        "entry_fee_currency_code":"EUR"},"count_applicants":23}}"#;
+    let (base, _) = serve(HashMap::from([("/api/user/event/4", ok(body))])).await;
+    let detail = client(&base).event(4).await.expect("an answer");
+    assert_eq!(detail.entry_fee.as_deref(), Some("10.000"));
+    assert_eq!(detail.count_applicants, Some(23));
 }
