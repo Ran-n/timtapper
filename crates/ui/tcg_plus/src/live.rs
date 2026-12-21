@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.331749
-+ Revised: 	2026/12/21 17:17:41.465679
++ Revised: 	2026/12/21 18:53:01.781046
 */
 
 //! The live refresh of a running event (the event screen is open, and the event starts today): it refreshes the
@@ -31,9 +31,10 @@ pub fn LiveWatch(id: i64) -> Element {
     let services = use_services();
     let notifier = use_notifier();
     let appearance = use_appearance();
-    use_future(move || {
+    // runs once when the watch appears (an effect with no reads, not `use_future`, whose tasks run in the app's scope)
+    use_effect(move || {
         let (port, services) = (Rc::clone(&port), services.clone());
-        async move {
+        spawn(async move {
             watch(
                 port.as_ref(),
                 &services,
@@ -44,7 +45,7 @@ pub fn LiveWatch(id: i64) -> Element {
                 },
             )
             .await;
-        }
+        });
     });
     rsx! {}
 }

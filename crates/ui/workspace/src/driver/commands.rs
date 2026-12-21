@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:41:56.652485
-+ Revised: 	2026/12/21 00:58:35.937659
++ Revised: 	2026/12/21 18:53:02.700320
 */
 
 //! The command channel: a script on the page queues each `window.timtapperDriver(command)` call and sends it to
@@ -164,6 +164,15 @@ impl Hands {
             settings.set(key, "")?;
         }
         settings.set(TAB, "events")?;
+        // a TCG+ import queue, the account read at sign-in and the live notices are the demo's too: none carries over
+        for key in [
+            timtapper_prefs::TCG_PLUS_QUEUE,
+            timtapper_prefs::TCG_PLUS_NAME,
+            timtapper_prefs::TCG_PLUS_MEMBER,
+            timtapper_prefs::TCG_PLUS_LIVE_NOTICES,
+        ] {
+            settings.set(key, "")?;
+        }
         // each test starts at the top: the scroll positions remembered for the tabs are forgotten
         document::eval("const m = window.__timtapperScroll; if (m) { m.at = {}; m.path = null; m.y = 0; }");
         let (mut goto, mut generation) = (self.goto, self.generation);

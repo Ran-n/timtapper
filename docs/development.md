@@ -1252,7 +1252,11 @@ names, fixed past dates, the rules flags beside `event` as the live answer sends
 included by path) for the list, an import, a block stopped and resumed, and a renewal after a 401. Run them with
 `cargo test -p timtapper tcg_plus` and `uv run pytest tests/rendered_rust/test_rs_tcg_plus.py -m rust_windows`
 (after `build_driven.py windows`). The rendered flows run on the Windows build only: the web build has no TCG+ (the test
-checks it is absent), and Android's data folder isn't reachable from the tests yet.
+checks it is absent), and Android's data folder isn't reachable from the tests yet. Each TCG+ flow restarts the Windows
+app first (an import run and its queue live in memory, so one test's would show in the next); the fake's field has 14
+players (the standings table folds past ten). Not covered by the rendered tests yet: the live check's in-app and system
+notices (a recorded system notice and a way to say the page is in front are still to come), and the Android flows.
+The Windows app's own loopback is reached directly (`NO_PROXY`): the closed proxy catches only other addresses.
 
 **Tests**: `crates/model/tcg_import/tests` (mapping, titles, games, standings, no I/O); `crates/platform/tcg_importer/tests`
 (a fake TCG+ server with scripted replies: the listing and its paging, imports, merges, the block, the renewal, a

@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/21 18:53:23.029028
++ Revised: 	2026/12/21 18:53:23.496993
+*/
+
 /* The Bandai TCG+ screens: the list of imported and not-yet-imported events and the run's progress. */
 .tcg-plus-entry {
     margin: 0 0 12px;
@@ -19,7 +25,8 @@
 
 .tcg-event {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    /* a fixed date column: the title lines up across rows whatever the state's word is */
+    grid-template-columns: 6.2em minmax(0, 1fr) auto;
     gap: 4px 12px;
     align-items: center;
     padding: 10px 12px;
@@ -30,6 +37,10 @@
 .tcg-event .title {
     font-weight: 600;
     overflow-wrap: anywhere;
+}
+
+.tcg-event .state {
+    grid-column: 2;
 }
 
 .tcg-event .buttons {

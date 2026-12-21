@@ -38,6 +38,8 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Fixed
 
+- The Bandai TCG+ "From TCG+" list now shows an import at once (it kept saying Not imported until the screen was left and entered again); an import run's progress and a refresh update it too
+- The Bandai TCG+ rows and the event's standings table keep their names on a narrow screen (a name breaks between words, the table's headers line up with its rows), and a round's opponent and badges no longer squeeze the opponent's name into a sliver
 - A round whose leader isn't picked yet no longer makes an "Unknown leader" matchup: it counts in the records, and the share cards and round tiles say "Leader to fill"
 - The Android screen tests no longer fail on some emulator boots with every narrow screen 19 px too tall
 - The all-users update test passes: the elevated helper of a test build trusts the key compiled into it (a release build still trusts only the release keys, and no build takes one from the environment)
