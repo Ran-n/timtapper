@@ -1,18 +1,19 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.083729
-+ Revised: 	2026/12/20 12:27:07.780590
++ Revised: 	2026/12/21 14:27:56.436874
 */
 
 //! Restoring a backup: every event is replaced by the backup's, in one transaction, as `import_backup` in the
 //! Python app does. Leaders and sets this install doesn't know yet are added as bare placeholders.
 
 use rusqlite::{OptionalExtension, Transaction, params};
-use timtapper_backup::{BackupError, BackupEvent, BackupRound, parse_backup};
-use timtapper_events::{GameResult, Kind, StoreError};
+use timtapper_backup::{BackupError, BackupEvent, BackupRound, BackupStanding, parse_backup};
+use timtapper_events::{GameResult, Kind, Source, StoreError};
 
-use crate::SqliteStore;
 use crate::lookup::event_type_id;
+use crate::store::db_error;
+use crate::{SqliteStore, migrate, standings};
 
 /// Why a backup wasn't restored; nothing was changed either way.
 #[derive(Debug, thiserror::Error)]
@@ -24,7 +25,6 @@ pub enum ImportError {
     #[error(transparent)]
     Store(#[from] StoreError),
 }
-use crate::store::db_error;
 
 impl SqliteStore {
     /// Replace every event with the backup's. Returns how many events were restored.
@@ -43,14 +43,20 @@ impl SqliteStore {
 }
 
 fn replace_events(tx: &Transaction, events: &[BackupEvent]) -> rusqlite::Result<()> {
-    tx.execute_batch("DELETE FROM game; DELETE FROM \"match\"; DELETE FROM event;")?;
+    // an older database may hold more rounds than the app adds, and its backup must restore whole: the round cap is
+    // taken off while the events are written, and put back after
+    tx.execute_batch(
+        "DROP TRIGGER trg_match_round_cap; DELETE FROM user_edit; DELETE FROM standing; DELETE FROM game;
+         DELETE FROM \"match\"; DELETE FROM event;",
+    )?;
     for ev in events {
         let event_id = insert_event(tx, ev)?;
         for (round_no, round) in (1..).zip(&ev.rounds) {
             insert_round(tx, event_id, round_no, round)?;
         }
+        insert_standings(tx, event_id, &ev.origin.standings)?;
     }
-    Ok(())
+    tx.execute_batch(&migrate::round_cap_trigger())
 }
 
 fn insert_event(tx: &Transaction, ev: &BackupEvent) -> rusqlite::Result<i64> {
@@ -58,8 +64,9 @@ fn insert_event(tx: &Transaction, ev: &BackupEvent) -> rusqlite::Result<i64> {
     let leader_id = ev.leader.as_deref().map(|code| leader_id(tx, code)).transpose()?;
     let set_id = ev.set.as_deref().map(|code| set_id(tx, code)).transpose()?;
     tx.execute(
-        "INSERT INTO event (name, event_type_id, date, leader_id, notes, placement, players, dropped, set_id)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+        "INSERT INTO event (name, event_type_id, date, leader_id, notes, placement, players, dropped, set_id,
+            source, tcg_plus_event_id, refreshed_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
         params![
             ev.name,
             type_id,
@@ -69,31 +76,54 @@ fn insert_event(tx: &Transaction, ev: &BackupEvent) -> rusqlite::Result<i64> {
             ev.placement,
             ev.players,
             ev.dropped,
-            set_id
+            set_id,
+            ev.origin.source.key(),
+            ev.origin.tcg_plus_event_id,
+            ev.origin.refreshed_at
         ],
     )?;
-    Ok(tx.last_insert_rowid())
+    let id = tx.last_insert_rowid();
+    if ev.origin.source == Source::TcgPlus {
+        for field in &ev.origin.user_set {
+            insert_mark(tx, "event", id, field.key())?;
+        }
+    }
+    Ok(id)
 }
 
 fn insert_round(tx: &Transaction, event_id: i64, round_no: u32, round: &BackupRound) -> rusqlite::Result<()> {
     let opponent = round.opponent.as_deref().map(|code| leader_id(tx, code)).transpose()?;
     tx.execute(
-        "INSERT INTO \"match\" (event_id, round_no, kind, opponent_leader_id, best_of, notes)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT INTO \"match\" (event_id, round_no, kind, opponent_leader_id, best_of, notes, source, table_no,
+            opponent_name, opponent_member)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
         params![
             event_id,
             round_no,
             round.kind.key(),
             opponent,
             round.best_of,
-            round.notes
+            round.notes,
+            round.origin.source.key(),
+            round.origin.table_no,
+            round.origin.opponent_name,
+            round.origin.opponent_member
         ],
     )?;
-    if round.kind == Kind::Bye {
-        return Ok(());
-    }
     let match_id = tx.last_insert_rowid();
-    // every game of the best-of exists, as the app keeps them; ones the file lacks stay empty
+    if round.origin.source == Source::TcgPlus {
+        for field in &round.origin.user_set {
+            insert_mark(tx, "match", match_id, field.key())?;
+        }
+    }
+    if round.kind != Kind::Bye {
+        insert_games(tx, match_id, round)?;
+    }
+    Ok(())
+}
+
+/// The games of a played round: one row per game number of its best of, the ones the file lacks left empty.
+fn insert_games(tx: &Transaction, match_id: i64, round: &BackupRound) -> rusqlite::Result<()> {
     for game_no in 1..=round.best_of {
         let game = round
             .games
@@ -113,6 +143,23 @@ fn insert_round(tx: &Transaction, event_id: i64, round_no: u32, round: &BackupRo
         )?;
     }
     Ok(())
+}
+
+/// Each saved standings row of event `event_id`.
+fn insert_standings(tx: &Transaction, event_id: i64, rows: &[BackupStanding]) -> rusqlite::Result<()> {
+    for saved in rows {
+        standings::insert(tx, event_id, saved.round_no, &saved.row)?;
+    }
+    Ok(())
+}
+
+/// Records one mark the restored row carries.
+fn insert_mark(tx: &Transaction, entity: &str, id: i64, field: &str) -> rusqlite::Result<()> {
+    tx.execute(
+        "INSERT INTO user_edit (entity, entity_id, field) VALUES (?1, ?2, ?3)",
+        params![entity, id, field],
+    )
+    .map(|_| ())
 }
 
 /// The id of the leader with `code`, adding a placeholder named after its code when unknown.

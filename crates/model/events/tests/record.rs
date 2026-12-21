@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:26.516796
-+ Revised: 	2026/12/05 21:44:38.113622
++ Revised: 	2026/12/21 14:27:54.453092
 */
 
 //! Records: counting, win rate, the label, and an event's game record (`tests/stats/test_compute.py`).
@@ -46,6 +46,11 @@ fn round(round_no: u32, results: &[Option<GameResult>]) -> Round {
         .collect();
     let best_of = if results.len() > 1 { 3 } else { 1 };
     Round {
+        source: timtapper_events::Source::Manual,
+        table_no: None,
+        opponent_name: None,
+        opponent_member: None,
+        user_set: std::collections::BTreeSet::default(),
         round_no,
         kind: Kind::Swiss,
         opponent: None,
@@ -58,6 +63,10 @@ fn round(round_no: u32, results: &[Option<GameResult>]) -> Round {
 #[test]
 fn an_events_game_record_counts_every_decided_game() {
     let ev = Event {
+        source: timtapper_events::Source::Manual,
+        tcg_plus_event_id: None,
+        refreshed_at: None,
+        user_set: std::collections::BTreeSet::default(),
         id: 1,
         name: "e1".into(),
         event_type: EventType::from_key("locals").expect("known"),

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:26:21.466402
-+ Revised: 	2026/12/05 22:26:54.680261
++ Revised: 	2026/12/21 14:27:55.488005
 */
 
 //! What every card shares: the header (the app's mark, the wordmark, the title and subtitle, and on a stats card
@@ -105,7 +105,7 @@ pub(crate) fn footer(canvas: &mut Canvas, ctx: &Context<'_>) {
 
 /// A leader beside its name, as [`leader_line`] draws it.
 pub(crate) struct Line<'a> {
-    /// The leader; `None` draws an empty tile and "Unknown leader".
+    /// The leader; `None` draws an empty tile and the `placeholder` in its place.
     pub leader: Option<&'a CardLeader>,
     /// The name's largest size.
     pub size: f32,
@@ -113,6 +113,8 @@ pub(crate) struct Line<'a> {
     pub max_w: f32,
     /// The portrait's side.
     pub side: f32,
+    /// What a missing leader is called (translated): "Unknown leader", or "Leader to fill" for a round still to pick.
+    pub placeholder: String,
 }
 
 /// Where [`leader_line`] put the name.
@@ -125,10 +127,10 @@ pub(crate) struct Placed {
 
 /// The framed portrait and name, vertically centred on `y`. A long name shrinks (to 3/5 of its size), then wraps
 /// between words onto lines centred on `y`; it is never cut.
-pub(crate) fn leader_line(canvas: &mut Canvas, (x, y): (f32, f32), line: &Line<'_>, ctx: &Context<'_>) -> Placed {
+pub(crate) fn leader_line(canvas: &mut Canvas, (x, y): (f32, f32), line: &Line<'_>) -> Placed {
     portrait(canvas, (x, y - (line.side / 2.0).floor()), line.side, line.leader);
     let name_x = x + line.side + PORTRAIT_GAP;
-    let name = line.leader.map_or_else(|| ctx.t("Unknown leader"), |l| l.name.clone());
+    let name = line.leader.map_or_else(|| line.placeholder.clone(), |l| l.name.clone());
     let room = line.max_w - line.side - PORTRAIT_GAP;
     let sizes = Sizes {
         largest: line.size,

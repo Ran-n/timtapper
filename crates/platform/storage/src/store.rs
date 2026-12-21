@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.318893
-+ Revised: 	2026/12/15 11:36:57.797733
++ Revised: 	2026/12/21 14:27:56.872180
 */
 
 //! Opening the database: a file on disk, or (on the web) bytes loaded from the browser's storage.
@@ -11,10 +11,12 @@ use std::path::Path;
 use rusqlite::{Connection, OptionalExtension};
 use timtapper_events::StoreError;
 
-/// The Alembic revision the Python app's last release left its database at; the only schema this app reads.
-pub const SCHEMA_REVISION: &str = "0006";
+use crate::migrate;
 
-/// The schema a fresh install creates: the Python app's at [`SCHEMA_REVISION`], with its seeded lookup rows.
+/// The schema revision this app reads and writes: 0007, the Python app's 0006 plus the TCG+ import tables and rules.
+pub const SCHEMA_REVISION: &str = "0007";
+
+/// The schema a fresh install starts from: the Python app's at revision 0006, with its seeded lookup rows (then upgraded).
 const SCHEMA: &str = include_str!("schema.sql");
 
 /// The app's SQLite database.
@@ -88,7 +90,7 @@ impl SqliteStore {
         Ok(data.to_vec())
     }
 
-    fn checked(conn: Connection) -> Result<Self, StoreError> {
+    fn checked(mut conn: Connection) -> Result<Self, StoreError> {
         conn.pragma_update(None, "foreign_keys", true)
             .map_err(|e| db_error(&e))?;
         let revision: Option<String> = conn
@@ -97,6 +99,10 @@ impl SqliteStore {
             .map_err(|e| StoreError::Incompatible(e.to_string()))?;
         match revision.as_deref() {
             Some(SCHEMA_REVISION) => Ok(Self { conn }),
+            Some("0006") => {
+                migrate::to_0007(&mut conn)?;
+                Ok(Self { conn })
+            }
             // revisions are four digits, so a later one sorts after this one
             Some(later) if later.len() == SCHEMA_REVISION.len() && later > SCHEMA_REVISION => {
                 Err(StoreError::Newer(later.to_owned()))

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.972051
-+ Revised: 	2026/12/20 12:27:08.281541
++ Revised: 	2026/12/21 14:27:57.580730
 */
 
 //! The sentence a person reads when the store refuses or fails: one per [`Refusal`] and [`StoreError`] variant, in
@@ -144,11 +144,18 @@ pub fn refusal_reason(refusal: &Refusal, tr: Translate<'_>) -> String {
             &[("game_no", &game_no.to_string()), ("best_of", &best_of.to_string())],
         ),
         Refusal::EventNotFound(id) => fill(&tr("event {event_id} not found"), &[("event_id", &id.to_string())]),
+        Refusal::AlreadyImported(id) => event_refusal(&tr("event {event_id} from Bandai TCG+ is already stored"), *id),
+        Refusal::NotFromTcgPlus(id) => event_refusal(&tr("event {event_id} was not gathered from Bandai TCG+"), *id),
         Refusal::RoundNotFound { round_no, .. } => fill(
             &tr("round {round_id} not found"),
             &[("round_id", &round_no.to_string())],
         ),
     }
+}
+
+/// A refusal's text naming an event by its id.
+fn event_refusal(text: &str, id: i64) -> String {
+    fill(text, &[("event_id", &id.to_string())])
 }
 
 /// `text` in single quotes, as Python's `{value!r}` shows a string.

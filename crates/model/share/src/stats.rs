@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:26:21.647399
-+ Revised: 	2026/12/05 22:26:54.789691
++ Revised: 	2026/12/21 14:27:55.662456
 */
 
 //! The two stats cards: the matchups (every opponent's record and win rate) and the summary (record, win rate,
@@ -84,12 +84,13 @@ fn matchup_row(canvas: &mut Canvas, (y, row_h): (f32, f32), m: &Matchup, ctx: &C
     let cy = y + (row_h / 2.0).floor();
     canvas.rounded((PAD, y + 4.0, W - PAD, y + row_h - 4.0), 18.0, PANEL);
     let line = Line {
+        placeholder: ctx.t("Unknown leader"),
         leader: ctx.leader(m.opponent.as_ref()),
         size: 30.0,
         max_w: 540.0,
         side: row_h - 18.0,
     };
-    leader_line(canvas, (PAD + 20.0, cy), &line, ctx);
+    leader_line(canvas, (PAD + 20.0, cy), &line);
     let strong = (Weight::SemiBold, 30.0);
     canvas.text(
         (W - PAD - 330.0, cy),
@@ -238,12 +239,13 @@ fn matchup_tile(canvas: &mut Canvas, bounds: Bounds, (label, m): (&str, Option<&
         return;
     };
     let line = Line {
+        placeholder: ctx.t("Unknown leader"),
         leader: ctx.leader(m.opponent.as_ref()),
         size: 30.0,
         max_w: x1 - x0 - 64.0,
         side: 72.0,
     };
-    let name = leader_line(canvas, (x0 + 32.0, y0 + 110.0), &line, ctx);
+    let name = leader_line(canvas, (x0 + 32.0, y0 + 110.0), &line);
     let record = format!("{} · {}", m.record.label(), percent(m.record.win_rate()));
     canvas.text(
         (name.x, (y0 + 146.0).max(name.bottom + 6.0)),

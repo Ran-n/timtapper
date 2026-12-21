@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:04.693701
-+ Revised: 	2026/12/15 14:46:33.459264
++ Revised: 	2026/12/21 14:27:53.207588
 */
 
 //! Why a change to an event, round or game was turned down. The texts are the Python app's `EventError` sentences
@@ -69,6 +69,12 @@ pub enum Refusal {
     /// No event has this id.
     #[error("event {0} not found")]
     EventNotFound(i64),
+    /// An event gathered from TCG+ is already stored under this TCG+ id: a refresh merges into it.
+    #[error("event {0} from Bandai TCG+ is already stored")]
+    AlreadyImported(i64),
+    /// A refresh from TCG+ was asked for an event typed in by hand: nothing from TCG+ may overwrite it.
+    #[error("event {0} was not gathered from Bandai TCG+")]
+    NotFromTcgPlus(i64),
     /// The event has no round with this number.
     #[error("round {round_no} of event {event_id} not found")]
     RoundNotFound {

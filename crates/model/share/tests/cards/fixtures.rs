@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:26:21.756249
-+ Revised: 	2026/12/15 19:31:02.337264
++ Revised: 	2026/12/21 14:27:55.732661
 */
 
 //! The same events and leaders as the Python card goldens (`tests/share/test_card_snapshots.py`), so the two
@@ -60,6 +60,11 @@ fn game(game_no: u8, (letter, first, chose): (&str, bool, Option<bool>)) -> Game
 /// A Swiss best of 1 against leader `opp`: its result letter, whether you went first, and whether you won the die.
 pub fn swiss(no: u32, opp: usize, (letter, first, die): (&str, bool, Option<bool>)) -> Round {
     Round {
+        source: timtapper_events::Source::Manual,
+        table_no: None,
+        opponent_name: None,
+        opponent_member: None,
+        user_set: std::collections::BTreeSet::default(),
         round_no: no,
         kind: Kind::Swiss,
         opponent: Some(leader_ref(opp)),
@@ -72,6 +77,11 @@ pub fn swiss(no: u32, opp: usize, (letter, first, die): (&str, bool, Option<bool
 /// A round with a bye.
 fn bye_round() -> Round {
     Round {
+        source: timtapper_events::Source::Manual,
+        table_no: None,
+        opponent_name: None,
+        opponent_member: None,
+        user_set: std::collections::BTreeSet::default(),
         round_no: 1,
         kind: Kind::Bye,
         opponent: None,
@@ -84,6 +94,11 @@ fn bye_round() -> Round {
 /// The top cut: a best of 3 against leader 3.
 fn top_cut_round() -> Round {
     Round {
+        source: timtapper_events::Source::Manual,
+        table_no: None,
+        opponent_name: None,
+        opponent_member: None,
+        user_set: std::collections::BTreeSet::default(),
         round_no: 5,
         kind: Kind::TopCut,
         opponent: Some(leader_ref(3)),
@@ -102,6 +117,10 @@ pub fn event() -> Event {
     let bye = bye_round();
     let top_cut = top_cut_round();
     Event {
+        source: timtapper_events::Source::Manual,
+        tcg_plus_event_id: None,
+        refreshed_at: None,
+        user_set: std::collections::BTreeSet::default(),
         id: 1,
         name: "Regional Championship Madrid — Day 2".into(),
         event_type: EventType::from_key("regional").expect("a type"),
@@ -131,6 +150,10 @@ pub fn other() -> Event {
         (2, "W", false, true),
     ];
     Event {
+        source: timtapper_events::Source::Manual,
+        tcg_plus_event_id: None,
+        refreshed_at: None,
+        user_set: std::collections::BTreeSet::default(),
         id: 2,
         name: "Thursday locals".into(),
         event_type: EventType::from_key("locals").expect("a type"),

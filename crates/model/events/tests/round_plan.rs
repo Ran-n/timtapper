@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 16:08:37.926897
-+ Revised: 	2026/12/15 12:49:58.611884
++ Revised: 	2026/12/21 14:27:54.701994
 */
 
 //! What adding or changing a round does to its opponent, kind, best-of and games.
@@ -34,6 +34,11 @@ fn plan(opponent: Option<&str>, kind: Kind, best_of: u8, games: Option<u8>) -> R
 fn round(kind: Kind, best_of: u8, noted: &[u8]) -> Round {
     let games = if kind == Kind::Bye { 0 } else { best_of };
     Round {
+        source: timtapper_events::Source::Manual,
+        table_no: None,
+        opponent_name: None,
+        opponent_member: None,
+        user_set: std::collections::BTreeSet::default(),
         round_no: 1,
         kind,
         opponent: (kind != Kind::Bye).then(|| LeaderRef {
