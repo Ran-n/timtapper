@@ -31,9 +31,10 @@ pub struct EventDetail {
     /// The most players who may join.
     #[serde(default, deserialize_with = "count")]
     pub max_join_count: Option<u32>,
-    /// The entry fee, in the currency of `entry_fee_currency`.
-    #[serde(default, deserialize_with = "count")]
-    pub entry_fee: Option<u32>,
+    /// The entry fee as TCG+ writes it, in the currency of `entry_fee_currency`: text with decimals ("10.000" for
+    /// ten euros, seen live on 2026-12-21), so it is kept as written rather than read as a whole number.
+    #[serde(default, deserialize_with = "text_or_number")]
+    pub entry_fee: Option<String>,
     /// The currency code of the entry fee.
     #[serde(default, rename = "entry_fee_currency_code")]
     pub entry_fee_currency: Option<String>,
