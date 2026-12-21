@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:26.943615
-+ Revised: 	2026/12/05 21:44:40.315441
++ Revised: 	2026/12/21 14:27:55.902315
 */
 
 //! Builders for the stats tests, shaped like the Python tests' `rnd`, `bo3`, `bye` and `ev` helpers. Leaders are
@@ -43,6 +43,11 @@ fn played(round_no: u32, opp: u32, (kind, best_of): (Kind, u8), games: &[Played]
         })
         .collect();
     Round {
+        source: timtapper_events::Source::Manual,
+        table_no: None,
+        opponent_name: None,
+        opponent_member: None,
+        user_set: std::collections::BTreeSet::default(),
         round_no,
         kind,
         opponent: Some(leader(opp)),
@@ -59,6 +64,11 @@ pub fn won_lost(round_no: u32, opp: u32, result: Option<GameResult>) -> Round {
 
 pub fn bye(round_no: u32) -> Round {
     Round {
+        source: timtapper_events::Source::Manual,
+        table_no: None,
+        opponent_name: None,
+        opponent_member: None,
+        user_set: std::collections::BTreeSet::default(),
         round_no,
         kind: Kind::Bye,
         opponent: None,
@@ -71,6 +81,10 @@ pub fn bye(round_no: u32) -> Round {
 /// Event `id` named `e<id>`, a locals on 2026-01-01 with leader 1; change fields with struct update syntax.
 pub fn ev(id: i64, rounds: Vec<Round>) -> Event {
     Event {
+        source: timtapper_events::Source::Manual,
+        tcg_plus_event_id: None,
+        refreshed_at: None,
+        user_set: std::collections::BTreeSet::default(),
         id,
         name: format!("e{id}"),
         event_type: EventType::from_key("locals").expect("known"),

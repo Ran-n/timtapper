@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 12:36:24.220470
-+ Revised: 	2026/12/20 02:24:03.370515
++ Revised: 	2026/12/21 14:27:56.581733
 */
 
 //! What the UI crates' tests can do to the shared store (feature `test-probes`, never in the app): make a write fail,
@@ -38,6 +38,10 @@ pub enum Write {
     DeleteRound,
     /// The leader catalogue written (the bundled list or a sync).
     Leaders,
+    /// An event gathered from TCG+ created or refreshed.
+    ImportEvent,
+    /// A round's standings table saved.
+    Standings,
     /// The database kept after a change (the save a browser or file store makes).
     Keep,
 }

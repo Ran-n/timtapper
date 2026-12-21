@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.917397
-+ Revised: 	2026/12/02 21:15:26.864842
++ Revised: 	2026/12/21 14:27:57.209130
 */
 
 //! Backup export: byte for byte what the Python app writes, and it restores into the same events.
@@ -24,18 +24,29 @@ fn edited() -> (tempfile::TempDir, SqliteStore) {
 }
 
 #[test]
-fn the_export_is_the_python_apps_byte_for_byte() {
+fn the_export_is_version_4_and_holds_the_same_events_as_the_python_export() {
     let (_dir, store) = edited();
-    let ours = export_backup(&store.events().expect("reads"), EXPORTED).expect("exports");
+    let ours = export_backup(
+        &store.events().expect("reads"),
+        &std::collections::BTreeMap::new(),
+        EXPORTED,
+    )
+    .expect("exports");
+    let text = String::from_utf8_lossy(&ours);
+    assert!(text.contains("\"version\": 4"), "{text}");
     let python = std::fs::read(PYTHON_EXPORT).expect("golden");
-    assert!(ours == python, "{}", String::from_utf8_lossy(&ours));
+    assert_eq!(
+        parse_backup(&ours).expect("valid"),
+        parse_backup(&python).expect("the Python export is valid"),
+        "the same events, rounds and marks"
+    );
 }
 
 #[test]
 fn an_export_restores_into_the_same_events() {
     let (_dir, mut store) = edited();
     let before = store.events().expect("reads");
-    let exported = export_backup(&before, EXPORTED).expect("exports");
+    let exported = export_backup(&before, &std::collections::BTreeMap::new(), EXPORTED).expect("exports");
     assert_eq!(parse_backup(&exported).expect("valid").len(), before.len());
     store.import_backup(&exported).expect("restores");
     let after = store.events().expect("reads");

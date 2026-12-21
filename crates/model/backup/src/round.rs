@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.432321
-+ Revised: 	2026/12/15 12:49:58.491112
++ Revised: 	2026/12/21 14:27:52.180480
 */
 
 //! One round of a backup. Version 3 stores kind, best-of and games; versions 1 and 2 stored one game per round,
@@ -27,6 +27,8 @@ pub struct BackupRound {
     pub games: Vec<Game>,
     /// Free text.
     pub notes: String,
+    /// Where it came from and what the person changed since (version 4; older files: typed by hand).
+    pub origin: crate::RoundOrigin,
 }
 
 pub(crate) fn parse_round(value: &Value, at: At, version: u64) -> Result<BackupRound, BackupError> {
@@ -38,7 +40,8 @@ pub(crate) fn parse_round(value: &Value, at: At, version: u64) -> Result<BackupR
     } else {
         legacy_shape(r, at)?
     };
-    let need = if kind == Kind::Bye {
+    // a played round may stay without its leader from version 4 on ("leader to fill")
+    let need = if kind == Kind::Bye || version >= 4 {
         Need::Optional
     } else {
         Need::Required
@@ -67,6 +70,7 @@ pub(crate) fn parse_round(value: &Value, at: At, version: u64) -> Result<BackupR
         best_of,
         games,
         notes,
+        origin: crate::tcg::round_origin(r, at)?,
     })
 }
 

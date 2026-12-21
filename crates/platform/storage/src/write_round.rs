@@ -1,16 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.609677
-+ Revised: 	2026/12/15 14:04:37.519288
++ Revised: 	2026/12/21 14:27:57.011067
 */
 
 //! Adding, changing and deleting rounds and changing games, as `EventRepository.add_round`, `update_round`,
 //! `update_game` and `delete_round` do in the Python app.
 
+use std::collections::BTreeSet;
+
 use rusqlite::{Connection, ToSql, params};
 use timtapper_events::{
-    GameChange, GameResult, NewRound, Refusal, Round, RoundAt, RoundChange, StoreError, check_game, plan_new_round,
-    plan_round_change,
+    GameChange, GameResult, NewRound, Refusal, Round, RoundAt, RoundChange, RoundField, StoreError, check_game,
+    plan_new_round, plan_round_change,
 };
 
 use crate::lookup::{existing_event, optional_leader_id, round_id};
@@ -55,11 +57,16 @@ fn check_room(last: u32) -> Result<(), StoreError> {
     }
 }
 
-/// Changes the round at `at`, which reads `now` before the change.
+/// Changes the round at `at`, which reads `now` before the change, and marks the fields it really changes as the
+/// person's when the round came from TCG+.
 pub(crate) fn update(conn: &Connection, (at, now): (RoundAt, &Round), change: &RoundChange) -> Result<(), StoreError> {
     let plan = plan_round_change(now, change)?;
     let opponent = optional_leader_id(conn, plan.opponent.as_deref())?;
     let id = round_id(conn, at)?;
+    // games past the new best of go first: the trigger refuses a best of below a game the round still holds
+    if let Some(games) = plan.games {
+        drop_games_after(conn, id, games)?;
+    }
     conn.execute(
         "UPDATE \"match\" SET kind = ?1, opponent_leader_id = ?2, best_of = ?3 WHERE id = ?4",
         params![plan.kind.key(), opponent, plan.best_of, id],
@@ -70,19 +77,31 @@ pub(crate) fn update(conn: &Connection, (at, now): (RoundAt, &Round), change: &R
             .map_err(|e| db_error(&e))?;
     }
     if let Some(games) = plan.games {
-        set_games(conn, id, games)?;
+        add_games_up_to(conn, id, games)?;
     }
+    crate::user_edit::mark_round(conn, id, now, &change.touched(now, &plan))?;
     tracing::info!(event_id = at.event_id, round_no = at.round_no, "round updated");
     Ok(())
 }
 
 /// Gives round `id` exactly games 1 to `count`: missing ones added empty, later ones (and what they held) removed.
 fn set_games(conn: &Connection, id: i64, count: u8) -> Result<(), StoreError> {
+    drop_games_after(conn, id, count)?;
+    add_games_up_to(conn, id, count)
+}
+
+/// Removes the games of round `id` numbered past `count`.
+pub(crate) fn drop_games_after(conn: &Connection, id: i64, count: u8) -> Result<(), StoreError> {
     conn.execute(
         "DELETE FROM game WHERE match_id = ?1 AND game_no > ?2",
         params![id, count],
     )
-    .map_err(|e| db_error(&e))?;
+    .map(|_| ())
+    .map_err(|e| db_error(&e))
+}
+
+/// Adds the empty games of round `id` numbered 1 to `count` that it doesn't hold yet; the ones it has are kept.
+pub(crate) fn add_games_up_to(conn: &Connection, id: i64, count: u8) -> Result<(), StoreError> {
     for game_no in 1..=count {
         conn.execute(
             // a game already there is kept; any other refusal (a broken CHECK) is an error, never skipped
@@ -124,6 +143,9 @@ pub(crate) fn update_game(
         let sql = format!("UPDATE game SET {column} = ?1 WHERE match_id = ?2 AND game_no = ?3");
         conn.execute(&sql, params![value, id, game_no])
             .map_err(|e| db_error(&e))?;
+    }
+    if change.changes(&now.game(game_no)) {
+        crate::user_edit::mark_round(conn, id, now, &BTreeSet::from([RoundField::Games]))?;
     }
     tracing::info!(event_id = at.event_id, round_no = at.round_no, game_no, "game updated");
     Ok(())

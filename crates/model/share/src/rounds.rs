@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:26:21.524072
-+ Revised: 	2026/12/15 13:51:15.832764
++ Revised: 	2026/12/21 14:39:27.232261
 */
 
 //! An event card's rounds, each in a panel laid out as the app's round row: the round number, the opponent, and
@@ -54,12 +54,17 @@ pub(crate) fn draw_round(canvas: &mut Canvas, r: &Round, (y, row_h): (f32, f32),
         return height;
     }
     let line = Line {
+        placeholder: if r.opponent.is_none() {
+            ctx.t("Leader to fill")
+        } else {
+            ctx.t("Unknown leader")
+        },
         leader: ctx.leader(r.opponent.as_ref()),
         size: 32.0,
         max_w: 520.0,
         side,
     };
-    leader_line(canvas, (PAD + 100.0, cy), &line, ctx);
+    leader_line(canvas, (PAD + 100.0, cy), &line);
     if r.best_of == 1 {
         game_badges(canvas, (r, 1), (cy, row_h, pill_size), ctx);
     } else {

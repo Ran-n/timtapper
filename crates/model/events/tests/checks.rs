@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 16:08:37.775260
-+ Revised: 	2026/12/08 16:08:37.775260
++ Revised: 	2026/12/21 14:27:53.980567
 */
 
 //! The checks a change passes before storage sees it, and the database's limits, at each edge and one past it.
@@ -106,6 +106,11 @@ fn a_round_is_a_best_of_one_or_three() {
 
 fn round(kind: Kind, best_of: u8) -> Round {
     Round {
+        source: timtapper_events::Source::Manual,
+        table_no: None,
+        opponent_name: None,
+        opponent_member: None,
+        user_set: std::collections::BTreeSet::default(),
         round_no: 1,
         kind,
         opponent: (kind != Kind::Bye).then(|| LeaderRef {

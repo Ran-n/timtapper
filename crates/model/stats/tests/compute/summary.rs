@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:27.141136
-+ Revised: 	2026/12/05 21:44:40.564405
++ Revised: 	2026/12/21 14:27:56.271998
 */
 
 //! The summary, the percent text, games in order and own leaders.
@@ -51,10 +51,18 @@ fn an_events_record_skips_pending_rounds() {
 fn games_are_filtered_and_in_the_order_played() {
     let events = vec![
         Event {
+            source: timtapper_events::Source::Manual,
+            tcg_plus_event_id: None,
+            refreshed_at: None,
+            user_set: std::collections::BTreeSet::default(),
             date: "2026-02-01".into(),
             ..ev(2, vec![won_lost(1, 5, L)])
         },
         Event {
+            source: timtapper_events::Source::Manual,
+            tcg_plus_event_id: None,
+            refreshed_at: None,
+            user_set: std::collections::BTreeSet::default(),
             leader: Some(leader(2)),
             event_type: of_type("treasure_cup"),
             ..ev(1, vec![won_lost(2, 6, W), won_lost(1, 5, W)])
@@ -94,6 +102,10 @@ fn the_summary_splits_turn_order_and_the_die() {
             ],
         ),
         Event {
+            source: timtapper_events::Source::Manual,
+            tcg_plus_event_id: None,
+            refreshed_at: None,
+            user_set: std::collections::BTreeSet::default(),
             date: "2026-02-01".into(),
             ..ev(2, vec![rnd(1, 5, (L, Some(true), None), Kind::Swiss)])
         },
@@ -126,18 +138,34 @@ fn recent_form_keeps_the_last_ten() {
 fn own_leaders_most_used_first() {
     let events = vec![
         Event {
+            source: timtapper_events::Source::Manual,
+            tcg_plus_event_id: None,
+            refreshed_at: None,
+            user_set: std::collections::BTreeSet::default(),
             leader: Some(leader(3)),
             ..ev(1, vec![])
         },
         Event {
+            source: timtapper_events::Source::Manual,
+            tcg_plus_event_id: None,
+            refreshed_at: None,
+            user_set: std::collections::BTreeSet::default(),
             leader: Some(leader(4)),
             ..ev(2, vec![])
         },
         Event {
+            source: timtapper_events::Source::Manual,
+            tcg_plus_event_id: None,
+            refreshed_at: None,
+            user_set: std::collections::BTreeSet::default(),
             leader: Some(leader(4)),
             ..ev(3, vec![])
         },
         Event {
+            source: timtapper_events::Source::Manual,
+            tcg_plus_event_id: None,
+            refreshed_at: None,
+            user_set: std::collections::BTreeSet::default(),
             leader: None,
             ..ev(4, vec![])
         },

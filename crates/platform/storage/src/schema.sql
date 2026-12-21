@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.265236
-+ Revised: 	2026/12/02 11:39:26.265236
++ Revised: 	2026/12/21 14:27:56.726174
 */
 
 -- The Python app's schema at Alembic revision 0006, as its migrations leave it (dumped from a database they
--- built), plus the seeded lookup rows. A fresh Rust install creates exactly this, so either app opens it.
+-- built), plus the seeded lookup rows. A fresh Rust install creates this and then upgrades it to 0007 (migrate.rs),
+-- exactly as an existing 0006 file is upgraded, so a fresh database and a migrated one are the same.
 
 CREATE TABLE alembic_version (
 	version_num VARCHAR(32) NOT NULL, 

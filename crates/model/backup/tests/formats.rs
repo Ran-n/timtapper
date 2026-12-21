@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.504512
-+ Revised: 	2026/12/15 14:43:26.770813
++ Revised: 	2026/12/21 14:27:52.436293
 */
 
 //! Every backup format the Python app wrote reads back, using its own golden files (copied from
@@ -163,6 +163,10 @@ fn the_error_reads_as_its_message() {
 /// An event with two rounds: a Swiss round with three games (two played) and a bye.
 fn event_with_rounds() -> timtapper_events::Event {
     timtapper_events::Event {
+        source: timtapper_events::Source::Manual,
+        tcg_plus_event_id: None,
+        refreshed_at: None,
+        user_set: std::collections::BTreeSet::default(),
         id: 7,
         name: "Sunday locals".into(),
         event_type: timtapper_events::EventType::from_key("locals").expect("known"),
@@ -188,6 +192,11 @@ fn swiss_round() -> timtapper_events::Round {
         chose_turn,
     };
     timtapper_events::Round {
+        source: timtapper_events::Source::Manual,
+        table_no: None,
+        opponent_name: None,
+        opponent_member: None,
+        user_set: std::collections::BTreeSet::default(),
         round_no: 1,
         kind: Kind::Swiss,
         opponent: Some(timtapper_events::LeaderRef {
@@ -206,6 +215,11 @@ fn swiss_round() -> timtapper_events::Round {
 
 fn bye_round() -> timtapper_events::Round {
     timtapper_events::Round {
+        source: timtapper_events::Source::Manual,
+        table_no: None,
+        opponent_name: None,
+        opponent_member: None,
+        user_set: std::collections::BTreeSet::default(),
         round_no: 2,
         kind: Kind::Bye,
         opponent: None,
@@ -218,7 +232,12 @@ fn bye_round() -> timtapper_events::Round {
 #[test]
 fn an_exported_event_reads_back_whole() {
     let event = event_with_rounds();
-    let file = timtapper_backup::export_backup(std::slice::from_ref(&event), "2026-12-08T00:00:00Z").expect("exports");
+    let file = timtapper_backup::export_backup(
+        std::slice::from_ref(&event),
+        &std::collections::BTreeMap::new(),
+        "2026-12-08T00:00:00Z",
+    )
+    .expect("exports");
     let back = parse_backup(&file).expect("reads back");
     assert_eq!(back.len(), 1);
     let read = &back[0];
@@ -297,11 +316,21 @@ fn an_export_of_an_event_with_65_rounds_reads_back_whole() {
     let mut event = event_with_rounds();
     event.rounds = (1..=65)
         .map(|round_no| timtapper_events::Round {
+            source: timtapper_events::Source::Manual,
+            table_no: None,
+            opponent_name: None,
+            opponent_member: None,
+            user_set: std::collections::BTreeSet::default(),
             round_no,
             ..swiss_round()
         })
         .collect();
-    let file = timtapper_backup::export_backup(std::slice::from_ref(&event), "2026-12-15T00:00:00Z").expect("exports");
+    let file = timtapper_backup::export_backup(
+        std::slice::from_ref(&event),
+        &std::collections::BTreeMap::new(),
+        "2026-12-15T00:00:00Z",
+    )
+    .expect("exports");
     let back = parse_backup(&file).expect("the backup the app writes reads back");
     assert_eq!(back[0].rounds.len(), 65);
 }

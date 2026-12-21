@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:26:21.899313
-+ Revised: 	2026/12/20 17:15:12.083707
++ Revised: 	2026/12/21 14:27:50.678680
 */
 
 //! Share cards in the app: the leaders a card shows, with their colours from the catalogue and their faces (a
@@ -186,6 +186,11 @@ mod tests {
 
     fn round(round_no: u32, opponent: Option<LeaderRef>) -> Round {
         Round {
+            source: timtapper_events::Source::Manual,
+            table_no: None,
+            opponent_name: None,
+            opponent_member: None,
+            user_set: std::collections::BTreeSet::default(),
             round_no,
             kind: if opponent.is_some() { Kind::Swiss } else { Kind::Bye },
             opponent,
@@ -229,6 +234,10 @@ mod tests {
     #[test]
     fn a_card_shows_your_leader_and_each_opponent_once() {
         let event = Event {
+            source: timtapper_events::Source::Manual,
+            tcg_plus_event_id: None,
+            refreshed_at: None,
+            user_set: std::collections::BTreeSet::default(),
             id: 1,
             name: "Locals".into(),
             event_type: EventType::from_key("locals").expect("a type"),
