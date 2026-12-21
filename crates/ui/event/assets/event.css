@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.444535
-+ Revised: 	2026/12/20 12:27:07.958593
++ Revised: 	2026/12/21 18:53:01.280797
 */
 
 /* The event screen (ui/event_view.py): the header's fields, the round tiles and their editors. */
@@ -26,10 +26,10 @@
 .projection { margin: 12px 4px 8px; }
 .round-tile { --field-bg: var(--surface); background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 18px; }
 .round-head { position: relative; padding: 6px 8px 6px 6px; display: flex; flex-direction: column; }
-.round-title { display: flex; align-items: center; }
+.round-title { display: flex; align-items: center; flex-wrap: wrap; } /* a narrow screen wraps the badges below the opponent */
 /* the toggle is a button of its own; its overlay (positioned against the head, not inset: Chrome 87) opens the round
    from anywhere on the head; each badge button (`.cycler`) stacks above it and takes its own tap */
-.round-toggle { flex: 1; min-width: 0; display: flex; align-items: center; padding: 0; border: 0;
+.round-toggle { flex: 1; min-width: 6em; /* a row too narrow for the name at 6em wraps the badges below it */ display: flex; align-items: center; padding: 0; border: 0;
                 background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .round-toggle::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
 .round-label { width: 26px; flex: none; display: flex; flex-direction: column; color: var(--fg-muted); }
@@ -71,9 +71,11 @@
 .row-gathered > * + * { margin-inline-start: 6px; }
 .standings-toggle > * + * { margin-inline-start: 8px; }
 .standings-table { display: flex; flex-direction: column; font-size: 14px; font-variant-numeric: tabular-nums; }
-.standings-head, .standings-row { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) 4.2em 3.2em 4.4em 4.8em;
+/* rem widths: the header and the rows share them (em would scale with each one's own font size) */
+.standings-head, .standings-row { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) 2.8rem 2.6rem 3.2rem 3.2rem;
                                   gap: 6px; align-items: baseline; padding: 4px 6px; }
 .standings-head { color: var(--fg-muted); font-size: 12px; font-weight: 600; }
+.standings-head > * { white-space: nowrap; }
 .standings-row.own { background: var(--surface-high); border-radius: 8px; font-weight: 700; }
-.standings-name { overflow-wrap: anywhere; }
+.standings-name { overflow-wrap: break-word; } /* a name breaks between words; a word too long for the column only then */
 .standings-gap { margin: 4px 0; text-align: center; color: var(--fg-muted); font-size: 13px; }

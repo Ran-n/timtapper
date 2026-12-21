@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.533016
-+ Revised: 	2026/12/21 16:10:33.976964
++ Revised: 	2026/12/21 18:53:01.977527
 */
 
 //! One TCG+ event on the "From TCG+" list: its date, name, store and state, and the actions that apply to it (Import,
@@ -9,7 +9,7 @@
 
 use std::rc::Rc;
 
-use dioxus::{core::spawn_forever, prelude::*};
+use dioxus::prelude::*;
 use timtapper_tcg_import::ImportReason;
 use timtapper_ui_shared::{Appearance, Notifier, use_appearance};
 
@@ -92,7 +92,8 @@ fn RowActions(row: TcgRow, ui: Ui, on_open: Callback<i64>) -> Element {
 fn import_action(port: Rc<dyn TcgPlusPort>, tcg_id: i64, ui: Ui) -> impl FnMut(Event<MouseData>) {
     move |_| {
         let port = Rc::clone(&port);
-        spawn_forever(async move {
+        // scoped to the row: the port's owner runs the import on its own task, so leaving the row only drops the reply
+        spawn(async move {
             let answer = port.import_one(tcg_id).await.map(|_| ());
             report_then_reload(answer, ui);
         });
@@ -106,7 +107,7 @@ fn refresh_action(port: Rc<dyn TcgPlusPort>, stored: Option<i64>, ui: Ui) -> imp
             return;
         };
         let port = Rc::clone(&port);
-        spawn_forever(async move {
+        spawn(async move {
             let answer = port.refresh(event_id).await;
             report_then_reload(answer, ui);
         });

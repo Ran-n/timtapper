@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:21.788955
-+ Revised: 	2026/12/21 16:10:36.642184
++ Revised: 	2026/12/21 18:53:02.987780
 */
 
 //! Bandai TCG+'s place in the routes: the player's TCG+ events (opened from Events), with an imported event's screen
@@ -11,6 +11,7 @@ use dioxus::prelude::*;
 use timtapper_ui_tcg_plus::TcgPlusScreen;
 
 use crate::back::{BackFrom, BackHandler, Trail, back_arrow};
+use crate::driver::DriverState;
 use crate::routes::Route;
 
 /// The "From TCG+" screen.
@@ -24,5 +25,6 @@ pub fn TcgPlusRoute() -> Element {
     rsx! {
         TcgPlusScreen { on_back: back_arrow(trail, parent.clone()), on_open }
         BackHandler { from: BackFrom::Page { parent } }
+        DriverState {}
     }
 }

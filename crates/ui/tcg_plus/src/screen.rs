@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.722788
-+ Revised: 	2026/12/21 16:10:34.237114
++ Revised: 	2026/12/21 18:53:02.230022
 */
 
 //! Events › "From TCG+": the player's TCG+ events, as the listing gives them, each imported or not; "Import all" as a
@@ -58,13 +58,14 @@ pub fn TcgPlusScreen(on_back: Callback<()>, on_open: Callback<i64>) -> Element {
     }
 }
 
-/// The listing, read when the screen opens and again whenever `reload` changes.
+/// The listing, read when the screen opens and again whenever `reload` changes. An effect, not `use_future`: that
+/// one doesn't follow the signals its closure reads, so a reload never reached it.
 fn use_listing(port: Rc<dyn TcgPlusPort>, reload: Signal<u64>) -> Signal<Load> {
     let mut load = use_signal(|| Load::Loading);
-    use_future(move || {
+    use_effect(move || {
         let _ = reload();
         let port = Rc::clone(&port);
-        async move {
+        spawn(async move {
             if !port.signed_in() {
                 return;
             }
@@ -77,7 +78,7 @@ fn use_listing(port: Rc<dyn TcgPlusPort>, reload: Signal<u64>) -> Signal<Load> {
                     Load::Failed(reason)
                 }
             });
-        }
+        });
     });
     load
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.874020
-+ Revised: 	2026/12/21 17:09:42.299337
++ Revised: 	2026/12/21 18:53:02.510341
 */
 
 //! Settings' Bandai TCG+ section: signed out, the sign-in (its failure in words); signed in, the player's name and
@@ -27,13 +27,15 @@ pub fn TcgPlusSection() -> Element {
     // the account's cache is refreshed once per visit, when signed in; offline the cached one is shown
     let refresher = port.clone();
     let notifier = use_notifier();
-    use_future(move || {
+    // once per visit: an effect with no reads runs once when the section appears (`use_future`'s tasks run in the
+    // app's scope, so the signal written here would be hoisted out of this component)
+    use_effect(move || {
         let port = refresher.clone();
-        async move {
+        spawn(async move {
             if port.signed_in() {
                 check_account(port.as_ref(), notifier, appearance, &mut version).await;
             }
-        }
+        });
     });
     let _ = version();
     let title = appearance.tr("Bandai TCG+");
