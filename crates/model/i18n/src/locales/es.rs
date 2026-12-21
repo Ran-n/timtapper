@@ -299,6 +299,10 @@ pub static ES: &[(&str, &str)] = &[
     ("Share matchups", "Compartir enfrentamientos"),
     ("Share result", "Compartir resultado"),
     ("Share summary", "Compartir resumen"),
+    (
+        "Signing in to TCG+ isn't available on this platform.",
+        "Iniciar sesión en TCG+ no está disponible en esta plataforma.",
+    ),
     ("Simulator", "Simulador"),
     ("Skip this version", "Omitir esta versión"),
     ("Source code", "Código fuente"),
@@ -311,6 +315,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Swiss", "Suiza"),
     ("System", "Sistema"),
     ("TC", "TC"),
+    ("TCG+ sign-in", "Inicio de sesión en TCG+"),
     ("Tap to choose your leader", "Toca para elegir tu líder"),
     ("Target", "Objetivo"),
     ("Team battle", "Por equipos"),
@@ -340,6 +345,19 @@ pub static ES: &[(&str, &str)] = &[
     (
         "The new event you left untouched could not be deleted, so it stays in your events.",
         "El evento nuevo que dejaste sin tocar no se pudo borrar, así que sigue en tus eventos.",
+    ),
+    ("The sign-in failed.", "No se pudo iniciar sesión."),
+    (
+        "The sign-in took too long and was stopped.",
+        "El inicio de sesión tardó demasiado y se detuvo.",
+    ),
+    (
+        "The sign-in window was closed before the sign-in finished.",
+        "Se cerró la ventana antes de terminar el inicio de sesión.",
+    ),
+    (
+        "The web engine the sign-in window needs is missing.",
+        "Falta el motor web que necesita la ventana de inicio de sesión.",
     ),
     (
         "The year must be from {first} to {last}",

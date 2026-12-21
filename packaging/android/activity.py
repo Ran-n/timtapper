@@ -2,13 +2,14 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 23:53:18.605889
-Revised: 2026/12/20 17:15:20.836655
+Revised: 2026/12/21 14:43:16.684866
 
 Put timtapper's own Android parts into the Gradle project dx generated, before Gradle builds it (dx 0.7.10 writes
 its own project on every build):
 
 - MainActivity.kt, which answers the back button and shares files, and UpdateInstaller.kt beside it, which installs a
   verified update through a PackageInstaller session (the in-app updater), with the permission that needs;
+- TcgPlusSignIn.kt (the Bandai TCG+ sign-in window) and TokenVault.kt (the Keystore-encrypted token), beside it;
 - the FileProvider shares go through (authority `<package>.files`, the app's cache folder's `shared/`), added to the
   manifest with its paths file, so a shared card never lands in the gallery;
 - the launcher icon (launcher_icon.py) and the start screen's colour (start_screen.py);
@@ -28,7 +29,12 @@ from sdk_level import raise_sdk
 from start_screen import install_start_screen
 
 HERE = Path(__file__).resolve().parent
-SOURCES = (HERE / "MainActivity.kt", HERE / "UpdateInstaller.kt")
+SOURCES = (
+    HERE / "MainActivity.kt",
+    HERE / "UpdateInstaller.kt",
+    HERE / "TcgPlusSignIn.kt",
+    HERE / "TokenVault.kt",
+)
 MAIN = Path("app") / "src" / "main"
 GENERATED = MAIN / "kotlin" / "dev" / "dioxus" / "main" / "MainActivity.kt"
 MANIFEST = MAIN / "AndroidManifest.xml"
