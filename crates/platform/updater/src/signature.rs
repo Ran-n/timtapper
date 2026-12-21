@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 01:38:07.936716
-+ Revised: 	2026/12/15 11:36:56.914702
++ Revised: 	2026/12/21 11:38:11.605545
 */
 
 //! Release keys and the proof every update carries: a signature in minisign's format over the file's BLAKE2b-512
@@ -95,6 +95,28 @@ pub fn trusted_keys() -> Result<Vec<PublicKey>, KeyError> {
     built_in_keys()
 }
 
+/// The keys the elevated helper checks a release with: never one from the environment, which a user can set for the
+/// administrator's copy too, so only what is compiled into the program. That is the built-in keys, or in a debug build
+/// the `TIMTAPPER_UPDATE_KEY` it was compiled with (the all-users update test's; a release build has none).
+///
+/// # Errors
+/// [`KeyError`] when a key is malformed.
+pub fn helper_keys() -> Result<Vec<PublicKey>, KeyError> {
+    helper_keys_from(if cfg!(debug_assertions) {
+        option_env!("TIMTAPPER_UPDATE_KEY")
+    } else {
+        None
+    })
+}
+
+/// [`helper_keys`] given the compiled-in test key, if any.
+fn helper_keys_from(compiled: Option<&str>) -> Result<Vec<PublicKey>, KeyError> {
+    match compiled {
+        Some(key) => Ok(vec![PublicKey::from_hex(key)?]),
+        None => built_in_keys(),
+    }
+}
+
 /// The keys compiled into the program, and no other: what a release is checked against outside a debug build's
 /// override (`timtapper-sign verify` uses these unless it is told another key).
 ///
@@ -166,4 +188,18 @@ pub fn from_hex(text: &str) -> Option<Vec<u8>> {
         .step_by(2)
         .map(|i| u8::from_str_radix(&text[i..i + 2], 16).ok())
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_helper_trusts_a_compiled_in_test_key_instead_of_the_release_keys_else_only_those() {
+        let built_in = built_in_keys().expect("valid");
+        assert_eq!(helper_keys_from(None), Ok(built_in));
+        let test_key = PublicKey::from_hex(RELEASE_KEYS[1]).expect("valid");
+        assert_eq!(helper_keys_from(Some(RELEASE_KEYS[1])), Ok(vec![test_key]));
+        assert!(helper_keys_from(Some("not hex")).is_err());
+    }
 }

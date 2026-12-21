@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/21 09:51:16.268789
++ Revised: 	2026/12/21 11:38:11.481189
 -->
 
 # Changelog
@@ -15,6 +15,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Fixed
 
 - The Android screen tests no longer fail on some emulator boots with every narrow screen 19 px too tall
+- The all-users update test passes: the elevated helper of a test build trusts the key compiled into it (a release build still trusts only the release keys, and no build takes one from the environment)
 
 ## [2.5.1] — 2026-12-21
 
