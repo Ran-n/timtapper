@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/21 08:11:48.954974
++ Revised: 	2026/12/21 09:51:16.236276
 -->
 
 # Development guide
@@ -728,7 +728,7 @@ emulate, so the driver moves its cloaked window to a monitor at 100 % when it st
 when there is none (`crates/app/timtapper/src/driver/window.rs`). The emulator's system bars
 differ by 8 px from one boot to the next, and the page takes the space between them (2202 or 2210 px), so the Android
 driver sizes the display until that space is the 1080 × 2210 px the baselines were drawn at (`APP_AREA` in
-`tests/rendered_rust/rs_android.py`, through `Phone.size_app`; `Phone.close` puts the size back). The web's scrolled
+`tests/rendered_rust/rs_android.py`, through `Phone.size_app`; `Phone.close` puts the size back). After a resize `dumpsys window` still lists some windows' bars at the old width, first on some boots, so the bars are read only at the display's current width (`bars_at` in `tests/rendered_rust/android_phone.py`); reading the first ones made every narrow capture 19 px taller on those boots. The web's scrolled
 screens moved by 1 px on 2026-12-08 and back on 2026-12-10 (the page's scroll offset, 264 against 265; same Edge,
 no field trial involved, cause not found). Also on 2026-12-10 the Windows window began drawing the themed thin
 scrollbar its CSS asks for, where the baselines of 2026-12-08 held WebView2's grey default (same WebView2 158).
