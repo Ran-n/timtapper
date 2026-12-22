@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/22 14:26:43.440934
++ Revised: 	2026/12/22 16:24:01.230253
 -->
 
 # TODO
@@ -12,9 +12,9 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **31** | **2** |
+| **33** | **2** |
 
-Next item number: 55
+Next item number: 57
 
 ## Index
 
@@ -49,6 +49,8 @@ Next item number: 55
 - [52. Today's TCG+ events are imported and followed by themselves](#52-todays-tcg-events-are-imported-and-followed-by-themselves)
 - [53. Short, specific names for imported events](#53-short-specific-names-for-imported-events)
 - [54. The leader's card code on the Events list cards](#54-the-leaders-card-code-on-the-events-list-cards)
+- [55. Upcoming TCG+ events near your stores](#55-upcoming-tcg-events-near-your-stores)
+- [56. Enter and withdraw TCG+ events from Timtapper](#56-enter-and-withdraw-tcg-events-from-timtapper)
 
 ## Adding an item
 
@@ -1958,3 +1960,135 @@ the name alone doesn't say which one; the code (`OP05-060`) does.
 ### Done when
 - [ ] Each card shows name · code, and the code is never cut at 360 px.
 - [ ] Baselines redrawn and looked at on three targets.
+
+## 55. Upcoming TCG+ events near your stores
+
+**Why:** the user, 2026-12-22: "in fact, you should allow users to register to events, like another app does".
+Entering an event (item 56) first needs a way to find it. From TCG+ lists only the person's own events (entered and
+past). The user's other app, another_app, finds them with TCG+'s public event search, the one the TCG+ website uses,
+which needs no account: `GET https://api.bandai-tcg-plus.com/api/user/event/list?game_title_id=4&current_lat=<lat>
+&current_lng=<lng>&start_date=<YYYY-MM-DD>&end_date=<YYYY-MM-DD>&limit=<n>&order=1&distance=<km>&offset=<n>`, answering
+`{"success": {"event_list": [...], "total": N}}`. Each event has `start_datetime` (local wall time) and `timezone`,
+`apply_start_datetime`, `event_place_geo` `{"x": lat, "y": lng}` (`place_geo` as fallback), `entryFee` as text
+("7.000") with `entry_fee_currency_code`, `is_arriving_first` (false means a lottery) and `is_capacity_hidden`.
+Online events have no venue. Read another_app's `crates/platform/tcg-plus/src/parser.rs` and `source.rs` (the user's
+own code, reusable). It must not be named in this public repo.
+**Goal:** a new **Upcoming** tab on From TCG+ lists the One Piece events of the coming weeks around the stores the
+person plays at: date, store, type, fee, places taken, and whether entry is open, first-come or lottery.
+
+### Behaviour
+- **Where to search:** the stores of the person's own TCG+ events. Their coordinates come from each past event's
+  details (`event/{id}`'s `event_place_geo`, already fetched by imports; keep them per store). The default centre is the
+  most-played store; Settings › Bandai TCG+ offers "Search around" (a list of those stores) and a radius (5, 10, 25 or
+  50 km, default 25). No device location and no geocoding service, so no new third party and no location permission.
+- **What shows:** events from today to 4 weeks ahead, soonest first. Each row shows date and time (in the event's
+  timezone), short name (item 53's rule), store, type tag, fee ("7,00 €" formatted by the app's locale), places
+  ("12/32", or nothing when `is_capacity_hidden`), and a state chip: "Entry opens <date time>", "Open", "Lottery",
+  "Full", or "Entered" when it is in the person's entered list.
+- **Paging and pacing:** pages through the client's pacer (item 34's lanes, background). The list is kept like item 35's
+  and refreshed on open.
+- **Nothing found:** "No events in the next 4 weeks within 25 km of <store>." with the radius setting a tap away.
+- **Privacy:** the search's coordinates are a store's, not the person's. Still, the query string is never logged
+  (log counts only), as in another_app.
+
+### Out of scope
+- Entering (item 56). Notifications of new events.
+
+### Implementation
+1. `crates/platform/tcg_plus`: `search_events(EventSearch { lat, lng, from, to, km }, Page)` and its answer type
+   (`answers/event_list.rs`), ported from another_app's parser, with fixtures from an anonymised real answer (one live
+   public search, paced, saved only in the scratchpad).
+2. Store coordinates: the import keeps `event_place_geo` per store. Use item 42's store field plus a small
+   `store_place` table (store name, lat, lng, last seen) in the next schema revision. Fill it on import and refresh.
+3. App wiring (`owner.rs` background lane; `port.rs`) and the UI tab in `crates/ui/tcg_plus/src/screen.rs` (tabs: Mine,
+   Upcoming), the settings in Settings › Bandai TCG+ (item 33's card).
+4. Strings in en, es and gl, sorted by key; `metadata -m` on every edited file.
+
+### Tests
+- Parser unit tests (from the anonymised fixture): fee text and currency, timezone, a lottery, a hidden capacity, an
+  online event skipped, a bad item skipped with a warning.
+- Query: built from the setting; never logged (a log-capture test).
+- Owner tests with the fake TCG+: paging, kept list, entered events marked.
+- Rendered: the Upcoming tab with the fake's events, three targets, light and dark.
+
+### Docs
+- `docs/user-guide.md` (Bandai TCG+): Upcoming, Search around, the radius.
+- `docs/development.md`: the search call and the store places.
+- `PRIVACY.md`: the search sends a store's coordinates to TCG+.
+- `CHANGELOG.md`: "From TCG+ shows upcoming events around your stores".
+
+### Done when
+- [ ] Upcoming lists the next 4 weeks' events around the chosen store, with fee, places and entry state.
+- [ ] Tests green on three targets.
+
+## 56. Enter and withdraw TCG+ events from Timtapper
+
+**Why:** the user, 2026-12-22: "in fact, you should allow users to register to events, like another app does". After
+item 55 (finding events). Timtapper has only ever read from TCG+. The app, README.md line 58, docs/user-guide.md
+("It only reads") and Settings all say so. Entering an event is a write on the person's own account, which they now
+ask for. another_app does it with the calls TCG+'s own website makes (its `crates/platform/tcg-plus/src/account.rs`
+and `account/*.rs`; reusable, but never named in this repo):
+- `GET /api/user/event/{id}` and `GET /api/user/event/{id}/before_application_questionnaire`: the entry conditions
+  and the questions asked before entering;
+- `POST /api/user/event/apply/{id}` with `{"questionnaire_items": [{"id", "answer", "title"}...]}` sorted by id: entered
+  (`team_status` "alternate winning" means the waiting list), or a refusal (`not_registered_address`, new terms,
+  already entered, an entry in another event within two hours). A refusal comes as `{"error": {"code": 400,
+  "validations": {...}}}`, each `"messageCode|{json}"`, turned into words (another_app `refusals.rs`);
+- `DELETE /api/user/{id}/register`: withdrawn. It needs `X-Accept-Version: v1` since October 2026, else 404 "no
+  route". Try the entry's own `id` from the entered list first, then the event's id. Never use an id that belongs to
+  another entry. When neither has a route, open the TCG+ page in the sign-in window to withdraw there, then re-read
+  the entered list;
+- writes are sent once and one at a time, never retried by themselves.
+
+**Goal:** on an Upcoming event (item 55), or an entered one, the person can **Enter** (answering TCG+'s questions
+in the app) and **Withdraw**, with TCG+'s answer in plain words.
+
+### Behaviour
+- **Enter:** the row's **Enter** opens an inline panel (no dialog). It shows the fee and when the event starts, then
+  TCG+'s questions (choice, several choices, text: the types another_app supports). Then **Enter this event**, the
+  primary button. Unknown question types or follow-up questions (`sub_questions`) say "Answer this event's questions
+  on TCG+" and open the event's TCG+ page in the sign-in window. Afterwards, the entered list is re-read.
+- **Results in words:** "You're in", "You're on the waiting list", or the refusal's sentence (all three languages).
+  A refusal for new terms names the fix ("Accept TCG+'s new terms on the TCG+ page") with the page a tap away.
+- **Withdraw:** **Withdraw** with an inline "Withdraw from <event>?" confirm, since it can lose a place. The fallback
+  is the TCG+ page as described.
+- **Entered events** show "Entered" or "Waiting list" in Upcoming and Mine. Item 52 then imports and follows them on
+  the day.
+- **Wording:** every "only reads" sentence changes to say Timtapper reads your events and enters or withdraws only when
+  you tap Enter or Withdraw (Settings, README, user guide, PRIVACY).
+- **Logging:** the outcome and the event id, never answers or tokens (answers are counted).
+
+### Out of scope
+- Automatic entry at the second registration opens (another_app's armed entries): a later idea if wanted.
+- Entering for other players.
+
+### Implementation
+1. `crates/platform/tcg_plus`: `conditions`, `questionnaire`, `apply(id, answers)`, `withdraw(entry_id, event_id)`, and
+   the refusal parsing, ported from another_app with its tests. Writes bypass the read retries and go through the
+   pacer once.
+2. The sign-in window crate (`crates/platform/tcg_plus_session`): `visit(url)` opens an authenticated TCG+ page and
+   hands back a renewed token if the page refreshed it (another_app's `cancel_on_site`).
+3. App wiring (urgent lane, item 34) and UI: the panel in `crates/ui/tcg_plus/src/rows.rs` (or a new `entry_panel.rs`),
+   the withdraw confirm.
+4. Wording changes in `crates/model/i18n/src/locales/{en,es,gl}.rs`, README.md, docs/user-guide.md, PRIVACY.md.
+5. `metadata -m` on every edited file; clippy, fmt and wasm check clean.
+
+### Tests
+- Unit: request bodies (answers sorted, each type's shape), refusal codes to words, the withdraw id choice (never
+  another entry's id).
+- Owner tests with the fake TCG+ (`tests/rendered_rust/fake_tcg_plus.py` gains apply/withdraw/questionnaire routes and
+  their refusals): entered, waiting list, new-terms refusal, withdraw with 404 fallback.
+- Rendered: enter with a questionnaire, see "You're in"; withdraw with confirm; three targets, light and dark.
+- No live write test on the user's account. The user tries one real entry themselves, and that check is written into
+  `docs/development.md` with its date.
+
+### Docs
+- `docs/user-guide.md` (Bandai TCG+): entering, the questions, waiting list, withdrawing.
+- `docs/development.md`: the write calls, their rules, and that writes are never retried.
+- `PRIVACY.md` and `README.md`: the new wording.
+- `CHANGELOG.md`: "Enter and withdraw TCG+ events from Timtapper, with TCG+'s questions answered in the app".
+
+### Done when
+- [ ] Enter and Withdraw work against the fake, with every outcome in words.
+- [ ] The read-only wording is gone everywhere; tests green on three targets.
+- [ ] The user has entered one real event through the app (recorded in docs).
