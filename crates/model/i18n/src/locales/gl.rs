@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/22 23:20:17.804191
++ Revised: 	2026/12/22 23:32:22.964046
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -363,6 +363,12 @@ pub static GL: &[(&str, &str)] = &[
     (
         "Round {round} is paired: vs. {name}",
         "A ronda {round} está emparellada: vs. {name}",
+    ),
+    ("Round {round}, table {table}", "Ronda {round}, mesa {table}"),
+    ("Round {round}, {name}", "Ronda {round}, {name}"),
+    (
+        "Round {round}, {name}, table {table}",
+        "Ronda {round}, {name}, mesa {table}",
     ),
     ("Rounds", "Roldas"),
     (

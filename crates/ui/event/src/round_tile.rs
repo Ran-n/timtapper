@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.117571
-+ Revised: 	2026/12/22 17:46:30.349126
++ Revised: 	2026/12/22 23:32:22.393297
 */
 
 //! One round as an expandable tile (the Python app's (1.5.0) `ui/event_view.py`'s `_round_tile`, `_round_label`): the
@@ -21,8 +21,8 @@ use timtapper_ui_shared::{
 use crate::{
     badges::{GameLines, Indicators},
     edits::Edits,
+    named_opponent::{NamedOpponent, is_named, toggle_label},
     round_editors::{RoundEditors, open_opponent_picker},
-    tcg::{TcgTag, round_gathered},
 };
 
 /// Round `round`'s tile; `open` holds the round numbers the person opened.
@@ -31,33 +31,10 @@ pub fn RoundTile(round: Round, edits: Edits, open: Signal<BTreeSet<u32>>) -> Ele
     let round_no = round.round_no;
     let is_open = open.read().contains(&round_no);
     let played_bo3 = round.best_of == 3 && round.kind != Kind::Bye;
-    let mut open = open;
-    let toggle = move |_| {
-        let mut opened = open.write();
-        if !opened.remove(&round_no) {
-            opened.insert(round_no);
-        }
-    };
-    // The toggle is a button of its own; the badges beside and below it are siblings, not children, since a button
-    // may hold no other control. The toggle's overlay covers the head, so a tap on a badge's bare area still opens the
-    // round, while each badge button (`.cycler`) sits above the overlay and takes its own tap.
-    // the `open` class has no style of its own: the rendered tests wait for it (`[data-testid=round-N].open`)
     rsx! {
         div { class: if is_open { "round-tile open" } else { "round-tile" }, "data-testid": "round-{round_no}",
             div { class: "round-head",
-                div { class: "round-title", "data-testid": "round-title",
-                    button { class: "round-toggle", "aria-expanded": "{is_open}", "data-testid": "round-head", onclick: toggle,
-                        RoundLabel { round_no, kind: round.kind }
-                        Opponent { round: round.clone() }
-                    }
-                    Indicators { round: round.clone(), edits: edits.clone() }
-                    if round.kind != Kind::Bye && round.opponent.is_none() {
-                        LeaderToFill { round_no, edits: edits.clone() }
-                    }
-                }
-                if round.kind != Kind::Bye && (round.opponent_name.is_some() || round.table_no.is_some()) {
-                    GatheredLine { round: round.clone() }
-                }
+                RoundTitle { round: round.clone(), edits: edits.clone(), open }
                 if played_bo3 {
                     GameLines { round: round.clone(), edits: edits.clone() }
                 }
@@ -67,6 +44,45 @@ pub fn RoundTile(round: Round, edits: Edits, open: Signal<BTreeSet<u32>>) -> Ele
             }
             if is_open {
                 RoundEditors { round, edits, open }
+            }
+        }
+    }
+}
+
+/// The top line of a round: the toggle (round number and, for a hand-made round, the leader), the named opponent's block
+/// for a round TCG+ gave one, and the badges. The toggle is a button of its own; the badges and the named block beside it
+/// are siblings, not children, since a button may hold no other control. The toggle's overlay covers the head, so a tap
+/// on a badge's bare area still opens the round, while each badge button (`.cycler`) sits above the overlay and takes its
+/// own tap. The `open` class has no style of its own: the rendered tests wait for it (`[data-testid=round-N].open`).
+#[component]
+fn RoundTitle(round: Round, edits: Edits, open: Signal<BTreeSet<u32>>) -> Element {
+    let appearance = use_appearance();
+    let round_no = round.round_no;
+    let is_open = open.read().contains(&round_no);
+    let named = is_named(&round);
+    let label = toggle_label(&round, appearance);
+    let mut open = open;
+    let toggle = move |_| {
+        let mut opened = open.write();
+        if !opened.remove(&round_no) {
+            opened.insert(round_no);
+        }
+    };
+    rsx! {
+        div { class: "round-title", "data-testid": "round-title",
+            button { class: if named { "round-toggle named" } else { "round-toggle" }, "aria-expanded": "{is_open}",
+                "aria-label": label, "data-testid": "round-head", onclick: toggle,
+                RoundLabel { round_no, kind: round.kind }
+                if !named {
+                    Opponent { round: round.clone() }
+                }
+            }
+            if named {
+                NamedOpponent { round: round.clone(), edits: edits.clone() }
+            }
+            Indicators { round: round.clone(), edits: edits.clone() }
+            if round.kind != Kind::Bye && round.opponent.is_none() && !named {
+                LeaderToFill { round_no, edits }
             }
         }
     }
@@ -105,7 +121,7 @@ fn Opponent(round: Round) -> Element {
 /// The prompt on a round whose opponent's leader isn't picked (a round TCG+ gave, which never carries a leader): a
 /// button of its own beside the badges, opening the leader picker.
 #[component]
-fn LeaderToFill(round_no: u32, edits: Edits) -> Element {
+pub(crate) fn LeaderToFill(round_no: u32, edits: Edits) -> Element {
     let appearance = use_appearance();
     let picker = use_picker();
     let title = appearance.tr("Opponent's leader");
@@ -114,27 +130,6 @@ fn LeaderToFill(round_no: u32, edits: Edits) -> Element {
             onclick: move |_| open_opponent_picker(&edits, picker, title.clone(), round_no),
             IconView { icon: icons::SWAP_HORIZ, size: 16.0 }
             {appearance.tr("Leader to fill")}
-        }
-    }
-}
-
-/// The table and the opponent's name of a round TCG+ gave: "Table 12 · Alex Tester", tagged where it came from TCG+.
-#[component]
-fn GatheredLine(round: Round) -> Element {
-    let appearance = use_appearance();
-    let table = round
-        .table_no
-        .clone()
-        .map(|t| fill(&appearance.tr("Table {table}"), &[("table", &t)]));
-    let text = [table, round.opponent_name.clone()]
-        .into_iter()
-        .flatten()
-        .collect::<Vec<_>>()
-        .join(" · ");
-    rsx! {
-        p { class: "row-gathered", "data-testid": "row-gathered",
-            TcgTag { provenance: round_gathered(&round) }
-            span { "{text}" }
         }
     }
 }

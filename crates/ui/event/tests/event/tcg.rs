@@ -112,7 +112,7 @@ fn an_imported_event_tags_its_gathered_fields_and_says_when_it_was_updated() {
     let html = page(&setup, id);
     assert!(tags(&html) >= 3, "name, type, date and the round are TCG+'s: {html}");
     assert!(html.contains("Last updated from TCG+"), "{html}");
-    assert!(html.contains("data-testid=\"row-gathered\""), "{html}");
+    assert!(html.contains("data-testid=\"opponent-name\""), "{html}");
     assert!(html.contains("Table 12"), "{html}");
     assert!(html.contains("Alex Tester"), "{html}");
 }
