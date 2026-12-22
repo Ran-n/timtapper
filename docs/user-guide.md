@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/21 17:09:30.225615
++ Revised: 	2026/12/22 11:39:19.241390
 -->
 
 # User guide
@@ -11,7 +11,7 @@
 What every screen does and why it behaves the way it does. New to Timtapper? The README's
 [Getting started](../README.md#getting-started) takes five steps; come back here for the details.
 
-[Events](#events) · [Rounds](#rounds) · [Stats](#stats) · [Share images](#share-images) · [Updates](#updates) ·
+[Events](#events) · [Stats](#stats) · [Share images](#share-images) · [Updates](#updates) ·
 [In the browser](#in-the-browser) · [Backup](#backup) · [Troubleshooting](#troubleshooting) · [Help](#help)
 
 ## Events

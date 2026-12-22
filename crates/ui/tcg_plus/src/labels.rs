@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.058549
-+ Revised: 	2026/12/21 16:10:32.894351
++ Revised: 	2026/12/22 11:46:20.117368
 */
 
 //! The screens' sentences, built from the port's answers. Each is a pure function of its values and the translation,
@@ -57,7 +57,7 @@ pub fn live_text(update: &LiveUpdate, tr: Translate<'_>) -> String {
     }
 }
 
-/// "Round N is paired: table T vs. <name>", or the table-less and bye/loss forms.
+/// "Round N is paired: table T vs. `<name>`", or the table-less and bye/loss forms.
 fn paired_text(round: u32, table: Option<&str>, opponent: &PairedWith, tr: Translate<'_>) -> String {
     let round = round.to_string();
     match (opponent, table) {

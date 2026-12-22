@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:25:07.819600
-#+ Revised: 	2026/12/20 12:27:08.782996
+#+ Revised: 	2026/12/22 11:39:19.269480
 # ------------------------------------------------------------------------------
 
 # The Rust workspace's coverage gates (python packaging/rust_coverage.py lines | branches). A gate only goes up:
@@ -47,8 +47,11 @@ packages = [
     "timtapper-i18n",
     "timtapper-share",
     "timtapper-stats",
+    "timtapper-standings",
+    "timtapper-tcg-import",
     "timtapper-catalog-fetch",
     "timtapper-tcg-plus",
+    "timtapper-tcg-importer",
     "timtapper-bounded-body",
     "timtapper-clock",
     "timtapper-lifecycle",
@@ -68,6 +71,18 @@ why = "the app's wiring: what it does shows only in the running app, which tests
 [[mutants.skip]]
 package = "timtapper-android"
 why = "JNI calls into Android: it builds and runs only on a phone (tests/rendered_rust's Android runs)"
+
+[[mutants.skip]]
+package = "timtapper-ui-tcg-plus"
+why = "Dioxus components: their handlers run only in a drawn page, which tests/rendered_rust drives (test_rs_tcg_plus*.py)"
+
+[[mutants.skip]]
+package = "timtapper-platform-notify"
+why = "Windows toasts and Android notifications: each call is the system's, checked by its own Windows test and the rendered live-notice tests"
+
+[[mutants.skip]]
+package = "timtapper-tcg-plus-session"
+why = "the sign-in window (WebView2, Android WebView) and the system's credential store: only a real window and vault run it, which the rendered sign-in tests drive"
 
 [[mutants.skip]]
 package = "timtapper-ui-shared"
