@@ -71,7 +71,7 @@ max-bool-expr = 5
 
 # the scripts put their own folders on sys.path, so these top-level modules are ours
 [tool.ruff.lint.isort]
-known-first-party = ["android_phone", "draw_logo", "rs_targets", "rs_checks", "rs_windows", "rs_web", "rs_android", "rs_cdp_relay", "rs_win_dialog", "release_env", "release_files", "release_notes", "activity", "app_icon", "launcher_icon", "start_screen", "signing", "build", "build_driven", "licences", "plain_app", "rust_coverage", "rust_mutants", "screenshots", "self_update_release", "test_start_time", "sdk_level", "appended_assets", "webview_floor"]
+known-first-party = ["android_display", "android_phone", "draw_logo", "rs_targets", "rs_checks", "rs_windows", "rs_web", "rs_android", "rs_cdp_relay", "rs_win_dialog", "release_env", "release_files", "release_notes", "activity", "app_icon", "launcher_icon", "start_screen", "signing", "build", "build_driven", "licences", "plain_app", "rust_coverage", "rust_mutants", "screenshots", "self_update_release", "test_start_time", "sdk_level", "appended_assets", "webview_floor"]
 
 [tool.ruff.format]
 quote-style = "double"

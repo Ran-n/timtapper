@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/21 22:49:31.336043
++ Revised: 	2026/12/22 03:16:07.945017
 -->
 
 # Changelog
@@ -31,7 +31,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Fixed
 
 - The all-users update test passes: the elevated helper of a test build trusts the key compiled into it (a release build still trusts only the release keys, and no build takes one from the environment)
-- The Android screen tests no longer fail on some emulator boots with every narrow screen 19 px too tall
+- The Android screen tests size the emulator's page to 1080 × 2210 px on every boot (the status bar's frame lags its cutout after a resize, so the size settled too early), and the dark-theme test's setting reaches Android (it was stored with literal quotes)
 
 ## [2.5.1] — 2026-12-21
 

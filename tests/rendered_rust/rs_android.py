@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.750907
-Revised: 2026/12/21 21:22:28.519039
+Revised: 2026/12/22 03:12:07.238865
 
 The driven APK (`com.breren.timtapper.driven`) on an Android emulator, driven through its WebView's developer tools
 socket, forwarded by adb. tests/rendered_rust/android_phone.py boots the emulator headless when none runs; everything
@@ -14,6 +14,8 @@ import logging
 import time
 from contextlib import ExitStack
 from pathlib import Path
+
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from rs_cdp_relay import CdpRelay
 from rs_targets import BOOT_TIMEOUT, DX_OUT, DriverError, Target, free_port
@@ -63,7 +65,7 @@ class AndroidTarget(Target):
 
     def _start(self, playwright) -> None:
         """The app started, its WebView's developer tools forwarded and relayed, and Playwright on its page."""
-        self.phone.shell("am", "start", "-W", "-n", ACTIVITY)
+        self.phone.shell("am", "start", "-n", ACTIVITY)  # no -W: the readiness waits below are the driver's own
         socket_name = self._devtools_socket()
         self.port = free_port()
         self.phone.run("forward", f"tcp:{self.port}", f"localabstract:{socket_name}")
@@ -77,12 +79,29 @@ class AndroidTarget(Target):
         phone has it. (A width set through DevTools changes `innerWidth` but not the WebView's layout, so the captures
         were the wide page cut off at 360.)"""
         width = NARROW if window_width else round(APP_AREA[0] / self.phone.scale)
+        # a field the last case left focused keeps the input method's strip (126 px) over the page: the page is
+        # shorter than its baseline until the field lets go, so it lets go before the layout is checked
+        self.page.evaluate("() => document.activeElement && document.activeElement.blur()")
         if width != self.width:
             self.phone.size_app(width if window_width else APP_AREA[0] / self.phone.scale, self._height())
             self.width = width
-        # the WebView rounds its width up to whole dp: 412.19 on the 411.43 dp phone
-        laid_out = "width => Math.abs(document.documentElement.getBoundingClientRect().width - width) < 2"
-        self.page.wait_for_function(laid_out, arg=width)
+        # the WebView rounds its width up to whole dp: 412.19 on the 411.43 dp phone. Its height is checked too: the
+        # page is the display between the bars, so a height taken from stale bars shows here (the captures were 19 px
+        # taller than their baselines on some boots).
+        laid_out = (
+            "([width, height]) => Math.abs(document.documentElement.getBoundingClientRect().width - width) < 2"
+            " && Math.abs(window.innerHeight - height) < 2"
+        )
+        try:
+            self.page.wait_for_function(laid_out, arg=[width, self._height()])
+        except PlaywrightTimeoutError as error:
+            measured = self.page.evaluate(
+                "() => [document.documentElement.getBoundingClientRect().width, window.innerHeight]"
+            )
+            raise DriverError(
+                f"the WebView never laid out {width} x {self._height():.1f} dp (it measured {measured}; the display is "
+                f"{self.phone.display_width()} px wide, its bars {self.phone.insets})"
+            ) from error
 
     def _height(self) -> float:
         return APP_AREA[1] / self.phone.scale
@@ -181,7 +200,7 @@ class AndroidTarget(Target):
         pid = self.phone.shell("pidof", PACKAGE, check=False).strip()
         if not pid:
             raise DriverError("the app is no longer running")
-        self.phone.shell("am", "start", "-W", "-n", ACTIVITY)
+        self.phone.shell("am", "start", "-n", ACTIVITY)  # no -W: the readiness waits below are the driver's own
         if self.phone.shell("pidof", PACKAGE, check=False).strip() != pid:
             raise DriverError("the app was started again: it had died")
         self.settle()
