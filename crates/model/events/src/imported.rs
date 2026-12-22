@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:38.152186
-+ Revised: 	2026/12/22 18:26:24.735133
++ Revised: 	2026/12/22 19:47:44.903766
 */
 
 //! An event as gathered from Bandai TCG+, ready for storage: what the importer's mapping (not in this crate) produces.
@@ -50,6 +50,8 @@ pub struct ImportedEvent {
     pub leader: Option<String>,
     /// Free text.
     pub notes: String,
+    /// Where it was held, as TCG+ gives the organiser.
+    pub store: String,
     /// Where you finished.
     pub placement: Option<u32>,
     /// How many entered.
@@ -75,6 +77,7 @@ impl EventChange {
             date: Some(incoming.date.clone()),
             leader: Some(incoming.leader.clone()),
             notes: Some(incoming.notes.clone()),
+            store: Some(incoming.store.clone()),
             placement: Some(incoming.placement),
             players: Some(incoming.players),
             dropped: Some(incoming.dropped),
@@ -95,6 +98,7 @@ impl EventChange {
             EventField::Date => self.date = None,
             EventField::Leader => self.leader = None,
             EventField::Notes => self.notes = None,
+            EventField::Store => self.store = None,
             EventField::Placement => self.placement = None,
             EventField::Players => self.players = None,
             EventField::Dropped => self.dropped = None,

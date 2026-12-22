@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:26.943615
-+ Revised: 	2026/12/22 17:06:02.805795
++ Revised: 	2026/12/22 19:47:45.261127
 */
 
 //! Builders for the stats tests, shaped like the Python tests' `rnd`, `bo3`, `bye` and `ev` helpers. Leaders are
@@ -91,6 +91,7 @@ pub fn ev(id: i64, rounds: Vec<Round>) -> Event {
         date: "2026-01-01".into(),
         leader: Some(leader(1)),
         notes: String::new(),
+        store: String::new(),
         rounds,
         placement: None,
         players: None,

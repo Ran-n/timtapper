@@ -11,6 +11,13 @@
 -- date); an event dated today or later stays in progress.
 ALTER TABLE event ADD COLUMN finished INTEGER NOT NULL DEFAULT 0 CHECK (finished IN (0, 1));
 
+-- An event's store (item 42). A gathered event's notes held TCG+'s organiser (2.6.0 wrote nothing else there), so
+-- notes the person never edited that fit the store's width move to the store field; anything else stays in the notes.
+ALTER TABLE event ADD COLUMN store TEXT NOT NULL DEFAULT '' CHECK (length(store) <= 120);
+UPDATE event SET store = trim(notes), notes = ''
+    WHERE source = 'tcg_plus' AND trim(notes) <> '' AND length(trim(notes)) <= 120
+    AND NOT EXISTS (SELECT 1 FROM user_edit u WHERE u.entity = 'event' AND u.entity_id = event.id AND u.field = 'notes');
+
 -- user_edit's CHECK learns the event field `finished`. SQLite can't alter a CHECK, so the table is rebuilt; the
 -- two deleted-marks triggers refer to it, so they are dropped first and made again after the rename.
 DROP TRIGGER IF EXISTS trg_event_deleted_marks;
@@ -23,7 +30,7 @@ CREATE TABLE user_edit_0008 (
 	PRIMARY KEY (entity, entity_id, field),
 	CONSTRAINT ck_user_edit_entity CHECK (entity IN ('event', 'match')),
 	CONSTRAINT ck_user_edit_field CHECK (
-		(entity = 'event' AND field IN ('name', 'event_type', 'date', 'leader', 'notes', 'placement', 'players', 'dropped', 'set', 'finished'))
+		(entity = 'event' AND field IN ('name', 'event_type', 'date', 'leader', 'notes', 'placement', 'players', 'dropped', 'set', 'finished', 'store'))
 		OR (entity = 'match' AND field IN ('kind', 'best_of', 'opponent', 'notes',
 			'results:1', 'results:2', 'results:3', 'turn_order:1', 'turn_order:2', 'turn_order:3'))
 	)

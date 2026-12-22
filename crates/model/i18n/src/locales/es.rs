@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/22 17:06:00.478662
++ Revised: 	2026/12/22 19:47:45.087465
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -25,6 +25,7 @@ pub static ES: &[(&str, &str)] = &[
     ("About", "Acerca de"),
     ("Add a bye", "Añadir un bye"),
     ("Add round", "Añadir ronda"),
+    ("Add the store", "Añade la tienda"),
     ("All event types", "Todos los tipos de evento"),
     ("All leaders", "Todos los líderes"),
     ("All sets", "Todos los sets"),
@@ -388,6 +389,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Standings", "Clasificación"),
     ("Stats", "Estadísticas"),
     ("Stop skipping {version}", "Dejar de omitir {version}"),
+    ("Store", "Tienda"),
     ("Store Championship", "Store Championship"),
     ("Store Championship #{n}", "Store Championship #{n}"),
     ("Store Treasure Cup", "Store Treasure Cup"),

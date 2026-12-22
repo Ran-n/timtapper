@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 18:30:00.000000
-+ Revised: 	2026/12/22 18:26:29.746503
++ Revised: 	2026/12/22 19:47:45.844990
 */
 
 //! Where the data came from, on the event screen: the TCG+ tags, the "last updated" line, the leader prompt, the
@@ -60,6 +60,7 @@ fn imported(setup: &timtapper_ui_shared::test_support::Setup) -> i64 {
             date: "2026-12-21".into(),
             leader: None,
             notes: String::new(),
+            store: String::new(),
             placement: None,
             players: Some(32),
             dropped: false,

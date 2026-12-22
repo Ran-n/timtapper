@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:39.811283
-+ Revised: 	2026/12/22 17:46:25.959708
++ Revised: 	2026/12/22 19:47:44.964962
 */
 
 //! Where an event or round came from (typed by hand, or gathered from Bandai TCG+), and which of an imported event's
@@ -61,11 +61,13 @@ pub enum EventField {
     SetCode,
     /// Finished or reopened by hand.
     Finished,
+    /// Where it was held, typed by hand.
+    Store,
 }
 
 impl EventField {
     /// Every field, in the order of the stored keys.
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Name,
         Self::EventType,
         Self::Date,
@@ -76,6 +78,7 @@ impl EventField {
         Self::Dropped,
         Self::SetCode,
         Self::Finished,
+        Self::Store,
     ];
 
     /// The stored key (`user_edit.field`).
@@ -92,6 +95,7 @@ impl EventField {
             Self::Dropped => "dropped",
             Self::SetCode => "set",
             Self::Finished => "finished",
+            Self::Store => "store",
         }
     }
 

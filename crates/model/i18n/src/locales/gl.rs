@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/22 17:06:01.178633
++ Revised: 	2026/12/22 19:47:45.119175
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -25,6 +25,7 @@ pub static GL: &[(&str, &str)] = &[
     ("About", "Acerca de"),
     ("Add a bye", "Engadir un bye"),
     ("Add round", "Engadir rolda"),
+    ("Add the store", "Engade a tenda"),
     ("All event types", "Todos os tipos de evento"),
     ("All leaders", "Todos os líderes"),
     ("All sets", "Todos os sets"),
@@ -388,6 +389,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Standings", "Clasificación"),
     ("Stats", "Estatísticas"),
     ("Stop skipping {version}", "Deixar de omitir {version}"),
+    ("Store", "Tenda"),
     ("Store Championship", "Store Championship"),
     ("Store Championship #{n}", "Store Championship #{n}"),
     ("Store Treasure Cup", "Store Treasure Cup"),

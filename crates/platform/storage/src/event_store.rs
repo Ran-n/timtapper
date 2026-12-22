@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.038173
-+ Revised: 	2026/12/22 18:26:25.075351
++ Revised: 	2026/12/22 19:47:45.388491
 */
 
 //! The events model's [`EventStore`] on SQLite. Every write runs in one transaction: a refused or failed change
@@ -77,6 +77,15 @@ impl EventStore for SqliteStore {
 
     fn delete_event(&mut self, id: i64) -> Result<(), StoreError> {
         self.in_transaction(|tx| write_event::delete(tx, id))
+    }
+
+    fn stores_used(&self) -> Result<Vec<String>, StoreError> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT store FROM event WHERE store <> '' GROUP BY store ORDER BY count(*) DESC, store LIMIT 20")
+            .map_err(|e| db_error(&e))?;
+        let rows = stmt.query_map([], |r| r.get(0)).map_err(|e| db_error(&e))?;
+        rows.collect::<Result<_, _>>().map_err(|e| db_error(&e))
     }
 
     fn finish_past_events(&mut self, today: &str) -> Result<usize, StoreError> {

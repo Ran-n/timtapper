@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/20 02:58:38.088405
-+ Revised: 	2026/12/22 17:06:01.700079
++ Revised: 	2026/12/22 19:47:45.153386
 */
 
 //! The labels the translated tables produce: event types and names, colours, standings, brackets, projections and the
@@ -74,6 +74,7 @@ fn at((placement, dropped): (Option<u32>, bool)) -> Event {
         date: "2026-12-02".into(),
         leader: None,
         notes: String::new(),
+        store: String::new(),
         rounds: vec![],
         placement,
         players: None,

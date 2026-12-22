@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 18:26:06.078758
-+ Revised: 	2026/12/22 18:26:06.078758
++ Revised: 	2026/12/22 19:47:45.576718
 */
 
 //! An imported event's finished state follows TCG+'s final results, except where the person reopened or finished it by
 //! hand; the day rule never closes an imported event, which TCG+ closes (item 40).
 
-use timtapper_events::{EventChange, EventStore};
+use timtapper_events::{EventChange, EventField, EventStore};
 
 use super::harness::{gathered, store_in};
 
@@ -43,4 +43,22 @@ fn a_running_imported_event_from_yesterday_stays_open_past_the_day_rule() {
         !store.event(id).expect("reads").finished,
         "TCG+ has no final results yet"
     );
+}
+
+#[test]
+fn a_store_the_person_typed_survives_a_refresh() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let mut store = store_in(dir.path());
+    let mut event = gathered(1);
+    event.store = "Sample Store".into();
+    let id = store.create_imported_event(&event).expect("created").id;
+    let typed = EventChange {
+        store: Some("My shop".into()),
+        ..EventChange::default()
+    };
+    store.update_event(id, &typed).expect("typed");
+    event.store = "TCG+ organiser".into();
+    let refreshed = store.merge_imported_event(id, &event).expect("refreshed");
+    assert_eq!(refreshed.store, "My shop", "the person's store is kept");
+    assert!(refreshed.user_set.contains(&EventField::Store));
 }

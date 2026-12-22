@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:03.623938
-+ Revised: 	2026/12/22 17:46:24.873791
++ Revised: 	2026/12/22 19:47:44.784734
 */
 
 //! Writing a backup: every event and round as one JSON file, format version 4. Versions 1 to 3 are laid out as the
@@ -32,6 +32,7 @@ struct EventOut<'a> {
     date: &'a str,
     leader: Option<&'a str>,
     notes: &'a str,
+    store: &'a str,
     placement: Option<u32>,
     players: Option<u32>,
     dropped: bool,
@@ -146,6 +147,7 @@ fn event<'a>(ev: &'a Event, standings: &'a [(u32, StandingRow)]) -> EventOut<'a>
         date: &ev.date,
         leader: ev.leader.as_ref().map(|l| l.code.as_str()),
         notes: &ev.notes,
+        store: &ev.store,
         placement: ev.placement,
         players: ev.players,
         dropped: ev.dropped,

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:16.416899
-+ Revised: 	2026/12/22 18:26:24.886822
++ Revised: 	2026/12/22 19:47:45.324885
 */
 
 //! The games of a round from TCG+'s counts and result: every case the rounds can show (draws, both-lose, automatic
@@ -113,4 +113,13 @@ fn a_final_result_makes_the_event_finished_and_a_running_one_is_not() {
     assert!(done.event.finished);
     let running_event = timtapper_tcg_import::map_event(&running(2), &crate::helpers::no_leader).expect("maps");
     assert!(!running_event.event.finished, "running whatever its date");
+}
+
+#[test]
+fn the_organiser_is_the_store_and_the_notes_stay_empty() {
+    let mut event = running(3);
+    event.organizer = Some("Sample Store".into());
+    let mapped = timtapper_tcg_import::map_event(&event, &crate::helpers::no_leader).expect("maps");
+    assert_eq!(mapped.event.store, "Sample Store");
+    assert_eq!(mapped.event.notes, "", "the notes are the person's alone");
 }

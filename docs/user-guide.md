@@ -21,7 +21,9 @@ Battle, team battles, Store Championship, Store Treasure Cup (a cup your store r
 regional-level one), Flagship Battle, Extra Grand Battle, regional, national and World Championship, plus your own
 testing sessions and "other".
 
-Each event has a name, date, your leader, notes, the set it was played in, where you finished and how many played.
+Each event has a name, a store (where it was held: type it, the stores you have used are offered), date, your leader,
+notes, the set it was played in, where you finished and how many played. A TCG+ import fills the store from TCG+'s
+organiser (with the TCG+ tag) and leaves the notes to you. The Events search finds an event by its store too.
 
 An event is **in progress** or **finished**. Tap **Finish event** under the rounds when it is over: a finished event
 shows a "Finished" tag, takes no new rounds (Add round and Add a bye go) and keeps its rounds editable. **Reopen** brings

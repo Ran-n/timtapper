@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.634479
-+ Revised: 	2026/12/22 17:05:57.081259
++ Revised: 	2026/12/22 19:47:44.873041
 */
 
 //! An event, its tier, and the record derived from its rounds.
@@ -85,6 +85,8 @@ pub struct Event {
     pub leader: Option<LeaderRef>,
     /// Free text.
     pub notes: String,
+    /// Where it was held: the store or venue (TCG+'s organiser for an import). At most 120 characters.
+    pub store: String,
     /// Its rounds, in order.
     pub rounds: Vec<Round>,
     /// Where you finished (1 = won); `None` when unknown.

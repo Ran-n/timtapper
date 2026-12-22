@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.870429
-+ Revised: 	2026/12/22 17:05:59.234563
++ Revised: 	2026/12/22 19:47:44.995736
 */
 
 //! What the app asks of the storage that keeps its events. The platform layer implements it with `SQLite`.
@@ -110,6 +110,12 @@ pub trait EventStore {
     /// # Errors
     /// [`StoreError::Database`].
     fn names_of_type(&self, event_type: EventType, except: Option<i64>) -> Result<Vec<String>, StoreError>;
+
+    /// The stores events were held at, the most used first (ties by name), for the suggestions while one is typed.
+    ///
+    /// # Errors
+    /// [`StoreError::Database`] when the read fails.
+    fn stores_used(&self) -> Result<Vec<String>, StoreError>;
 
     /// Your leader in the latest event that notes one: the default for a new event.
     ///

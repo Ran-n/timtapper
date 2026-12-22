@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.504512
-+ Revised: 	2026/12/22 17:05:56.219583
++ Revised: 	2026/12/22 19:47:44.813112
 */
 
 //! Every backup format the Python app wrote reads back, using its own golden files (copied from
@@ -178,6 +178,7 @@ fn event_with_rounds() -> timtapper_events::Event {
             name: "Roronoa Zoro".into(),
         }),
         notes: "rainy".into(),
+        store: String::new(),
         rounds: vec![swiss_round(), bye_round()],
         placement: Some(3),
         players: Some(32),
@@ -428,4 +429,23 @@ fn a_finished_event_exports_and_reads_back_finished() {
     .expect("exports");
     let back = parse_backup(&file).expect("reads back");
     assert_eq!(back[0].finished, Some(true), "a finished event stays finished");
+}
+
+#[test]
+fn a_store_exports_and_reads_back_and_an_older_file_has_none() {
+    let mut event = event_with_rounds();
+    event.store = "Sample Store".into();
+    let file = timtapper_backup::export_backup(
+        std::slice::from_ref(&event),
+        &std::collections::BTreeMap::new(),
+        "2026-12-22T00:00:00Z",
+    )
+    .expect("exports");
+    assert_eq!(parse_backup(&file).expect("reads back")[0].store, "Sample Store");
+    assert!(
+        parse_backup(V4)
+            .expect("v4 golden parses")
+            .iter()
+            .all(|e| e.store.is_empty())
+    );
 }

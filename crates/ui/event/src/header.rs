@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.738257
-+ Revised: 	2026/12/22 17:06:11.609886
++ Revised: 	2026/12/22 19:47:45.768845
 */
 
 //! The event's header, edited in place (the Python app's (1.5.0) `ui/event_view.py`'s `_header`, `_standing_fields`,
@@ -18,7 +18,7 @@ mod standing;
 use dioxus::prelude::*;
 use timtapper_events::{Event, EventChange, EventField, EventType};
 use timtapper_i18n::{UNRANKED_EVENT_TYPES, event_type_label};
-use timtapper_ui_shared::{IconView, icons, use_appearance, use_saved_text, verbatim};
+use timtapper_ui_shared::{IconView, icons, use_appearance, use_saved_text, use_services, verbatim};
 
 use self::{format::Format, own_leader::OwnLeader, projection::Projection, standing::Standing};
 use crate::{
@@ -84,7 +84,58 @@ fn is_ranked(event: &Event) -> bool {
 fn NameTypeDate(event: Event, edits: Edits) -> Element {
     rsx! {
         NameField { event: event.clone(), edits: edits.clone() }
+        StoreField { event: event.clone(), edits: edits.clone() }
         TypeAndDate { event, edits }
+    }
+}
+
+/// Where the event was held, saved when it is left changed. The suggestions are the stores already used, most used
+/// first, so the local store is one tap; an imported event's store is TCG+'s until the person changes it.
+#[component]
+fn StoreField(event: Event, edits: Edits) -> Element {
+    let appearance = use_appearance();
+    let tr = |s: &str| appearance.tr(s);
+    let services = use_services();
+    let suggestions = services.read(timtapper_events::EventStore::stores_used);
+    let suggestions = match suggestions {
+        Ok(names) => names,
+        Err(error) => {
+            tracing::warn!(target: "timtapper::store", %error, "store suggestions not read");
+            Vec::new()
+        }
+    };
+    let saved = use_saved_text(
+        event.store.clone(),
+        str::trim,
+        Callback::new(move |store: String| {
+            edits.event_text(
+                &EventChange {
+                    store: Some(store),
+                    ..EventChange::default()
+                },
+                "store",
+                |ev| ev.store.clone(),
+            )
+        }),
+    );
+    rsx! {
+        label { class: "field", "data-testid": "store",
+            span { class: "field-label", {tr("Store")} }
+            TcgTag { provenance: event_field(&event, EventField::Store) }
+            input {
+                list: "store-suggestions",
+                value: "{event.store}",
+                placeholder: tr("Add the store"),
+                "aria-label": tr("Store"),
+                oninput: move |e| saved.typing(e.value()),
+                onchange: move |e| saved.keep(&e.value()),
+            }
+            datalist { id: "store-suggestions",
+                for name in suggestions {
+                    option { value: "{name}" }
+                }
+            }
+        }
     }
 }
 

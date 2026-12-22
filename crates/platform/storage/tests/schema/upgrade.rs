@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:47.570699
-+ Revised: 	2026/12/22 17:46:29.124527
++ Revised: 	2026/12/22 19:47:45.658919
 */
 
 //! The upgrades from 0006 and 0007 to 0008: every row of every table survives with its values, the new columns take
@@ -252,4 +252,39 @@ fn a_games_mark_becomes_the_turn_order_of_each_game_the_round_has() {
         .collect::<Result<_, _>>()
         .expect("rows");
     assert_eq!(bo1, ["turn_order:1"]);
+}
+
+#[test]
+fn an_imported_events_notes_move_to_its_store_unless_the_person_edited_them() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = a_0007_file(dir.path());
+    raw(&path)
+        .execute_batch(
+            "INSERT INTO event (name, event_type_id, date, notes, source, tcg_plus_event_id)
+                VALUES ('gathered', 2, '2026-12-01', 'Sample Store', 'tcg_plus', 9101);
+             INSERT INTO event (name, event_type_id, date, notes, source, tcg_plus_event_id)
+                VALUES ('edited', 2, '2026-12-02', 'my words', 'tcg_plus', 9102);
+             INSERT INTO user_edit (entity, entity_id, field) SELECT 'event', id, 'notes' FROM event WHERE name = 'edited';
+             INSERT INTO event (name, event_type_id, date, notes) VALUES ('typed', 2, '2026-12-03', 'kept');",
+        )
+        .expect("events");
+    drop(SqliteStore::open(&path).expect("the 0007 file upgrades"));
+    let row = |name: &str| -> (String, String) {
+        raw(&path)
+            .query_row("SELECT store, notes FROM event WHERE name = ?1", [name], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
+            .expect("row")
+    };
+    assert_eq!(row("gathered"), ("Sample Store".into(), String::new()));
+    assert_eq!(
+        row("edited"),
+        (String::new(), "my words".into()),
+        "an edited note stays"
+    );
+    assert_eq!(
+        row("typed"),
+        (String::new(), "kept".into()),
+        "a typed event keeps its notes"
+    );
 }

@@ -1042,6 +1042,12 @@ a migrated one are the same (`crates/platform/storage/tests/schema/upgrade.rs`).
   id, and the whole runs in one transaction with a foreign-key check before the commit. A row a new rule refuses (a name
   over 120 characters, a bad date, a code over its width, a flag other than 0 or 1, a round kind SQLite never checked)
   stops the upgrade: the error names the rule and the file stays at 0006. Nothing is dropped to make it pass.
+- **Store (revision 0008)**: `event.store TEXT NOT NULL DEFAULT '' CHECK (length(store) <= 120)`. The migration moves a
+  gathered event's notes into it, trimmed, when the notes never had a `notes` mark and fit 120 characters, and leaves the
+  notes empty. It can't compare with TCG+'s organiser, which is not stored: a note that was the organiser always matches
+  (2.6.0 wrote only the organiser there), a note the person wrote after an import is only ever changed by a `notes` mark.
+  Imports write the organiser to `store` (`map_event`) and never to the notes; a `store` mark keeps the person's value.
+  `EventStore::stores_used` feeds the suggestions (most used first, at most 20).
 - **Provenance**: `event.source` and `match.source` (`manual` or `tcg_plus`, default manual), `event.tcg_plus_event_id`
   (unique: the import's dedup key), `event.refreshed_at`, `match.table_no`, `match.opponent_name`,
   `match.opponent_member` (personal data: never logged).

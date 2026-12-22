@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:26.516796
-+ Revised: 	2026/12/22 17:05:59.636790
++ Revised: 	2026/12/22 19:47:45.025655
 */
 
 //! Records: counting, win rate, the label, and an event's game record (`tests/stats/test_compute.py`).
@@ -73,6 +73,7 @@ fn an_events_game_record_counts_every_decided_game() {
         date: "2026-01-01".into(),
         leader: None,
         notes: String::new(),
+        store: String::new(),
         rounds: vec![
             round(1, &[Some(W), Some(L), Some(W)]),
             round(2, &[Some(L)]),

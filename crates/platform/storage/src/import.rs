@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.083729
-+ Revised: 	2026/12/22 17:46:26.468822
++ Revised: 	2026/12/22 19:47:45.417598
 */
 
 //! Restoring a backup: every event is replaced by the backup's, in one transaction, as `import_backup` in the
@@ -66,9 +66,9 @@ fn insert_event(tx: &Transaction, ev: &BackupEvent, today: &str) -> rusqlite::Re
     let leader_id = ev.leader.as_deref().map(|code| leader_id(tx, code)).transpose()?;
     let set_id = ev.set.as_deref().map(|code| set_id(tx, code)).transpose()?;
     tx.execute(
-        "INSERT INTO event (name, event_type_id, date, leader_id, notes, placement, players, dropped, finished,
+        "INSERT INTO event (name, event_type_id, date, leader_id, notes, placement, players, dropped, finished, store,
             set_id, source, tcg_plus_event_id, refreshed_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
         params![
             ev.name,
             type_id,
@@ -79,6 +79,7 @@ fn insert_event(tx: &Transaction, ev: &BackupEvent, today: &str) -> rusqlite::Re
             ev.players,
             ev.dropped,
             ev.finished.unwrap_or_else(|| ev.date.as_str() < today),
+            ev.store,
             set_id,
             ev.origin.source.key(),
             ev.origin.tcg_plus_event_id,

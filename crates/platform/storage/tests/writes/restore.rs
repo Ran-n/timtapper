@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:16:46.949278
-+ Revised: 	2026/12/22 17:06:10.446222
++ Revised: 	2026/12/22 19:47:45.697845
 */
 
 //! A restore is one transaction: a database failure part way through changes nothing, and a damaged row fails the
@@ -94,6 +94,7 @@ fn sixty_five_rounds() -> Event {
         date: "2026-10-05".into(),
         leader: None,
         notes: String::new(),
+        store: String::new(),
         rounds: (1..=65).map(round).collect(),
         placement: None,
         players: None,

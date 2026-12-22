@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.215315
-+ Revised: 	2026/12/22 17:05:54.978428
++ Revised: 	2026/12/22 19:47:44.756862
 */
 
 //! A whole backup file and its events.
@@ -31,6 +31,8 @@ pub struct BackupEvent {
     pub leader: Option<String>,
     /// Free text.
     pub notes: String,
+    /// Where it was held (version 5; older files: empty).
+    pub store: String,
     /// Where you finished.
     pub placement: Option<u32>,
     /// How many entered.
@@ -126,6 +128,21 @@ fn check_tcg_ids(events: &[BackupEvent]) -> Result<(), BackupError> {
     Ok(())
 }
 
+/// The set code of a backup event, optional.
+fn set_code(ev: &Map<String, Value>, at: At) -> Result<Option<String>, BackupError> {
+    fields::code(
+        ev.get("set"),
+        at,
+        "the set must be a set code",
+        CodeRule {
+            valid: is_set_code,
+            need: Need::Optional,
+            max: SET_CODE_MAX,
+            too_long: "the set code is longer than {max} characters",
+        },
+    )
+}
+
 fn parse_event(value: &Value, at: At, version: u64) -> Result<BackupEvent, BackupError> {
     let Value::Object(ev) = value else {
         return Err(at.fail("expected an object", &[]));
@@ -133,6 +150,7 @@ fn parse_event(value: &Value, at: At, version: u64) -> Result<BackupEvent, Backu
     let rounds = parse_rounds(ev, at, version)?;
     let (placement, players) = standing(ev, at)?;
     let date = date(ev.get("date"), at)?;
+    let store = fields::text(ev.get("store"), at, "the store", Need::Optional)?;
     Ok(BackupEvent {
         name: name(ev, at)?,
         event_type: event_type(ev.get("event_type"), at)?,
@@ -150,20 +168,11 @@ fn parse_event(value: &Value, at: At, version: u64) -> Result<BackupEvent, Backu
             },
         )?,
         notes: fields::text(ev.get("notes"), at, "the notes", Need::Optional)?,
+        store,
         placement,
         players,
         dropped: fields::opt_bool(ev.get("dropped"), at, "dropped")?.unwrap_or(false),
-        set: fields::code(
-            ev.get("set"),
-            at,
-            "the set must be a set code",
-            CodeRule {
-                valid: is_set_code,
-                need: Need::Optional,
-                max: SET_CODE_MAX,
-                too_long: "the set code is longer than {max} characters",
-            },
-        )?,
+        set: set_code(ev, at)?,
         rounds,
         origin: crate::tcg::event_origin(ev, at)?,
     })

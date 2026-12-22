@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.543277
-+ Revised: 	2026/12/22 17:06:07.814117
++ Revised: 	2026/12/22 19:47:45.506688
 */
 
 //! Adding, changing and deleting events, as `EventRepository.create`, `update` and `delete` do in the Python app.
@@ -87,6 +87,9 @@ fn own_fields(change: &EventChange) -> Result<Vec<Set>, StoreError> {
     }
     if let Some(finished) = change.finished {
         sets.push(("finished", Box::new(finished)));
+    }
+    if let Some(store) = &change.store {
+        sets.push(("store", Box::new(store.clone())));
     }
     Ok(sets)
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:23.458614
-+ Revised: 	2026/12/22 17:06:14.392222
++ Revised: 	2026/12/22 19:47:45.993814
 */
 
 //! One tile in each state.
@@ -136,4 +136,17 @@ fn an_older_open_event_carries_no_state_tag() {
     event.date = "2000-01-01".into();
     let page = tile(event, Lang::En);
     assert!(!page.contains("event-state-tag"), "{page}");
+}
+
+#[test]
+fn a_tile_shows_the_store_after_the_date_when_there_is_one() {
+    let mut event = locals();
+    event.store = "Sample Store".into();
+    let page = tile(event, Lang::En);
+    assert!(
+        page.contains("data-testid=\"tile-store\"") && page.contains("Sample Store"),
+        "{page}"
+    );
+    let bare = tile(locals(), Lang::En);
+    assert!(!bare.contains("tile-store"), "no store, no line: {bare}");
 }

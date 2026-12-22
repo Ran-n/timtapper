@@ -25,6 +25,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
   value by hand removes only its tag. The round-level tag is gone. On a 2.6.0 import a changed result may be replaced by
   TCG+'s on the next refresh, since TCG+'s result is the official one.
 - Imported TCG+ events close themselves when TCG+ publishes the final results; a running one stays open past midnight.
+- Events have a Store field under the name, with suggestions from the stores you have used. TCG+ imports fill it from the organiser instead of the notes, and earlier imports are moved over (their notes are kept if you edited them).
 - The database moves to schema revision 0008 when this version first opens it (an event's finished state; past events
   arrive finished).
 - CI: the Rust checks move into `packaging/ci.sh` (`bash packaging/ci.sh rust`), the same script GitHub's `check` and GitLab's job run for the Python checks (`… python`). `bash packaging/ci.sh` runs them on the PC before a push

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.215701
-+ Revised: 	2026/12/22 17:06:05.688199
++ Revised: 	2026/12/22 19:47:45.446887
 */
 
 //! Reading events with their rounds, games and marks: five queries, joined in memory, newest event first.
@@ -12,7 +12,7 @@ use rusqlite::{Connection, Row};
 use timtapper_events::{Event, EventField, EventType, Game, GameResult, Kind, LeaderRef, Round, RoundField, Source};
 
 const EVENTS: &str = "SELECT e.id, e.name, t.key, e.date, l.code, l.name, e.notes, e.placement, e.players,
-        e.dropped, s.code, e.source, e.tcg_plus_event_id, e.refreshed_at, e.finished
+        e.dropped, s.code, e.source, e.tcg_plus_event_id, e.refreshed_at, e.finished, e.store
     FROM event e JOIN event_type t ON t.id = e.event_type_id
     LEFT JOIN leader l ON l.id = e.leader_id LEFT JOIN card_set s ON s.id = e.set_id
     WHERE ?1 IS NULL OR e.id = ?1
@@ -165,6 +165,7 @@ fn event_row(
         date: row.get(3)?,
         leader: leader(row, 4)?,
         notes: row.get(6)?,
+        store: row.get(15)?,
         rounds: rounds.remove(&id).unwrap_or_default(),
         placement: row.get(7)?,
         players: row.get(8)?,
