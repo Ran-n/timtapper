@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:26.801711
-+ Revised: 	2026/12/05 21:44:40.124686
++ Revised: 	2026/12/22 19:33:11.308102
 */
 
 //! The decided matches and games of a list of events, in the order they were played.
@@ -23,6 +23,10 @@ pub struct MatchResult {
     pub own_leader: Option<String>,
     /// The opponent's leader, when noted.
     pub opponent: Option<LeaderRef>,
+    /// The opponent's name, as the round has it (personal data: never logged).
+    pub opponent_name: Option<String>,
+    /// The opponent's TCG+ member number, when the round has one (personal data: never logged).
+    pub opponent_member: Option<String>,
     /// Won or lost.
     pub result: GameResult,
     /// The event's id.
@@ -60,6 +64,8 @@ pub fn matches(events: &[Event], filters: &Filters) -> Vec<MatchResult> {
             Some(MatchResult {
                 own_leader: ev.leader.as_ref().map(|l| l.code.clone()),
                 opponent: r.opponent.clone(),
+                opponent_name: r.opponent_name.clone(),
+                opponent_member: r.opponent_member.clone(),
                 result: r.result()?,
                 event_id: ev.id,
                 order: (ev.date.clone(), ev.id, r.round_no),

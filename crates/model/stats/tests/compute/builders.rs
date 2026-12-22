@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:26.943615
-+ Revised: 	2026/12/22 19:47:45.261127
++ Revised: 	2026/12/22 23:20:17.835292
 */
 
 //! Builders for the stats tests, shaped like the Python tests' `rnd`, `bo3`, `bye` and `ev` helpers. Leaders are
@@ -60,6 +60,13 @@ fn played(round_no: u32, opp: u32, (kind, best_of): (Kind, u8), games: &[Played]
 /// A Swiss best of 1 with only a result.
 pub fn won_lost(round_no: u32, opp: u32, result: Option<GameResult>) -> Round {
     rnd(round_no, opp, (result, None, None), Kind::Swiss)
+}
+
+/// `round` with the opponent's name and TCG+ member number, as an import gives them.
+pub fn named(mut round: Round, name: &str, member: Option<&str>) -> Round {
+    round.opponent_name = Some(name.into());
+    round.opponent_member = member.map(Into::into);
+    round
 }
 
 pub fn bye(round_no: u32) -> Round {

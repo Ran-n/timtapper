@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/22 16:45:10.153915
++ Revised: 	2026/12/22 23:20:17.897495
 -->
 
 # User guide
@@ -130,6 +130,10 @@ search, dots and set stay as you left them the next time you open the picker, al
 - Splits per game: going 1st vs 2nd, won vs lost die roll, and who chose the turn order.
 - Best and worst matchup (3+ matches; no worst when it would win as often as the best), recent form and a full
   matchup table.
+- Opponents: each person you played, with how often, your record and win rate against them and the day you last
+  played. A person is one row even when the name is spelt differently, and imported rounds recognise them by their TCG+
+  member number. A tap opens their rounds in place (their leader, the event, the result), and a tap on a round opens its
+  event. Names stay on this device: they are not on share cards.
 - Filter by your leader (each shown with its portrait), event type and set.
 
 ## Simulator

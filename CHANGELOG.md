@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/22 20:51:14.703736
++ Revised: 	2026/12/22 23:20:17.732047
 -->
 
 # Changelog
@@ -18,6 +18,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
   "Finished" tag on the event and its list card; **Reopen** undoes it. Past events finish by themselves when the app
   opens, unless you reopened them by hand.
 - Backups: version 5 carries each event's finished state; versions 1 to 4 still restore (finished is read from the date).
+- Stats show your record against each opponent: one row per person with the matches, record, win rate and last played, under the Stats filters; a tap opens every round you played them, with their leader, and a tap on a round opens its event. A person is one row across name spellings (their TCG+ member number when there is one)
 
 ### Fixed
 
