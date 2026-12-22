@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/22 03:12:07.164868
++ Revised: 	2026/12/22 09:55:55.055472
 -->
 
 # Development guide
@@ -680,7 +680,7 @@ If Play Protect blocks a release as harmful (2.2.0's APK showed "Harmful app blo
 and permissions as 2.1.0; 2.5.1's universal APK did on 2026-12-21, opened from the phone's Downloads, with only "Got
 it" to tap before "More details"), appeal it with "File a Play Protect appeal" on
 https://developers.google.com/android/play-protect/warning-dev-guidance; registering with Android developer
-verification (TODO 47) is the lasting fix. Since 2.3.0 the app installs its updates through a PackageInstaller
+verification (TODO 27) is the lasting fix. Since 2.3.0 the app installs its updates through a PackageInstaller
 session (`packaging/android/UpdateInstaller.kt`), the API Android gives an app to update itself; 2.2.0 and older
 still hand theirs to Android like a downloaded file (`ACTION_VIEW`), so their update to 2.3.0 may still be blocked
 (install it from the release page then; their code can't be changed after the fact).
