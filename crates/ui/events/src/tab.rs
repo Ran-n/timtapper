@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:22.043957
-+ Revised: 	2026/12/20 02:58:46.743302
++ Revised: 	2026/12/22 18:58:32.733502
 */
 
 //! The Events tab (the Python app's (1.5.0) `ui/events_view.py`'s `build`): the list, or a welcome when there are no
@@ -44,10 +44,10 @@ pub fn EventsTab() -> Element {
     };
     rsx! {
         document::Stylesheet { href: EVENTS_CSS }
-        {tab_body(events, appearance)}
+        div { class: "events-tab", {tab_body(events, appearance)} }
         button { class: "fab", "data-testid": "new-event", onclick: new_event,
+            "aria-label": tr("New event"), title: tr("New event"),
             IconView { icon: icons::ADD }
-            {tr("New event")}
         }
     }
 }

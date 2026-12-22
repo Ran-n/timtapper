@@ -43,6 +43,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - The database moves to schema revision 0008 when this version first opens it (an event's finished state; past events
   arrive finished).
 - CI: GitHub builds the Android app (unsigned, release configuration) and starts it on an emulator, which fails when the first screen isn't drawn
+- The New event button is a round + that no longer covers the last event
 - CI: the Rust checks move into `packaging/ci.sh` (`bash packaging/ci.sh rust`), the same script GitHub's `check` and GitLab's job run for the Python checks (`… python`). `bash packaging/ci.sh` runs them on the PC before a push
 
 ## [2.6.0] — 2026-12-22

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.741561
-+ Revised: 	2026/12/22 09:31:20.146974
++ Revised: 	2026/12/22 18:58:34.974028
 */
 
 /*
@@ -54,9 +54,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* hover styles only where a pointer can hover: on a touch screen :hover sticks to the last tapped element (an event card
    stayed highlighted after a tap until another tap) */
 @media (hover: hover) { .icon-button:hover { background: var(--surface-high); } }
-.fab { position: fixed; right: 16px; bottom: 96px; z-index: 6; display: inline-flex; align-items: center;
-       height: 56px; padding: 0 20px; border-radius: 16px; border: 0; cursor: pointer; font-weight: 600;
-       background: var(--primary-container); color: var(--fg); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25); }
+.fab { position: fixed; right: max(16px, calc((100vw - 760px) / 2 + 16px)); bottom: 96px; z-index: 6;
+       display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; padding: 0;
+       border-radius: 50%; border: 0; cursor: pointer; background: var(--primary-container); color: var(--fg);
+       box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25); }
+@media (hover: hover) { .fab:hover { filter: brightness(1.08); } }
+.fab:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 
 /* ---- surfaces ---------------------------------------------------------------------------------------------- */
 .card { --field-bg: var(--surface); background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 18px; padding: 14px; }
@@ -305,7 +308,6 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 .screen > * + * { margin-top: 10px; }
 .screen > * + .buttons { margin: 5px -5px -5px; }
 .nav-item > :first-child { margin-bottom: 4px; }
-.fab > :first-child { margin-right: 8px; }
 .stat-tile > * + * { margin-top: 4px; }
 .tiles > * + * { margin-left: 10px; }
 .empty-state > * + * { margin-top: 8px; }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:23.301575
-+ Revised: 	2026/12/05 22:26:55.886639
++ Revised: 	2026/12/22 18:58:48.485156
 */
 
 //! The whole tab: the welcome, the list, the remembered filters and search, and new events.
@@ -108,4 +108,21 @@ fn a_new_event_is_named_in_the_readers_language() {
     let event = create_new_event(&mut store, "2026-12-05", &spanish).expect("created");
     let template = timtapper_i18n::event_name_template(&spanish, "locals");
     assert_eq!(event.name, timtapper_events::suggest_name(&template, &[]));
+}
+
+#[test]
+fn the_new_event_button_is_icon_only_and_named_for_screen_readers() {
+    let page = tab(Setup::new().speaking(Lang::Es));
+    let name = Lang::Es.translate("New event");
+    assert!(page.contains(&format!("aria-label=\"{name}\"")), "{page}");
+    assert!(page.contains(&format!("title=\"{name}\"")), "{page}");
+    assert!(!page.contains(&format!("{name}</button>")), "{page}");
+}
+
+#[test]
+fn the_events_body_keeps_room_above_the_round_button() {
+    let setup = Setup::new();
+    add(&setup, "Locals #1", "locals");
+    let page = tab(setup);
+    assert!(page.contains("class=\"events-tab\""), "{page}");
 }

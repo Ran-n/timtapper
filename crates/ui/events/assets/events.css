@@ -1,10 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:22.449622
-+ Revised: 	2026/12/15 13:00:49.764531
++ Revised: 	2026/12/22 19:06:23.278339
 */
 
 /* The Events tab: the search row, the filter dropdowns and the event tiles (ui/events_view.py). */
+/* The round "+" button (56 px, 16 px above the nav bar's 96 px) floats over the list's end: the tab's body adds
+   its height and the 16 px gap, so the last card scrolls fully above it. */
+.events-tab { padding-bottom: 72px; }
 .search-row { display: flex; align-items: center; }
 .search-row .field.search { flex: 1; }
 .icon-button.picked { color: var(--primary); }
