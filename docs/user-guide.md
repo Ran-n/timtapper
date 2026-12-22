@@ -68,6 +68,9 @@ it never enters a result on TCG+. On Windows and Android only; the web version d
   Credential Manager, or the Android Keystore), never in a backup. "Sign out" forgets it; the events you imported stay.
 - **Import one:** Events › "From TCG+" lists your events, newest first. "Import" stores one with its rounds, results,
   placing and the final standings. "Open" goes to an imported event.
+  TCG+ doesn't say which set an event was played in, so Timtapper gives it the set its date falls in, as it does for an
+  event you enter by hand. Change it on the event like any other field; a set you change is kept on every refresh, and
+  events imported before this version get their set the first time the app opens.
 - **Import all:** the same screen, "Import all". It runs in the background while Timtapper is open, one event at a
   time with a pause, and shows its progress. "Cancel" stops it before the next event, "Resume" carries on. A stop says
   why in words: TCG+ blocked the calls, the sign-in expired (sign in again, then Resume), TCG+ couldn't be reached, or

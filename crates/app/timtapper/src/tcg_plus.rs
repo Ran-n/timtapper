@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:18.904347
-+ Revised: 	2026/12/21 21:22:25.886395
++ Revised: 	2026/12/22 17:17:31.137592
 */
 
 //! Bandai TCG+ in the app (native targets; the web has none): the sign-in's secret store, the import queue in the
@@ -10,11 +10,14 @@
 mod link;
 mod live;
 mod owner;
+mod owner_jobs;
+mod owner_report;
 #[cfg(test)]
 mod owner_tests;
 mod port;
 mod queue;
 mod rows;
+mod sets;
 mod setup;
 mod vault;
 
@@ -51,6 +54,17 @@ pub fn provide(store: &SharedStore, settings: &Rc<dyn SettingsStore>) {
     // owned by the root scope: the owner task that writes them runs there, and they outlive this screen's scope
     let progress = use_hook(|| Signal::new_in_scope(RunView::idle(), dioxus::core::ScopeId::ROOT));
     let expired = use_hook(|| Signal::new_in_scope(false, dioxus::core::ScopeId::ROOT));
-    let port = use_hook(|| start(store.clone(), Rc::clone(settings), link::Signals { progress, expired }));
+    let importing = use_hook(|| Signal::new_in_scope(None, dioxus::core::ScopeId::ROOT));
+    let port = use_hook(|| {
+        start(
+            store.clone(),
+            Rc::clone(settings),
+            link::Signals {
+                progress,
+                expired,
+                importing,
+            },
+        )
+    });
     use_context_provider(move || port.clone());
 }

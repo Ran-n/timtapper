@@ -1176,7 +1176,23 @@ plain types, so the model depends on no client: the importer converts the client
 - **Series title → event type**: the first rule that matches, in TODO 46's order, case-insensitively, each pattern
   starting a word (so "national" is not inside "International"). A blank or unknown title is `other`. "world" also
   matches "Worldwide": a known gap.
-- **Name**: the series title; else the store; else `TCG+ event <id>`. At most 120 characters.
+- **Name** (`short_name`, `src/short_name.rs`): the series title without what the card or the list already says, as
+  whole words, case-insensitively: the game (`ONE PIECE CARD GAME`, `ONE PIECE`, `OPCG`, `OP`, `Card Game`); the type's
+  phrase that `type_key_of` matched, plus its plural (`Regional`, `Store Tournament`, `Release Event`), and
+  `Heroines Battle`; the filler (`for Stores`, `Event`); the regions and languages in brackets (`Europe`, `EU`, `EN`,
+  `ENG`); the dates (English month names and abbreviations, uppercase too, `2026`, `12/20`, `26-27`, `September-October`);
+  the set codes (`OP-18`, `ST-31`, `EB-05`, `PRB-01`, `LD-01`, the season `CS26-27`); `Season N` with its number; and the
+  ordinal noise (`Vol.N`, `#N`). Brackets (`[]`, `()`, `【】`) and separators (`|`, `~`, `&`, `,`, `;`, `:`) split words,
+  and empty ones go. What is left with three letters is the name, in TCG+'s capitals (`Regional Madrid December 2026` gives
+  `Madrid`). Nothing left: the store's name (TCG+'s organiser), else the type's own words from the title. Gap: a type
+  word that is only a prefix of a word (`Worldwide`) stays. Checked against the user's 355 past events on 2026-12-22
+  (58 distinct series titles, read once and not kept): every pattern above is in them; the titles themselves are not
+  in the repository. A rename happens at the event's next refresh, where its name is still TCG+'s (a name the person
+  typed is kept). At most 120 characters.
+- **Set**: the set its day falls in, from the catalogue's sets and release dates (`set_on`, as for a hand-made event;
+  `map_event`'s third input). A day before every set has none. The start-up backfill (`src/tcg_plus/sets.rs`) fills the
+  imported events with no set and no `set` mark (`EventStore::fill_set_code`: no mark is left); a set the person set or
+  cleared is never filled.
 - **Date**: the first ten characters of `start_datetime`, read as the event's local day. Only the anonymised fixtures
   (an `Asia/Tokyo` event) have been read; whether TCG+ writes the player's European events in local time is **not
   confirmed**: the first real import checks it. No timezone database is used; a UTC answer would need converting. No
@@ -1243,11 +1259,16 @@ app provides as an `Rc<dyn TcgPlusPort>` context from `Ready` on native targets 
 section, the "From TCG+" entry and route, and the live watch render nothing; `crates/ui/workspace/tests/routes.rs`
 checks it.
 
-- **The owner task** (`src/tcg_plus/owner.rs`): one `spawn_forever` task holds the client, the importer and the run.
-  Every screen request is a `Command` with a `oneshot` answer, handled one at a time, so the importer's `&mut self`
-  and its pacer are never shared. A run takes as long as its queue; commands (a live check, a listing) wait behind it,
-  while Cancel is a flag the run checks before each event. `Reconnect` (after a sign-in) drops the client and importer,
-  which are built again from the saved token; `SignedOut` also clears the queue and the cached account.
+- **The owner task** (`src/tcg_plus/owner.rs`, `owner_jobs.rs`): one `spawn_forever` task holds the client, the importer
+  and the jobs. Every screen request is a `Command` with a `oneshot` answer, on one channel, so the importer's `&mut self`
+  and its pacer are never shared. The loop serves the commands that have arrived, then does one unit of background
+  work, and awaits the next command only when it has none: a single import, refresh, account or live check runs as soon
+  as the owner has finished the unit it is on (one paced call, one listing page, or one run event). Two jobs are
+  background: the **listing** (`ListingJob`, read one page per unit; every listing asked while it runs gets the same
+  answer, and an "Import all" that asks for one queues from it) and the **run** (`Importer::run_step`, one queued event
+  per unit). When both are going, they take turns. Cancel is a flag the run checks before each event. `Reconnect`
+  (after a sign-in) drops the client and importer, which are built again from the saved token; `SignedOut` also clears
+  the queue, the cached account and the listing's waiters.
 - **Progress** is a `Signal<RunView>` created at the app's root (so it survives leaving the screen), written from the
   importer's `on_progress`; the titles of the last listing resolve the event being imported. The expiry flag
   (`Signal<bool>`) is set by a `SignedOut` answer and cleared by a success or a sign-in.
@@ -1313,6 +1334,12 @@ the recipe's leader (`extra_deck`, `type` "Leader", a catalogue code such as `ST
 bugs, fixed: calls without a browser-style User-Agent are refused by TCG+'s firewall, and the rules flags
 (`is_best_of_one`, `only_swiss` …) sit beside `event`, not inside it. At the Regional, standings' `round_no` (10) was
 the Swiss rounds played, with neither flag set (the event had a top cut).
+
+**Checked live on 2026-12-22** (one standings read of a 23-player event, shape only): a one-player row has an empty
+`display_name` (a team's row carries its name there), and the player sits under `users[0]` (`player_name`,
+`membership_number`). The import read that empty text as the name, so imported standings had no names. The name is now
+the row's team name when it isn't blank, else the player's, else `#` and the member number, else none (a hidden row, which
+the table shows as "Hidden player"). Events imported before the fix get their names at their next refresh.
 
 **Still unverified** (a running event, or a top cut the player plays, checks them): `event_result` on a running event,
 the live pairing, a top cut's rounds in `history`.

@@ -1,39 +1,65 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.533016
-+ Revised: 	2026/12/21 18:53:01.977527
++ Revised: 	2026/12/22 16:56:31.868972
 */
 
 //! One TCG+ event on the "From TCG+" list: its date, name, store and state, and the actions that apply to it (Import,
-//! Open, Refresh). Each action runs in the background and reports a refusal in words.
+//! Open, Refresh). An import runs in the background and its row shows it until the answer: "Importing…", or "Waiting for
+//! the current event…" while an import-all run finishes its event, then "Imported" with Open, in place, with the list
+//! kept on screen. A refusal is shown on the row in words.
 
-use std::rc::Rc;
+use std::{collections::BTreeMap, rc::Rc};
 
-use dioxus::prelude::*;
+use dioxus::{core::spawn_forever, prelude::*};
 use timtapper_tcg_import::ImportReason;
-use timtapper_ui_shared::{Appearance, Notifier, use_appearance};
+use timtapper_ui_shared::{Appearance, Notifier, Services, use_appearance, use_services};
 
 use crate::port::{RunPhase, TcgPlusPort, TcgRow, port};
+use crate::screen::Load;
 
-/// What the rows share: the list's reload signal, where a refusal is posted, and the language on screen.
+/// Where one row's import is, while it has no answer yet or has been refused.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RowState {
+    /// Asked for; the owner has it (its label says whether it has started).
+    Pending,
+    /// Refused, for this reason.
+    Failed(ImportReason),
+}
+
+/// What the rows share: the listing's rows (an import updates its row in place), the rows' import states, where a
+/// refusal of a refresh is posted, and the language on screen.
 #[derive(Clone, Copy, PartialEq)]
 pub struct Ui {
-    /// Bumped when the listing must be read again.
-    pub reload: Signal<u64>,
+    /// The listing as the screen holds it.
+    pub load: Signal<Load>,
+    /// The import state of each row, by TCG+ id (a row without one is idle).
+    pub states: Signal<BTreeMap<i64, RowState>>,
     /// Where a refusal is posted.
     pub notifier: Notifier,
-    /// The theme's language (the refusal's words).
+    /// The theme's language (the labels and the notices' words).
     pub appearance: Appearance,
 }
 
 /// One TCG+ event row. `on_open` opens the stored event by its id.
 #[component]
 pub fn EventRow(row: TcgRow, ui: Ui, on_open: Callback<i64>) -> Element {
+    let Some(port) = port() else {
+        return rsx! {};
+    };
     let appearance = use_appearance();
-    let state = if row.stored.is_some() {
-        appearance.tr("Imported")
-    } else {
-        appearance.tr("Not imported")
+    // read here, so the row is drawn again when the single import or the run changes
+    let importing = *port.importing().read();
+    let running = port.run_view().read().phase == RunPhase::Running;
+    let state = match (row.stored, ui.states.read().get(&row.tcg_id).cloned()) {
+        (Some(_), _) => appearance.tr("Imported"),
+        // waiting while an import-all run finishes its event, when this row is not the one being imported
+        (None, Some(RowState::Pending)) if running && importing != Some(row.tcg_id) => {
+            appearance.tr("Waiting for the current event…")
+        }
+        (None, Some(RowState::Pending)) => appearance.tr("Importing…"),
+        (None, Some(RowState::Failed(reason))) => appearance.with_tr(|tr| reason.label(tr)),
+        (None, None) => appearance.tr("Not imported"),
     };
     let date = row.date.clone().unwrap_or_default();
     let store = row.store.clone().unwrap_or_default();
@@ -60,9 +86,10 @@ fn RowActions(row: TcgRow, ui: Ui, on_open: Callback<i64>) -> Element {
         return rsx! {};
     };
     let appearance = use_appearance();
-    let busy = port.run_view().read().phase == RunPhase::Running;
-    let import = import_action(Rc::clone(&port), row.tcg_id, ui);
-    let refresh = refresh_action(port, row.stored, ui);
+    let services = use_services();
+    let pending = ui.states.read().get(&row.tcg_id) == Some(&RowState::Pending);
+    let import = import_action(Rc::clone(&port), row.tcg_id, ui, services.clone());
+    let refresh = refresh_action(port, row.stored, ui, services);
     let stored = row.stored;
     rsx! {
         div { class: "buttons",
@@ -73,8 +100,8 @@ fn RowActions(row: TcgRow, ui: Ui, on_open: Callback<i64>) -> Element {
                     }
                 },
                 None => rsx! {
-                    button { class: if busy { "tonal-button at-limit" } else { "tonal-button" },
-                        "data-testid": "tcg-plus-import", "aria-disabled": "{busy}", onclick: import,
+                    button { class: if pending { "tonal-button at-limit" } else { "tonal-button" },
+                        "data-testid": "tcg-plus-import", "aria-disabled": "{pending}", onclick: import,
                         {appearance.tr("Import")}
                     }
                 },
@@ -88,40 +115,80 @@ fn RowActions(row: TcgRow, ui: Ui, on_open: Callback<i64>) -> Element {
     }
 }
 
-/// "Import" for one event: the port imports it in the background, then the listing is read again.
-fn import_action(port: Rc<dyn TcgPlusPort>, tcg_id: i64, ui: Ui) -> impl FnMut(Event<MouseData>) {
+/// "Import" for one event: the row is pending until the owner answers; the answer is then shown on the row.
+fn import_action(port: Rc<dyn TcgPlusPort>, tcg_id: i64, ui: Ui, services: Services) -> impl FnMut(Event<MouseData>) {
     move |_| {
         let port = Rc::clone(&port);
-        // scoped to the row: the port's owner runs the import on its own task, so leaving the row only drops the reply
-        spawn(async move {
-            let answer = port.import_one(tcg_id).await.map(|_| ());
-            report_then_reload(answer, ui);
+        let services = services.clone();
+        let mut states = ui.states;
+        if states.read().get(&tcg_id) == Some(&RowState::Pending) {
+            return;
+        }
+        states.write().insert(tcg_id, RowState::Pending);
+        // spawn_forever: the answer must land (and the Events tab refresh) even when this screen has been left
+        spawn_forever(async move {
+            let answer = port.import_one(tcg_id).await;
+            settle_import(answer, tcg_id, ui, &services);
         });
     }
 }
 
-/// "Refresh" for a stored event: the port refreshes it, then the listing is read again.
-fn refresh_action(port: Rc<dyn TcgPlusPort>, stored: Option<i64>, ui: Ui) -> impl FnMut(Event<MouseData>) {
+/// Shows an import's answer on its row: a stored event turns to "Imported" with Open, in place (the list is not read
+/// again), with a notice and the Events tab refreshed; a refusal stays on the row in words.
+fn settle_import(answer: Result<i64, ImportReason>, tcg_id: i64, ui: Ui, services: &Services) {
+    let mut states = ui.states;
+    match answer {
+        Ok(event_id) => {
+            if let Ok(mut states) = states.try_write() {
+                states.remove(&tcg_id);
+            }
+            if let Some(title) = mark_stored(ui.load, tcg_id, event_id) {
+                ui.notifier.info(format!("{}: {title}", ui.appearance.tr("Imported")));
+            }
+            services.refresh();
+        }
+        Err(reason) => {
+            tracing::warn!(?reason, "TCG+ event not imported");
+            if let Ok(mut states) = states.try_write() {
+                states.insert(tcg_id, RowState::Failed(reason));
+            }
+        }
+    }
+}
+
+/// Marks the row `tcg_id` stored as `event_id` in the listing the screen holds, and returns its title (none when the
+/// screen has been left or the row is no longer listed).
+fn mark_stored(mut load: Signal<Load>, tcg_id: i64, event_id: i64) -> Option<String> {
+    let mut current = load.try_write().ok()?;
+    let (Load::Ready(rows) | Load::Refreshing(rows)) = &mut *current else {
+        return None;
+    };
+    let row = rows.iter_mut().find(|row| row.tcg_id == tcg_id)?;
+    row.stored = Some(event_id);
+    Some(row.title.clone())
+}
+
+/// "Refresh" for a stored event: the port refreshes it, and the Events tab is refreshed when it lands.
+fn refresh_action(
+    port: Rc<dyn TcgPlusPort>,
+    stored: Option<i64>,
+    ui: Ui,
+    services: Services,
+) -> impl FnMut(Event<MouseData>) {
     move |_| {
         let Some(event_id) = stored else {
             return;
         };
         let port = Rc::clone(&port);
-        spawn(async move {
-            let answer = port.refresh(event_id).await;
-            report_then_reload(answer, ui);
+        let services = services.clone();
+        spawn_forever(async move {
+            match port.refresh(event_id).await {
+                Ok(()) => services.refresh(),
+                Err(reason) => {
+                    tracing::warn!(?reason, "TCG+ event not refreshed");
+                    ui.notifier.error(ui.appearance.with_tr(|tr| reason.label(tr)));
+                }
+            }
         });
-    }
-}
-
-/// Reads the answer: a refusal is posted in words, a success reads the listing again.
-fn report_then_reload(answer: Result<(), ImportReason>, ui: Ui) {
-    let mut reload = ui.reload;
-    match answer {
-        Ok(()) => *reload.write() += 1,
-        Err(reason) => {
-            tracing::warn!(?reason, "TCG+ event not imported");
-            ui.notifier.error(ui.appearance.with_tr(|tr| reason.label(tr)));
-        }
     }
 }

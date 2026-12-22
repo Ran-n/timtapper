@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:21.052891
-+ Revised: 	2026/12/21 17:09:42.457409
++ Revised: 	2026/12/22 16:56:31.956824
 */
 
 //! A scripted TCG+ port and the page that shows the screens with it, rendered to HTML (dioxus-ssr).
@@ -54,6 +54,7 @@ struct Scripted {
     scene: Scene,
     progress: Signal<RunView>,
     expired: Signal<bool>,
+    importing: Signal<Option<i64>>,
     notices: RefCell<bool>,
 }
 
@@ -119,6 +120,10 @@ impl TcgPlusPort for Scripted {
 
     fn cancel(&self) {}
 
+    fn importing(&self) -> Signal<Option<i64>> {
+        self.importing
+    }
+
     fn run_view(&self) -> Signal<RunView> {
         self.progress
     }
@@ -146,11 +151,13 @@ pub enum Show {
 fn Page(scene: Scene, show: Show) -> Element {
     let progress = use_signal(|| scene.run.clone());
     let expired = use_signal(|| scene.expired);
+    let importing = use_signal(|| None::<i64>);
     let port: Rc<dyn TcgPlusPort> = use_hook(|| {
         Rc::new(Scripted {
             scene: scene.clone(),
             progress,
             expired,
+            importing,
             notices: RefCell::new(true),
         })
     });

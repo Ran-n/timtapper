@@ -1,13 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:07:09.566500
-+ Revised: 	2026/12/21 15:24:53.639127
++ Revised: 	2026/12/22 17:17:31.379985
 */
 
-//! The importer: one event's import or refresh, the listing, and the "import all" run over a persisted queue. A run
-//! takes one event at a time (each call paced by the client), stops at the first refusal that won't clear by itself
-//! (blocked, signed out, unreachable, or a save that failed) and keeps that event at the head of the queue for a
-//! resume; any other failure skips the event and counts it.
+//! The importer's core: one event's import or refresh with its standings, and the types the run and the listing share.
+//! The listing and the queue it fills are in `browse.rs`; the import-all run is in `run.rs`.
 
 use std::sync::{
     Arc,
@@ -23,7 +21,6 @@ use crate::{
     LOG,
     error::ImportError,
     gather::gather,
-    list::{Listing, all_events, imported_ids, listing},
     queue::Queue,
     save::{Saved, save},
     shared::Shared,
@@ -85,18 +82,34 @@ impl Canceller {
     pub fn cancel(&self) {
         self.0.store(true, Ordering::SeqCst);
     }
+
+    /// Whether a cancel was asked for and not yet cleared.
+    pub(crate) fn asked(&self) -> bool {
+        self.0.load(Ordering::SeqCst)
+    }
+
+    /// Clears a cancel asked before.
+    pub(crate) fn clear(&self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
 }
+
+/// The set an event of a day was played in (see [`Importer::with_sets`]).
+pub type SetOfDay = dyn Fn(&str) -> Option<String>;
 
 /// Imports TCG+ events into the store.
 pub struct Importer<V: TokenVault, Q: Queue> {
-    tcg: TcgPlus,
-    vault: V,
-    queue: Q,
-    ids: Vec<i64>,
-    known_leader: Box<dyn Fn(&str) -> bool>,
-    on_progress: Box<dyn Fn(&Progress)>,
-    cancel: Canceller,
-    progress: Progress,
+    pub(crate) tcg: TcgPlus,
+    pub(crate) vault: V,
+    pub(crate) queue: Q,
+    pub(crate) ids: Vec<i64>,
+    pub(crate) known_leader: Box<dyn Fn(&str) -> bool>,
+    pub(crate) set_on_day: Box<SetOfDay>,
+    pub(crate) on_progress: Box<dyn Fn(&Progress)>,
+    pub(crate) cancel: Canceller,
+    pub(crate) progress: Progress,
+    /// When the current run began (for its log line).
+    pub(crate) run_started: i64,
 }
 
 /// The stamp the answers are kept under: UTC, `YYYY-MM-DD HH:MM:SS`.
@@ -132,9 +145,11 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
             queue,
             ids,
             known_leader: Box::new(|_| false),
+            set_on_day: Box::new(|_| None),
             on_progress: Box::new(|_| {}),
             cancel: Canceller(Arc::new(AtomicBool::new(false))),
             progress,
+            run_started: 0,
         }
     }
 
@@ -142,6 +157,13 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
     #[must_use]
     pub fn with_leaders(mut self, known: impl Fn(&str) -> bool + 'static) -> Self {
         self.known_leader = Box::new(known);
+        self
+    }
+
+    /// The set an event of a day (`YYYY-MM-DD`) was played in, when the catalogue knows one: an imported event takes it.
+    #[must_use]
+    pub fn with_sets(mut self, set_on_day: impl Fn(&str) -> Option<String> + 'static) -> Self {
+        self.set_on_day = Box::new(set_on_day);
         self
     }
 
@@ -164,12 +186,12 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
         &self.progress
     }
 
-    fn notify(&self) {
+    pub(crate) fn notify(&self) {
         (self.on_progress)(&self.progress);
     }
 
     /// Counts the batch: the events done and skipped, and those still queued.
-    fn recount(&mut self) {
+    pub(crate) fn recount(&mut self) {
         self.progress.total = self.progress.done + self.progress.skipped + self.ids.len();
     }
 
@@ -180,7 +202,7 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
     pub async fn import_one<S: Shared>(&mut self, store: &S, id: i64) -> Result<Imported, ImportError> {
         let started = now_unix();
         let gathered = self.gather_refreshing(id).await?;
-        let mapped = map_event(&gathered, &*self.known_leader)?;
+        let mapped = map_event(&gathered, &*self.known_leader, &*self.set_on_day)?;
         let saved = store.with(|s| write(s, &gathered, &mapped))?;
         store.keep().await.map_err(ImportError::Store)?;
         let rounds = mapped.event.rounds.len();
@@ -215,149 +237,18 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
         self.import_one(store, id).await
     }
 
-    /// The player's TCG+ events, each marked when it is already stored.
-    ///
-    /// # Errors
-    /// [`ImportError`] when TCG+ refuses the list or the store can't be read.
-    pub async fn listing<S: Shared>(&mut self, store: &S) -> Result<Vec<Listing>, ImportError> {
-        let events = match all_events(&self.tcg).await {
-            Err(TcgPlusError::SignedOut) => {
-                self.renew().await?;
-                all_events(&self.tcg).await?
-            }
-            other => other?,
-        };
-        let stored = store.with(|s| imported_ids(s))?;
-        Ok(listing(events, &stored))
-    }
-
-    /// Queues every TCG+ event not yet stored (behind what is queued already) and keeps the queue. When the queue was
-    /// empty, the batch's counts start again. Returns how many were queued.
-    ///
-    /// # Errors
-    /// [`ImportError`] as for [`Importer::listing`], or [`ImportError::Keep`] when the queue can't be saved.
-    pub async fn queue_unimported<S: Shared>(&mut self, store: &S) -> Result<usize, ImportError> {
-        let listed = self.listing(store).await?;
-        let fresh: Vec<i64> = listed
-            .iter()
-            .filter(|event| !event.imported && !self.ids.contains(&event.id))
-            .map(|event| event.id)
-            .collect();
-        if self.ids.is_empty() {
-            self.progress.done = 0;
-            self.progress.skipped = 0;
-        }
-        self.ids.extend(&fresh);
-        self.keep_queue()?;
-        self.recount();
-        self.notify();
-        tracing::info!(target: LOG, queued = fresh.len(), listed = listed.len(), "TCG+ events queued");
-        Ok(fresh.len())
-    }
-
-    /// Imports the queue, one event at a time, until it is empty, cancelled or stopped. Clears any cancel from before.
-    pub async fn run<S: Shared>(&mut self, store: &S) {
-        self.cancel.0.store(false, Ordering::SeqCst);
-        self.progress.state = RunState::Running;
-        self.recount();
-        self.notify();
-        let started = now_unix();
-        let end = self.drain(store).await;
-        self.progress.state = end;
-        self.progress.current = None;
-        self.notify();
-        tracing::info!(
-            target: LOG,
-            done = self.progress.done,
-            skipped = self.progress.skipped,
-            queued = self.ids.len(),
-            state = ?end,
-            seconds = now_unix() - started,
-            "TCG+ import run ended"
-        );
-    }
-
     /// Puts in a client for a new sign-in, after a stop at an expired one: the token it was made with is the one to use.
     pub fn replace_client(&mut self, tcg: TcgPlus) {
         self.tcg = tcg;
     }
 
-    /// Clears a block TCG+ put on the calls, then runs the queue on from the event it stopped at.
-    pub async fn resume<S: Shared>(&mut self, store: &S) {
+    /// Clears the block TCG+ put on the calls, so the next call is made.
+    pub fn clear_block(&self) {
         self.tcg.clear_block();
-        self.run(store).await;
-    }
-
-    /// Queues the unstored events and runs the queue.
-    ///
-    /// # Errors
-    /// As for [`Importer::queue_unimported`].
-    pub async fn import_all<S: Shared>(&mut self, store: &S) -> Result<(), ImportError> {
-        self.queue_unimported(store).await?;
-        self.run(store).await;
-        Ok(())
-    }
-
-    /// Works through the queue; returns why it ended.
-    async fn drain<S: Shared>(&mut self, store: &S) -> RunState {
-        loop {
-            if self.cancel.0.load(Ordering::SeqCst) {
-                return RunState::Cancelled;
-            }
-            let Some(&id) = self.ids.first() else {
-                return RunState::Finished;
-            };
-            self.progress.current = Some(id);
-            self.notify();
-            if let Some(reason) = self.step(store, id).await {
-                return RunState::Stopped(reason);
-            }
-            if let Err(error) = self.advance() {
-                tracing::error!(target: LOG, kind = error.kind(), "the TCG+ queue couldn't be saved");
-                return RunState::Stopped(ImportReason::NotKept);
-            }
-            self.notify();
-        }
-    }
-
-    /// Imports one queued event: counts it done, or logs it failed. Returns the reason to stop at, if any.
-    async fn step<S: Shared>(&mut self, store: &S, id: i64) -> Option<ImportReason> {
-        match self.import_one(store, id).await {
-            Ok(_) => {
-                self.progress.done += 1;
-                None
-            }
-            Err(error) => self.failed(id, &error),
-        }
-    }
-
-    /// Logs a failed event and counts it: the reason the run stops at, or `None` when the event is skipped.
-    fn failed(&mut self, id: i64, error: &ImportError) -> Option<ImportReason> {
-        let reason = error.reason();
-        if reason.stops_run() {
-            tracing::warn!(target: LOG, id, kind = error.kind(), ?reason, "TCG+ import stopped");
-            return Some(reason);
-        }
-        tracing::warn!(target: LOG, id, kind = error.kind(), ?reason, "TCG+ event skipped");
-        self.progress.skipped += 1;
-        None
-    }
-
-    /// Takes the head event off the queue and keeps the queue.
-    fn advance(&mut self) -> Result<(), ImportError> {
-        if !self.ids.is_empty() {
-            self.ids.remove(0);
-        }
-        self.keep_queue()
-    }
-
-    /// Saves the queue; a failure is an error the run stops at.
-    fn keep_queue(&self) -> Result<(), ImportError> {
-        self.queue.save(&self.ids).map_err(ImportError::Keep)
     }
 
     /// Imports `id`, renewing the sign-in once when TCG+ says it has expired.
-    async fn gather_refreshing(&mut self, id: i64) -> Result<TcgEvent, ImportError> {
+    pub(crate) async fn gather_refreshing(&mut self, id: i64) -> Result<TcgEvent, ImportError> {
         match gather(&self.tcg, id, stamp()).await {
             Err(TcgPlusError::SignedOut) => {
                 self.renew().await?;
@@ -368,7 +259,7 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
     }
 
     /// Exchanges the session token for a new one and saves it.
-    async fn renew(&mut self) -> Result<(), ImportError> {
+    pub(crate) async fn renew(&mut self) -> Result<(), ImportError> {
         self.tcg.refresh_token().await?;
         self.vault.save(&self.tcg.token()).map_err(ImportError::Keep)?;
         tracing::info!(target: LOG, "TCG+ sign-in renewed");

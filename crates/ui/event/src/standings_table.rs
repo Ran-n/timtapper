@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:05:00.000000
-+ Revised: 	2026/12/21 17:05:00.000000
++ Revised: 	2026/12/22 17:02:10.694026
 */
 
 //! The picked round's standings table of a linked event: the header, the window of rows (the own row highlighted),
@@ -80,6 +80,13 @@ fn slot_view(slot: Slot, rows: &[StandingRow], appearance: &timtapper_ui_shared:
 /// One row of the table: rank, name, record, points and the two tiebreakers; the person's own row is marked.
 #[component]
 fn StandingLine(row: StandingRow) -> Element {
+    let appearance = use_appearance();
+    // an empty name is a hidden row (TCG+ shows no name for it): the table says so, in the reader's language
+    let name = if row.player_name.is_empty() {
+        appearance.tr("Hidden player")
+    } else {
+        row.player_name.clone()
+    };
     let class = if row.is_self {
         "standings-row own"
     } else {
@@ -89,7 +96,7 @@ fn StandingLine(row: StandingRow) -> Element {
     rsx! {
         div { class, "data-testid": testid, role: "row",
             span { class: "standings-rank", "{row.rank}" }
-            span { class: "standings-name", "{row.player_name}" }
+            span { class: "standings-name", "{name}" }
             span { class: "standings-record", {record_text(&row)} }
             span { class: "standings-points", "{row.points}" }
             span { class: "standings-pct", {percent(row.omw)} }

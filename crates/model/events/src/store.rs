@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.870429
-+ Revised: 	2026/12/21 14:27:53.846503
++ Revised: 	2026/12/22 17:17:31.187932
 */
 
 //! What the app asks of the storage that keeps its events. The platform layer implements it with `SQLite`.
@@ -67,6 +67,15 @@ pub trait EventStore {
     /// A [`Refusal`] as for [`EventStore::create_event`], or for counts out of range, a placement past the
     /// players, an unknown set or a missing event.
     fn update_event(&mut self, id: i64, change: &EventChange) -> Result<Event, StoreError>;
+
+    /// Fills the set of a TCG+ event that has none, as the set its day falls in (the backfill). It is not the person's
+    /// change, so no mark is left, and a set the person set or cleared is never filled. Returns whether it was filled:
+    /// false for a missing event, one not from TCG+, one with a set or a mark on its set, or a code the catalogue has
+    /// no set for.
+    ///
+    /// # Errors
+    /// [`StoreError::Database`] when the write fails.
+    fn fill_set_code(&mut self, id: i64, code: &str) -> Result<bool, StoreError>;
 
     /// Deletes an event with its rounds and games.
     ///

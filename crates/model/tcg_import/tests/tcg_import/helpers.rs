@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:16.501986
-+ Revised: 	2026/12/21 15:24:54.097403
++ Revised: 	2026/12/22 17:17:31.260411
 */
 
 //! Builders for the answers the mapping reads (no real names or numbers: every name is made up).
@@ -84,4 +84,9 @@ pub fn every_leader(_: &str) -> bool {
 /// No leader code is in the catalogue.
 pub fn no_leader(_: &str) -> bool {
     false
+}
+
+/// No set is known for the day (the catalogue has no set that began by then).
+pub fn no_set(_: &str) -> Option<String> {
+    None
 }

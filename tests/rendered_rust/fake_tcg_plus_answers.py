@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 21:22:20.113906
-Revised: 2026/12/21 21:22:29.850562
+Revised: 2026/12/22 17:01:55.135242
 
 The answers of the local fake of Bandai TCG+ (fake_tcg_plus.py): the client crate's anonymised fixtures (fake names such
 as "Player A", fixed past dates), in the shapes TCG+ sends them, with the rules flags beside `event`. The routes a call
@@ -49,6 +49,10 @@ def standings() -> dict:
     """The fixture's standings with the rules flags beside `event`, where the live answer keeps them, and a field of
     FIELD players (fake names and numbers) so the table folds the way a real one does."""
     body = fixture_json("standings_swiss.json")
+    # TCG+ sends an empty team name for a one-player row: the player's name is under users (the live shape, 2026-12-22)
+    for row in body["success"]["event"]["rankings"]:
+        if len(row.get("users") or []) == 1 and row.get("display_name"):
+            row["display_name"] = ""
     event = body["success"]["event"]
     body["success"].update({name: event.pop(name) for name in RULES})
     template = event["rankings"][-1]
@@ -57,7 +61,7 @@ def standings() -> dict:
         event["rankings"].append({
             **template,
             "rank": rank,
-            "display_name": name,
+            "display_name": "",
             "users": [{"player_name": name, "membership_number": f"{rank:010d}"}],
             "is_own_team": False,
         })

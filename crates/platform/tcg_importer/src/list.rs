@@ -1,10 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:07:09.642075
-+ Revised: 	2026/12/21 15:24:53.694016
++ Revised: 	2026/12/22 16:56:31.700072
 */
 
-//! The player's TCG+ events: the entered ones and the past ones, paged, each marked when it is already stored.
+//! The player's TCG+ events: the entered ones and the past ones, paged, each marked when it is already stored. A listing
+//! is read one page at a time ([`ListingJob`]), so an import can take its turn between two pages.
 
 use std::collections::BTreeSet;
 
@@ -42,42 +43,71 @@ pub(crate) fn imported_ids(store: &dyn EventStore) -> Result<BTreeSet<i64>, Stor
         .collect())
 }
 
-/// One tab's events, page by page; stops at the last page (by TCG+'s total, or a short or empty page).
-async fn tab_events(tcg: &TcgPlus, tab: fn() -> EventTab) -> Result<Vec<EventSummary>, TcgPlusError> {
-    let mut all = Vec::new();
-    for page in 0..MAX_PAGES {
-        let offset = page * PAGE;
-        let answer: EventPage = tcg.my_events(tab(), Page { limit: PAGE, offset }).await?;
+/// The tab read at `index` (the entered ones, then the past ones), or `None` once every tab is read.
+fn tab_at(index: usize) -> Option<EventTab> {
+    match index {
+        0 => Some(EventTab::Entered),
+        1 => Some(EventTab::History),
+        _ => None,
+    }
+}
+
+/// The player's events read one page at a time, so an import or a run can take its turn between two pages. A page that
+/// fails leaves the job where it was, so the same page is asked again.
+#[derive(Default)]
+pub struct ListingJob {
+    /// The tab being read (an index into [`tab_at`]).
+    tab: usize,
+    /// The page of that tab.
+    page: u32,
+    /// The events read so far, in the order TCG+ lists them, each once.
+    found: Vec<EventSummary>,
+    /// The ids already in `found`.
+    seen: BTreeSet<i64>,
+}
+
+impl ListingJob {
+    /// A job that has read nothing yet.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Reads the next page; `Ok(true)` when every tab is read. A tab ends at TCG+'s total, a short or empty page, or the
+    /// page bound.
+    ///
+    /// # Errors
+    /// Any [`TcgPlusError`] from the page; the job is unchanged then.
+    pub async fn step(&mut self, tcg: &TcgPlus) -> Result<bool, TcgPlusError> {
+        let Some(tab) = tab_at(self.tab) else {
+            return Ok(true);
+        };
+        let offset = self.page * PAGE;
+        let answer: EventPage = tcg.my_events(tab, Page { limit: PAGE, offset }).await?;
         let got = answer.events.len();
         let more = match answer.total {
             Some(total) => offset + PAGE < total,
             None => got == usize::try_from(PAGE).unwrap_or(usize::MAX),
         };
-        all.extend(answer.events);
-        if got == 0 || !more {
-            break;
-        }
-    }
-    Ok(all)
-}
-
-/// Every event the player entered or has played, once each, in the order TCG+ lists them (entered first, then the past
-/// ones, newest first).
-///
-/// # Errors
-/// Any [`TcgPlusError`] from the list's pages.
-pub(crate) async fn all_events(tcg: &TcgPlus) -> Result<Vec<EventSummary>, TcgPlusError> {
-    let mut found = Vec::new();
-    let mut seen = BTreeSet::new();
-    let tabs: [fn() -> EventTab; 2] = [|| EventTab::Entered, || EventTab::History];
-    for tab in tabs {
-        for summary in tab_events(tcg, tab).await? {
-            if seen.insert(summary.id) {
-                found.push(summary);
+        for summary in answer.events {
+            if self.seen.insert(summary.id) {
+                self.found.push(summary);
             }
         }
+        if got == 0 || !more || self.page + 1 >= MAX_PAGES {
+            self.tab += 1;
+            self.page = 0;
+        } else {
+            self.page += 1;
+        }
+        Ok(tab_at(self.tab).is_none())
     }
-    Ok(found)
+
+    /// The events read, once the job is complete.
+    #[must_use]
+    pub fn into_events(self) -> Vec<EventSummary> {
+        self.found
+    }
 }
 
 /// The listing, each event marked by whether its id is stored.

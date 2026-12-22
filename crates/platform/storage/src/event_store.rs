@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.038173
-+ Revised: 	2026/12/21 14:27:56.358185
++ Revised: 	2026/12/22 17:17:31.307474
 */
 
 //! The events model's [`EventStore`] on SQLite. Every write runs in one transaction: a refused or failed change
@@ -65,6 +65,10 @@ impl EventStore for SqliteStore {
             let id = write_event::create(tx, new)?;
             load_event(tx, id)
         })
+    }
+
+    fn fill_set_code(&mut self, id: i64, code: &str) -> Result<bool, StoreError> {
+        crate::fill_set::fill(&self.conn, id, code)
     }
 
     fn update_event(&mut self, id: i64, change: &EventChange) -> Result<Event, StoreError> {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:17.715569
-+ Revised: 	2026/12/21 15:24:53.863965
++ Revised: 	2026/12/22 16:56:31.733179
 */
 
 //! The player's list: entered and past events once each, each marked when stored, paged to the end.
@@ -85,4 +85,25 @@ fn the_queue_text_keeps_its_order_and_skips_what_isnt_a_number() {
     assert_eq!(timtapper_tcg_importer::encode_ids(&[3, 1, 2]), "3,1,2");
     assert_eq!(timtapper_tcg_importer::decode_ids(" 3, x,1,,2 "), [3, 1, 2]);
     assert!(timtapper_tcg_importer::decode_ids("").is_empty());
+}
+
+#[tokio::test]
+async fn a_listing_read_page_by_page_gives_the_same_list_as_one_read() {
+    use timtapper_tcg_importer::{ListingJob, finish_listing};
+
+    let (base, _) = serve(list_routes()).await;
+    let vault = Vault::default();
+    *vault.0.borrow_mut() = Some("a-token".into());
+    let store = store();
+    let mut importer = importer(tcg(&base), &vault, MemQueue::default());
+    let mut job = ListingJob::new();
+    let mut pages = 0;
+    while !importer.list_page(&mut job).await.expect("a page") {
+        pages += 1;
+    }
+    let paged_list = finish_listing(&store, job.into_events()).expect("listed");
+    let whole = importer.listing(&store).await.expect("listed");
+    let ids = |list: &[timtapper_tcg_importer::Listing]| list.iter().map(|l| l.id).collect::<Vec<_>>();
+    assert_eq!(ids(&paged_list), ids(&whole));
+    assert!(pages >= 1, "the first page is not the last one of the list");
 }

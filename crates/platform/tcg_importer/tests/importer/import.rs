@@ -1,19 +1,19 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:17.624866
-+ Revised: 	2026/12/21 15:24:53.833761
++ Revised: 	2026/12/22 17:46:56.066318
 */
 
 //! One event imported or refreshed: the mapped event, its rounds and their results, its standings table, and what TCG+
 //! doesn't give (an event not played, rounds not shown, a battle royale).
 
-use timtapper_events::{EventStore, EventType, GameResult, Kind, NewEvent, Source};
+use timtapper_events::{EventChange, EventStore, EventType, GameResult, Kind, NewEvent, Source};
 use timtapper_tcg_importer::ImportError;
 use timtapper_tcg_plus::TcgPlusError;
 
 use crate::{
-    DETAIL, MemQueue, Route, STANDINGS, Vault, battle_royale, blocked_then, event_routes, importer, no_deck,
-    not_played, played,
+    DETAIL, MemQueue, Route, STANDINGS, STANDINGS_ONE_PLAYER, TOKEN, Vault, battle_royale, blocked_then, event_routes,
+    importer, no_deck, not_played, played,
     server::{ok, serve, status},
     store, stored_under, tcg, with_leader_deck,
 };
@@ -30,7 +30,8 @@ async fn an_event_is_stored_whole_with_its_rounds_standings_and_the_leader() {
     assert!(done.created);
     assert_eq!(done.rounds, 5);
     let stored = store.borrow().event(done.event_id).expect("reads");
-    assert_eq!(stored.name, "Regionals");
+    // the series title is only its type ("Regionals"): the store's name is the event's (`short_name`)
+    assert_eq!(stored.name, "Store A");
     assert_eq!(stored.event_type.key(), "regional");
     assert_eq!(stored.date, "2026-12-13");
     assert_eq!(stored.leader.as_ref().map(|l| l.code.as_str()), Some("OP01-001"));
@@ -267,4 +268,68 @@ async fn an_import_into_the_app_store_works_like_a_test_store() {
     let done = importer.import_one(&store, 1001).await.expect("imported");
     assert!(done.created);
     assert_eq!(store.event(done.event_id).expect("reads").tcg_plus_event_id, Some(1001));
+}
+
+#[tokio::test]
+async fn a_one_player_row_with_a_blank_name_stores_the_players_name_and_a_hidden_row_stores_none() {
+    let mut routes: Vec<Route> = played(1001)
+        .into_iter()
+        .filter(|(key, _)| !key.ends_with("/standing"))
+        .collect();
+    routes.push(("/api/user/event/1001/standing".into(), vec![ok(STANDINGS_ONE_PLAYER)]));
+    let (base, _) = serve(routes).await;
+    let vault = Vault::default();
+    *vault.0.borrow_mut() = Some(TOKEN.into());
+    let store = store();
+    let mut importer = importer(tcg(&base), &vault, MemQueue::default());
+    let done = importer.import_one(&store, 1001).await.expect("imported");
+    let table = store.borrow().standings(done.event_id, 4).expect("reads");
+    let names: Vec<&str> = table.iter().map(|row| row.player_name.as_str()).collect();
+    assert_eq!(names, ["Player A", "Player B", ""], "the hidden row has no name");
+    assert!(table[0].is_self);
+}
+
+#[tokio::test]
+async fn an_import_takes_the_set_of_its_day_and_a_refresh_keeps_a_set_the_person_removed() {
+    let (base, _) = serve(played(1001)).await;
+    let vault = Vault::default();
+    *vault.0.borrow_mut() = Some(TOKEN.into());
+    let store = store();
+    let mut importer = importer(tcg(&base), &vault, MemQueue::default()).with_sets(|_| Some("OP01".into()));
+    let first = importer.import_one(&store, 1001).await.expect("imported");
+    assert_eq!(
+        store.borrow().event(first.event_id).expect("reads").set_code.as_deref(),
+        Some("OP01")
+    );
+    // the person takes the set off: the refresh leaves that mark alone
+    let removed = EventChange {
+        set_code: Some(None),
+        ..EventChange::default()
+    };
+    store
+        .borrow_mut()
+        .update_event(first.event_id, &removed)
+        .expect("edited");
+    importer.refresh(&store, first.event_id).await.expect("refreshed");
+    assert_eq!(store.borrow().event(first.event_id).expect("reads").set_code, None);
+}
+
+#[tokio::test]
+async fn a_name_the_person_typed_survives_a_refresh() {
+    let (base, _) = serve(played(1001)).await;
+    let vault = Vault::default();
+    *vault.0.borrow_mut() = Some(TOKEN.into());
+    let store = store();
+    let mut importer = importer(tcg(&base), &vault, MemQueue::default());
+    let first = importer.import_one(&store, 1001).await.expect("imported");
+    let renamed = EventChange {
+        name: Some("My own name".into()),
+        ..EventChange::default()
+    };
+    store
+        .borrow_mut()
+        .update_event(first.event_id, &renamed)
+        .expect("renamed");
+    importer.refresh(&store, first.event_id).await.expect("refreshed");
+    assert_eq!(store.borrow().event(first.event_id).expect("reads").name, "My own name");
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:17.788959
-+ Revised: 	2026/12/21 15:24:53.900032
++ Revised: 	2026/12/22 17:02:10.610106
 */
 
 //! The importer against a local fake of TCG+ (anonymised fixtures from the client crate) and a real in-memory store.
@@ -36,6 +36,10 @@ pub const DETAIL: &str = include_str!("../../../tcg_plus/tests/tcg_plus/fixtures
 pub const HISTORY: &str = include_str!("../../../tcg_plus/tests/tcg_plus/fixtures/history_swiss.json");
 /// An anonymised TCG+ answer, a fixture of the client crate.
 pub const STANDINGS: &str = include_str!("../../../tcg_plus/tests/tcg_plus/fixtures/standings_swiss.json");
+
+/// A table as TCG+ sends it for one-player rows: an empty team name, the player under `users`, and a hidden row.
+pub const STANDINGS_ONE_PLAYER: &str =
+    include_str!("../../../tcg_plus/tests/tcg_plus/fixtures/standings_one_player_rows.json");
 /// An anonymised TCG+ answer, a fixture of the client crate.
 pub const RESULT: &str = include_str!("../../../tcg_plus/tests/tcg_plus/fixtures/event_result.json");
 /// An anonymised TCG+ answer, a fixture of the client crate.
