@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/22 16:19:22.382720
++ Revised: 	2026/12/22 19:31:50.875734
 -->
 
 # Development guide
@@ -554,7 +554,10 @@ with the Python installer's `AppId`, so it upgrades a Python install in place (a
 `timtapper --version` prints `Timtapper X.Y.Z`.
 
 **The updater** (`crates/platform/updater`, wired in `crates/app/timtapper/src/updates.rs`): GitHub and GitLab are
-asked at once for the latest release; a newer one with this target's file, `.b3` and `.minisig` is offered; the
+asked at once for the latest release; every newer one with this target's file, `.b3` and `.minisig` is offered, newest
+first (`check.rs`), and the install tries them in that order (`crates/app/timtapper/src/updates/fetch.rs`, the
+`fallback::first_accepted` helper): an offer whose signature or hash is refused is set aside and the next one tried,
+and only a refusal moves on, never a network, disk or cancel error; the banner names the version tried. The
 signature's trusted comment (`timtapper-release-v2 version:<v> file:<name> blake3:<hash>`) must hold for a built-in
 key before a byte of the file is fetched, and the bytes must match both hashes after. Windows swaps the running exe
 (an all-users install through an elevated copy of itself, `--replace-installed <exe> <download> <blake3> <version> <file>`,

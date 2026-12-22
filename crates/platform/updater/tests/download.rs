@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.702133
-+ Revised: 	2026/12/08 16:26:57.114145
++ Revised: 	2026/12/22 19:31:16.141736
 */
 
 //! The verified download against the fixture server: what is accepted, and every refusal, before a byte of the
@@ -17,7 +17,8 @@ use std::time::Duration;
 use semver::Version;
 use server::{Reply, Server};
 use timtapper_updater::check::Offer;
-use timtapper_updater::download::{Download, DownloadError, Limits};
+use timtapper_updater::download::{Download, DownloadError, Limits, Verified};
+use timtapper_updater::fallback::first_accepted;
 use timtapper_updater::http::{Http, Transport};
 use timtapper_updater::release::{AssetLink, Release};
 use timtapper_updater::signature::hashes::{self, b3_line};
@@ -90,6 +91,11 @@ impl Run {
     }
 
     fn go(&self, server: &Server) -> Result<std::path::PathBuf, DownloadError> {
+        self.fetch(&offer(server)).map(|verified| verified.path)
+    }
+
+    /// One offer's download, as the install tries each offer.
+    fn fetch(&self, offer: &Offer) -> Result<Verified, DownloadError> {
         let download = Download {
             http: &self.http,
             keys: &self.keys,
@@ -97,7 +103,7 @@ impl Run {
             cancel: Arc::new(AtomicBool::new(self.cancelled)),
             limits: self.limits,
         };
-        download.run(&offer(server), &mut |_, _| {}).map(|v| v.path)
+        download.run(offer, &mut |_, _| {})
     }
 
     fn left_behind(&self) -> usize {
@@ -359,4 +365,51 @@ fn a_failed_secure_connection_says_so() {
         timtapper_updater::http::reason(&ureq::Error::Tls("bad certificate")),
         "the secure connection failed"
     );
+}
+
+/// What the install sets aside and moves on from: the refusals of the signature and of the hash.
+fn refused_offer(error: &DownloadError) -> bool {
+    matches!(error, DownloadError::Mismatch | DownloadError::Signature(_))
+}
+
+#[test]
+fn a_forged_newer_offer_is_set_aside_and_the_genuine_one_is_installed() {
+    let secret = key(1);
+    let forged = serving(&key(2), &statement("1.6.0", NAME, BYTES), BYTES);
+    let genuine = serving(&secret, &statement("1.6.0", NAME, BYTES), BYTES);
+    let run = Run::new(&secret);
+    let offers = [offer(&forged), offer(&genuine)];
+    let (index, verified) = first_accepted(&offers, |o| run.fetch(o), refused_offer)
+        .expect("there are offers")
+        .expect("the genuine one verified");
+    assert_eq!(index, 1);
+    assert_eq!(std::fs::read(verified.path).expect("read"), BYTES);
+    assert_eq!(forged.hits(&format!("/{NAME}")), 0, "the forged file was asked for");
+    assert_eq!(run.left_behind(), 1, "only the genuine file is kept");
+}
+
+#[test]
+fn when_every_offer_is_forged_the_signature_error_is_returned_and_nothing_is_kept() {
+    let secret = key(1);
+    let forged = serving(&key(2), &statement("1.6.0", NAME, BYTES), BYTES);
+    let also_forged = serving(&key(3), &statement("1.6.0", NAME, BYTES), BYTES);
+    let run = Run::new(&secret);
+    let offers = [offer(&forged), offer(&also_forged)];
+    let outcome = first_accepted(&offers, |o| run.fetch(o), refused_offer).expect("there are offers");
+    assert!(matches!(outcome, Err(DownloadError::Signature(_))), "{outcome:?}");
+    assert_eq!(forged.hits(&format!("/{NAME}")), 0);
+    assert_eq!(also_forged.hits(&format!("/{NAME}")), 0);
+    assert_eq!(run.left_behind(), 0);
+}
+
+#[test]
+fn a_network_failure_ends_the_search_without_trying_the_next_offer() {
+    let secret = key(1);
+    let unreachable = Server::start();
+    let genuine = serving(&secret, &statement("1.6.0", NAME, BYTES), BYTES);
+    let run = Run::new(&secret);
+    let offers = [offer(&unreachable), offer(&genuine)];
+    let outcome = first_accepted(&offers, |o| run.fetch(o), refused_offer).expect("there are offers");
+    assert!(matches!(outcome, Err(DownloadError::Network(_))), "{outcome:?}");
+    assert_eq!(genuine.hits(&format!("/{NAME}.b3")), 0, "the next offer was tried");
 }

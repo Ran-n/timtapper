@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:28.361556
-+ Revised: 	2026/12/14 19:31:18.261408
++ Revised: 	2026/12/22 19:31:15.136556
 */
 
 //! The check: every source asked at once, the newest release any of them reports considered, and the decision.
@@ -32,8 +32,9 @@ pub enum Status {
     SourceBuild,
     /// Nothing newer (that this copy takes).
     UpToDate,
-    /// A newer release with this target's file, checksum and signature.
-    Available(Box<Offer>),
+    /// Newer releases with this target's file, checksum and signature, newest first (a tie keeps the forges' order).
+    /// Never empty: the first is offered, the rest are the fallbacks when it doesn't verify.
+    Available(Vec<Offer>),
     /// Newer, but this target's file, checksum or signature is missing: never offered unsigned.
     NoBuild(Version),
     /// Newer, but the person chose to skip this version (or a newer one).
@@ -76,21 +77,31 @@ pub fn check(sources: &[Box<dyn ReleaseSource>], copy: &Copy) -> Status {
     // only releases this copy may take: a prerelease on one forge never hides the stable one on the other
     let takes_prereleases = !copy.version.pre.is_empty();
     releases.retain(|r| !r.prerelease || takes_prereleases);
+    decide_all(releases, target, copy)
+}
+
+/// Every release's decision: the offers that verify, newest first, or else the newest release's own answer.
+fn decide_all(releases: Vec<Release>, target: Target, copy: &Copy) -> Status {
     let Some(newest) = releases.iter().map(|r| r.version.clone()).max() else {
         return Status::UpToDate;
     };
-    // the newest version, from the first source whose release of it has this copy's files: a forge still uploading
-    // them doesn't hide a complete one
-    let mut decisions = releases
-        .into_iter()
-        .filter(|r| r.version == newest)
-        .map(|r| decide(r, target, copy));
-    let first = decisions.next().unwrap_or(Status::UpToDate);
-    if matches!(first, Status::NoBuild(_)) {
-        decisions.find(|d| matches!(d, Status::Available(_))).unwrap_or(first)
-    } else {
-        first
+    let mut offers = Vec::new();
+    // the newest version's first answer: a forge still uploading its files doesn't hide a complete one
+    let mut newest_answer = None;
+    for release in releases {
+        let is_newest = release.version == newest;
+        match decide(release, target, copy) {
+            Status::Available(mut found) => offers.append(&mut found),
+            answer if is_newest && newest_answer.is_none() => newest_answer = Some(answer),
+            _ => {}
+        }
     }
+    if offers.is_empty() {
+        return newest_answer.unwrap_or(Status::UpToDate);
+    }
+    // a stable sort: the same version from both forges keeps the forges' order
+    offers.sort_by_key(|offer| std::cmp::Reverse(offer.release.version.clone()));
+    Status::Available(offers)
 }
 
 /// Each source's answer, in the sources' order; a source whose thread crashed counts as failed.
@@ -138,12 +149,12 @@ fn decide(release: Release, target: Target, copy: &Copy) -> Status {
         release.asset(&format!("{name}.minisig")).cloned(),
     );
     match files {
-        (Some(asset), Some(checksum), Some(signature)) => Status::Available(Box::new(Offer {
+        (Some(asset), Some(checksum), Some(signature)) => Status::Available(vec![Offer {
             release,
             asset,
             checksum,
             signature,
-        })),
+        }]),
         _ => Status::NoBuild(release.version),
     }
 }
