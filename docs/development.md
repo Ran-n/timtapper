@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/22 16:19:22.382720
++ Revised: 	2026/12/22 19:33:16.698882
 -->
 
 # Development guide
@@ -1042,6 +1042,11 @@ a migrated one are the same (`crates/platform/storage/tests/schema/upgrade.rs`).
 - **Leader to fill**: a non-bye round may have no opponent leader (`ck_match_bye_has_no_opponent` now reads "a bye has
   no opponent"). Only a gathered round can be left so; a manual round still needs one in the app. Stats count such a
   round in the records and no matchup; the share cards and round tiles say "Leader to fill".
+- **Opponents** (`timtapper_stats::opponents`, the Stats tab's section): one row per person. `opponent_key` makes the
+  identity: the round's member number when it has one; otherwise the folded name (`fold_name`: `fold`, trimmed and
+  collapsed), joined to the member number when that name belongs to exactly one member number (`members_by_name`,
+  over every event, so a filter never changes who a person is). Built on `matches()`, so a best of 3 counts once and
+  byes and nameless rounds stay out. The section is not on share cards and its names are never logged.
 - **Marks**: `user_edit(entity, entity_id, field)`, one row per field the person changed on a gathered event or round
   (`event`: name, event_type, date, leader, notes, placement, players, dropped, set; `match`: kind, best_of, opponent,
   notes, games). Written only when a change really changes the value; a manual row gets none. The triggers

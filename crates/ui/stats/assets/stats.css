@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:20:26.942778
-+ Revised: 	2026/12/15 18:37:02.709589
++ Revised: 	2026/12/22 19:33:12.422500
 */
 
 /* The Stats tab (ui/stats_view.py): the hero card, the split tiles, form chips and matchup cards. */
@@ -27,3 +27,16 @@
 .matchup-line > * + * { margin-left: 10px; }
 .matchup > * + * { margin-left: 10px; }
 .matchup-numbers > * + * { margin-top: 2px; }
+
+/* The Opponents section (`opponents.rs`): a person's row, opened in place to their rounds, as the matchup cards. */
+.opponent { padding: 10px 12px; border-radius: 14px; }
+.opponent > * + * { margin-top: 8px; }
+.opponent-head { display: flex; align-items: center; width: 100%; margin: 0; padding: 0; border: 0;
+                 background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.opponent-head > * + * { margin-left: 10px; }
+.opponent-name { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.opponent-rounds > * + * { margin-top: 6px; }
+.opponent-round { display: flex; align-items: center; padding: 8px 10px; border-radius: 12px; }
+.opponent-round > * + * { margin-left: 10px; }
+.opponent-meta { display: flex; flex-direction: column; align-items: flex-end; }
+.opponent-meta > * + * { margin-top: 2px; }

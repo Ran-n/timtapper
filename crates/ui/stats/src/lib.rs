@@ -1,14 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:20:27.037789
-+ Revised: 	2026/12/20 02:24:05.523404
++ Revised: 	2026/12/22 19:33:12.865690
 */
 
 //! The Stats tab (the Python app's (1.5.0) `ui/stats_view.py`): the filters of the Events tab (remembered apart), the
-//! summary, the matchups, and the buttons that share the summary and matchups cards with the scope in words. With no
-//! games the numbers show dashes and sharing is off.
+//! summary, the matchups, the opponents, and the buttons that share the summary and matchups cards with the scope in
+//! words. With no games the numbers show dashes and sharing is off.
 
 mod matchups;
+mod opponents;
 mod scope;
 mod summary;
 
@@ -23,6 +24,7 @@ use timtapper_ui_shared::{
     use_leaders, use_services,
 };
 
+pub use opponents::OpponentsSection;
 pub use scope::scope_label;
 
 use crate::{matchups::MatchupList, summary::SummaryTiles};
@@ -30,9 +32,9 @@ use crate::{matchups::MatchupList, summary::SummaryTiles};
 /// The Stats tab's stylesheet; the shell loads it up front, so the tab never shows unstyled.
 pub const STATS_CSS: Asset = asset!("/assets/stats.css");
 
-/// The Stats tab's body.
+/// The Stats tab's body. `on_open` opens an event by its id (a tap on one of a person's rounds).
 #[component]
-pub fn StatsTab() -> Element {
+pub fn StatsTab(on_open: Callback<i64>) -> Element {
     let appearance = use_appearance();
     let services = use_services();
     let leaders = use_leaders();
@@ -69,6 +71,7 @@ pub fn StatsTab() -> Element {
         SummaryTiles { summary }
         ShareCard { kind: StatsCardKind::Summary, request: has_games.then(|| card(StatsCardKind::Summary)) }
         MatchupsSection { matchups: table, request: has_games.then(|| card(StatsCardKind::Matchups)) }
+        OpponentsSection { events: events.clone(), filters: current.clone(), on_open }
     }
 }
 

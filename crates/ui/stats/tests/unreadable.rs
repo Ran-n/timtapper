@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/20 02:24:01.218271
-+ Revised: 	2026/12/20 02:24:01.218271
++ Revised: 	2026/12/22 19:33:14.906397
 */
 
 //! The Stats tab when the store can't read the events: the person is told why, and the log says it once per failure,
@@ -29,7 +29,7 @@ fn Tab() -> Element {
     use_hook(move || TAB_SERVICES.with_borrow_mut(|s| *s = Some(services.clone())));
     // the handle goes when the screen does, so the database file closes before its folder is removed
     use_drop(|| TAB_SERVICES.with_borrow_mut(|s| *s = None));
-    rsx! { StatsTab {} }
+    rsx! { StatsTab { on_open: Callback::new(|_: i64| {}) } }
 }
 
 fn tab_app(setup: Setup) -> Element {

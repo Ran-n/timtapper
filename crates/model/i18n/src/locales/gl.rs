@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/22 17:02:10.361187
++ Revised: 	2026/12/22 19:33:08.837621
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -185,6 +185,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Installing Timtapper {version}…", "Instalando Timtapper {version}…"),
     ("L", "D"),
     ("Language", "Idioma"),
+    ("Last played", "Última partida"),
     ("Last updated from TCG+ {when}", "Actualizado desde TCG+ {when}"),
     ("Leader data from optcgapi.com.", "Datos de líderes de optcgapi.com."),
     (
@@ -241,6 +242,14 @@ pub static GL: &[(&str, &str)] = &[
     ("No games logged yet", "Aínda non hai partidas rexistradas"),
     ("No leader chosen", "Sen líder escollido"),
     ("No leader matches", "Ningún líder coincide"),
+    (
+        "No opponents match these filters.",
+        "Ningún rival coincide con estes filtros.",
+    ),
+    (
+        "No opponents' names yet: import events from TCG+ or add names to your rounds.",
+        "Aínda non hai nomes de rivais: importa eventos de TCG+ ou engade nomes ás túas roldas.",
+    ),
     ("No rounds logged yet", "Aínda non hai roldas rexistradas"),
     (
         "No rounds yet — add one when you sit down to play.",
@@ -279,6 +288,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Opp", "Rival"),
     ("Opponent", "Rival"),
     ("Opponent's leader", "Líder rival"),
+    ("Opponents", "Rivais"),
     ("Other", "Outro"),
     ("Other leader", "Outro líder"),
     ("Outside the top {n}", "Fóra do top {n}"),
@@ -364,6 +374,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Share matchups", "Compartir enfrontamentos"),
     ("Share result", "Compartir resultado"),
     ("Share summary", "Compartir resumo"),
+    ("Show all ({count})", "Amosar todos ({count})"),
     ("Show all {n} players", "Amosar os {n} xogadores"),
     ("Show fewer", "Amosar menos"),
     ("Sign in to Bandai TCG+", "Iniciar sesión en Bandai TCG+"),

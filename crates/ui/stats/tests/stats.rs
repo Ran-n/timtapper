@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:20:27.422707
-+ Revised: 	2026/12/15 15:01:57.428992
++ Revised: 	2026/12/22 19:33:14.240499
 */
 
 //! The Stats tab rendered to HTML (dioxus-ssr), porting the Stats cases of the Python app's (1.5.0)
@@ -21,7 +21,10 @@ use timtapper_ui_shared::{
 use timtapper_ui_stats::{StatsTab, scope_label};
 
 fn page(setup: Setup) -> String {
-    render_with(|setup: Setup| rsx! { Harness { setup, StatsTab {} } }, setup)
+    render_with(
+        |setup: Setup| rsx! { Harness { setup, StatsTab { on_open: Callback::new(|_: i64| {}) } } },
+        setup,
+    )
 }
 
 fn record(code: &str, name: &str) -> LeaderRecord {

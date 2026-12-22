@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:26.755893
-+ Revised: 	2026/12/21 14:27:55.827983
++ Revised: 	2026/12/22 19:33:10.669705
 */
 
 //! How you do against each opposing leader, and your best and worst matchups.
@@ -72,7 +72,7 @@ pub fn matchups(events: &[Event], filters: &Filters) -> Vec<Matchup> {
 }
 
 /// Records ordered by win rate, compared exactly.
-fn by_rate(a: Record, b: Record) -> Ordering {
+pub(crate) fn by_rate(a: Record, b: Record) -> Ordering {
     if a.rate_below(b) {
         Ordering::Less
     } else if b.rate_below(a) {
