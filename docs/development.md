@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/22 11:19:36.452709
++ Revised: 	2026/12/22 12:38:12.842556
 -->
 
 # Development guide
@@ -694,7 +694,7 @@ the emulator, which says nothing about Play Protect: no in-app update from 2.5.1
 2026-12-21, so look at the first one.
 
 Every push and merge request runs the lint and tests on GitHub (`.github/workflows/ci.yml`: all three targets);
-GitLab runs the tooling's lint and tests (`packaging/ci.sh`). The release workflow also runs the installer test with
+GitLab runs the tooling's lint and tests (`bash packaging/ci.sh python`). The release workflow also runs the installer test with
 `--over` the Python app's last installer (v1.5.0, pinned by its BLAKE3) and 2.3.1's (checked against its `.b3`),
 after a fresh install into a folder of someone else's files that must keep them, then again for all users (the
 runner is an administrator) over 2.3.1.
@@ -884,7 +884,8 @@ was taken another way, not kept; through the same test the release build's is th
 |---|---|
 | `cargo test --workspace` | every crate's tests: rules, storage on a real SQLite file, screens rendered to HTML, the cards against their goldens, the updater against a local release server |
 | `python packaging/rust_coverage.py lines` | the same under coverage, failing below the line gate ([Coverage and mutants](#coverage-and-mutants)) |
-| `cargo test -p timtapper -p timtapper-ui-workspace -p timtapper-share-sheet --features …/test-driver` | the crates the test driver changes, built with it (the full command is in `.github/workflows/ci.yml`) |
+| `bash packaging/ci.sh` | every check CI runs on this PC, in CI's order: the python checks, and on Windows the rust ones (below). Run it before pushing |
+| `bash packaging/ci.sh rust` | the Rust job: format, clippy on Windows, Android and the web, rustdoc, `cargo audit`, every test under the coverage gate, and the test-driver build (the commands are in `packaging/ci.sh`) |
 | `cargo test --target wasm32-unknown-unknown … --test browser` | storage, settings and the leader fetch in headless Chrome (above) |
 | `uv run pytest` | the tooling's own tests (`packaging/tests/`, the docs' links, the licences, the screenshots) |
 | `uv run pytest tests/rendered_rust -m "rust_windows or rust_web or rust_android"` | the app as rendered, on every target ([Rendered tests](#rendered-tests)) |
@@ -904,10 +905,14 @@ release is published. Before a version bump every group above passes; `uv run ru
 tidy and holds them to the same limits as the Rust code (`clippy.toml`): complexity 10, four arguments, 25
 statements, three nested blocks (`[tool.ruff.lint]` in `pyproject.toml`; tests may take more fixtures).
 
-**CI.** Every push to `main` and every pull or merge request runs `packaging/ci.sh` (the tooling's lint and tests)
-and the Rust job: format, clippy on Windows, Android and the web, rustdoc with warnings as errors, `cargo audit`, and
-every test under the coverage gate (`.github/workflows/ci.yml`; GitLab runs only `packaging/ci.sh`, `.gitlab-ci.yml`). A
-tag runs the release workflow ([Releases](#releases)).
+**CI.** Every push to `main` and every pull or merge request runs the checks in `packaging/ci.sh`: `bash packaging/ci.sh python`
+(the tooling's lint and tests, GitHub's `check` job and GitLab) and `bash packaging/ci.sh rust` (GitHub's `rust` job:
+format, clippy on Windows, Android and the web, rustdoc with warnings as errors, `cargo audit`, and every test under the
+coverage gate). The workflows (`.github/workflows/ci.yml`, `.gitlab-ci.yml`) only install the tools and call the script.
+**Before you push, run `bash packaging/ci.sh` on this PC**: with no argument it runs the python checks and, on Windows,
+the rust ones, the same commands in the same order as CI. It needs the Rust toolchain, `cargo-llvm-cov` 0.9.1 and
+`cargo-audit` 0.22.2 (`cargo install … --version … --locked`) and an Android NDK under `~/Android/sdk/ndk` (or
+`ANDROID_NDK_LATEST_HOME`). A tag runs the release workflow ([Releases](#releases)).
 
 **Dependencies.** `cargo audit` fails CI on a known vulnerability. It still lists five crates as unmaintained or
 unsound, all brought by Dioxus 0.7.10, which the app pins: `fxhash` and (at build time only) `rand` 0.7 through wry's
