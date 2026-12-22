@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.545283
-+ Revised: 	2026/12/20 02:58:46.716843
++ Revised: 	2026/12/23 00:18:02.613955
 */
 
 //! The themes and the shared components: every palette is complete and readable, colours blend as Python's did, and
@@ -9,6 +9,7 @@
 //! `tests/ui/test_widgets.py`).
 
 mod card;
+mod dropdown;
 mod errors;
 mod filters;
 mod letters;

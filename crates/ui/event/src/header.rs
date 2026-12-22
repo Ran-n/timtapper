@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.738257
-+ Revised: 	2026/12/22 19:47:45.768845
++ Revised: 	2026/12/23 00:17:57.188905
 */
 
 //! The event's header, edited in place (the Python app's (1.5.0) `ui/event_view.py`'s `_header`, `_standing_fields`,
@@ -18,7 +18,7 @@ mod standing;
 use dioxus::prelude::*;
 use timtapper_events::{Event, EventChange, EventField, EventType};
 use timtapper_i18n::{UNRANKED_EVENT_TYPES, event_type_label};
-use timtapper_ui_shared::{IconView, icons, use_appearance, use_saved_text, use_services, verbatim};
+use timtapper_ui_shared::{Dropdown, IconView, icons, use_appearance, use_saved_text, use_services, verbatim};
 
 use self::{format::Format, own_leader::OwnLeader, projection::Projection, standing::Standing};
 use crate::{
@@ -188,28 +188,22 @@ fn TypeAndDate(event: Event, edits: Edits) -> Element {
 fn TypeField(event: Event, edits: Edits) -> Element {
     let appearance = use_appearance();
     let tr = |s: &str| appearance.tr(s);
-    let types = appearance.with_tr(|t| {
+    let options: Vec<(String, String)> = appearance.with_tr(|t| {
         EventType::ALL
             .iter()
             .map(|k| ((*k).to_owned(), event_type_label(t, k)))
-            .collect::<Vec<_>>()
+            .collect()
     });
     let current = event.event_type;
+    let provenance = event_field(&event, EventField::EventType);
     rsx! {
-        label { class: "field dense grow", "data-testid": "type",
-            span { class: "field-label", {tr("Type")} }
-            TcgTag { provenance: event_field(&event, EventField::EventType) }
-            select {
-                "aria-label": tr("Type"),
-                onchange: move |e| {
-                    if let Some(to) = EventType::from_key(&e.value()).filter(|t| *t != current) {
-                        edits.event_type(&event, to);
-                    }
-                },
-                for (key, label) in types {
-                    option { value: "{key}", selected: key == current.key(), "{label}" }
+        Dropdown { label: tr("Type"), value: current.key().to_owned(), options, testid: "type", class: "grow",
+            on_change: move |v: String| {
+                if let Some(to) = EventType::from_key(&v).filter(|t| *t != current) {
+                    edits.event_type(&event, to);
                 }
-            }
+            },
+            TcgTag { provenance }
         }
     }
 }

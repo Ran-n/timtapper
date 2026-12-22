@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.692021
-Revised: 2026/12/10 22:36:44.107411
+Revised: 2026/12/23 00:18:06.894360
 
 What every rendered screen is checked for: its look against a reviewed baseline, and readable text.
 
@@ -112,6 +112,12 @@ CONTRAST_JS = r"""
 def css_var(app, name: str) -> str:
     """The page root's CSS variable `--name`, as computed."""
     return app.page.evaluate(f"getComputedStyle(document.documentElement).getPropertyValue('--{name}').trim()")
+
+
+def choose(app, testid: str, value: str) -> None:
+    """Open a dropdown the app draws (dropdown.rs) and pick `value` in its list, as a person does."""
+    app.page.locator(f"[data-testid={testid}]").click()
+    app.page.locator(f"[data-testid={testid}-option-{value}]").click()
 
 
 def low_contrast(page) -> list[str]:

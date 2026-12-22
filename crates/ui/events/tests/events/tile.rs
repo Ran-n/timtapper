@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:23.458614
-+ Revised: 	2026/12/22 19:47:45.993814
++ Revised: 	2026/12/23 00:18:09.303315
 */
 
 //! One tile in each state.
@@ -149,4 +149,28 @@ fn a_tile_shows_the_store_after_the_date_when_there_is_one() {
     );
     let bare = tile(locals(), Lang::En);
     assert!(!bare.contains("tile-store"), "no store, no line: {bare}");
+}
+
+#[test]
+fn the_leader_line_shows_the_card_code_after_the_name() {
+    let mut event = locals();
+    event.leader = Some(timtapper_events::LeaderRef {
+        code: "OP05-060".into(),
+        name: "Monkey.D.Luffy".into(),
+    });
+    let page = tile(event, Lang::En);
+    assert!(page.contains("Monkey.D.Luffy") && page.contains("OP05-060"), "{page}");
+    let line = page.find("tile-leader-name").expect("the name");
+    assert!(page.find("tile-leader-code").expect("the code") > line, "{page}");
+}
+
+#[test]
+fn a_leader_missing_from_the_catalogue_still_shows_its_stored_code() {
+    let mut event = locals();
+    event.leader = Some(timtapper_events::LeaderRef {
+        code: "OP99-999".into(),
+        name: "Retired leader".into(),
+    });
+    let page = tile(event, Lang::En);
+    assert!(page.contains("Retired leader") && page.contains("OP99-999"), "{page}");
 }

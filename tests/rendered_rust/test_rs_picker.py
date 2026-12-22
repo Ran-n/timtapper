@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:12:03.681427
-Revised: 2026/12/20 17:15:22.179922
+Revised: 2026/12/23 00:18:08.258378
 
 The leader picker, tapped and typed as a person does: its colour dots, set and search narrow the list together and
 stay as they were left (saved settings, so across restarts too). The cases of the Python app's
@@ -75,9 +75,9 @@ def test_unselecting_a_dot_restores_the_list_and_leaves_the_others(picker):
 
 def test_the_set_dropdown_narrows_the_list(picker):
     everyone = matches(picker)
-    select = picker.page.locator("[data-testid=set-filter] select")
-    first_set = select.locator("option").nth(1).get_attribute("value")
-    select.select_option(first_set)
+    picker.page.locator("[data-testid=set-filter]").click()
+    option = picker.page.locator("[data-testid^=set-filter-option-]").nth(1)
+    option.click()
     assert 0 < matches(picker) < everyone
 
 
@@ -157,3 +157,17 @@ def test_every_dot_is_named_in_the_readers_language(shown):
     shown.page.wait_for_selector("[data-testid=color-filters]")
     names = [dot(shown, c).get_attribute("title") for c in ["Red", "Green", "Blue", "Purple", "Black", "Yellow"]]
     assert names == ["Rojo", "Verde", "Azul", "Morado", "Negro", "Amarillo"], names
+
+
+def test_a_pick_empties_the_search_for_the_next_opening(picker):
+    everyone = matches(picker)
+    dot(picker, "Red").click()
+    search(picker, "Luffy")
+    picker.page.locator("[data-testid^=pick-]").first.click()
+    picker.settle()
+    picker.tap("add-round")
+    picker.page.wait_for_selector("[data-testid^=pick-]")
+    assert picker.page.locator("input[data-testid=leader-search]").input_value() == "", "the search is cleared"
+    expect(dot(picker, "Red")).to_have_attribute("aria-pressed", "true")
+    dot(picker, "Red").click()
+    assert matches(picker) == everyone

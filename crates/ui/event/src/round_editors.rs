@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.018819
-+ Revised: 	2026/12/21 15:20:56.831039
++ Revised: 	2026/12/22 19:32:25.043709
 */
 
 //! An opened round's editors (the Python app's (1.5.0) `ui/event_view.py`'s `_round_tile` controls and
@@ -90,6 +90,7 @@ pub(crate) fn open_opponent_picker(edits: &Edits, picker: Picker, title: String,
     let edits = edits.clone();
     picker.open(PickRequest {
         title,
+        scope: None,
         on_pick: Action::new(move |leader: Leader| {
             edits.round(
                 round_no,

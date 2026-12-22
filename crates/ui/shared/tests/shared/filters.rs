@@ -1,19 +1,23 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 12:00:00.000000
-+ Revised: 	2026/12/15 13:00:50.445310
++ Revised: 	2026/12/22 19:32:22.749962
 */
 
 //! The filters each tab remembers: under the keys `timtapper_prefs` names (pinned here as the saved runs have them, so
 //! a saved run still reads), and round-tripped per tab, so one tab's filters never show on the other.
 
+use dioxus::prelude::*;
 use timtapper_events::EventType;
 use timtapper_prefs::{
     EVENTS_FILTER_LEADER, EVENTS_FILTER_QUERY, EVENTS_FILTER_SET, EVENTS_FILTER_TYPE, EVENTS_FILTERS_OPEN,
     STATS_FILTER_LEADER, STATS_FILTER_QUERY, STATS_FILTER_SET, STATS_FILTER_TYPE,
 };
 use timtapper_stats::Filters;
-use timtapper_ui_shared::{FilterScope, SettingsStore, remember_filters, remembered_filters, test_support::Setup};
+use timtapper_ui_shared::{
+    FilterDropdowns, FilterScope, SettingsStore, remember_filters, remembered_filters,
+    test_support::{Harness, Setup, render_with},
+};
 
 #[test]
 fn every_remembered_key_keeps_the_name_a_saved_run_has() {
@@ -100,4 +104,20 @@ fn a_refused_save_is_reported_as_one_failure() {
     };
     let outcome = remember_filters(&*setup.settings, FilterScope::Events, &changed);
     assert_eq!(outcome, Err("disk full".into()));
+}
+
+fn dropdowns_page(setup: Setup) -> Element {
+    rsx! { Harness { setup, FilterDropdowns { events: Vec::new(), filters: Filters::default(), on_change: |_: Filters| {} } } }
+}
+
+#[test]
+fn the_leader_filter_is_a_button_that_opens_the_picker() {
+    let html = render_with(dropdowns_page, Setup::new());
+    let at = html.find("data-testid=\"filter-leader\"").expect("the field");
+    let tag = html[..at].rfind('<').expect("its tag");
+    assert!(html[tag..].starts_with("<button"), "{html}");
+    assert!(
+        html.contains("aria-haspopup=\"dialog\"") && html.contains("All leaders"),
+        "{html}"
+    );
 }

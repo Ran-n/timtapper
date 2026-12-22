@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:51.467936
-+ Revised: 	2026/12/15 19:15:19.246970
++ Revised: 	2026/12/23 00:18:03.681573
 */
 
 //! The look the stylesheets and the screens' Rust give, checked as text. Pills and badges are tinted with the theme's own
@@ -93,6 +93,8 @@ fn the_focus_rules_stand_alone_so_an_old_browser_drops_only_one() {
     assert_eq!(
         rules,
         [
+            ".fab:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }",
+            ".dropdown:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }",
             ".segment:focus { outline-offset: -2px; }",
             ":focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }",
             ":focus { outline: 2px solid var(--primary); outline-offset: 2px; }",

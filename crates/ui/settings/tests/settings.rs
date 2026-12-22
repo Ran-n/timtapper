@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.612301
-+ Revised: 	2026/12/15 18:43:49.786479
++ Revised: 	2026/12/23 00:17:58.922814
 */
 
 //! The Settings tab rendered to HTML (dioxus-ssr) in each language and mode (the Python app's (1.5.0)
@@ -12,7 +12,7 @@ use timtapper_i18n::Lang;
 use timtapper_ui_settings::SettingsTab;
 use timtapper_ui_shared::{
     Mode, get_theme,
-    test_support::{Harness, Setup, render_with},
+    test_support::{Harness, Setup, chosen_option, render_with},
 };
 
 fn settings_page(setup: Setup) -> String {
@@ -43,7 +43,10 @@ fn the_page_speaks_the_chosen_language_with_it_selected() {
         let page = settings_page(Setup::new().speaking(lang));
         assert!(page.contains(&lang.translate("Update leaders")), "{page}");
         assert_ne!(lang.translate("Update leaders"), "Update leaders");
-        assert!(page.contains(&format!("value=\"{}\" selected", lang.code())), "{page}");
+        assert!(
+            chosen_option(&page, &format!("language-option-{}", lang.code())),
+            "{page}"
+        );
     }
 }
 

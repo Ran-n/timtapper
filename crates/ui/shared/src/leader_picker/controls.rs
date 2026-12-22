@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:50.369441
-+ Revised: 	2026/12/20 17:15:20.164245
++ Revised: 	2026/12/23 00:18:01.032311
 */
 
 //! The sheet's controls, each drawn from the values and callbacks its [`super::sheet`] body gives it: the search
@@ -12,7 +12,7 @@ use timtapper_catalog::{CARD_COLORS, Leader};
 use timtapper_i18n::color_label;
 
 use super::MAX_RESULTS;
-use crate::{IconView, LeaderRow, icons, use_appearance};
+use crate::{Dropdown, IconView, LeaderRow, icons, use_appearance};
 
 /// The search field, on the text the person has typed.
 #[component]
@@ -73,17 +73,12 @@ pub(super) fn ColorChips(colors: Vec<String>, on_toggle: Callback<String>) -> El
 pub(super) fn SetSelect(code: String, codes: Vec<String>, on_change: Callback<String>) -> Element {
     let appearance = use_appearance();
     let tr = |s: &str| appearance.tr(s);
+    let options: Vec<(String, String)> = std::iter::once((String::new(), tr("All sets")))
+        .chain(codes.into_iter().map(|set| (set.clone(), set)))
+        .collect();
     rsx! {
-        label { class: "field dense", "data-testid": "set-filter",
-            span { class: "field-label", {tr("Set")} }
-            select {
-                "aria-label": tr("Set"),
-                onchange: move |e| on_change.call(e.value()),
-                option { value: "", selected: code.is_empty(), {tr("All sets")} }
-                for set in codes {
-                    option { value: "{set}", selected: set == code, "{set}" }
-                }
-            }
+        Dropdown { label: tr("Set"), value: code, options, testid: "set-filter",
+            on_change: move |v: String| on_change.call(v),
         }
     }
 }
@@ -155,6 +150,19 @@ pub(super) fn Results(props: ResultsProps) -> Element {
                 p { class: "caption more-leaders", "data-testid": "more-leaders", "{more_text}" }
             }
             {children}
+        }
+    }
+}
+
+/// The "all" row a filter's picker shows first: tapping it clears the filter.
+#[component]
+pub(super) fn AllRow(label: String, on_all: Callback<()>) -> Element {
+    rsx! {
+        button {
+            class: "leader-option all-leaders",
+            "data-testid": "all-leaders",
+            onclick: move |_| on_all.call(()),
+            span { class: "all-leaders-label", "{label}" }
         }
     }
 }

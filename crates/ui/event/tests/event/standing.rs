@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:58.055025
-+ Revised: 	2026/12/22 17:06:13.361937
++ Revised: 	2026/12/23 00:17:57.700595
 */
 
 //! The header's standing, set and dropped, and the set following the date (the Python app's (1.5.0)
@@ -9,6 +9,7 @@
 
 use timtapper_catalog::LeaderStore;
 use timtapper_events::{EventChange, EventStore, EventType, Kind};
+use timtapper_ui_shared::test_support::chosen_option;
 
 use crate::harness::{after, page, stored, with_event};
 
@@ -174,7 +175,7 @@ fn a_set_no_leader_comes_from_still_shows() {
             },
         )
         .expect("saved");
-    assert!(page(&setup, id).contains("value=\"OP09\" selected"));
+    assert!(chosen_option(&page(&setup, id), "set-option-OP09"));
 }
 
 #[test]

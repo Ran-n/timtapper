@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.554586
-+ Revised: 	2026/12/15 21:09:46.966622
++ Revised: 	2026/12/23 00:17:58.391814
 */
 
 //! Settings' Appearance section (the Python app's (1.5.0) `ui/settings_view.py`): the language, the theme (a preview of
@@ -10,8 +10,8 @@
 use dioxus::prelude::*;
 use timtapper_i18n::{Lang, to_translate};
 use timtapper_ui_shared::{
-    AppTheme, Caption, Flag, IconView, Mode, RadioSegment, Scheme, Section, icons, move_choice, next_group, segment_id,
-    themes, use_appearance, use_appearance_actions,
+    AppTheme, Caption, Dropdown, Flag, IconView, Mode, RadioSegment, Scheme, Section, icons, move_choice, next_group,
+    segment_id, themes, use_appearance, use_appearance_actions,
 };
 
 /// The language, theme and mode pickers.
@@ -23,20 +23,14 @@ pub fn Look() -> Element {
     let tr = |s: &str| appearance.tr(s);
     rsx! {
         Section { title: tr("Appearance") }
-        label { class: "field", "data-testid": "language",
-            span { class: "field-label", {tr("Language")} }
-            Flag { lang }
-            select {
-                "aria-label": tr("Language"),
-                onchange: move |e| {
-                    if let Some(picked) = Lang::from_code(&e.value()) {
-                        actions.set_lang(picked);
-                    }
-                },
-                for option in Lang::ALL {
-                    option { value: option.code(), selected: option == lang, "{option.native_name()}" }
+        Dropdown { label: tr("Language"), value: lang.code().to_owned(), testid: "language",
+            options: Lang::ALL.iter().map(|option| (option.code().to_owned(), option.native_name().to_owned())).collect(),
+            on_change: move |v: String| {
+                if let Some(picked) = Lang::from_code(&v) {
+                    actions.set_lang(picked);
                 }
-            }
+            },
+            Flag { lang }
         }
         Caption { text: tr("Theme") }
         div { class: "swatches",

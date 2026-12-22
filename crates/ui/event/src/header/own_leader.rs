@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.300790
-+ Revised: 	2026/12/15 15:01:53.416549
++ Revised: 	2026/12/22 19:32:24.359525
 */
 
 //! Your leader with the event's record (`_header`'s "Playing" card); a tap opens the leader picker.
@@ -34,6 +34,7 @@ pub fn OwnLeader(event: Event, edits: Edits) -> Element {
         let edits = edits.clone();
         picker.open(PickRequest {
             title: appearance.tr("Your leader"),
+            scope: None,
             on_pick: Action::new(move |picked: timtapper_catalog::Leader| {
                 edits.event(&EventChange {
                     leader: Some(Some(picked.code)),

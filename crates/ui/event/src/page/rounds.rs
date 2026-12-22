@@ -129,6 +129,7 @@ fn add_round_tap(edits: &Edits, picker: Picker, kind: Kind, title: String) -> im
         let edits = edits.clone();
         picker.open(PickRequest {
             title: title.clone(),
+            scope: None,
             on_pick: Action::new(move |leader: Leader| edits.add_round(kind, Some(leader.code))),
         });
     }

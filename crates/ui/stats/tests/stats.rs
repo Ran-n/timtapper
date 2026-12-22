@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:20:27.422707
-+ Revised: 	2026/12/22 19:33:14.240499
++ Revised: 	2026/12/23 00:18:05.013130
 */
 
 //! The Stats tab rendered to HTML (dioxus-ssr), porting the Stats cases of the Python app's (1.5.0)
@@ -16,7 +16,7 @@ use timtapper_i18n::Lang;
 use timtapper_stats::Filters;
 use timtapper_ui_shared::{
     SettingsStore,
-    test_support::{Harness, Setup, render_with},
+    test_support::{Harness, Setup, chosen_option, render_with},
 };
 use timtapper_ui_stats::{StatsTab, scope_label};
 
@@ -135,7 +135,7 @@ fn a_remembered_filter_narrows_the_stats() {
     setup.settings.set("stats_filter_type", "regional").expect("set");
     let html = page(setup);
     assert!(
-        html.contains("No games logged yet") && html.contains("value=\"regional\" selected"),
+        html.contains("No games logged yet") && chosen_option(&html, "filter-type-option-regional"),
         "{html}"
     );
 }

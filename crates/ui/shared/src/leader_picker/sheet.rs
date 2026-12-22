@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:25:28.866229
-+ Revised: 	2026/12/20 17:15:20.271035
++ Revised: 	2026/12/22 19:32:23.020746
 */
 
 //! The sheet on screen: its dialog, and one opening's body, which filters the catalogue as the person sets the
@@ -10,14 +10,14 @@
 use std::rc::Rc;
 
 use dioxus::prelude::*;
-use timtapper_catalog::{Leader, LeaderStore, filter_leaders, set_codes};
+use timtapper_catalog::{Leader, LeaderFilter, LeaderStore, filter_leaders, set_codes};
 use timtapper_events::StoreError;
 use timtapper_i18n::fill;
 
 use super::{
-    MAX_RESULTS, PickRequest,
-    controls::{ColorChips, Results, SearchField, SetSelect, StandIn},
-    memory::use_picker_filters,
+    MAX_RESULTS, PickRequest, PickScope, Picker,
+    controls::{AllRow, ColorChips, Results, SearchField, SetSelect, StandIn},
+    memory::{PickerFilters, use_picker_filters},
     use_picker,
 };
 use crate::{
@@ -101,16 +101,14 @@ fn PickerBody(request: PickRequest) -> Element {
     let (leaders, notice) = (&snapshot.0, snapshot.1.clone());
     let codes = set_codes(leaders);
     let filters = use_picker_filters(services.settings.clone(), &codes);
-    let on_pick = use_callback(move |leader: Leader| {
-        picker.close();
-        request.on_pick.run(leader);
-    });
-    let stand_in = leaders.iter().find(|l| l.is_stand_in()).cloned();
+    let (on_pick, on_all) = use_picks(picker, filters, &request);
+    let scoped = request.scope.is_some();
+    let all_label = request.scope.as_ref().map(|s| s.all_label.clone());
+    let stand_in = leaders.iter().find(|l| l.is_stand_in()).filter(|_| !scoped).cloned();
     let stand_in = stand_in.map(|l| in_words(l, &appearance));
-    let mut found = filter_leaders(leaders, &filters.leader_filter());
-    found.retain(|l| !l.is_stand_in());
+    let found = offered(leaders, &filters.leader_filter(), request.scope.as_ref());
     let total = found.len();
-    let shown: Vec<Leader> = found.into_iter().take(MAX_RESULTS).cloned().collect();
+    let shown: Vec<Leader> = found.into_iter().take(MAX_RESULTS).collect();
     let tr = |s: &str| appearance.tr(s);
     let more = fill(
         &tr("{shown} of {total} leaders — search to find the rest"),
@@ -124,6 +122,9 @@ fn PickerBody(request: PickRequest) -> Element {
         SearchField { query: (filters.query)(), on_input: filters.on_input }
         ColorChips { colors: (filters.colors)(), on_toggle: filters.on_toggle }
         SetSelect { code: (filters.set_code)(), codes, on_change: filters.on_set }
+        if let Some(label) = all_label {
+            AllRow { label, on_all }
+        }
         Results { leaders: shown, more_text: more, total, on_pick,
             if let Some(leader) = stand_in {
                 StandIn { leader, on_pick }
@@ -132,11 +133,54 @@ fn PickerBody(request: PickRequest) -> Element {
     }
 }
 
+/// The callbacks of a pick and of the "all" row: each closes the sheet and empties the search (its job is done); a
+/// pick runs the request's action, the "all" row the scope's.
+fn use_picks(picker: Picker, filters: PickerFilters, request: &PickRequest) -> (Callback<Leader>, Callback<()>) {
+    let on_pick_action = request.on_pick.clone();
+    let on_pick = use_callback(move |leader: Leader| {
+        picker.close();
+        filters.on_picked.call(());
+        on_pick_action.run(leader);
+    });
+    let on_all_action = request.scope.as_ref().map(|s| s.on_all.clone());
+    let on_all = use_callback(move |(): ()| {
+        picker.close();
+        filters.on_picked.call(());
+        if let Some(action) = &on_all_action {
+            action.run(());
+        }
+    });
+    (on_pick, on_all)
+}
+
+/// The leaders the sheet offers: the catalogue as the filters narrow it, and as the request's scope limits it (a
+/// filter offers only the leaders the person has played, so no stand-in).
+fn offered(leaders: &[Leader], filter: &LeaderFilter, scope: Option<&PickScope>) -> Vec<Leader> {
+    let mut found = filter_leaders(leaders, filter);
+    found.retain(|l| !l.is_stand_in());
+    if let Some(scope) = scope {
+        found.retain(|l| scope.codes.contains(&l.code));
+    }
+    found.into_iter().cloned().collect()
+}
+
 #[cfg(test)]
 mod tests {
+    use timtapper_catalog::{Leader, LeaderFilter};
     use timtapper_events::StoreError;
 
-    use super::catalogue;
+    use super::{catalogue, offered};
+    use crate::{Action, PickScope};
+
+    fn leader(code: &str) -> Leader {
+        Leader {
+            id: 0,
+            code: code.into(),
+            name: code.into(),
+            set_code: None,
+            colors: Vec::new(),
+        }
+    }
 
     #[test]
     fn an_unreadable_catalogue_is_empty_and_its_sentence_is_shown() {
@@ -145,6 +189,33 @@ mod tests {
         });
         assert!(leaders.is_empty());
         assert_eq!(notice.as_deref(), Some("could not read"));
+    }
+
+    #[test]
+    fn a_scoped_list_offers_only_its_codes_and_never_the_stand_in() {
+        let leaders = [
+            leader("OP01-001"),
+            leader("OP05-060"),
+            leader(timtapper_events::STAND_IN_CODE),
+        ];
+        let scope = PickScope {
+            codes: vec!["OP05-060".into(), timtapper_events::STAND_IN_CODE.into()],
+            all_label: "All leaders".into(),
+            on_all: Action::new(|()| {}),
+        };
+        let offered = offered(&leaders, &LeaderFilter::default(), Some(&scope));
+        let codes: Vec<&str> = offered.iter().map(|l| l.code.as_str()).collect();
+        assert_eq!(codes, ["OP05-060"]);
+    }
+
+    #[test]
+    fn an_unscoped_list_offers_every_leader_but_the_stand_in() {
+        let leaders = [
+            leader("OP01-001"),
+            leader("OP05-060"),
+            leader(timtapper_events::STAND_IN_CODE),
+        ];
+        assert_eq!(offered(&leaders, &LeaderFilter::default(), None).len(), 2);
     }
 
     #[test]

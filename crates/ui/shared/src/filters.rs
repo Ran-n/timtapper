@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:20.848821
-+ Revised: 	2026/12/15 15:01:55.711527
++ Revised: 	2026/12/23 00:18:00.356641
 */
 
 //! The own-leader, event-type and set dropdowns (the Python app's (1.5.0) `ui/filters.py`), shared by the Events and
@@ -21,7 +21,11 @@ use timtapper_prefs::{
 };
 use timtapper_stats::{Filters, own_leaders};
 
-use crate::{IconView, LeaderPortrait, SettingsStore, icons, use_appearance, use_leaders};
+use crate::{Dropdown, SettingsStore, use_appearance};
+
+mod leader;
+
+use leader::LeaderField;
 
 /// The value of an "all" option.
 const ALL: &str = "all";
@@ -126,37 +130,6 @@ pub fn FilterDropdowns(events: Vec<Event>, filters: Filters, on_change: EventHan
     }
 }
 
-/// Your leader's dropdown, with the chosen leader's portrait beside it.
-#[component]
-fn LeaderField(codes: Vec<String>, filters: Filters, on_change: EventHandler<Filters>) -> Element {
-    let appearance = use_appearance();
-    let leaders = use_leaders();
-    let tr = |s: &str| appearance.tr(s);
-    let picked_leader = filters.own_leader.as_ref().and_then(|c| leaders.get(c)).cloned();
-    let picked = |value: &str| (value != ALL).then(|| value.to_owned());
-    let f1 = filters.clone();
-    rsx! {
-        label { class: "field dense", "data-testid": "filter-leader",
-            span { class: "field-label", {tr("Your leader")} }
-            if let Some(leader) = picked_leader {
-                LeaderPortrait { leader, size: 28.0 }
-            } else {
-                IconView { icon: icons::GROUPS_OUTLINED, size: 22.0, color: "var(--fg-muted)" }
-            }
-            select {
-                "aria-label": tr("Your leader"),
-                onchange: move |e| on_change.call(Filters { own_leader: picked(&e.value()), ..f1.clone() }),
-                option { value: ALL, selected: filters.own_leader.is_none(), {tr("All leaders")} }
-                for code in codes {
-                    option { value: "{code}", selected: filters.own_leader.as_ref() == Some(&code),
-                        {leaders.get(&code).map_or_else(|| code.clone(), timtapper_catalog::Leader::label)}
-                    }
-                }
-            }
-        }
-    }
-}
-
 /// The event type's dropdown.
 #[component]
 fn TypeField(filters: Filters, on_change: EventHandler<Filters>) -> Element {
@@ -168,18 +141,13 @@ fn TypeField(filters: Filters, on_change: EventHandler<Filters>) -> Element {
             .map(|k| ((*k).to_owned(), event_type_label(t, k)))
             .collect::<Vec<_>>()
     });
-    let f2 = filters.clone();
+    let options = std::iter::once((ALL.to_owned(), tr("All event types")))
+        .chain(types)
+        .collect();
+    let value = filters.event_type.map_or(ALL, EventType::key).to_owned();
     rsx! {
-        label { class: "field dense", "data-testid": "filter-type",
-            span { class: "field-label", {tr("Event type")} }
-            select {
-                "aria-label": tr("Event type"),
-                onchange: move |e| on_change.call(Filters { event_type: EventType::from_key(&e.value()), ..f2.clone() }),
-                option { value: ALL, selected: filters.event_type.is_none(), {tr("All event types")} }
-                for (key, label) in types {
-                    option { value: "{key}", selected: filters.event_type.map(EventType::key) == Some(key.as_str()), "{label}" }
-                }
-            }
+        Dropdown { label: tr("Event type"), value, options, testid: "filter-type",
+            on_change: move |v: String| on_change.call(Filters { event_type: EventType::from_key(&v), ..filters.clone() }),
         }
     }
 }
@@ -190,18 +158,13 @@ fn SetField(codes: Vec<String>, filters: Filters, on_change: EventHandler<Filter
     let appearance = use_appearance();
     let tr = |s: &str| appearance.tr(s);
     let picked = |value: &str| (value != ALL).then(|| value.to_owned());
-    let f3 = filters.clone();
+    let options = std::iter::once((ALL.to_owned(), tr("All sets")))
+        .chain(codes.into_iter().map(|code| (code.clone(), code)))
+        .collect();
+    let value = filters.set_code.clone().unwrap_or_else(|| ALL.to_owned());
     rsx! {
-        label { class: "field dense", "data-testid": "filter-set",
-            span { class: "field-label", {tr("Set")} }
-            select {
-                "aria-label": tr("Set"),
-                onchange: move |e| on_change.call(Filters { set_code: picked(&e.value()), ..f3.clone() }),
-                option { value: ALL, selected: filters.set_code.is_none(), {tr("All sets")} }
-                for code in codes {
-                    option { value: "{code}", selected: filters.set_code.as_ref() == Some(&code), "{code}" }
-                }
-            }
+        Dropdown { label: tr("Set"), value, options, testid: "filter-set",
+            on_change: move |v: String| on_change.call(Filters { set_code: picked(&v), ..filters.clone() }),
         }
     }
 }

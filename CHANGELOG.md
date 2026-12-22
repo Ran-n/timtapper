@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/22 23:40:07.571269
++ Revised: 	2026/12/23 00:50:35.802704
 -->
 
 # Changelog
@@ -28,6 +28,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Fixed
 
 - An update whose files don't verify on one forge is skipped for the next release that does (the other forge's, or an older one), instead of failing the update
+- The leader picker's search starts empty after you pick a leader, so filling round after round needs no clearing
 - Imported events get short names without the game, the type or the date, which the card already shows (the From TCG+ list too)
 - Imported TCG+ events get their set from their date, including the ones imported before this version
 - Standings show the players' names (imported events get them at their next refresh); a hidden row says "Hidden player"
@@ -50,6 +51,10 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - The database moves to schema revision 0008 when this version first opens it (an event's finished state; past events
   arrive finished).
 - CI: GitHub builds the Android app (unsigned, release configuration) and starts it on an emulator, which fails when the first screen isn't drawn
+- The leader filter on Stats and Events opens the leader picker, with the leaders you have played and "All leaders"
+- Every dropdown list follows the app's theme and colours, not the system's
+- The New event button is a round + that no longer covers the last event
+- Event cards show the leader's card code beside the name
 - CI: the Rust checks move into `packaging/ci.sh` (`bash packaging/ci.sh rust`), the same script GitHub's `check` and GitLab's job run for the Python checks (`… python`). `bash packaging/ci.sh` runs them on the PC before a push
 
 ## [2.6.0] — 2026-12-22

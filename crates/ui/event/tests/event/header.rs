@@ -1,13 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.674483
-+ Revised: 	2026/12/22 19:47:45.804518
++ Revised: 	2026/12/23 00:17:57.401425
 */
 
 //! The header's name, type, date and leader (the Python app's (1.5.0) `tests/ui/test_event_view.py`).
 
 use timtapper_events::{EventChange, EventStore, EventType};
 use timtapper_i18n::Lang;
+use timtapper_ui_shared::test_support::chosen_option;
 
 use crate::harness::{after, page, stored, with_event};
 
@@ -24,7 +25,7 @@ fn header_shows_event() {
     ] {
         assert!(html.contains(text), "{text}: {html}");
     }
-    assert!(html.contains("value=\"locals\" selected"));
+    assert!(chosen_option(&html, "type-option-locals"), "{html}");
 }
 
 #[test]

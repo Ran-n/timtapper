@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.784322
-+ Revised: 	2026/12/21 15:20:58.126200
++ Revised: 	2026/12/23 00:18:01.419591
 */
 
 //! What every screen shares, as the Python app's (1.5.0) `ui/theme.py` and the Python app's (1.5.0) `ui/widgets.py`:
@@ -17,6 +17,7 @@ mod confirm;
 mod count;
 mod delivery;
 mod draft;
+mod dropdown;
 mod errors;
 mod facts;
 mod filters;
@@ -53,6 +54,7 @@ pub use confirm::{ConfirmDialog, Confirmer, Question, use_confirmer};
 pub use count::{CountText, not_whole_count, read_count};
 pub use delivery::hand_over;
 pub use draft::{Draft, SIMULATOR_PATH, event_path, use_draft};
+pub use dropdown::Dropdown;
 pub use errors::{
     FailureOnce, join_sentences, open_error_sentence, open_failed_sentence, read_error_sentence, refusal_reason,
     store_error_sentence,
@@ -64,7 +66,7 @@ pub use icon::IconView;
 pub use icons::Icon;
 pub use in_flight::{Claim, InFlight};
 pub use js_literal::{js_string, set_field_script, show_text_in_field};
-pub use leader_picker::{LeaderPickerSheet, MAX_RESULTS, PickRequest, Picker, use_picker};
+pub use leader_picker::{LeaderPickerSheet, MAX_RESULTS, PickRequest, PickScope, Picker, use_picker};
 pub use leaders::{leader_of, provide_leaders, use_leaders};
 pub use legible::{INK_AIM, Inks, MIN_BOUNDARY_CONTRAST, MIN_TEXT_CONTRAST};
 pub use notifier::{Notice, NoticeKind, Notices, Notifier, use_notifier};

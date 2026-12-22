@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.014930
-+ Revised: 	2026/12/21 00:58:35.577610
++ Revised: 	2026/12/23 00:18:01.891007
 */
 
 //! Stand-ins for the services the app wires (feature `test-support`, for the UI crates' tests only): a real SQLite
@@ -206,4 +206,14 @@ fn settle(mut dom: VirtualDom) -> String {
         let _ = dom.render_immediate_to_vec();
     }
     dioxus_ssr::render(&dom)
+}
+
+/// Whether the dropdown option `testid` (`<dropdown>-option-<value>`) is the chosen one in `html`: its tag carries
+/// `aria-selected="true"`.
+#[must_use]
+pub fn chosen_option(html: &str, testid: &str) -> bool {
+    html.split(&format!("data-testid=\"{testid}\""))
+        .nth(1)
+        .and_then(|rest| rest.split('>').next())
+        .is_some_and(|tag| tag.contains("aria-selected=\"true\""))
 }
