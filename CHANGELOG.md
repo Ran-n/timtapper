@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/22 03:16:07.945017
++ Revised: 	2026/12/22 10:34:08.515223
 -->
 
 # Changelog
@@ -26,12 +26,13 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - The database moves to schema revision 0007 when 2.6.0 first opens it, keeping every row: it records where each event and round came from, lets a round wait for its leader, keeps the standings, and refuses what the app never writes (a date's shape, names over 120 characters, more than 64 rounds…). The Python app (1.x) can no longer open it
 - The event screen's "On track for" line and the simulator's table of records use the exact best and worst finish instead of an estimate; on an imported event the line uses its latest standings
 - A round whose leader isn't picked yet counts in your records but makes no matchup ("Unknown leader" is gone from the stats)
-- Tests: test builds never reach TCG+ (they call a local fake on 127.0.0.1 only and keep a fake sign-in in their data folder); rendered tests cover every TCG+ screen, the live notices and the notification permission on Windows, web and Android
+- Tests: test builds never reach TCG+ (they call a local fake on 127.0.0.1 only and keep a fake sign-in in their data folder); rendered tests cover every TCG+ screen, the live notices and the notification permission on Windows, web and Android; the Android driver waits for the WebView's page before Playwright connects, sizes the WebView to the exact pixels its baselines use, waits for the logo's cheer to end on its own instead of a fixed 500 ms, and the emulator renders in software (`-gpu swiftshader_indirect`) to steady the New event button's "+" anti-aliasing across boots
 
 ### Fixed
 
 - The all-users update test passes: the elevated helper of a test build trusts the key compiled into it (a release build still trusts only the release keys, and no build takes one from the environment)
-- The Android screen tests size the emulator's page to 1080 × 2210 px on every boot (the status bar's frame lags its cutout after a resize, so the size settled too early), and the dark-theme test's setting reaches Android (it was stored with literal quotes)
+- The Android screen tests size the emulator's display so the WebView is the same size on every boot, 1082 × 2211 px (the status bar's frame lags its cutout after a resize, so the size settled too early), and the dark-theme test's setting reaches Android (it was stored with literal quotes)
+- On a touch screen a tapped event card, leader option or icon button no longer stays highlighted until the next tap: its hover style applies only where a pointer can hover
 
 ## [2.5.1] — 2026-12-21
 

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/13 23:47:06.054826
-Revised: 2026/12/22 03:12:07.360019
+Revised: 2026/12/22 09:31:20.095343
 
 Drive an Android phone, normally the test emulator, through adb (the Android SDK's platform-tools): boot it when none is
 running, install and start apps, capture the screen between the system bars, and send real touches, keys and drags. Used
@@ -172,7 +172,17 @@ class Phone:
         _log.info("booting emulator %s", avd)
         self._emulator_log = self.log_path.open("w", encoding="utf-8")
         self.emulator = subprocess.Popen(
-            [str(emulator), "-avd", avd, "-no-window", "-no-audio", "-no-boot-anim", "-no-snapshot-save"],
+            [
+                str(emulator),
+                "-avd",
+                avd,
+                "-no-window",
+                "-no-audio",
+                "-no-boot-anim",
+                "-no-snapshot-save",
+                "-gpu",
+                "swiftshader_indirect",
+            ],
             stdout=self._emulator_log,
             stderr=subprocess.STDOUT,
         )

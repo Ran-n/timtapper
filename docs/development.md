@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/22 09:55:55.055472
++ Revised: 	2026/12/22 11:19:36.452709
 -->
 
 # Development guide
@@ -753,7 +753,27 @@ emulate, so the driver moves its cloaked window to a monitor at 100 % when it st
 when there is none (`crates/app/timtapper/src/driver/window.rs`). The emulator's system bars
 differ by 8 px from one boot to the next, and the page takes the space between them (2202 or 2210 px), so the Android
 driver sizes the display until that space is the 1080 × 2210 px the baselines were drawn at (`APP_AREA` in
-`tests/rendered_rust/rs_android.py`, through `Phone.size_app`; `Phone.close` puts the size back). The status bar's height follows the camera cutout, which the emulator scales with the display's width (136 px at 1080 px, 119 px at 945 px). After `wm size` the cutout's inset in `dumpsys window displays` changes at once, but the status bar's own frame is animated over one to six seconds and passes through other heights meanwhile (measured 2026-12-22). Two readings half a second apart that agreed on the old height sized the display from it: the page came out 17 px off (2193 px for 2210) when reproduced, the same mechanism as the 19 px captures on some boots. `Phone._settled_bars` therefore waits until the status bar's frame has reached the cutout's inset (60 s at most, then it fails), and `bars_at` reads only the bars at the display's current width (`tests/rendered_rust/android_display.py`, with `cutout_top`; the settle is `Phone._settled_bars` in `tests/rendered_rust/android_phone.py`). The WebView's page is the display minus those bars, so `Target.resize` also waits for the page's height (`window.innerHeight`), not only its width, and fails with what it measured if the page never gets there. A case that leaves a field focused made the page 48 dp (126 px) shorter for the next one (measured once), so `Target.resize` blurs the focused field before it checks the layout. Open: on some boots the floating **New event** button's "+" glyph differs from its baseline by 72 or 73 px (the same spot in every case, the events screen's and the banner's), and the logo's full-screen capture by 551 px on one boot; the cause isn't found yet. The emulator's `am start -W` once waited 120 s for the first draw, so the driver starts the app without `-W` and waits for the WebView itself. The web's scrolled
+`tests/rendered_rust/rs_android.py`, through `Phone.size_app`; `Phone.close` puts the size back). The status bar's height follows the camera cutout, which the emulator scales with the display's width (136 px at 1080 px, 119 px at 945 px). After `wm size` the cutout's inset in `dumpsys window displays` changes at once, but the status bar's own frame is animated over one to six seconds and passes through other heights meanwhile (measured 2026-12-22). Two readings half a second apart that agreed on the old height sized the display from it: the page came out 17 px off (2193 px for 2210) when reproduced, the same mechanism as the 19 px captures on some boots. `Phone._settled_bars` therefore waits until the status bar's frame has reached the cutout's inset (60 s at most, then it fails), and `bars_at` reads only the bars at the display's current width (`tests/rendered_rust/android_display.py`, with `cutout_top`; the settle is `Phone._settled_bars` in `tests/rendered_rust/android_phone.py`). The WebView's page is the display minus those bars, and its device size is not the display's: Chromium lays the page out in
+whole dp and rounds that back up to device pixels. Measured on the 420 dpi test phone (2.625 px per dp) over 40 display
+heights and two widths, the WebView is `ceil(ceil(px / 2.625) * 2.625)` px: 1080 px wide gives 1082, 945 px stays 945, and
+the 2210 px height the baselines were first drawn at never comes out (the heights are 2205, 2208, 2211, 2213 …). So
+`Target.resize` waits until the WebView is exactly that size in device pixels (`webview_px` and `_wait_for_layout` in
+`tests/rendered_rust/rs_android.py`, no tolerance), and the baselines were redrawn at the 2211 px height this emulator always
+gives. Before, a 2 dp tolerance let a WebView 1 px taller through. The New event button's "+" then sat at a fractional device
+pixel and was drawn anti-aliased; on the emulator's default (host) GPU that anti-aliasing differed from one boot to the next
+(72 or 73 px on the "+", in several full runs of the same code), so the emulator now boots with `-gpu swiftshader_indirect`
+(software rendering, the same pixels each boot; `Phone._boot`). The baselines were redrawn on that setting. A case that leaves a field focused made the page 48 dp (126 px) shorter for the next one
+(measured once), so `Target.resize` blurs the focused field before it checks the layout.
+The WebView's page is only found through its own target list: Playwright lists a browser endpoint's pages as they are when
+it connects, and a page the WebView creates after that is never reported, so a cold start showed "the WebView shows no
+page" with the page listed in `/json/list` (measured; the permission test's restart was one such start).
+`AndroidTarget._wait_for_page_target` waits for a `page` target before Playwright connects.
+Sticky hover: on a touch screen `:hover` stays on the last tapped element, so the event card a previous case tapped stayed
+highlighted in the next case's picture (the events baseline, 296 781 px). The hover rules (`.card.pressable`, `.icon-button`,
+`.leader-option`) apply only under `@media (hover: hover)` (`crates/ui/shared/assets/shared.css`), which a touch screen
+does not match: a real phone no longer keeps a card highlighted after a tap either.
+The logo's full-screen capture waits for the cheer to end on its own (no animation running or pending, checked after two frames), and no longer calls `finish()` first: the cheer starts a frame after the Champion is drawn, so a capture taken mid-cheer differed from the finished pose by 189 to 551 px. Its pictures moved by sub-pixel edges on Windows and web when that changed, and were redrawn. The Android back-key test waits the same way before it presses back: a press during the sheet's slide-in was not always answered, and the test now prints the app's log when a press fails.
+The emulator's `am start -W` once waited 120 s for the first draw, so the driver starts the app without `-W` and waits for the WebView itself. The web's scrolled
 screens moved by 1 px on 2026-12-08 and back on 2026-12-10 (the page's scroll offset, 264 against 265; same Edge,
 no field trial involved, cause not found). Also on 2026-12-10 the Windows window began drawing the themed thin
 scrollbar its CSS asks for, where the baselines of 2026-12-08 held WebView2's grey default (same WebView2 158).
