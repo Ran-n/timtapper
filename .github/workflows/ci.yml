@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.045403
-#+ Revised: 	2026/12/22 12:38:10.225622
+#+ Revised: 	2026/12/22 19:35:50.191594
 # ------------------------------------------------------------------------------
 
 name: ci
@@ -43,3 +43,35 @@ jobs:
         with:
           tool: cargo-llvm-cov@0.9.1,cargo-audit@0.22.2
       - run: bash packaging/ci.sh rust
+
+  # The Android app, unsigned: the release configuration built with a throwaway key (the upload key never goes to
+  # CI), then started on an emulator, which checks that its first screen is drawn. This file only sets up the runner;
+  # the steps are in packaging/ci.sh (android-build, android-check) and packaging/android/first_frame.py.
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120  # three release builds of the app (one per ABI), then the emulator
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.10.9"  # pinned: an unpinned uv asks the GitHub API, rate-limited on shared runners
+          python-version: "3.14"
+      - run: uv sync --locked
+      - run: rustup show active-toolchain || rustup toolchain install  # rust-toolchain.toml: compiler, targets
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd  # v4.0.4
+      - run: cargo install dioxus-cli --version 0.7.10 --locked  # the dioxus crate's version (docs/development.md)
+      - name: let the emulator use KVM (hardware acceleration)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: build the release APKs, unsigned, with a throwaway key
+        run: bash packaging/ci.sh android-build
+      - name: start the x86_64 APK on an emulator and check its first screen is drawn
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          script: bash packaging/ci.sh android-check

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/22 19:31:50.875734
++ Revised: 	2026/12/22 20:00:27.903953
 -->
 
 # Development guide
@@ -914,6 +914,12 @@ statements, three nested blocks (`[tool.ruff.lint]` in `pyproject.toml`; tests m
 (the tooling's lint and tests, GitHub's `check` job and GitLab) and `bash packaging/ci.sh rust` (GitHub's `rust` job:
 format, clippy on Windows, Android and the web, rustdoc with warnings as errors, `cargo audit`, and every test under the
 coverage gate). The workflows (`.github/workflows/ci.yml`, `.gitlab-ci.yml`) only install the tools and call the script.
+GitHub's `android` job (Ubuntu) runs `bash packaging/ci.sh android-build`: the release APK for every ABI, unsigned, signed
+with a throwaway key made in the job (never the upload key), then `bash packaging/ci.sh android-check` on an API 34 x86_64
+emulator (reactivecircus/android-emulator-runner): it installs the x86_64 APK and fails unless the first screen is drawn
+(`packaging/android/first_frame.py`: at least 2 % of the pixels differ from the screen's commonest colour, with the app in
+focus). A broken Kotlin file fails the build step. The job needs KVM (its udev step is in the workflow). The emulator
+check isn't in `packaging/ci.sh` with no argument: it needs an emulator and the APK, so run it by hand only.
 **Before you push, run `bash packaging/ci.sh` on this PC**: with no argument it runs the python checks and, on Windows,
 the rust ones, the same commands in the same order as CI. It needs the Rust toolchain, `cargo-llvm-cov` 0.9.1 and
 `cargo-audit` 0.22.2 (`cargo install … --version … --locked`) and an Android NDK under `~/Android/sdk/ndk` (or
