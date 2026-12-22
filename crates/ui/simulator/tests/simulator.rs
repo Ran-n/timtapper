@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 19:48:10.917199
-+ Revised: 	2026/12/21 14:20:42.972963
++ Revised: 	2026/12/22 03:17:24.961885
 */
 
 //! The rank simulator: the record's steps and bounds, and the tab rendered to HTML (dioxus-ssr) from what it
@@ -97,6 +97,17 @@ fn a_remembered_field_and_record_show_their_top_and_every_record() {
         html.contains("data-testid=\"sim-row-5-0\"") && html.contains("The final"),
         "{html}"
     );
+}
+
+/// Regression: with rounds still to play (3-1 of 5 rounds), the card treating the record as final ("Top 8 · about
+/// #3–#10") contradicted the answer above it (best #2, worst #16): it shows only once the record is final.
+#[test]
+fn a_record_with_rounds_left_shows_the_answer_not_a_final_finish() {
+    let html = page(remembering("32", "3-1"));
+    assert!(html.contains("data-testid=\"sim-answer\""), "{html}");
+    assert!(!html.contains("data-testid=\"sim-result\""), "{html}");
+    let final_record = page(remembering("32", "3-2"));
+    assert!(final_record.contains("data-testid=\"sim-result\""), "{final_record}");
 }
 
 #[test]
