@@ -122,7 +122,8 @@ picker before it leaves the screen.
 
 Search by name, code or color, then narrow by color dots (a leader must have every color you select) and by set. The
 opponents you face most come first. The list shows 60 at a time and says how many more a search would find. The
-search, dots and set stay as you left them the next time you open the picker, also after a restart.
+search, dots and set stay as you left them the next time you open the picker, also after a restart. Picking a leader
+clears the search, so filling round after round needs no clearing; a search you close without picking is kept.
 
 ## Stats
 

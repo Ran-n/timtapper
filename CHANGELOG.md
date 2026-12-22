@@ -23,6 +23,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Fixed
 
 - An update whose files don't verify on one forge is skipped for the next release that does (the other forge's, or an older one), instead of failing the update
+- The leader picker's search starts empty after you pick a leader, so filling round after round needs no clearing
 - Imported events get short names without the game, the type or the date, which the card already shows (the From TCG+ list too)
 - Imported TCG+ events get their set from their date, including the ones imported before this version
 - Standings show the players' names (imported events get them at their next refresh); a hidden row says "Hidden player"

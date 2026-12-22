@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:25:28.866229
-+ Revised: 	2026/12/20 17:15:20.271035
++ Revised: 	2026/12/22 19:22:10.772325
 */
 
 //! The sheet on screen: its dialog, and one opening's body, which filters the catalogue as the person sets the
@@ -103,6 +103,7 @@ fn PickerBody(request: PickRequest) -> Element {
     let filters = use_picker_filters(services.settings.clone(), &codes);
     let on_pick = use_callback(move |leader: Leader| {
         picker.close();
+        filters.on_picked.call(());
         request.on_pick.run(leader);
     });
     let stand_in = leaders.iter().find(|l| l.is_stand_in()).cloned();

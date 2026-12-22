@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:25:28.596077
-+ Revised: 	2026/12/15 13:00:50.192994
++ Revised: 	2026/12/22 19:22:10.492084
 */
 
 //! The sheet's filters as they are remembered: the search, the colour chips and the set. Each is read when the sheet
 //! opens. The colours and the set are written as the person sets them; the search is written when the sheet closes,
-//! its latest text waiting until then, so a key never writes the store.
+//! its latest text waiting until then, so a key never writes the store. A pick empties the search (it has done its
+//! job), so the next opening shows the whole list under the remembered colours and set.
 
 use std::{cell::RefCell, rc::Rc};
 
@@ -31,6 +32,8 @@ pub struct PickerFilters {
     pub on_toggle: Callback<String>,
     /// Runs with the set code chosen.
     pub on_set: Callback<String>,
+    /// Runs when a leader is picked: the search is emptied, so the next picker starts with the whole list.
+    pub on_picked: Callback<()>,
 }
 
 impl PickerFilters {
@@ -68,6 +71,10 @@ pub fn use_picker_filters(settings: Rc<dyn SettingsStore>, codes: &[String]) -> 
         remember_setting(&*settings, PICKER_SET, &code);
         set_code.set(code);
     });
+    let on_picked = use_callback(move |(): ()| {
+        typed.borrow_mut().clear();
+        query.set(String::new());
+    });
     PickerFilters {
         query,
         colors,
@@ -75,6 +82,7 @@ pub fn use_picker_filters(settings: Rc<dyn SettingsStore>, codes: &[String]) -> 
         on_input,
         on_toggle,
         on_set,
+        on_picked,
     }
 }
 
@@ -146,5 +154,15 @@ mod tests {
         assert_eq!(query_to_save("treasure", "treasure"), None);
         assert_eq!(query_to_save("", "treasure"), Some("treasure"));
         assert_eq!(query_to_save("treasure", ""), Some(""));
+    }
+
+    #[test]
+    fn a_pick_empties_the_search_and_the_close_writes_the_empty_text() {
+        assert_eq!(query_to_save("treasure", ""), Some(""));
+    }
+
+    #[test]
+    fn a_pick_from_a_sheet_that_opened_empty_writes_nothing() {
+        assert_eq!(query_to_save("", ""), None);
     }
 }
