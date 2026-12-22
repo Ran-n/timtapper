@@ -1260,6 +1260,19 @@ TCG+ has a round with the same number, so that TCG+ round is not imported (a kno
 gathered ones takes the next number after the last (`MAX(round_no) + 1`), so a gap in TCG+'s numbers is kept and
 nothing collides.
 
+**Linking a hand-made event** (item 48, `link_imported_event`; item 49, `merge_into_manual`): one transaction in
+`crates/platform/storage/src/write_link.rs`. The event's filled fields (name, type, date, and each optional field the
+person set) and the round parts they filled (opponent, notes, a result TCG+ doesn't give, turn order and dice) are
+marked in `user_edit` first, then TCG+'s values are written with `EventChange::from_import` and the usual round merge,
+so a later refresh finds nothing it may not write. The event takes TCG+'s id and source; the rounds become TCG+'s.
+Candidates are the hand-made events of the same day (`candidates_for`), ranked in `crates/model/tcg_import/src/link.rs`
+(`rank_candidates`, `link_changes`). The importer (`crates/platform/tcg_importer/src/ask.rs`) answers an import with
+`ImportAnswer::Ask` when a candidate exists and stores nothing; the mapped event waits in `Importer::pending` so the
+answer (`link`, `import_new`) makes no TCG+ call. An event already stored under its id is refreshed, never asked about.
+The undo is a snapshot (`EventStore::snapshot`, `restore`: the event with its rounds, games, marks and standings,
+written back under its own id), kept by the owner (`owner_merge.rs`) until the next link. Import all still creates
+(item 49 changes that).
+
 **Importer** (`timtapper-tcg-importer`): the calls are the client's (paced, one at a time). Optional parts (the final
 results, the registered deck, its recipe) that TCG+ refuses are left out and logged by kind; a block, an expired
 sign-in or no network stops the import, as does any other failure of a call the event needs. The player's history

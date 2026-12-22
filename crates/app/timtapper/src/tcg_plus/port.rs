@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.462459
-+ Revised: 	2026/12/22 16:56:31.502816
++ Revised: 	2026/12/22 23:52:36.641016
 */
 
 //! The app's [`TcgPlusPort`]: the sign-in (its window, then the secret store), and every other request sent to the owner
@@ -15,7 +15,7 @@ use timtapper_i18n::Lang;
 use timtapper_platform_notify as notify;
 use timtapper_tcg_import::ImportReason;
 use timtapper_ui_shared::{LocalFuture, SettingsStore};
-use timtapper_ui_tcg_plus::{Account, LiveNotices, LiveUpdate, RunView, TcgPlusPort, TcgRow};
+use timtapper_ui_tcg_plus::{Account, ImportAnswer, LiveNotices, LiveUpdate, RunView, TcgPlusPort, TcgRow};
 
 use super::link::{Link, Signals};
 use super::owner::{Command, Reply};
@@ -174,8 +174,20 @@ impl TcgPlusPort for AppTcgPlus {
         self.ask(Command::Listing)
     }
 
-    fn import_one(&self, tcg_id: i64) -> LocalFuture<Result<i64, ImportReason>> {
+    fn import_one(&self, tcg_id: i64) -> LocalFuture<Result<ImportAnswer, ImportReason>> {
         self.ask(|reply| Command::ImportOne(tcg_id, reply))
+    }
+
+    fn link(&self, tcg_id: i64, event_id: i64) -> LocalFuture<Result<i64, ImportReason>> {
+        self.ask(|reply| Command::Link(tcg_id, event_id, reply))
+    }
+
+    fn keep_both(&self, tcg_id: i64) -> LocalFuture<Result<i64, ImportReason>> {
+        self.ask(|reply| Command::KeepBoth(tcg_id, reply))
+    }
+
+    fn undo_link(&self) -> LocalFuture<Result<(), ImportReason>> {
+        self.ask(Command::UndoLink)
     }
 
     fn refresh(&self, event_id: i64) -> LocalFuture<Result<(), ImportReason>> {

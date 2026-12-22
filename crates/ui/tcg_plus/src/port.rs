@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.429634
-+ Revised: 	2026/12/22 16:56:31.831735
++ Revised: 	2026/12/22 23:52:54.696768
 */
 
 //! What the TCG+ screens ask of the app: the sign-in, the listing, the import run and the live refresh. The app does
@@ -119,6 +119,60 @@ pub enum LiveUpdate {
     },
 }
 
+/// One line of what a merge changes, as the question shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PreviewLine {
+    /// A round whose result differs: TCG+'s is used (the results are written `W` or `L`).
+    Result {
+        /// The round's number.
+        round: u32,
+        /// The result the hand-made round has.
+        yours: String,
+        /// The result TCG+ gives.
+        theirs: String,
+    },
+    /// A round TCG+ has that the hand-made event lacks: it is added.
+    Added {
+        /// The round's number.
+        round: u32,
+    },
+}
+
+/// A hand-made event a TCG+ event may be, as the question lists it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MergeOption {
+    /// The hand-made event's id.
+    pub event_id: i64,
+    /// Its name.
+    pub name: String,
+    /// Its day, `YYYY-MM-DD`.
+    pub date: String,
+    /// Its leader's card code, when noted.
+    pub leader: Option<String>,
+    /// How many rounds it has.
+    pub rounds: usize,
+    /// What a merge changes.
+    pub preview: Vec<PreviewLine>,
+}
+
+/// The question an import asks: a hand-made event on the same day may be the TCG+ one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MergeQuestion {
+    /// TCG+'s id of the event.
+    pub tcg_id: i64,
+    /// The candidates, best first.
+    pub candidates: Vec<MergeOption>,
+}
+
+/// What an import answered.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ImportAnswer {
+    /// Stored, under this event id.
+    Stored(i64),
+    /// The person is asked first.
+    Ask(MergeQuestion),
+}
+
 /// The work the TCG+ screens ask of the app. Every call is for the signed-in player only.
 pub trait TcgPlusPort {
     /// Whether a sign-in is saved on this device.
@@ -146,8 +200,15 @@ pub trait TcgPlusPort {
     fn refresh_account(&self) -> LocalFuture<Result<Account, ImportReason>>;
     /// The player's events, each marked when it is stored.
     fn listing(&self) -> LocalFuture<Result<Vec<TcgRow>, ImportReason>>;
-    /// Imports one event (or refreshes it, when stored): the stored event's id.
-    fn import_one(&self, tcg_id: i64) -> LocalFuture<Result<i64, ImportReason>>;
+    /// Imports one event (or refreshes it, when stored). When a hand-made event of its day may be it, the answer is the
+    /// question instead, and nothing is stored until [`Self::link`] or [`Self::keep_both`].
+    fn import_one(&self, tcg_id: i64) -> LocalFuture<Result<ImportAnswer, ImportReason>>;
+    /// Merges TCG+ event `tcg_id` into the hand-made event `event_id` (the person's answer): the event's id.
+    fn link(&self, tcg_id: i64, event_id: i64) -> LocalFuture<Result<i64, ImportReason>>;
+    /// Imports TCG+ event `tcg_id` as a new event beside the hand-made one (the person's "Keep both"): its id.
+    fn keep_both(&self, tcg_id: i64) -> LocalFuture<Result<i64, ImportReason>>;
+    /// Undoes the last merge: both events are put back as they were.
+    fn undo_link(&self) -> LocalFuture<Result<(), ImportReason>>;
     /// Refreshes a stored TCG+ event.
     fn refresh(&self, event_id: i64) -> LocalFuture<Result<(), ImportReason>>;
     /// Queues every event not yet stored and runs the queue in the background; the progress is [`Self::run_view`].

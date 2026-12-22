@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:42:14.088250
-+ Revised: 	2026/12/22 16:56:31.457984
++ Revised: 	2026/12/22 23:52:35.772702
 */
 
 //! The owner against a local fake of TCG+ (the importer's own fake server and the client crate's anonymised answers),
@@ -200,9 +200,11 @@ fn an_import_creates_the_event_and_a_signed_out_owner_says_so() {
     rt.block_on(async {
         let (base, _seen) = serve(played(FIRST)).await;
         let mut rig = make_rig(base, Some("a-session-token"));
-        let id = ask(&mut rig.owner, |reply| Command::ImportOne(FIRST, reply))
-            .await
-            .expect("an import");
+        let id = stored(
+            &ask(&mut rig.owner, |reply| Command::ImportOne(FIRST, reply))
+                .await
+                .expect("an import"),
+        );
         let stored = stored_ids(&rig.store).expect("the store reads");
         assert_eq!(stored.get(&FIRST), Some(&id));
         assert_eq!(rig.record.expired.borrow().last(), Some(&false));
@@ -282,9 +284,11 @@ fn a_single_import_during_a_listing_is_served_and_the_list_sees_it() {
         // one page of the listing, then the import, then the rest of the listing
         rig.owner.work().await;
         assert!(rig.owner.listing.is_some(), "the listing is between its pages");
-        let id = ask(&mut rig.owner, |reply| Command::ImportOne(FIRST, reply))
-            .await
-            .expect("the import");
+        let id = stored(
+            &ask(&mut rig.owner, |reply| Command::ImportOne(FIRST, reply))
+                .await
+                .expect("the import"),
+        );
         assert_eq!(stored_ids(&rig.store).expect("reads").get(&FIRST), Some(&id));
         finish_jobs(&mut rig.owner).await;
         let rows: Vec<TcgRow> = list_answer.await.expect("answered").expect("a listing");
@@ -336,4 +340,12 @@ fn a_401_renews_the_sign_in_once_and_keeps_the_new_token() {
             .expect("the import after the renewal");
         assert_eq!(rig.keep.token.borrow().as_deref(), Some("a-refreshed-token"));
     });
+}
+
+/// The id of an import that was stored; a question is a failure of the test.
+fn stored(answer: &timtapper_ui_tcg_plus::ImportAnswer) -> i64 {
+    match answer {
+        timtapper_ui_tcg_plus::ImportAnswer::Stored(id) => *id,
+        timtapper_ui_tcg_plus::ImportAnswer::Ask(_) => panic!("the import asked a question"),
+    }
 }

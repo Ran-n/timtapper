@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:21.052891
-+ Revised: 	2026/12/22 16:56:31.956824
++ Revised: 	2026/12/22 23:52:56.006507
 */
 
 //! A scripted TCG+ port and the page that shows the screens with it, rendered to HTML (dioxus-ssr).
@@ -16,7 +16,7 @@ use timtapper_ui_shared::{
     test_support::{Harness, Setup},
 };
 use timtapper_ui_tcg_plus::{
-    Account, LiveNotices, LiveUpdate, RunView, TcgPlusPort, TcgPlusScreen, TcgPlusSection, TcgRow,
+    Account, ImportAnswer, LiveNotices, LiveUpdate, RunView, TcgPlusPort, TcgPlusScreen, TcgPlusSection, TcgRow,
 };
 
 /// What the scripted port answers.
@@ -106,8 +106,20 @@ impl TcgPlusPort for Scripted {
         Box::pin(async move { answer })
     }
 
-    fn import_one(&self, _tcg_id: i64) -> LocalFuture<Result<i64, ImportReason>> {
+    fn import_one(&self, _tcg_id: i64) -> LocalFuture<Result<ImportAnswer, ImportReason>> {
+        Box::pin(async { Ok(ImportAnswer::Stored(1)) })
+    }
+
+    fn link(&self, _tcg_id: i64, event_id: i64) -> LocalFuture<Result<i64, ImportReason>> {
+        Box::pin(async move { Ok(event_id) })
+    }
+
+    fn keep_both(&self, _tcg_id: i64) -> LocalFuture<Result<i64, ImportReason>> {
         Box::pin(async { Ok(1) })
+    }
+
+    fn undo_link(&self) -> LocalFuture<Result<(), ImportReason>> {
+        Box::pin(async { Ok(()) })
     }
 
     fn refresh(&self, _event_id: i64) -> LocalFuture<Result<(), ImportReason>> {

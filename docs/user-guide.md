@@ -76,6 +76,14 @@ it never enters a result on TCG+. On Windows and Android only; the web version d
   Credential Manager, or the Android Keystore), never in a backup. "Sign out" forgets it; the events you imported stay.
 - **Import one:** Events › "From TCG+" lists your events, newest first. "Import" stores one with its rounds, results,
   placing and the final standings. "Open" goes to an imported event.
+- **Merge with an event you added by hand:** if you already added the event by hand on the same day, "Import" asks
+  "You already added this event by hand. Merge them?" with each such event's name, date, leader and rounds, and what
+  a merge changes (a round whose result differs, a round that is added). **Merge** makes the hand-made event the TCG+
+  one: it keeps its id, so its share images and filters still point at it. What you filled in stays yours (its
+  notes, leader, opponent, dice and turn order, and anything you typed on a round); the rest takes TCG+'s values. A
+  result TCG+ gives wins over yours where they differ. Rounds you added by hand that TCG+ doesn't have stay. **Keep
+  both** imports it as a new event beside yours. After a merge, **Undo merge** puts the hand-made event back as it was
+  (it stays until you leave the From TCG+ screen).
   TCG+ doesn't say which set an event was played in, so Timtapper gives it the set its date falls in, as it does for an
   event you enter by hand. Change it on the event like any other field; a set you change is kept on every refresh, and
   events imported before this version get their set the first time the app opens.

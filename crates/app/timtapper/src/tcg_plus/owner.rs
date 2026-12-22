@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.232856
-+ Revised: 	2026/12/22 20:51:14.739297
++ Revised: 	2026/12/22 23:52:35.520545
 */
 
 //! The one owner of the TCG+ client, the importer and the jobs: every command the screens send is handled here, on one
@@ -15,16 +15,18 @@ use std::rc::Rc;
 use futures_channel::{mpsc::UnboundedReceiver, oneshot};
 use futures_util::StreamExt;
 
+use timtapper_events::EventSnapshot;
 use timtapper_storage::SharedStore;
 use timtapper_tcg_import::ImportReason;
 use timtapper_tcg_importer::{ImportError, Importer, connect};
 use timtapper_tcg_plus::TcgPlus;
 use timtapper_ui_shared::SettingsStore;
-use timtapper_ui_tcg_plus::{Account, LiveUpdate, RunPhase, RunView, TcgRow};
+use timtapper_ui_tcg_plus::{Account, ImportAnswer as ScreenAnswer, LiveUpdate, RunPhase, RunView, TcgRow};
 
 use super::link::Link;
 use super::live;
 use super::owner_jobs::{Listed, Purpose};
+use super::owner_merge;
 use super::owner_report::{cache_account, known_leader, report};
 use super::queue::PrefsQueue;
 use super::rows;
@@ -45,8 +47,14 @@ pub enum Command {
     Account(Reply<Account>),
     /// The player's events. Asked again while it is being read, the same read answers both.
     Listing(Reply<Vec<TcgRow>>),
-    /// One event imported (or refreshed when stored): the stored event's id.
-    ImportOne(i64, Reply<i64>),
+    /// One event imported (or refreshed when stored), or the question asked when a hand-made event may be it.
+    ImportOne(i64, Reply<ScreenAnswer>),
+    /// A TCG+ event merged into the hand-made event with this id: the event's id.
+    Link(i64, i64, Reply<i64>),
+    /// A TCG+ event imported as a new event although a hand-made one may be it: the new event's id.
+    KeepBoth(i64, Reply<i64>),
+    /// The last link or merge undone (the events are put back as they were).
+    UndoLink(Reply<()>),
     /// A stored TCG+ event refreshed.
     Refresh(i64, Reply<()>),
     /// The unimported events are queued (after a listing) and run in the background.
@@ -72,6 +80,8 @@ pub struct Owner {
     pub(super) running: bool,
     /// Which background unit is next when a listing and a run both wait: they take turns.
     pub(super) listing_turn: bool,
+    /// The events as they stood before the last link or merge, for its undo.
+    pub(super) undo: Option<Vec<EventSnapshot>>,
 }
 
 /// Runs the owner until the screens are gone. Commands that have arrived are served first; then one unit of background
@@ -109,6 +119,7 @@ impl Owner {
             listing: None,
             running: false,
             listing_turn: false,
+            undo: None,
         }
     }
 
@@ -129,8 +140,20 @@ impl Owner {
             Command::Listing(reply) => self.listing_or_new().waiters.push(reply),
             Command::ImportOne(id, reply) => {
                 self.link.reporter.importing(Some(id));
-                let result = self.import_one(id).await;
+                let result = self.import_one(id).await.map(owner_merge::screen_answer);
                 self.link.reporter.importing(None);
+                answer(reply, self.settle(result));
+            }
+            Command::Link(tcg_id, event_id, reply) => {
+                let result = self.link_into(tcg_id, event_id).await;
+                answer(reply, self.settle(result));
+            }
+            Command::KeepBoth(tcg_id, reply) => {
+                let result = self.keep_both(tcg_id).await;
+                answer(reply, self.settle(result));
+            }
+            Command::UndoLink(reply) => {
+                let result = self.undo_link().await;
                 answer(reply, self.settle(result));
             }
             Command::Refresh(id, reply) => {
@@ -232,9 +255,9 @@ impl Owner {
         Ok(account)
     }
 
-    async fn import_one(&mut self, id: i64) -> Result<i64, ImportError> {
+    async fn import_one(&mut self, id: i64) -> Result<timtapper_tcg_importer::ImportAnswer, ImportError> {
         let store = self.store.clone();
-        Ok(self.importer()?.import_one(&store, id).await?.event_id)
+        self.importer()?.import_asking(&store, id).await
     }
 
     async fn refresh(&mut self, event_id: i64) -> Result<(), ImportError> {

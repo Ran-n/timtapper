@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:44.362478
-+ Revised: 	2026/12/22 19:47:45.541119
++ Revised: 	2026/12/22 23:52:45.660618
 */
 
 //! Storing events gathered from Bandai TCG+: a new one with its rounds, or a refresh merged into the one already stored,
@@ -69,7 +69,7 @@ pub(crate) fn stored_id(conn: &Connection, tcg_plus_event_id: i64) -> Result<Opt
     .map_err(|e| db_error(&e))
 }
 
-fn check_rounds(new: &ImportedEvent) -> Result<(), StoreError> {
+pub(crate) fn check_rounds(new: &ImportedEvent) -> Result<(), StoreError> {
     if new.rounds.len() > ROUNDS_MAX {
         return Err(Refusal::TooManyRounds.into());
     }

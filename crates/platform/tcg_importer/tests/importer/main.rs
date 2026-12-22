@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:17.788959
-+ Revised: 	2026/12/22 17:02:10.610106
++ Revised: 	2026/12/22 23:52:53.204650
 */
 
 //! The importer against a local fake of TCG+ (anonymised fixtures from the client crate) and a real in-memory store.
 //! No test touches the network.
 
+mod ask;
 mod import;
 mod listing;
 mod reasons;

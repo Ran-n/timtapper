@@ -1,22 +1,22 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.038173
-+ Revised: 	2026/12/22 20:51:15.085317
++ Revised: 	2026/12/22 23:52:42.271442
 */
 
 //! The events model's [`EventStore`] on SQLite. Every write runs in one transaction: a refused or failed change
 //! leaves the database as it was.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use timtapper_events::{
-    Event, EventChange, EventStore, EventType, GameChange, ImportedEvent, LeaderRef, NewEvent, NewRound, Refusal,
-    Round, RoundAt, RoundChange, StandingRow, StoreError,
+    Event, EventChange, EventSnapshot, EventStore, EventType, GameChange, ImportedEvent, LeaderRef, NewEvent, NewRound,
+    Refusal, Round, RoundAt, RoundChange, StandingRow, StoreError,
 };
 
 use crate::store::db_error;
-use crate::{SqliteStore, read, standings, write_event, write_imported, write_round};
+use crate::{SqliteStore, read, snapshot, standings, write_event, write_imported, write_link, write_round};
 
 impl SqliteStore {
     /// Runs `write` in a transaction, committed only when it succeeds.
@@ -183,6 +183,32 @@ impl EventStore for SqliteStore {
             write_imported::merge(tx, id, incoming)?;
             load_event(tx, id)
         })
+    }
+
+    fn candidates_for(&self, date: &str) -> Result<Vec<Event>, StoreError> {
+        write_link::candidates(&self.conn, date)
+    }
+
+    fn link_imported_event(&mut self, id: i64, incoming: &ImportedEvent) -> Result<Event, StoreError> {
+        self.in_transaction(|tx| {
+            write_link::link(tx, id, incoming, &BTreeSet::new())?;
+            load_event(tx, id)
+        })
+    }
+
+    fn merge_into_manual(&mut self, imported_id: i64, manual_id: i64) -> Result<Event, StoreError> {
+        self.in_transaction(|tx| {
+            write_link::merge_into_manual(tx, imported_id, manual_id)?;
+            load_event(tx, manual_id)
+        })
+    }
+
+    fn snapshot(&self, id: i64) -> Result<EventSnapshot, StoreError> {
+        snapshot::take(&self.conn, id)
+    }
+
+    fn restore(&mut self, snapshots: &[EventSnapshot]) -> Result<(), StoreError> {
+        self.in_transaction(|tx| snapshot::restore(tx, snapshots))
     }
 
     fn replace_standings(&mut self, event_id: i64, round_no: u32, rows: &[StandingRow]) -> Result<(), StoreError> {
