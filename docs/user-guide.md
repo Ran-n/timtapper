@@ -39,8 +39,9 @@ the field size with the rules' Swiss rounds. The top named is the smallest one (
 the range; once you enter your placement, or drop, it gives way.
 
 **Events gathered from Bandai TCG+** carry a small **TCG+** tag beside each field and round that came from TCG+ (the
-name, type, date, placement and players, a round's result, its table and opponent's name). A field you change by hand
-loses its tag and is kept when TCG+ is read again; your own events, and your own changes, carry no tag. Under the
+name, type, date, placement and players, each game's result, its table and opponent's name). A value you change by hand
+loses only its own tag and is kept when TCG+ is read again; your own events, and your own changes, carry no tag. Dice
+and turn order you enter never remove a result's tag, and never stop TCG+'s results from arriving. Under the
 title, "Last updated from TCG+ 2 h ago" says when the event was last gathered.
 
 - **Leader to fill**: a round TCG+ gave has no opponent's leader (TCG+ doesn't tell it). Tap **Leader to fill** on the

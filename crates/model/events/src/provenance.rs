@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:39.811283
-+ Revised: 	2026/12/22 17:05:58.865098
++ Revised: 	2026/12/22 17:46:25.959708
 */
 
 //! Where an event or round came from (typed by hand, or gathered from Bandai TCG+), and which of an imported event's
@@ -113,29 +113,60 @@ pub enum RoundField {
     Opponent,
     /// The notes.
     Notes,
-    /// A game's result or turn order.
-    Games,
+    /// Game `n`'s result (`results:n`): the person changed it, so a refresh leaves that game's result alone.
+    Results(u8),
+    /// Game `n`'s turn order and die roll (`turn_order:n`): the person entered them, so a refresh leaves them alone.
+    TurnOrder(u8),
 }
 
+/// The games a round can hold: the best of 3 is the most.
+const GAMES: [u8; 3] = [1, 2, 3];
+
 impl RoundField {
-    /// Every field, in the order of the stored keys.
-    pub const ALL: [Self; 5] = [Self::Kind, Self::BestOf, Self::Opponent, Self::Notes, Self::Games];
+    /// Every field, in the order of the stored keys: the round's own fields, then each game's result and turn order.
+    pub const ALL: [Self; 10] = [
+        Self::Kind,
+        Self::BestOf,
+        Self::Opponent,
+        Self::Notes,
+        Self::Results(1),
+        Self::Results(2),
+        Self::Results(3),
+        Self::TurnOrder(1),
+        Self::TurnOrder(2),
+        Self::TurnOrder(3),
+    ];
 
     /// The stored key (`user_edit.field`).
     #[must_use]
-    pub fn key(self) -> &'static str {
+    pub fn key(self) -> String {
         match self {
-            Self::Kind => "kind",
-            Self::BestOf => "best_of",
-            Self::Opponent => "opponent",
-            Self::Notes => "notes",
-            Self::Games => "games",
+            Self::Kind => "kind".into(),
+            Self::BestOf => "best_of".into(),
+            Self::Opponent => "opponent".into(),
+            Self::Notes => "notes".into(),
+            Self::Results(game_no) => format!("results:{game_no}"),
+            Self::TurnOrder(game_no) => format!("turn_order:{game_no}"),
         }
     }
 
     /// The field a stored key stands for; `None` for an unknown key.
     #[must_use]
     pub fn from_key(key: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|f| f.key() == key)
+        match key {
+            "kind" => Some(Self::Kind),
+            "best_of" => Some(Self::BestOf),
+            "opponent" => Some(Self::Opponent),
+            "notes" => Some(Self::Notes),
+            _ => {
+                let (name, game) = key.split_once(':')?;
+                let game_no = GAMES.into_iter().find(|n| n.to_string() == game)?;
+                match name {
+                    "results" => Some(Self::Results(game_no)),
+                    "turn_order" => Some(Self::TurnOrder(game_no)),
+                    _ => None,
+                }
+            }
+        }
     }
 }

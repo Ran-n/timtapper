@@ -1,11 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:44.727970
-+ Revised: 	2026/12/21 14:27:44.727970
++ Revised: 	2026/12/22 17:46:27.624191
 */
 
 //! The rounds of an event gathered from TCG+: written when the event is created, and merged on a refresh. Only what the
 //! person hasn't marked (`user_set`) takes the gathered value on a refresh.
+
+use std::collections::BTreeSet;
 
 use rusqlite::{Connection, params};
 use timtapper_events::{
@@ -70,7 +72,20 @@ pub(crate) fn insert(conn: &Connection, event_id: i64, round: &ImportedRound) ->
     .map_err(|e| db_error(&e))?;
     let match_id = conn.last_insert_rowid();
     write_round::add_games_up_to(conn, match_id, game_count(round.kind, best_of))?;
-    write_gathered_games(conn, match_id, &round.games, game_count(round.kind, best_of))
+    let gathered = GatheredGames {
+        games: &round.games,
+        count: game_count(round.kind, best_of),
+        kept: &BTreeSet::new(),
+    };
+    write_gathered_games(conn, match_id, &gathered)
+}
+
+/// What TCG+ gives of a round's games: the games, how many the round holds, and the marks the person made (a game's
+/// result or turn order they changed stays as it is).
+struct GatheredGames<'a> {
+    games: &'a [Game],
+    count: u8,
+    kept: &'a BTreeSet<RoundField>,
 }
 
 /// Merges a refresh of a round the event already holds (`stored`): the kind, best of, opponent and games the person
@@ -131,31 +146,42 @@ pub(crate) fn merge(
     )
     .map_err(|e| db_error(&e))?;
     write_round::add_games_up_to(conn, id, game_count(kind, best_of))?;
-    if stored.user_set.contains(&RoundField::Games) {
-        return Ok(());
-    }
-    write_gathered_games(conn, id, &incoming.games, game_count(kind, best_of))
+    let gathered = GatheredGames {
+        games: &incoming.games,
+        count: game_count(kind, best_of),
+        kept: &stored.user_set,
+    };
+    write_gathered_games(conn, id, &gathered)
 }
 
 /// Writes the gathered result and turn order of each game of round `match_id`, as they came (none where TCG+ gives
-/// none).
-fn write_gathered_games(conn: &Connection, match_id: i64, games: &[Game], count: u8) -> Result<(), StoreError> {
-    for game_no in 1..=count {
-        let game = games.iter().find(|g| g.game_no == game_no).copied().unwrap_or(Game {
-            game_no,
-            ..Game::default()
-        });
-        conn.execute(
-            "UPDATE game SET result = ?1, went_first = ?2, chose_turn = ?3 WHERE match_id = ?4 AND game_no = ?5",
-            params![
-                game.result.map(GameResult::letter),
-                game.went_first,
-                game.chose_turn,
-                match_id,
-                game_no
-            ],
-        )
-        .map_err(|e| db_error(&e))?;
+/// none). A result the person changed, and a turn order they entered, are left as they are: the dice never block the
+/// result, and a result never blocks the dice.
+fn write_gathered_games(conn: &Connection, match_id: i64, gathered: &GatheredGames) -> Result<(), StoreError> {
+    for game_no in 1..=gathered.count {
+        let game = gathered
+            .games
+            .iter()
+            .find(|g| g.game_no == game_no)
+            .copied()
+            .unwrap_or(Game {
+                game_no,
+                ..Game::default()
+            });
+        if !gathered.kept.contains(&RoundField::Results(game_no)) {
+            conn.execute(
+                "UPDATE game SET result = ?1 WHERE match_id = ?2 AND game_no = ?3",
+                params![game.result.map(GameResult::letter), match_id, game_no],
+            )
+            .map_err(|e| db_error(&e))?;
+        }
+        if !gathered.kept.contains(&RoundField::TurnOrder(game_no)) {
+            conn.execute(
+                "UPDATE game SET went_first = ?1, chose_turn = ?2 WHERE match_id = ?3 AND game_no = ?4",
+                params![game.went_first, game.chose_turn, match_id, game_no],
+            )
+            .map_err(|e| db_error(&e))?;
+        }
     }
     Ok(())
 }

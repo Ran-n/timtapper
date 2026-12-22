@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 18:30:00.000000
-+ Revised: 	2026/12/22 17:06:13.809272
++ Revised: 	2026/12/22 17:46:30.857106
 */
 
 //! Where the data came from, on the event screen: the TCG+ tags, the "last updated" line, the leader prompt, the
 //! round's table and opponent, and the Standings section with its window. Names are fake.
 
 use timtapper_events::{
-    EventChange, EventStore, EventType, Game, GameResult, ImportedEvent, ImportedRound, Kind, StandingRow,
+    EventChange, EventStore, EventType, Game, GameChange, GameResult, ImportedEvent, ImportedRound, Kind, StandingRow,
 };
 use timtapper_prefs::{STANDINGS_ALL, STANDINGS_OPEN};
 use timtapper_ui_shared::SettingsStore;
@@ -239,4 +239,34 @@ fn a_1280_row_table_renders_in_measured_time() {
     let start = std::time::Instant::now();
     let all = page(&setup, id);
     println!("1280 rows, show all: {:?} ({} bytes)", start.elapsed(), all.len());
+}
+
+#[test]
+fn a_tcg_result_keeps_its_tag_when_dice_are_entered() {
+    let (setup, _) = with_event("Locals");
+    let id = imported(&setup);
+    let before = tags(&page(&setup, id));
+    let html = after(&setup, id, move |h| {
+        let dice = GameChange {
+            went_first: Some(Some(true)),
+            ..GameChange::default()
+        };
+        h.edits.game(1, 1, &dice);
+    });
+    assert_eq!(tags(&html), before, "entering dice leaves the result's tag: {html}");
+}
+
+#[test]
+fn a_result_changed_by_hand_loses_only_its_own_tag() {
+    let (setup, _) = with_event("Locals");
+    let id = imported(&setup);
+    let before = tags(&page(&setup, id));
+    let html = after(&setup, id, move |h| {
+        let by_hand = GameChange {
+            result: Some(Some(GameResult::Loss)),
+            ..GameChange::default()
+        };
+        h.edits.game(1, 1, &by_hand);
+    });
+    assert_eq!(tags(&html), before - 1, "only the changed result loses its tag: {html}");
 }

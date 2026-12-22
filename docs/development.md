@@ -1050,10 +1050,14 @@ a migrated one are the same (`crates/platform/storage/tests/schema/upgrade.rs`).
   round in the records and no matchup; the share cards and round tiles say "Leader to fill".
 - **Marks**: `user_edit(entity, entity_id, field)`, one row per field the person changed on a gathered event or round
   (`event`: name, event_type, date, leader, notes, placement, players, dropped, set, finished; `match`: kind, best_of,
-  opponent, notes, games). Written only when a change really changes the value; a typed event gets only its `finished` mark (the day rule must
+  opponent, notes, `results:N`, `turn_order:N` for games N = 1 to 3). Written only when a change really changes the value; a typed event gets only its `finished` mark (the day rule must
   leave a reopened one open), a typed round none. The triggers
   `trg_event_deleted_marks` and `trg_match_deleted_marks` remove a deleted event's or round's marks, cascades included.
   A TCG+ refresh (`merge_imported_event`) reads them and never writes them.
+- **Per-game marks** (`user_edit.field`, item 41): a game's result is `results:N` and its dice and turn order
+  `turn_order:N`; a hand result marks only `results:N`, a hand die roll only `turn_order:N`. A refresh writes each game's
+  result unless `results:N` is marked, and its turn order unless `turn_order:N` is. Revision 0008 turns a 2.6.0
+  `games` mark into `turn_order:N` for each game of the round (`migrate_0008.sql`); the v4 backup reader does the same.
 - **Standings**: `standing(event_id, round_no, position, rank, …)`, keyed by `(event_id, round_no, position)`, not by
   rank: TCG+ can give two players one rank, and a membership number may be hidden. A round's table is replaced whole.
 - **Rules the database keeps** (`ck_*` and triggers, tested in `tests/schema/`): the date's shape, name at most 120,

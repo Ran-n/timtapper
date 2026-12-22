@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:36.088670
-+ Revised: 	2026/12/21 14:27:36.088670
++ Revised: 	2026/12/22 17:46:25.338092
 */
 
 //! The Bandai TCG+ fields of a version 4 backup: where an event or round came from, which of its fields the person
@@ -78,8 +78,24 @@ pub(crate) fn round_origin(r: &Map<String, Value>, at: At) -> Result<RoundOrigin
         table_no: opt_text(r.get("table"), at)?,
         opponent_name: opt_text(r.get("opponent_name"), at)?,
         opponent_member: opt_text(r.get("opponent_member"), at)?,
-        user_set: marks(r.get("user_set"), at, RoundField::from_key)?,
+        user_set: round_marks(r.get("user_set"), at)?,
     })
+}
+
+/// A round's marked fields. A version 4 file's `games` mark (the dice, from 2.6.0, when TCG+ gave every result) is the
+/// turn order of each game, as the 2.6.0 database migration makes it.
+fn round_marks(value: Option<&Value>, at: At) -> Result<BTreeSet<RoundField>, BackupError> {
+    let mut set = BTreeSet::new();
+    for key in marks(value, at, |key: &str| Some(key.to_owned()))? {
+        if key == "games" {
+            set.extend([1, 2, 3].map(RoundField::TurnOrder));
+        } else {
+            let field = RoundField::from_key(&key)
+                .ok_or_else(|| at.fail("unknown marked field {value!r}", &[("value!r", &key)]))?;
+            set.insert(field);
+        }
+    }
+    Ok(set)
 }
 
 fn source(value: Option<&Value>, at: At) -> Result<Source, BackupError> {

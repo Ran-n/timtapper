@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:47.570699
-+ Revised: 	2026/12/22 17:06:08.923745
++ Revised: 	2026/12/22 17:46:29.124527
 */
 
 //! The upgrades from 0006 and 0007 to 0008: every row of every table survives with its values, the new columns take
@@ -219,4 +219,37 @@ fn the_user_edit_rule_accepts_the_finished_mark() {
         [],
     );
     assert!(refused.is_err(), "an unknown field is still refused");
+}
+
+#[test]
+fn a_games_mark_becomes_the_turn_order_of_each_game_the_round_has() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = a_0007_file(dir.path());
+    raw(&path)
+        .execute_batch(
+            "INSERT INTO event (name, event_type_id, date) VALUES ('e', 2, '2026-12-01');
+             INSERT INTO \"match\" (event_id, round_no, kind, best_of) VALUES (last_insert_rowid(), 1, 'swiss', 3);
+             INSERT INTO user_edit (entity, entity_id, field) VALUES ('match', last_insert_rowid(), 'games');
+             INSERT INTO event (name, event_type_id, date) VALUES ('bo1', 2, '2026-12-02');
+             INSERT INTO \"match\" (event_id, round_no, kind, best_of) VALUES (last_insert_rowid(), 1, 'swiss', 1);
+             INSERT INTO user_edit (entity, entity_id, field) VALUES ('match', last_insert_rowid(), 'games');",
+        )
+        .expect("rounds with a games mark");
+    drop(SqliteStore::open(&path).expect("the 0007 file upgrades"));
+    let marks: Vec<String> = raw(&path)
+        .prepare("SELECT u.field FROM user_edit u JOIN \"match\" m ON m.id = u.entity_id WHERE m.best_of = 3 ORDER BY u.field")
+        .expect("prepare")
+        .query_map([], |r| r.get(0))
+        .expect("query")
+        .collect::<Result<_, _>>()
+        .expect("rows");
+    assert_eq!(marks, ["turn_order:1", "turn_order:2", "turn_order:3"]);
+    let bo1: Vec<String> = raw(&path)
+        .prepare("SELECT u.field FROM user_edit u JOIN \"match\" m ON m.id = u.entity_id WHERE m.best_of = 1 ORDER BY u.field")
+        .expect("prepare")
+        .query_map([], |r| r.get(0))
+        .expect("query")
+        .collect::<Result<_, _>>()
+        .expect("rows");
+    assert_eq!(bo1, ["turn_order:1"]);
 }

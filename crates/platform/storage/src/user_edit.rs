@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:42.966682
-+ Revised: 	2026/12/22 17:06:07.400082
++ Revised: 	2026/12/22 17:46:27.242558
 */
 
 //! The marks a person's change leaves on an event or round that came from Bandai TCG+ (`user_edit`): one row per field
@@ -41,7 +41,7 @@ pub(crate) fn mark_round(
         return Ok(());
     }
     for field in fields {
-        mark(conn, "match", match_id, field.key())?;
+        mark(conn, "match", match_id, &field.key())?;
     }
     tracing::debug!(match_id, marked = fields.len(), "round fields marked as the person's");
     Ok(())

@@ -24,11 +24,20 @@ CREATE TABLE user_edit_0008 (
 	CONSTRAINT ck_user_edit_entity CHECK (entity IN ('event', 'match')),
 	CONSTRAINT ck_user_edit_field CHECK (
 		(entity = 'event' AND field IN ('name', 'event_type', 'date', 'leader', 'notes', 'placement', 'players', 'dropped', 'set', 'finished'))
-		OR (entity = 'match' AND field IN ('kind', 'best_of', 'opponent', 'notes', 'games'))
+		OR (entity = 'match' AND field IN ('kind', 'best_of', 'opponent', 'notes',
+			'results:1', 'results:2', 'results:3', 'turn_order:1', 'turn_order:2', 'turn_order:3'))
 	)
 );
 
-INSERT INTO user_edit_0008 (entity, entity_id, field) SELECT entity, entity_id, field FROM user_edit;
+-- a gathered round's `games` mark (2.6.0: TCG+ gives every result, so it came from dice) becomes the turn order of each
+-- game the round has; the results stay TCG+'s, so the next refresh shows them again (item 41).
+INSERT INTO user_edit_0008 (entity, entity_id, field)
+    SELECT entity, entity_id, field FROM user_edit WHERE NOT (entity = 'match' AND field = 'games')
+    UNION ALL
+    SELECT 'match', u.entity_id, 'turn_order:' || g.n FROM user_edit u
+        JOIN "match" m ON m.id = u.entity_id
+        JOIN (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3) g ON g.n <= m.best_of
+    WHERE u.entity = 'match' AND u.field = 'games' AND m.kind <> 'bye';
 DROP TABLE user_edit;
 ALTER TABLE user_edit_0008 RENAME TO user_edit;
 

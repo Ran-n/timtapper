@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:03.623938
-+ Revised: 	2026/12/22 17:05:55.214941
++ Revised: 	2026/12/22 17:46:24.873791
 */
 
 //! Writing a backup: every event and round as one JSON file, format version 4. Versions 1 to 3 are laid out as the
@@ -58,7 +58,7 @@ struct RoundOut<'a> {
     table: Option<&'a str>,
     opponent_name: Option<&'a str>,
     opponent_member: Option<&'a str>,
-    user_set: Vec<&'static str>,
+    user_set: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -102,7 +102,7 @@ fn event_marks(marks: &std::collections::BTreeSet<EventField>) -> Vec<&'static s
     marks.iter().map(|f| f.key()).collect()
 }
 
-fn round_marks(marks: &std::collections::BTreeSet<RoundField>) -> Vec<&'static str> {
+fn round_marks(marks: &std::collections::BTreeSet<RoundField>) -> Vec<String> {
     marks.iter().map(|f| f.key()).collect()
 }
 

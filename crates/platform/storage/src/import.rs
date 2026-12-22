@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.083729
-+ Revised: 	2026/12/22 17:06:04.477957
++ Revised: 	2026/12/22 17:46:26.468822
 */
 
 //! Restoring a backup: every event is replaced by the backup's, in one transaction, as `import_backup` in the
@@ -115,7 +115,7 @@ fn insert_round(tx: &Transaction, event_id: i64, round_no: u32, round: &BackupRo
     let match_id = tx.last_insert_rowid();
     if round.origin.source == Source::TcgPlus {
         for field in &round.origin.user_set {
-            insert_mark(tx, "match", match_id, field.key())?;
+            insert_mark(tx, "match", match_id, &field.key())?;
         }
     }
     if round.kind != Kind::Bye {

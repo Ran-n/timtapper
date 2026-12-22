@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.609677
-+ Revised: 	2026/12/21 14:27:57.011067
++ Revised: 	2026/12/22 17:46:27.863124
 */
 
 //! Adding, changing and deleting rounds and changing games, as `EventRepository.add_round`, `update_round`,
@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 
 use rusqlite::{Connection, ToSql, params};
 use timtapper_events::{
-    GameChange, GameResult, NewRound, Refusal, Round, RoundAt, RoundChange, RoundField, StoreError, check_game,
+    Game, GameChange, GameResult, NewRound, Refusal, Round, RoundAt, RoundChange, RoundField, StoreError, check_game,
     plan_new_round, plan_round_change,
 };
 
@@ -84,6 +84,21 @@ pub(crate) fn update(conn: &Connection, (at, now): (RoundAt, &Round), change: &R
     Ok(())
 }
 
+/// The marks a change to game `game_no` makes: its result when the result changes, its turn order when the die roll,
+/// who chose or the order changes. Dice entered by hand never mark the result, so TCG+'s result still arrives.
+fn game_marks(change: GameChange, before: Game, game_no: u8) -> BTreeSet<RoundField> {
+    let mut marks = BTreeSet::new();
+    if change.result.is_some_and(|result| result != before.result) {
+        marks.insert(RoundField::Results(game_no));
+    }
+    let turn_order_changed = change.went_first.is_some_and(|went| went != before.went_first)
+        || change.chose_turn.is_some_and(|chose| chose != before.chose_turn);
+    if turn_order_changed {
+        marks.insert(RoundField::TurnOrder(game_no));
+    }
+    marks
+}
+
 /// Gives round `id` exactly games 1 to `count`: missing ones added empty, later ones (and what they held) removed.
 fn set_games(conn: &Connection, id: i64, count: u8) -> Result<(), StoreError> {
     drop_games_after(conn, id, count)?;
@@ -144,8 +159,9 @@ pub(crate) fn update_game(
         conn.execute(&sql, params![value, id, game_no])
             .map_err(|e| db_error(&e))?;
     }
-    if change.changes(&now.game(game_no)) {
-        crate::user_edit::mark_round(conn, id, now, &BTreeSet::from([RoundField::Games]))?;
+    let marks = game_marks(change, now.game(game_no), game_no);
+    if !marks.is_empty() {
+        crate::user_edit::mark_round(conn, id, now, &marks)?;
     }
     tracing::info!(event_id = at.event_id, round_no = at.round_no, game_no, "game updated");
     Ok(())
