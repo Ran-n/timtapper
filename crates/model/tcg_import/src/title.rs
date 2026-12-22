@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:01:12.605006
-+ Revised: 	2026/12/21 15:24:53.522854
++ Revised: 	2026/12/22 17:46:54.748691
 */
 
 //! The event type a TCG+ series title stands for (TODO 46, step 5): the first rule the title matches, in the order
@@ -44,6 +44,16 @@ fn starts_a_word(title: &str, pattern: &str) -> bool {
             .last()
             .is_none_or(|before| !before.is_alphanumeric())
     })
+}
+
+/// The rule phrase (in the rules' lowercase) the title matches first, when one does.
+#[must_use]
+pub(crate) fn matched_phrase(title: &str) -> Option<&'static str> {
+    let lower = title.trim().to_lowercase();
+    RULES
+        .iter()
+        .map(|(pattern, _)| *pattern)
+        .find(|pattern| starts_a_word(&lower, pattern))
 }
 
 /// The stored key of the type `title` stands for; `other` for a blank title or one no rule matches.

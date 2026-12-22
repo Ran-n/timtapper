@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:16.633659
-+ Revised: 	2026/12/22 17:17:31.283987
++ Revised: 	2026/12/22 17:46:55.745054
 */
 
 //! The event's fields: name, type, date, store, players, placement, dropped, leader, and the rounds' kinds.
@@ -16,7 +16,8 @@ fn an_event_takes_its_series_title_store_date_and_type() {
     let mapped = map_event(&running(9), &no_leader, &no_set).expect("maps");
     let event = mapped.event;
     assert_eq!(event.tcg_plus_event_id, 9);
-    assert_eq!(event.name, "Regionals");
+    // the title is only its type: nothing is left for the name, so the store's name is the event's (`short_name`)
+    assert_eq!(event.name, "Store A");
     assert_eq!(event.event_type.key(), "regional");
     assert_eq!(event.date, "2026-12-13");
     assert_eq!(event.notes, "Store A", "the store is kept in the notes");
@@ -232,5 +233,16 @@ fn an_event_takes_the_set_its_day_falls_in_and_none_when_there_is_none() {
     assert_eq!(
         map_event(&event, &no_leader, &no_set).expect("maps").event.set_code,
         None
+    );
+}
+
+#[test]
+fn an_event_is_named_by_what_tells_it_apart() {
+    let mut event = running(9);
+    event.series_title = Some("Regional Madrid December 2026".into());
+    let mapped = map_event(&event, &no_leader, &no_set).expect("maps");
+    assert_eq!(
+        mapped.event.name, "Madrid",
+        "the game, the type and the date are the card's and the list's"
     );
 }

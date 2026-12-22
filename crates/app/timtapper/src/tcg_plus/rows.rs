@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.688524
-+ Revised: 	2026/12/21 16:10:31.909716
++ Revised: 	2026/12/22 17:46:53.136710
 */
 
 //! The rows of TCG+'s listing as the screen shows them, and the stored events' TCG+ ids (one read of the store).
@@ -43,14 +43,11 @@ pub fn row(listed: &Listing, stored: &BTreeMap<i64, i64>, today: &str) -> TcgRow
     }
 }
 
-/// The listed event's name: its series title, else a placeholder with TCG+'s id.
+/// The listed event's short name (see `short_name`): its series title without the game, type and date, else the store, else
+/// a placeholder with TCG+'s id.
 pub fn title_of(listed: &Listing) -> String {
-    listed
-        .series_title
-        .as_deref()
-        .map(str::trim)
-        .filter(|title| !title.is_empty())
-        .map_or_else(|| format!("TCG+ event {}", listed.id), str::to_owned)
+    timtapper_tcg_import::short_name(listed.series_title.as_deref(), listed.organizer.as_deref())
+        .unwrap_or_else(|| format!("TCG+ event {}", listed.id))
 }
 
 /// The rows of a listing, read against today's day.

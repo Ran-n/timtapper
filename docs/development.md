@@ -1176,7 +1176,19 @@ plain types, so the model depends on no client: the importer converts the client
 - **Series title → event type**: the first rule that matches, in TODO 46's order, case-insensitively, each pattern
   starting a word (so "national" is not inside "International"). A blank or unknown title is `other`. "world" also
   matches "Worldwide": a known gap.
-- **Name**: the series title; else the store; else `TCG+ event <id>`. At most 120 characters.
+- **Name** (`short_name`, `src/short_name.rs`): the series title without what the card or the list already says, as
+  whole words, case-insensitively: the game (`ONE PIECE CARD GAME`, `ONE PIECE`, `OPCG`, `OP`, `Card Game`); the type's
+  phrase that `type_key_of` matched, plus its plural (`Regional`, `Store Tournament`, `Release Event`), and
+  `Heroines Battle`; the filler (`for Stores`, `Event`); the regions and languages in brackets (`Europe`, `EU`, `EN`,
+  `ENG`); the dates (English month names and abbreviations, uppercase too, `2026`, `12/20`, `26-27`, `September-October`);
+  the set codes (`OP-18`, `ST-31`, `EB-05`, `PRB-01`, `LD-01`, the season `CS26-27`); `Season N` with its number; and the
+  ordinal noise (`Vol.N`, `#N`). Brackets (`[]`, `()`, `【】`) and separators (`|`, `~`, `&`, `,`, `;`, `:`) split words,
+  and empty ones go. What is left with three letters is the name, in TCG+'s capitals (`Regional Madrid December 2026` gives
+  `Madrid`). Nothing left: the store's name (TCG+'s organiser), else the type's own words from the title. Gap: a type
+  word that is only a prefix of a word (`Worldwide`) stays. Checked against the user's 355 past events on 2026-12-22
+  (58 distinct series titles, read once and not kept): every pattern above is in them; the titles themselves are not
+  in the repository. A rename happens at the event's next refresh, where its name is still TCG+'s (a name the person
+  typed is kept). At most 120 characters.
 - **Set**: the set its day falls in, from the catalogue's sets and release dates (`set_on`, as for a hand-made event;
   `map_event`'s third input). A day before every set has none. The start-up backfill (`src/tcg_plus/sets.rs`) fills the
   imported events with no set and no `set` mark (`EventStore::fill_set_code`: no mark is left); a set the person set or

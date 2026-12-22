@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:17.624866
-+ Revised: 	2026/12/22 17:17:31.404213
++ Revised: 	2026/12/22 17:46:56.066318
 */
 
 //! One event imported or refreshed: the mapped event, its rounds and their results, its standings table, and what TCG+
@@ -30,7 +30,8 @@ async fn an_event_is_stored_whole_with_its_rounds_standings_and_the_leader() {
     assert!(done.created);
     assert_eq!(done.rounds, 5);
     let stored = store.borrow().event(done.event_id).expect("reads");
-    assert_eq!(stored.name, "Regionals");
+    // the series title is only its type ("Regionals"): the store's name is the event's (`short_name`)
+    assert_eq!(stored.name, "Store A");
     assert_eq!(stored.event_type.key(), "regional");
     assert_eq!(stored.date, "2026-12-13");
     assert_eq!(stored.leader.as_ref().map(|l| l.code.as_str()), Some("OP01-001"));
@@ -311,4 +312,24 @@ async fn an_import_takes_the_set_of_its_day_and_a_refresh_keeps_a_set_the_person
         .expect("edited");
     importer.refresh(&store, first.event_id).await.expect("refreshed");
     assert_eq!(store.borrow().event(first.event_id).expect("reads").set_code, None);
+}
+
+#[tokio::test]
+async fn a_name_the_person_typed_survives_a_refresh() {
+    let (base, _) = serve(played(1001)).await;
+    let vault = Vault::default();
+    *vault.0.borrow_mut() = Some(TOKEN.into());
+    let store = store();
+    let mut importer = importer(tcg(&base), &vault, MemQueue::default());
+    let first = importer.import_one(&store, 1001).await.expect("imported");
+    let renamed = EventChange {
+        name: Some("My own name".into()),
+        ..EventChange::default()
+    };
+    store
+        .borrow_mut()
+        .update_event(first.event_id, &renamed)
+        .expect("renamed");
+    importer.refresh(&store, first.event_id).await.expect("refreshed");
+    assert_eq!(store.borrow().event(first.event_id).expect("reads").name, "My own name");
 }

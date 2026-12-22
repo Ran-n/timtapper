@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:01:11.978633
-+ Revised: 	2026/12/22 17:17:31.213569
++ Revised: 	2026/12/22 17:46:54.503054
 */
 
 //! The event: its name, type, date, store, players, placement, whether the player dropped, and the leader, mapped
@@ -12,6 +12,7 @@ use timtapper_events::{EVENT_NAME_MAX, ImportedEvent, is_count, is_iso_date};
 use crate::{
     input::{Outcome, Stages, TcgEvent},
     rounds::rounds_of,
+    short_name::short_name,
     title::event_type_of,
 };
 
@@ -36,14 +37,13 @@ pub struct Mapped {
 /// The event's name: its series title, else its store, else a name with its TCG+ id; at most `EVENT_NAME_MAX`
 /// characters.
 fn name_of(input: &TcgEvent) -> String {
-    let name = non_blank(input.series_title.as_deref())
-        .or_else(|| non_blank(input.organizer.as_deref()))
+    let name = short_name(input.series_title.as_deref(), input.organizer.as_deref())
         .unwrap_or_else(|| format!("TCG+ event {}", input.id));
     name.chars().take(EVENT_NAME_MAX).collect()
 }
 
 /// The text, trimmed, when it isn't blank.
-fn non_blank(text: Option<&str>) -> Option<String> {
+pub(crate) fn non_blank(text: Option<&str>) -> Option<String> {
     text.map(str::trim).filter(|t| !t.is_empty()).map(str::to_owned)
 }
 
