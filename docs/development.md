@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/22 12:38:12.842556
++ Revised: 	2026/12/22 16:19:22.382720
 -->
 
 # Development guide
@@ -643,7 +643,9 @@ gh release download vX.Y.Z --dir dist -p "timtapper-X.Y.Z-web.zip*" -p "timtappe
 (cd dist && b3sum --check timtapper-X.Y.Z-*.b3)
 key=~/.release-keys/timtapper-release-signing.key       # with the .gpg: `gpg --batch -q -d $key.gpg` in place of `cat $key`
 cat $key | cargo run -q --release -p timtapper-sign -- sign - $(ls dist/timtapper-X.Y.Z-* | grep -Ev '\.(b3|minisig)$')
-# 3. Android: built, signed with the upload key, checksummed and signed with the release key
+# 3. Android: built, signed with the upload key, checksummed and signed with the release key. Never beside another
+#    Gradle build (test_self_update_android.py builds APKs too): the second stops the first's daemon (2.6.0, "Gradle build
+#    daemon has been stopped: stop command received")
 uv run python packaging/android/build.py
 # 4. everything checked against the built-in keys
 cargo run -q --release -p timtapper-sign -- verify $(ls dist/timtapper-X.Y.Z-* dist/timtapper-X.Y.Z.aab* | grep -Ev '\.(b3|minisig)$')
@@ -1149,6 +1151,10 @@ in its own task. `MainActivity` answers `notifyPost`, `notifyPermitted`, `notify
 `crates/platform/notify/src/android.rs`. `POST_NOTIFICATIONS` is declared in the manifest by `activity.py`
 (`add_notification_permission`, its own step so a manifest patched earlier still gets it) and requested at runtime
 on API 33+ only when the person turns live notices on; the API 24 minimum is kept.
+
+The Windows toast test (`crates/platform/notify/tests/windows_toast.rs`) returns early when `GITHUB_ACTIONS` is
+set: GitHub's Windows runners run jobs as a service with no user desktop, where every toast is refused with "Element
+not found" (2.6.0's first release run). It runs on every developer machine.
 
 **Tests.** Unit tests: the answer protocol (`answer.rs`), the token script and host check (`page.rs`), the config
 (`request.rs`), the token's `Debug`. Windows integration tests (`tests/session`, feature `test-host`, the test host is

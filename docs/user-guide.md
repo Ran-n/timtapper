@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/22 11:39:19.241390
++ Revised: 	2026/12/22 16:19:22.334340
 -->
 
 # User guide
@@ -282,6 +282,12 @@ your home folder, so your account name isn't in it. Set `LOG_LEVEL=debug` before
 | In the browser, "Timtapper is open in another tab" | Only one tab opens your data, so two can't overwrite each other: close the other tab (or window) with Timtapper, then reload this one. |
 | In the browser, "Could not save to this browser's storage" | The browser's storage is full or refused the write. Export a backup at once, then free some space. |
 | Windows says it "protected your PC" | Timtapper is not code-signed for Windows: choose **More info › Run anyway**. |
+| **From TCG+** takes long to load, and again on every visit | In 2.6.0 the list is read whole from TCG+ each time, with a pause between calls so TCG+ doesn't block the app: wait for it. A faster list is planned. |
+| **Import** on From TCG+ shows nothing, then the list disappears into "Loading your events…" | The import worked: the list is being read again. Open the event from the Events tab. Clearer feedback is planned. |
+| **Import** does nothing for a long time | It waits for anything already running, such as **Import all**, to finish. Cancel Import all to import one event now. |
+| After you enter dice on an imported best-of-three, its later games' results don't arrive from TCG+ | A 2.6.0 bug (a fix is planned): enter those results by hand. |
+| An imported event's standings show no names, or its store is in the notes, or it has no set | Known in 2.6.0; fixes are planned. Pick the set on the event, as for any event. |
+| You imported an event you had already added by hand, and now it's there twice | 2.6.0 doesn't notice duplicates yet: delete one copy (a merge is planned). |
 
 **Collecting a log for a report:** the Windows and Android apps keep a log a day for the last week (see
 [Logs](#logs)). On Windows, close the app, start it again from a command prompt with `set LOG_LEVEL=debug` first, do
