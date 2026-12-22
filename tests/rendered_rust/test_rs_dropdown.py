@@ -2,13 +2,17 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/22 19:49:22.909416
-Revised: 2026/12/22 20:20:21.292226
+Revised: 2026/12/23 00:18:07.295672
 
-The leader filter on Stats and Events, tapped as a person does: it opens the leader picker with only the leaders the
-person has played, and an "All leaders" row first.
+The app's own dropdowns (dropdown.rs), tapped and typed as a person does: the list opens in the app, a pick or
+an outside tap closes it, the keys move and pick, and no screen draws a native select. The leader filter opens the
+leader picker with only the leaders the person has played.
 """
 
 import pytest
+from playwright.sync_api import expect
+
+from rs_checks import matches_baseline
 
 pytestmark = pytest.mark.regression
 
@@ -21,6 +25,59 @@ def open_filters(app):
 
 def field(app, testid):
     return app.page.locator(f"[data-testid={testid}]")
+
+
+def test_a_tap_opens_the_app_list_and_a_pick_closes_it(shown):
+    open_filters(shown)
+    field(shown, "filter-type").click()
+    expect(field(shown, "filter-type")).to_have_attribute("aria-expanded", "true")
+    assert shown.page.locator("select").count() == 0, "no native select"
+    field(shown, "filter-type-option-regional").click()
+    shown.settle()
+    expect(field(shown, "filter-type")).to_have_attribute("aria-expanded", "false")
+    assert field(shown, "filter-type").inner_text().strip().endswith("Regional")
+
+
+def test_the_keys_open_move_and_pick(shown):
+    open_filters(shown)
+    field(shown, "filter-type").focus()
+    shown.page.keyboard.press("Alt+ArrowDown")
+    expect(field(shown, "filter-type")).to_have_attribute("aria-expanded", "true")
+    shown.page.keyboard.press("End")
+    shown.page.keyboard.press("Enter")
+    shown.settle()
+    expect(field(shown, "filter-type")).to_have_attribute("aria-expanded", "false")
+    expect(field(shown, "filter-type")).to_be_focused()
+
+
+def test_escape_and_an_outside_tap_close_without_a_change(shown):
+    open_filters(shown)
+    before = field(shown, "filter-type").inner_text()
+    field(shown, "filter-type").click()
+    shown.page.keyboard.press("ArrowDown")
+    shown.page.keyboard.press("Escape")
+    expect(field(shown, "filter-type")).to_have_attribute("aria-expanded", "false")
+    field(shown, "filter-type").click()
+    shown.page.mouse.click(2, 2)
+    expect(field(shown, "filter-type")).to_have_attribute("aria-expanded", "false")
+    assert field(shown, "filter-type").inner_text() == before
+
+
+def test_typing_a_letter_jumps_to_the_option_that_starts_with_it(shown):
+    open_filters(shown)
+    field(shown, "filter-type").focus()
+    shown.page.keyboard.type("l")
+    shown.settle()
+    assert field(shown, "filter-type").inner_text().strip().startswith("Locals")
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_an_open_list_matches_the_app(shown, mode, tmp_path):
+    shown.show("/events", mode=mode)
+    shown.tap("event-filter-toggle")
+    field(shown, "filter-type").click()
+    shown.page.wait_for_selector("[data-testid=filter-type-list]:not([hidden])")
+    matches_baseline(shown.name, f"dropdown-open-{mode}", shown.capture(), out=tmp_path)
 
 
 def test_the_leader_filter_opens_the_picker_with_your_leaders_and_all_leaders(shown):

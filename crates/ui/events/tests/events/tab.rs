@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:23.301575
-+ Revised: 	2026/12/22 18:58:48.485156
++ Revised: 	2026/12/23 00:17:58.066190
 */
 
 //! The whole tab: the welcome, the list, the remembered filters and search, and new events.
@@ -12,7 +12,7 @@ use timtapper_i18n::Lang;
 use timtapper_ui_events::{EventsTab, create_new_event};
 use timtapper_ui_shared::{
     SettingsStore,
-    test_support::{Harness, Setup, render_with},
+    test_support::{Harness, Setup, chosen_option, render_with},
 };
 
 fn tab(setup: Setup) -> String {
@@ -58,7 +58,7 @@ fn a_remembered_type_filter_narrows_the_list_and_keeps_the_dropdowns_open() {
     let page = tab(setup);
     assert!(page.contains("Testing #1") && !page.contains("Locals #1"), "{page}");
     assert!(page.contains("1 of 2 events") && page.contains("filter-dropdowns"));
-    assert!(page.contains("value=\"testing\" selected"));
+    assert!(chosen_option(&page, "filter-type-option-testing"), "{page}");
 }
 
 #[test]

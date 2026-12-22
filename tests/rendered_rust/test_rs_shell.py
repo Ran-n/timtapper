@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.969564
-Revised: 2026/12/21 18:53:03.680271
+Revised: 2026/12/23 00:18:09.001747
 
 The shell and the tabs, tapped as a person does: the navigation, Settings' look (theme swatches, mode, language),
 the events list's search, filters and new event, the logo's cheer and About's logo full screen, the leader picker's
@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 import pytest
 from playwright.sync_api import expect
 
-from rs_checks import css_var
+from rs_checks import choose, css_var
 
 pytestmark = pytest.mark.regression
 
@@ -129,7 +129,7 @@ def test_every_theme_swatch_previews_its_own_colours_in_a_two_column_grid(shown)
 
 def test_choosing_a_language_translates_the_app(shown):
     shown.show("/settings")
-    shown.page.locator("[data-testid=language] select").select_option("es")
+    choose(shown, "language", "es")
     shown.wait_state(lambda s: s["lang"] == "es")
     assert shown.page.locator("[data-testid=nav-settings]").inner_text().strip().endswith("Ajustes")
 
@@ -139,7 +139,7 @@ def test_tapping_the_filter_button_opens_the_dropdowns_in_place(shown):
     assert shown.page.locator("[data-testid=filter-dropdowns]").count() == 0
     shown.tap("event-filter-toggle")
     assert shown.page.locator("[data-testid=filter-dropdowns]").is_visible()
-    shown.page.locator("[data-testid=filter-type] select").select_option("regional")
+    choose(shown, "filter-type", "regional")
     shown.settle()
     tiles(shown, 1)
 
@@ -195,7 +195,7 @@ def test_tapping_dots_selects_and_filters(shown):
 def test_stats_follow_their_filters_and_share(shown):
     shown.show("/stats")
     record = shown.page.locator(".stat-tile").first.inner_text()
-    shown.page.locator("[data-testid=filter-type] select").select_option("regional")
+    choose(shown, "filter-type", "regional")
     shown.settle()
     assert shown.page.locator(".stat-tile").first.inner_text() != record
     before = len(shown.call("shared"))

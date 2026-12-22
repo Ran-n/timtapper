@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:51.211162
-+ Revised: 	2026/12/22 20:20:20.563994
++ Revised: 	2026/12/23 00:18:03.220824
 */
 
 //! The overlays, opened over a screen: the leader picker sheet and the confirm dialog are named dialogs, the keys
@@ -17,7 +17,7 @@ use timtapper_prefs::{PICKER_QUERY, PICKER_SET};
 use timtapper_ui_shared::{
     Action, Confirmer, KeyAction, PickRequest, Picker, Question, SHOWCASE, Services, SettingsStore, Showcase,
     key_action,
-    test_support::{Harness, Setup, render_with},
+    test_support::{Harness, Setup, chosen_option, render_with},
     use_confirmer, use_picker, use_services, use_showcase,
 };
 
@@ -118,7 +118,7 @@ fn a_remembered_set_the_catalogue_offers_is_kept_and_shown() {
     let setup = catalogue();
     setup.settings.set(PICKER_SET, "OP05").expect("set");
     let html = render_with(picker_page, setup.clone());
-    assert!(html.contains("<option value=\"OP05\" selected"), "{html}");
+    assert!(chosen_option(&html, "set-filter-option-OP05"), "{html}");
     assert_eq!(setup.settings.get(PICKER_SET).as_deref(), Some("OP05"));
 }
 
@@ -127,10 +127,7 @@ fn a_set_the_catalogue_no_longer_offers_is_forgotten() {
     let setup = catalogue();
     setup.settings.set(PICKER_SET, "ZZ-99").expect("set");
     let html = render_with(picker_page, setup.clone());
-    assert!(
-        html.contains("<option value=\"\" selected"),
-        "All sets is shown: {html}"
-    );
+    assert!(chosen_option(&html, "set-filter-option-"), "All sets is shown: {html}");
     assert_eq!(setup.settings.get(PICKER_SET).as_deref(), Some(""), "and forgotten");
 }
 

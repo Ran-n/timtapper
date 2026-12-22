@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:17:38.893920
-Revised: 2026/12/10 22:06:57.248129
+Revised: 2026/12/23 00:18:08.628224
 
 Sharing, backups and coming back: every share card is drawn and handed over, a backup goes out and comes back in,
 and the app reopens as it was left. The cases of the Python app's tests/ui/test_stats_settings.py and
@@ -13,6 +13,8 @@ import base64
 import re
 
 import pytest
+
+from rs_checks import choose
 
 pytestmark = pytest.mark.regression
 
@@ -92,7 +94,7 @@ def test_a_backup_goes_out_and_comes_back_in(shown):
 
 def test_the_app_reopens_as_it_was_left(shown):
     shown.show("/settings")
-    shown.page.locator("[data-testid=language] select").select_option("gl")
+    choose(shown, "language", "gl")
     shown.tap("theme-nord")
     shown.tap("mode-dark")
     shown.tap("nav-stats")

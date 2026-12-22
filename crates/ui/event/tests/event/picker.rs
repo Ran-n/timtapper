@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.862392
-+ Revised: 	2026/12/22 20:20:20.632123
++ Revised: 	2026/12/23 00:17:57.513771
 */
 
 //! The leader picker (the Python app's (1.5.0) `tests/ui/test_leader_picker.py`): opened from a screen, it lists the
@@ -36,7 +36,7 @@ fn the_sheet_lists_every_leader_with_six_colour_dots_and_the_sets() {
         assert!(html.contains(&format!("pick-{code}")), "{code}");
     }
     assert_eq!(html.matches("class=\"color-dot\"").count(), 6);
-    assert!(html.contains("<option value=\"OP05\">OP05</option>"));
+    assert!(html.contains("data-testid=\"set-filter-option-OP05\""), "{html}");
 }
 
 #[test]

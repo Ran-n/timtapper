@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.784322
-+ Revised: 	2026/12/22 20:20:20.488226
++ Revised: 	2026/12/23 00:18:01.419591
 */
 
 //! What every screen shares, as the Python app's (1.5.0) `ui/theme.py` and the Python app's (1.5.0) `ui/widgets.py`:
@@ -17,6 +17,7 @@ mod confirm;
 mod count;
 mod delivery;
 mod draft;
+mod dropdown;
 mod errors;
 mod facts;
 mod filters;
@@ -53,6 +54,7 @@ pub use confirm::{ConfirmDialog, Confirmer, Question, use_confirmer};
 pub use count::{CountText, not_whole_count, read_count};
 pub use delivery::hand_over;
 pub use draft::{Draft, SIMULATOR_PATH, event_path, use_draft};
+pub use dropdown::Dropdown;
 pub use errors::{
     FailureOnce, join_sentences, open_error_sentence, open_failed_sentence, read_error_sentence, refusal_reason,
     store_error_sentence,

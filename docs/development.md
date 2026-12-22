@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/22 23:24:55.792271
++ Revised: 	2026/12/23 00:18:06.291739
 -->
 
 # Development guide
@@ -78,7 +78,7 @@ Each crate, and the part of the Python app (tag `v1.5.0`) it was ported from, wi
 | `crates/platform/tcg_importer` | the import over the read-only client: the player's list, one import or refresh (standings saved per round), the resumable "import all" queue, the sign-in renewal |
 | `crates/platform/notify`  | system notifications for live TCG+ notices: a Windows toast (WinRT; the Start-menu shortcut `Timtapper.lnk` that carries the app id, `shortcut.rs`: the installer's, or one a portable build writes on its first toast; the test writes and removes `Timtapper test.lnk`), an Android notification through `packaging/android/LiveNotifier.kt`, none on the web (`Unsupported`); the access decision is pure (`policy.rs`) |
 | `crates/platform/clock`   | the clock: now (backup stamps, the leader check) and today's local date, the browser's on the web |
-| `crates/ui/shared`        | `ui/theme.py`, `ui/widgets.py`, the notifier and confirm dialog, the logo's cheer (`widgets/brand.rs`, drawn from `assets/champion.svg`) and the full-screen logo (`showcase.rs`); `Services`, what the app wires and screens use; the translated sentence of every store error |
+| `crates/ui/shared`        | `ui/theme.py`, `ui/widgets.py`, the app's own `Dropdown` (`dropdown.rs`: every dropdown list, no native `select` anywhere in `crates/ui`, a test greps for it), the notifier and confirm dialog, the logo's cheer (`widgets/brand.rs`, drawn from `assets/champion.svg`) and the full-screen logo (`showcase.rs`); `Services`, what the app wires and screens use; the translated sentence of every store error |
 | `crates/ui/workspace`     | `ui/app.py`: the routes, the top and navigation bars, the theme on the page |
 | `crates/ui/settings`      | `ui/settings_view.py` (language, theme and mode, leader update, backup) |
 | `crates/ui/events`        | `ui/events_view.py`, `ui/filters.py` (the Events tab: search, filters, new event) |

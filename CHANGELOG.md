@@ -1,11 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-<<<<<<< HEAD
-+ Revised: 	2026/12/22 23:24:55.734171
-=======
-+ Revised: 	2026/12/22 20:20:20.829216
->>>>>>> b12fc8f ([F] filters: the leader filter opens the leader picker)
++ Revised: 	2026/12/23 00:17:57.062824
 -->
 
 # Changelog
@@ -40,7 +36,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Changed
 
-<<<<<<< HEAD
 - Each value from TCG+ keeps its own TCG+ tag: each game's result, the table line, and the event's own fields. Changing a
   value by hand removes only its tag. The round-level tag is gone. On a 2.6.0 import a changed result may be replaced by
   TCG+'s on the next refresh, since TCG+'s result is the official one.
@@ -49,9 +44,8 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - The database moves to schema revision 0008 when this version first opens it (an event's finished state; past events
   arrive finished).
 - CI: GitHub builds the Android app (unsigned, release configuration) and starts it on an emulator, which fails when the first screen isn't drawn
-=======
 - The leader filter on Stats and Events opens the leader picker, with the leaders you have played and "All leaders"
->>>>>>> b12fc8f ([F] filters: the leader filter opens the leader picker)
+- Every dropdown list follows the app's theme and colours, not the system's
 - The New event button is a round + that no longer covers the last event
 - Event cards show the leader's card code beside the name
 - CI: the Rust checks move into `packaging/ci.sh` (`bash packaging/ci.sh rust`), the same script GitHub's `check` and GitLab's job run for the Python checks (`… python`). `bash packaging/ci.sh` runs them on the PC before a push

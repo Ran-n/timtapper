@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:23.458614
-+ Revised: 	2026/12/22 19:47:45.993814
++ Revised: 	2026/12/23 00:18:09.303315
 */
 
 //! One tile in each state.
@@ -149,6 +149,9 @@ fn a_tile_shows_the_store_after_the_date_when_there_is_one() {
     );
     let bare = tile(locals(), Lang::En);
     assert!(!bare.contains("tile-store"), "no store, no line: {bare}");
+}
+
+#[test]
 fn the_leader_line_shows_the_card_code_after_the_name() {
     let mut event = locals();
     event.leader = Some(timtapper_events::LeaderRef {

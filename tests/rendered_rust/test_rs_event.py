@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.888813
-Revised: 2026/12/20 17:15:22.089246
+Revised: 2026/12/23 00:18:07.808297
 
 The event screen, tapped and typed as a person does (posted input), checked on screen and in the database: the
 cases of the Python app's tests/rendered/test_rendered_event.py and tests/ui/test_event_view.py. The demo's newest
@@ -10,6 +10,8 @@ event is "Store championship": five Swiss best of 1 rounds, the fifth with nothi
 """
 
 import pytest
+
+from rs_checks import choose
 
 pytestmark = pytest.mark.regression
 
@@ -25,9 +27,7 @@ def open_round(app, n):
 
 
 def field(app, testid):
-    return app.page.locator(
-        f"[data-testid={testid}] input, [data-testid={testid}] textarea, [data-testid={testid}] select"
-    ).first
+    return app.page.locator(f"[data-testid={testid}] input, [data-testid={testid}] textarea").first
 
 
 def type_into(app, testid, text):
@@ -206,7 +206,7 @@ def test_the_projection_follows_each_result_while_the_event_is_played(shown):
 
 def test_changing_the_type_from_its_dropdown(shown):
     newest = shown.show("/event/{newest}")
-    field(shown, "type").select_option("locals")
+    choose(shown, "type", "locals")
     shown.settle()
     assert shown.event(newest)["type"] == "locals"
 
@@ -248,7 +248,7 @@ def test_a_date_typed_with_keys_waits_until_the_field_is_left(shown):
 
 def test_a_store_treasure_cup_is_a_type_apart_from_the_treasure_cup(shown):
     newest = shown.show("/event/{newest}")
-    field(shown, "type").select_option(label="Store Treasure Cup")
+    choose(shown, "type", "store_treasure_cup")
     shown.settle()
     assert shown.event(newest)["type"] == "store_treasure_cup"
     shown.go("/events")
@@ -453,7 +453,7 @@ def test_a_bye_whose_picker_is_dismissed_stays_a_bye(shown):
 def test_switching_to_testing_hides_the_standing(shown):
     shown.show("/event/{newest}")
     assert shown.page.locator("[data-testid=standing]").count() == 1
-    field(shown, "type").select_option("testing")
+    choose(shown, "type", "testing")
     shown.settle()
     assert shown.page.locator("[data-testid=standing]").count() == 0
 
