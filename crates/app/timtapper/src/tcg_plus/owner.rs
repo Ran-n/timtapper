@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.232856
-+ Revised: 	2026/12/21 16:42:15.110237
++ Revised: 	2026/12/22 18:26:24.449570
 */
 
 //! The one owner of the TCG+ client, the importer and the run: every command the screens send is handled here, one at
@@ -260,6 +260,10 @@ impl Owner {
         let Some(tcg_id) = event.tcg_plus_event_id else {
             return Ok(Vec::new());
         };
+        // TCG+ has published the final results: the event is over, so there is nothing left to follow
+        if event.finished && event.placement.is_none() {
+            return Ok(Vec::new());
+        }
         let seen = live::read(self.settings.as_ref(), event_id);
         if let Some(place) = event.placement {
             return Ok(live::ended(

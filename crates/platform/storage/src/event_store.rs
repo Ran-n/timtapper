@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.038173
-+ Revised: 	2026/12/22 17:06:04.006939
++ Revised: 	2026/12/22 18:26:25.075351
 */
 
 //! The events model's [`EventStore`] on SQLite. Every write runs in one transaction: a refused or failed change
@@ -82,7 +82,7 @@ impl EventStore for SqliteStore {
     fn finish_past_events(&mut self, today: &str) -> Result<usize, StoreError> {
         let finished = self.in_transaction(|tx| {
             tx.execute(
-                "UPDATE event SET finished = 1 WHERE finished = 0 AND date < ?1
+                "UPDATE event SET finished = 1 WHERE finished = 0 AND date < ?1 AND tcg_plus_event_id IS NULL
                  AND NOT EXISTS (SELECT 1 FROM user_edit u
                     WHERE u.entity = 'event' AND u.entity_id = event.id AND u.field = 'finished')",
                 [today],

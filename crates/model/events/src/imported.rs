@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:38.152186
-+ Revised: 	2026/12/22 17:05:57.395746
++ Revised: 	2026/12/22 18:26:24.735133
 */
 
 //! An event as gathered from Bandai TCG+, ready for storage: what the importer's mapping (not in this crate) produces.
@@ -56,6 +56,8 @@ pub struct ImportedEvent {
     pub players: Option<u32>,
     /// Whether you left before it ended.
     pub dropped: bool,
+    /// Over: TCG+ has published its final results. A running event is not finished.
+    pub finished: bool,
     /// The set it was played in.
     pub set_code: Option<String>,
     /// Its rounds, in order from 1.
@@ -77,7 +79,7 @@ impl EventChange {
             players: Some(incoming.players),
             dropped: Some(incoming.dropped),
             set_code: Some(incoming.set_code.clone()),
-            finished: None,
+            finished: Some(incoming.finished),
         };
         for field in keep {
             change.clear(*field);
@@ -97,8 +99,7 @@ impl EventChange {
             EventField::Players => self.players = None,
             EventField::Dropped => self.dropped = None,
             EventField::SetCode => self.set_code = None,
-            // imports carry no finished state until item 40 (TCG+'s final results)
-            EventField::Finished => {}
+            EventField::Finished => self.finished = None,
         }
     }
 }

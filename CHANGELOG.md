@@ -24,6 +24,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Each value from TCG+ keeps its own TCG+ tag: each game's result, the table line, and the event's own fields. Changing a
   value by hand removes only its tag. The round-level tag is gone. On a 2.6.0 import a changed result may be replaced by
   TCG+'s on the next refresh, since TCG+'s result is the official one.
+- Imported TCG+ events close themselves when TCG+ publishes the final results; a running one stays open past midnight.
 - The database moves to schema revision 0008 when this version first opens it (an event's finished state; past events
   arrive finished).
 - CI: the Rust checks move into `packaging/ci.sh` (`bash packaging/ci.sh rust`), the same script GitHub's `check` and GitLab's job run for the Python checks (`… python`). `bash packaging/ci.sh` runs them on the PC before a push

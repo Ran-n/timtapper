@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:01:11.978633
-+ Revised: 	2026/12/21 15:24:53.404921
++ Revised: 	2026/12/22 18:26:24.846355
 */
 
 //! The event: its name, type, date, store, players, placement, whether the player dropped, and the leader, mapped
@@ -117,6 +117,7 @@ pub fn map_event(input: &TcgEvent, known_leader: &dyn Fn(&str) -> bool) -> Resul
         placement: placement_of(input, players),
         players,
         dropped: dropped_of(input, input.rounds.len()),
+        finished: input.outcome == Outcome::Finished,
         set_code: None,
         rounds: rounds.rounds,
     };

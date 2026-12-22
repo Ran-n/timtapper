@@ -1197,7 +1197,10 @@ plain types, so the model depends on no client: the importer converts the client
 - **Store**: kept in the event's notes (the event has no store field). A refresh doesn't write notes the person edited.
 - **Players**: the standings' rows, else the applicants. **Placement**: the own row's rank, only once the event is over
   (a running table is a standing, not a result), and only when it fits the field.
-- **Finished**: the final results (`ranking/event_result`) are out; a refusal of that call reads as not out yet
+- **Finished**: the final results (`ranking/event_result`) are out; a refusal of that call reads as not out yet. The
+  event's `finished` follows it (item 40): an import or refresh sets it from the outcome (a running event is open, past
+  midnight too), a hand Finish or Reopen is kept (`finished` mark), the day rule skips imported events, and the live
+  follow-up stops once the event is stored finished.
   (unverified on a running event). **Dropped**: only in a Swiss-only event, over, with fewer rounds than its Swiss
   count. In an event with a top cut the count is not verified, so a player out of the cut is never read as dropped.
 - **Stages and kinds**: the standings' `only_swiss` / `only_bracket_single`. In a mixed event, rounds past the
