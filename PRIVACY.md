@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 11:08:24.982110
-+ Revised: 	2026/12/21 17:09:30.375517
++ Revised: 	2026/12/22 20:48:38.436173
 -->
 
 # Privacy policy
@@ -29,6 +29,11 @@ stays on your device only: Windows Credential Manager holds it on Windows, and t
 Android, under a key that stays in the system. Neither copy goes into a backup file, the app's database or its log.
 Android's own backup doesn't copy it either. The sign-in window keeps no copy of its own: its site storage and its
 browser profile are cleared after each sign-in.
+
+**Your TCG+ e-mail, only if you choose it.** Settings › Bandai TCG+ has "Remember my e-mail on this device", off by
+default. Only when you turn it on, the e-mail you typed on TCG+'s login is kept, in the same system store as the
+session (Windows Credential Manager, or the Android Keystore), so the next sign-in can fill it in. Turning it off forgets
+it at once, and signing out forgets it. Your password is never kept.
 
 **Notifications.** With live notices on, Timtapper shows the round and result news as system notifications. Android
 asks for the notification permission (`POST_NOTIFICATIONS`) only when you turn the notices on, and a notification

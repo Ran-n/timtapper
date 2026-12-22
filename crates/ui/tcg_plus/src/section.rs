@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.874020
-+ Revised: 	2026/12/21 18:53:02.510341
++ Revised: 	2026/12/22 20:48:39.293590
 */
 
 //! Settings' Bandai TCG+ section: signed out, the sign-in (its failure in words); signed in, the player's name and
@@ -15,6 +15,7 @@ use timtapper_tcg_import::ImportReason;
 use timtapper_ui_shared::{Appearance, Notifier, Section, use_appearance, use_notifier};
 
 use crate::port::{Account, LiveNotices, TcgPlusPort, port};
+use crate::remember::RememberSwitch;
 
 /// The section, when the app offers TCG+ (not on the web).
 #[component]
@@ -159,6 +160,7 @@ fn SignedIn(version: Signal<u64>) -> Element {
     };
     rsx! {
         AccountLines { account }
+        RememberSwitch { version }
         p { class: "text note", {appearance.tr("While an event is open and running, Timtapper says when a round is paired and when the event ends: in the app, and as a system notification when you're in another app.")} }
         if notices && port.system_notices_blocked() {
             p { class: "text note", "data-testid": "tcg-plus-notices-blocked", {appearance.tr("Notifications are off in the system settings: allow them for Timtapper to see live notices outside the app.")} }

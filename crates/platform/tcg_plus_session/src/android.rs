@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:57:47.363238
-+ Revised: 	2026/12/21 14:43:17.142325
++ Revised: 	2026/12/22 20:48:38.741327
 */
 
 //! Android: the sign-in window is a full-screen web view over the activity (`packaging/android/TcgPlusSignIn.kt`). It
@@ -20,29 +20,41 @@ use timtapper_android::{JniError, with_activity};
 use crate::TARGET;
 use crate::answer::Answer;
 use crate::error::SignInError;
-use crate::page::token_read_script;
+use crate::host::REFUSED_HOSTS;
+use crate::page::{fill_email_script, observe_script};
 use crate::request::SignInRequest;
-use crate::token::Token;
+use crate::token::Session;
 
 /// How often the answer is asked for while the window is open.
 const POLL: Duration = Duration::from_millis(300);
 
-/// What the Kotlin side opens: the window's title, its page, the host to read on, and the script that reads the token.
+/// What the Kotlin side opens: the window's title, its page, the host to read on, the script that observes the page
+/// (the token, the login button, the e-mail), the script that fills a remembered e-mail (none when not remembered), and
+/// the hosts whose navigation ends the sign-in.
 #[derive(Serialize)]
 struct Start<'a> {
     title: &'a str,
+    help: &'a str,
     url: &'a str,
     host: &'a str,
-    script: String,
+    observe: String,
+    fill: Option<String>,
+    refused: &'a [&'a str],
 }
 
 /// Opens the sign-in window and waits for its answer, stopping the window at the request's timeout.
-pub(crate) fn sign_in(request: &SignInRequest) -> Result<Token, SignInError> {
+pub(crate) fn sign_in(request: &SignInRequest) -> Result<Session, SignInError> {
     let start = Start {
         title: &request.title,
+        help: &request.help,
         url: &request.site.url,
         host: &request.site.host,
-        script: token_read_script(&request.site.host),
+        observe: observe_script(&request.site.host),
+        fill: request
+            .remembered_email
+            .as_deref()
+            .map(|email| fill_email_script(&request.site.host, email)),
+        refused: REFUSED_HOSTS,
     };
     let config = serde_json::to_string(&start)
         .map_err(|error| SignInError::Failed(format!("could not encode the sign-in window: {error}")))?;

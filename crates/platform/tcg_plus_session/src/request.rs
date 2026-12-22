@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:57:51.811998
-+ Revised: 	2026/12/21 14:43:17.678526
++ Revised: 	2026/12/22 20:48:38.954054
 */
 
 //! What a sign-in needs: the site, the window's title and profile, and how long it may take. The production request
@@ -17,8 +17,11 @@ use crate::error::SignInError;
 
 /// How long a person may take to sign in before the window is stopped.
 pub const SIGN_IN_TIMEOUT: Duration = Duration::from_mins(10);
-/// TCG+'s front page, where the sign-in starts.
-pub const TCG_PLUS_URL: &str = "https://www.bandai-tcg-plus.com/";
+/// The page the sign-in window opens on: TCG+'s message page, which needs a signed-in player. TCG+ opens its own
+/// login over it, and its login button leads to the Bandai Namco ID login (the window follows that button, see
+/// `page.rs`). Any TCG+ page would open the login, but this one asks for it at once, so the person lands on the form.
+/// TCG+ is a single-page site: an unknown path still answers with its page, so there is no 404 to fall back from.
+pub const TCG_PLUS_SIGN_IN_URL: &str = "https://www.bandai-tcg-plus.com/message";
 /// TCG+'s host, as `location.host` reads it.
 pub const TCG_PLUS_HOST: &str = "www.bandai-tcg-plus.com";
 
@@ -36,7 +39,7 @@ impl Site {
     #[must_use]
     pub fn tcg_plus() -> Self {
         Self {
-            url: TCG_PLUS_URL.to_owned(),
+            url: TCG_PLUS_SIGN_IN_URL.to_owned(),
             host: TCG_PLUS_HOST.to_owned(),
         }
     }
@@ -47,6 +50,8 @@ impl Site {
 pub struct SignInRequest {
     /// The window's title, already in the reader's language.
     pub title: String,
+    /// The one-line help under the title (what to do, and that the window closes by itself), in the reader's language.
+    pub help: String,
     /// The site to sign in on.
     pub site: Site,
     /// Windows: the folder the window's engine keeps its profile in. Cleared before each sign-in, so a different
@@ -58,21 +63,26 @@ pub struct SignInRequest {
     pub hidden: bool,
     /// How long the sign-in may take.
     pub timeout: Duration,
+    /// The e-mail the person chose to remember, filled into the login page's e-mail field (none when not remembered).
+    pub remembered_email: Option<String>,
 }
 
 impl SignInRequest {
-    /// The production request for TCG+, titled `title`.
+    /// The production request for TCG+, titled `title` with the help line `help`, filling `remembered_email` into the
+    /// login when given.
     ///
     /// # Errors
     /// [`SignInError::Failed`] when the app's own program or data folder can't be found (Windows).
-    pub fn tcg_plus(title: String) -> Result<Self, SignInError> {
+    pub fn tcg_plus(title: String, help: String, remembered_email: Option<String>) -> Result<Self, SignInError> {
         Ok(Self {
             title,
+            help,
             site: Site::tcg_plus(),
             profile: profile_folder()?,
             program: program_path()?,
             hidden: false,
             timeout: SIGN_IN_TIMEOUT,
+            remembered_email,
         })
     }
 }
@@ -112,6 +122,8 @@ fn program_path() -> Result<PathBuf, SignInError> {
 pub struct Config {
     /// The window's title.
     pub title: String,
+    /// The help line under the title.
+    pub help: String,
     /// The page it opens on.
     pub url: String,
     /// The host the token is read on.
@@ -120,6 +132,8 @@ pub struct Config {
     pub profile: PathBuf,
     /// Whether the window stays hidden.
     pub hidden: bool,
+    /// The e-mail to fill into the login page, if remembered.
+    pub remembered_email: Option<String>,
 }
 
 #[cfg(any(windows, test))]
@@ -127,10 +141,12 @@ impl From<&SignInRequest> for Config {
     fn from(request: &SignInRequest) -> Self {
         Self {
             title: request.title.clone(),
+            help: request.help.clone(),
             url: request.site.url.clone(),
             host: request.site.host.clone(),
             profile: request.profile.clone(),
             hidden: request.hidden,
+            remembered_email: request.remembered_email.clone(),
         }
     }
 }
@@ -143,11 +159,13 @@ mod tests {
     fn config_round_trips_as_one_json_object() {
         let request = SignInRequest {
             title: "TCG+ sign-in".into(),
+            help: "Sign in with your Bandai Namco ID.".into(),
             site: Site::tcg_plus(),
             profile: PathBuf::from("p"),
             program: PathBuf::from("x"),
             hidden: true,
             timeout: SIGN_IN_TIMEOUT,
+            remembered_email: Some("fan@example.test".into()),
         };
         let config = Config::from(&request);
         let line = serde_json::to_string(&config).expect("encodes");
@@ -156,9 +174,10 @@ mod tests {
     }
 
     #[test]
-    fn the_tcg_plus_site_is_its_front_page_and_host() {
+    fn the_tcg_plus_site_opens_the_login_route_and_reads_the_token_on_its_host() {
         let site = Site::tcg_plus();
-        assert_eq!(site.url, "https://www.bandai-tcg-plus.com/");
+        assert_eq!(site.url, "https://www.bandai-tcg-plus.com/message");
         assert_eq!(site.host, "www.bandai-tcg-plus.com");
+        assert_eq!(site.host, TCG_PLUS_HOST);
     }
 }

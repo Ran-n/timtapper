@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/22 23:20:17.897495
++ Revised: 	2026/12/22 23:39:33.511449
 -->
 
 # User guide
@@ -71,9 +71,15 @@ title, "Last updated from TCG+ 2 h ago" says when the event was last gathered.
 Timtapper can read your events from Bandai TCG+ (the official app's events, pairings and results). It only reads:
 it never enters a result on TCG+. On Windows and Android only; the web version doesn't have it.
 
-- **Sign in:** Settings › Bandai TCG+ › "Sign in to Bandai TCG+". A TCG+ window opens; sign in there as usual and
-  close it when done. Your name and member number then show in Settings. The sign-in stays on this device (Windows
-  Credential Manager, or the Android Keystore), never in a backup. "Sign out" forgets it; the events you imported stay.
+- **Sign in:** Settings › Bandai TCG+ › "Sign in to Bandai TCG+". A TCG+ window opens straight on the login, and its
+  one line says "Sign in with your Bandai Namco ID. This window closes by itself." Use your Bandai Namco ID e-mail and
+  password; the window closes by itself once you are in. Your name and member number then show in Settings. The sign-in
+  stays on this device (Windows Credential Manager, or the Android Keystore), never in a backup. "Sign out" forgets it;
+  the events you imported stay.
+- **Google or Apple sign-in doesn't work inside the app:** TCG+ refuses those inside an app, so the window stops and says
+  so. Use your Bandai Namco ID e-mail and password instead.
+- **Remember my e-mail on this device:** off by default, in Settings › Bandai TCG+ once you are signed in. On, the next
+  sign-in fills in your e-mail (your password is never kept). Off, the e-mail is forgotten at once.
 - **Import one:** Events › "From TCG+" lists your events, newest first. "Import" stores one with its rounds, results,
   placing and the final standings. "Open" goes to an imported event.
   TCG+ doesn't say which set an event was played in, so Timtapper gives it the set its date falls in, as it does for an

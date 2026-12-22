@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:10:00.000000
-Revised: 2026/12/22 17:01:55.095213
+Revised: 2026/12/22 20:48:39.522064
 
 Bandai TCG+ as rendered (TODO 46), against a local fake of TCG+ (fake_tcg_plus.py), never the real site: Settings
 signed out and in, From TCG+ (imported or not), one event imported with its TCG+ tags, rounds and standings, a run
@@ -183,3 +183,14 @@ def test_the_standings_table_shows_the_players_names(tcg, tmp_path):
     assert names and all(name.strip() for name in names), names
     assert "Player A" in names, names
     check(tcg, "tcg-plus-standings-names-dark", tmp_path)
+
+
+def test_the_remember_switch_is_off_until_turned_on(tcg, tmp_path):
+    tcg.show("/settings")
+    sign_in(tcg)
+    switch = tcg.page.locator("[data-testid=tcg-plus-remember-email] input")
+    expect(switch).not_to_be_checked()
+    check(tcg, "tcg-plus-remember-off-dark", tmp_path)
+    tcg.tap("tcg-plus-remember-email")
+    expect(switch).to_be_checked()
+    check(tcg, "tcg-plus-remember-on-dark", tmp_path)

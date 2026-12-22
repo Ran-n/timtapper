@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:18.904347
-+ Revised: 	2026/12/22 17:17:31.137592
++ Revised: 	2026/12/22 20:48:38.530357
 */
 
 //! Bandai TCG+ in the app (native targets; the web has none): the sign-in's secret store, the import queue in the
 //! settings, the owner task that runs the client and the importer, and the port the screens use. `start` wires them.
 
+mod email;
 mod link;
 mod live;
 mod owner;
@@ -19,6 +20,7 @@ mod queue;
 mod rows;
 mod sets;
 mod setup;
+mod sign_in;
 mod vault;
 
 use std::rc::Rc;
@@ -35,6 +37,7 @@ use timtapper_ui_tcg_plus::{RunView, TcgPlusPort};
 pub fn start(store: SharedStore, settings: Rc<dyn SettingsStore>, signals: link::Signals) -> Rc<dyn TcgPlusPort> {
     let wiring = setup::wiring();
     let vault = wiring.vault.clone();
+    let email = email::RememberedEmail::new(vault::email_store());
     let link = link::Link::new(Rc::new(signals));
     let (commands, receiver) = futures_channel::mpsc::unbounded();
     let owner = owner::Owner::new(store, Rc::clone(&settings), link.clone(), wiring);
@@ -44,6 +47,7 @@ pub fn start(store: SharedStore, settings: Rc<dyn SettingsStore>, signals: link:
         settings,
         link,
         vault,
+        email,
         signals,
     }))
 }

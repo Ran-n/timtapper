@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.462459
-+ Revised: 	2026/12/22 16:56:31.502816
++ Revised: 	2026/12/22 20:48:38.565979
 */
 
 //! The app's [`TcgPlusPort`]: the sign-in (its window, then the secret store), and every other request sent to the owner
@@ -15,10 +15,12 @@ use timtapper_i18n::Lang;
 use timtapper_platform_notify as notify;
 use timtapper_tcg_import::ImportReason;
 use timtapper_ui_shared::{LocalFuture, SettingsStore};
-use timtapper_ui_tcg_plus::{Account, LiveNotices, LiveUpdate, RunView, TcgPlusPort, TcgRow};
+use timtapper_ui_tcg_plus::{Account, LiveNotices, LiveUpdate, RememberEmail, RunView, TcgPlusPort, TcgRow};
 
+use super::email::RememberedEmail;
 use super::link::{Link, Signals};
 use super::owner::{Command, Reply};
+use super::sign_in::sign_in_window;
 use super::vault::Vault;
 
 /// What the port is built from: the owner's channel, the settings, the owner's link, the sign-in's store and the signals
@@ -32,6 +34,8 @@ pub struct PortParts {
     pub link: Link,
     /// The sign-in's secret store.
     pub vault: Vault,
+    /// The remembered e-mail (kept only when the person chose to remember it).
+    pub email: RememberedEmail,
     /// The signals the screens read.
     pub signals: Signals,
 }
@@ -42,6 +46,7 @@ pub struct AppTcgPlus {
     settings: Rc<dyn SettingsStore>,
     link: Link,
     vault: Vault,
+    email: RememberedEmail,
     signals: Signals,
 }
 
@@ -54,6 +59,7 @@ impl AppTcgPlus {
             settings: parts.settings,
             link: parts.link,
             vault: parts.vault,
+            email: parts.email,
             signals: parts.signals,
         }
     }
@@ -76,6 +82,15 @@ impl AppTcgPlus {
             }
             answer.await.unwrap_or(Err(ImportReason::Other))
         })
+    }
+
+    /// The remember choice as the setting holds it.
+    fn remember_choice(&self) -> RememberEmail {
+        if self.remember_email() {
+            RememberEmail::On
+        } else {
+            RememberEmail::Off
+        }
     }
 
     /// A setting's text, empty when unset.
@@ -130,17 +145,40 @@ impl TcgPlusPort for AppTcgPlus {
         notify::access() != notify::Access::Allowed
     }
 
+    fn remember_email(&self) -> bool {
+        self.settings.get(timtapper_prefs::TCG_PLUS_REMEMBER_EMAIL).as_deref() == Some("true")
+    }
+
+    fn set_remember_email(&self, choice: RememberEmail) {
+        let value = match choice {
+            RememberEmail::On => "true",
+            RememberEmail::Off => "false",
+        };
+        if let Err(why) = self.settings.set(timtapper_prefs::TCG_PLUS_REMEMBER_EMAIL, value) {
+            tracing::error!(%why, "the remember-e-mail setting was not kept");
+        }
+        self.email.apply(choice);
+    }
+
     fn sign_in(&self, lang: Lang) -> LocalFuture<Result<(), String>> {
         let commands = self.commands.clone();
         let link = self.link.clone();
         let vault = self.vault.clone();
+        let email = self.email.clone();
+        let choice = self.remember_choice();
+        let remembered = if choice == RememberEmail::On {
+            email.remembered()
+        } else {
+            None
+        };
         Box::pin(async move {
             let tr = |english: &str| lang.translate(english);
-            let token = sign_in_window(lang).await?;
-            if let Err(why) = vault.keep(&token) {
+            let session = sign_in_window(lang, remembered).await?;
+            if let Err(why) = vault.keep(session.token.as_str()) {
                 tracing::error!(%why, "the TCG+ sign-in could not be kept");
                 return Err(tr("Could not keep your TCG+ sign-in on this device."));
             }
+            email.after_sign_in(session.email.clone(), choice);
             link.reporter.clear_expired();
             if commands.unbounded_send(Command::Reconnect).is_err() {
                 tracing::error!("the TCG+ owner has stopped: the sign-in was not taken up");
@@ -162,6 +200,7 @@ impl TcgPlusPort for AppTcgPlus {
         if let Err(why) = self.vault.forget() {
             tracing::error!(%why, "the TCG+ sign-in could not be forgotten");
         }
+        self.email.forget();
         self.link.reporter.clear_expired();
         self.send(Command::SignedOut);
     }
@@ -211,22 +250,6 @@ impl TcgPlusPort for AppTcgPlus {
     fn wait(&self, duration: Duration) -> LocalFuture<()> {
         Box::pin(wait(duration))
     }
-}
-
-/// The sign-in's window (its token, as text), or the reason it failed in the reader's language. A driven build has no
-/// window: its sign-in is the fake one, so no TCG+ page is ever opened.
-#[cfg(not(feature = "test-driver"))]
-async fn sign_in_window(lang: Lang) -> Result<String, String> {
-    let tr = |english: &str| lang.translate(english);
-    let token = timtapper_tcg_plus_session::sign_in(timtapper_tcg_plus_session::window_title(&tr))
-        .await
-        .map_err(|error| error.text(&tr))?;
-    Ok(token.as_str().to_owned())
-}
-
-#[cfg(feature = "test-driver")]
-fn sign_in_window(_lang: Lang) -> std::future::Ready<Result<String, String>> {
-    std::future::ready(Ok(super::setup::FAKE_TOKEN.to_owned()))
 }
 
 /// Waits for `duration` on a timer thread (the app's threads, not the UI's). A timer that can't start ends the wait

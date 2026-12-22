@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:04:27.866439
-+ Revised: 	2026/12/21 14:43:16.808073
++ Revised: 	2026/12/22 20:48:38.485213
 */
 
 //! The Bandai TCG+ sign-in check (TODO 46, step 6), for the driven build only: with `tcg_plus_check.txt` in the data
@@ -45,7 +45,7 @@ fn check(text: &str) -> String {
     let request = parse_request(text);
     let sign_in = match request {
         Ok(request) => match sign_in_with(&request) {
-            Ok(token) => format!("sign_in=token token_len={}", token.as_str().len()),
+            Ok(session) => format!("sign_in=token token_len={}", session.token.as_str().len()),
             Err(error) => format!("sign_in=error: {error}"),
         },
         Err(why) => format!("sign_in=error: {why}"),
@@ -65,6 +65,7 @@ fn parse_request(text: &str) -> Result<SignInRequest, String> {
     }
     Ok(SignInRequest {
         title: "TCG+ sign-in (test)".to_owned(),
+        help: "Sign in with your Bandai Namco ID. This window closes by itself.".to_owned(),
         site: Site {
             url: url.ok_or("no url= line")?,
             host: host.ok_or("no host= line")?,
@@ -73,6 +74,7 @@ fn parse_request(text: &str) -> Result<SignInRequest, String> {
         program: PathBuf::new(),
         hidden: false,
         timeout: Duration::from_secs(seconds),
+        remembered_email: None,
     })
 }
 

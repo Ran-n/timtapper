@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/22 23:24:55.792271
++ Revised: 	2026/12/22 23:39:33.401722
 -->
 
 # Development guide
@@ -1145,20 +1145,41 @@ event is enough) checks them before any screen uses the client.
 
 `crates/platform/tcg_plus_session` (`timtapper-tcg-plus-session`) signs in and keeps the token. Its API:
 
-- `sign_in(title: String) -> Result<Token, SignInError>` (async; runs on a thread of its own). `title` is the window's
-  title, already translated (`window_title(tr)`). `sign_in_with(&SignInRequest)` is the blocking form the tests use.
-  `SignInError`: `Cancelled`, `EngineMissing`, `TimedOut`, `Unsupported`, `Failed(String)`; `text(tr)` gives the
+- `sign_in(title: String, help: String, remembered_email: Option<String>) -> Result<Session, SignInError>` (async; runs
+  on a thread of its own). `title` and `help` are the window's title and its one-line help, already translated
+  (`window_title(tr)`, `window_help(tr)`). `sign_in_with(&SignInRequest)` is the blocking form the tests use.
+  `Session { token, email }`: the token, and the e-mail the login page had when the window saw one. `SignInError`:
+  `Cancelled`, `EngineMissing`, `TimedOut`, `EmbeddedRefused`, `Unsupported`, `Failed(String)`; `text(tr)` gives the
   screens' wording (en, es, gl). A web build answers `Unsupported`.
 - `TokenVault::tcg_plus()` (or `TokenVault::named`): `load() -> Result<Option<Token>, VaultError>`, `save(&str)`,
-  `forget()`. `Token`'s `Debug` prints `Token(<hidden>)`; `as_str()` is the only way to read it.
+  `forget()`. `Token`'s `Debug` prints `Token(<hidden>)`; `as_str()` is the only way to read it. `Session`'s `Debug`
+  hides both fields.
 
 **Windows.** The window is a child process of the app: `sign_in` starts the app's own exe with the argument
 `tcg-plus-sign-in`, which `main` answers first thing, before logging or Dioxus start (`run_sign_in_child`). The parent
-writes the configuration (title, URL, host, profile folder, hidden) as one JSON line on the child's stdin; the child
-opens `https://www.bandai-tcg-plus.com/` in a `tao` window with `wry` (WebView2), once a second asks the page for
-`localStorage.userToken` while the page is on TCG+'s host, and writes one JSON line on stdout: `token`, `cancelled`
-(the window was closed), `engine_missing` (no WebView2 runtime, checked with `wry::webview_version`) or `failed`. The
-parent stops the child after 10 minutes (`timed_out`). The WebView2 profile lives in `%APPDATA%\Breren\timtapper\data\
+writes the configuration (title, help, URL, host, profile folder, hidden, remembered e-mail) as one JSON line on the
+child's stdin; the child opens `https://www.bandai-tcg-plus.com/message` in a `tao` window with `wry` (WebView2). Once a
+second it runs the observe script (`page.rs`, `observe_script`) and acts on its answer: the token (on TCG+'s host
+only) ends the window; the login button's address (an `https` link to another host, on TCG+'s host only) is followed
+once, to the login page; the e-mail field's value (on any other host) is kept for the answer. With a remembered
+e-mail, the fill script (`fill_email_script`) puts it into the empty e-mail field of the login page each second. A
+navigation to `accounts.google.com` or `appleid.apple.com` (`host.rs`, `REFUSED_HOSTS`) is cancelled and answered
+`embedded_refused`. The child writes one JSON line on stdout: `token` (with `email` when one was seen), `cancelled`
+(the window was closed), `embedded_refused`, `engine_missing` (no WebView2 runtime, checked with
+`wry::webview_version`) or `failed`. The window title is the title and the help line joined by ` · `. The parent
+stops the child after 10 minutes (`timed_out`).
+
+**The login route (checked 2026-12-22 18:59, Madrid time).** TCG+'s own script, `https://www.bandai-tcg-plus.com/dist/js/
+bundle.js` (one plain GET, no account, read as dev tooling from the developer's own connection), shows what its login
+is. The login is not a fixed address: the `Login` component (`components/Login.vue`) calls
+`GET {API}/api/user/login/link?json={"url": <the page>}`, takes `success.login_url`, and renders it as the button
+`.btn-area a.btn.btn-primary` (`bnidLogin`). The route guard opens that login modal for a route with `requiresAuth`
+when the person is signed out (`/message` is one, without `requireBnidToken`), and remembers the route to return to.
+The return leg is `?code=` on the TCG+ page, then `POST {API}/api/user/login`. So the window opens `/message`, lets
+TCG+ open its own login, and follows the button's address; the Bandai Namco ID host itself was not observed (the
+`account.bandainamcoid.com` links in the bundle are the portal's links, not the login), so the host is not hard-coded.
+The app never calls the login API itself. A TCG+ single-page site answers every path with its page, so a 404 fallback
+is not needed. The WebView2 profile lives in `%APPDATA%\Breren\timtapper\data\
 tcg_plus_sign_in`: cleared before each sign-in, and removed after the answer, so the session stays only in the vault.
 The child logs navigations as URLs without their queries, and the parent forwards those lines to the app's log
 (`timtapper::tcg_plus::sign_in`).
@@ -1166,15 +1187,16 @@ The child logs navigations as URLs without their queries, and the parent forward
 The token goes to Windows Credential Manager as a generic credential, target `timtapper/tcg_plus_token`, persisted for
 this user on this machine (`CRED_PERSIST_LOCAL_MACHINE`).
 
-**Android.** `packaging/android/TcgPlusSignIn.kt` shows a full-screen `Dialog` over the activity: a header (title and
-a close mark) and a `WebView` with JavaScript and DOM storage on. Before the window opens, TCG+'s own storage and
+**Android.** `packaging/android/TcgPlusSignIn.kt` shows a full-screen `Dialog` over the activity: a header (title, the help
+line and a close mark) and a `WebView` with JavaScript and DOM storage on. It runs the same observe and fill scripts,
+follows the login button once, and answers `embedded_refused` from `shouldOverrideUrlLoading` for the refused hosts. Before the window opens, TCG+'s own storage and
 cookies are cleared (never another site's): the first page is cleared with a script (`localStorage` and
 `sessionStorage`) and opened again, since clearing the storage natively is asynchronous and the page would read the old
 token first; the token is asked for only from that second page on. After the answer or the close the site's storage
 and cookies are cleared again. Rust starts it
 through `MainActivity.tcgPlusStart(config)` and polls `tcgPlusPoll()` every 300 ms; `tcgPlusCancel()` closes it at the
 timeout. Back and the close mark answer `cancelled`. The answer is the same JSON line as on Windows.
-`packaging/android/TokenVault.kt` keeps the token encrypted with an AES-256/GCM key in the Android Keystore
+`packaging/android/TokenVault.kt` keeps the token (and the remembered e-mail, under its own name) encrypted with an AES-256/GCM key in the Android Keystore
 (`timtapper.secrets`), in `noBackupFilesDir/secrets/<name>.bin` (12-byte IV, then the ciphertext), so neither Android's
 backup nor a device transfer carries it. Both files are copied beside `MainActivity.kt` by `activity.py`.
 
@@ -1189,10 +1211,18 @@ The Windows toast test (`crates/platform/notify/tests/windows_toast.rs`) returns
 set: GitHub's Windows runners run jobs as a service with no user desktop, where every toast is refused with "Element
 not found" (2.6.0's first release run). It runs on every developer machine.
 
-**Tests.** Unit tests: the answer protocol (`answer.rs`), the token script and host check (`page.rs`), the config
+**Remembered e-mail.** Settings › Bandai TCG+ (signed in) has "Remember my e-mail on this device", off by default,
+kept in the setting `tcg_plus_remember_email`. The app's `RememberedEmail` (`crates/app/timtapper/src/tcg_plus/email.rs`)
+keeps the address in the secret store under its own name (`tcg_plus_email`, Credential Manager / Android Keystore),
+never in the settings. The address a sign-in saw is held in memory until the switch is turned on, so turning it on right
+after a sign-in keeps it; turning it off forgets it at once; sign-out forgets it. Only the e-mail is ever kept.
+
+**Tests.** Unit tests: the answer protocol (`answer.rs`, including the e-mail and `embedded_refused`), the observe and
+fill scripts and the observation's parsing (`page.rs`), the host helpers and the refused hosts (`host.rs`), the config
 (`request.rs`), the token's `Debug`. Windows integration tests (`tests/session`, feature `test-host`, the test host is
 `timtapper-tcg-plus-session-host`): a hidden window signs in on a page served from `127.0.0.1` that stores the token,
-and the token comes back; a page that never signs in times out, and the profile is cleared; the Credential Manager
+and the token comes back; a page that leaves for Google ends the sign-in with `EmbeddedRefused`; a page that never
+signs in times out, and the profile is cleared; the Credential Manager
 round trip (save, replace, read, forget, nothing left) on a test-only name. Set `TIMTAPPER_SHOW_TEST_WINDOW=1` to
 see the window. The driven build (`tests/rendered_rust/build_driven.py`) runs one check on Android and Windows when a
 file `tcg_plus_check.txt` is in the data folder: `url=`, `host=` and `timeout=` lines. The app writes

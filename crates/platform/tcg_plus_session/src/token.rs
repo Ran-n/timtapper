@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:57:53.950994
-+ Revised: 	2026/12/21 14:43:17.863996
++ Revised: 	2026/12/22 20:48:38.994072
 */
 
 //! The TCG+ session token: a secret, so it never prints.
@@ -21,6 +21,22 @@ impl Token {
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+}
+
+/// A signed-in session: the token, and the e-mail the person typed on the login page, when the window saw one. The
+/// e-mail is kept only if the person chose to remember it (the app decides). `Debug` hides both.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Session {
+    /// The session token.
+    pub token: Token,
+    /// The e-mail the login page had, if any.
+    pub email: Option<String>,
+}
+
+impl std::fmt::Debug for Session {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Session(<hidden>)")
     }
 }
 

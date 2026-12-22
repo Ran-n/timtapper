@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/22 23:24:55.734171
++ Revised: 	2026/12/22 23:39:33.355383
 -->
 
 # Changelog
@@ -19,6 +19,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
   opens, unless you reopened them by hand.
 - Backups: version 5 carries each event's finished state; versions 1 to 4 still restore (finished is read from the date).
 - Stats show your record against each opponent: one row per person with the matches, record, win rate and last played, under the Stats filters; a tap opens every round you played them, with their leader, and a tap on a round opens its event. A person is one row across name spellings (their TCG+ member number when there is one)
+- Settings › Bandai TCG+ has "Remember my e-mail on this device" (off by default): the next sign-in fills in the e-mail; the password is never kept
 
 ### Fixed
 
@@ -35,6 +36,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Changed
 
+- The TCG+ sign-in opens straight on the login, says what to do in one line, and says in words when Google or Apple sign-in is refused inside the app
 - Each value from TCG+ keeps its own TCG+ tag: each game's result, the table line, and the event's own fields. Changing a
   value by hand removes only its tag. The round-level tag is gone. On a 2.6.0 import a changed result may be replaced by
   TCG+'s on the next refresh, since TCG+'s result is the official one.

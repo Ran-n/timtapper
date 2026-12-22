@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/22 23:20:17.773603
++ Revised: 	2026/12/22 23:39:33.562387
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -172,6 +172,10 @@ pub static ES: &[(&str, &str)] = &[
     ("Gathered from Bandai TCG+", "Obtenido de Bandai TCG+"),
     ("Going 1st", "Yendo 1º"),
     ("Going 2nd", "Yendo 2º"),
+    (
+        "Google and Apple sign-in don't work inside apps. Use your Bandai Namco ID e-mail and password instead.",
+        "El inicio de sesión con Google o Apple no funciona dentro de las apps. Usa tu correo y contraseña de Bandai Namco ID.",
+    ),
     ("Green", "Verde"),
     ("Heroines Battle", "Heroines Battle"),
     ("Heroines Battle #{n}", "Heroines Battle #{n}"),
@@ -288,6 +292,10 @@ pub static ES: &[(&str, &str)] = &[
         "On track to finish outside the top {n}",
         "En camino a quedar fuera del top {n}",
     ),
+    (
+        "Only your e-mail is kept, in this device's secure store. Your password is never kept.",
+        "Solo se guarda tu correo, en el almacén seguro de este dispositivo. Tu contraseña nunca se guarda.",
+    ),
     ("Open", "Abrir"),
     ("Opening…", "Abriendo…"),
     ("Opp", "Rival"),
@@ -326,6 +334,10 @@ pub static ES: &[(&str, &str)] = &[
     (
         "Reload the page to try again.",
         "Recarga la página para volver a intentarlo.",
+    ),
+    (
+        "Remember my e-mail on this device",
+        "Recordar mi correo en este dispositivo",
     ),
     ("Remove", "Quitar"),
     ("Remove noted games?", "¿Quitar partidas anotadas?"),
@@ -387,6 +399,10 @@ pub static ES: &[(&str, &str)] = &[
     (
         "Sign in to Bandai TCG+ in Settings to see your events.",
         "Inicia sesión en Bandai TCG+ en Ajustes para ver tus eventos.",
+    ),
+    (
+        "Sign in with your Bandai Namco ID. This window closes by itself.",
+        "Inicia sesión con tu Bandai Namco ID. Esta ventana se cierra sola.",
     ),
     ("Sign out", "Cerrar sesión"),
     ("Signed in as {name}", "Sesión iniciada como {name}"),

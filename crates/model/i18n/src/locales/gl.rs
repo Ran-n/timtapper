@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/22 23:20:17.804191
++ Revised: 	2026/12/22 23:39:33.625991
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -172,6 +172,10 @@ pub static GL: &[(&str, &str)] = &[
     ("Gathered from Bandai TCG+", "Obtido de Bandai TCG+"),
     ("Going 1st", "Indo 1º"),
     ("Going 2nd", "Indo 2º"),
+    (
+        "Google and Apple sign-in don't work inside apps. Use your Bandai Namco ID e-mail and password instead.",
+        "O inicio de sesión con Google ou Apple non funciona dentro das apps. Usa o teu correo e contrasinal de Bandai Namco ID.",
+    ),
     ("Green", "Verde"),
     ("Heroines Battle", "Heroines Battle"),
     ("Heroines Battle #{n}", "Heroines Battle #{n}"),
@@ -288,6 +292,10 @@ pub static GL: &[(&str, &str)] = &[
         "On track to finish outside the top {n}",
         "Camiño de quedar fóra do top {n}",
     ),
+    (
+        "Only your e-mail is kept, in this device's secure store. Your password is never kept.",
+        "Só se garda o teu correo, no almacenamento seguro deste dispositivo. O teu contrasinal non se garda nunca.",
+    ),
     ("Open", "Abrir"),
     ("Opening…", "Abrindo…"),
     ("Opp", "Rival"),
@@ -326,6 +334,10 @@ pub static GL: &[(&str, &str)] = &[
     (
         "Reload the page to try again.",
         "Recarga a páxina para tentalo de novo.",
+    ),
+    (
+        "Remember my e-mail on this device",
+        "Lembrar o meu correo neste dispositivo",
     ),
     ("Remove", "Quitar"),
     ("Remove noted games?", "Quitar partidas anotadas?"),
@@ -387,6 +399,10 @@ pub static GL: &[(&str, &str)] = &[
     (
         "Sign in to Bandai TCG+ in Settings to see your events.",
         "Inicia sesión en Bandai TCG+ en Axustes para ver os teus eventos.",
+    ),
+    (
+        "Sign in with your Bandai Namco ID. This window closes by itself.",
+        "Inicia sesión co teu Bandai Namco ID. Esta xanela péchase soa.",
     ),
     ("Sign out", "Pechar sesión"),
     ("Signed in as {name}", "Sesión iniciada como {name}"),

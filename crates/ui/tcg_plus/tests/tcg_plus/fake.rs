@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:21.052891
-+ Revised: 	2026/12/22 16:56:31.956824
++ Revised: 	2026/12/22 20:48:39.326604
 */
 
 //! A scripted TCG+ port and the page that shows the screens with it, rendered to HTML (dioxus-ssr).
@@ -16,7 +16,7 @@ use timtapper_ui_shared::{
     test_support::{Harness, Setup},
 };
 use timtapper_ui_tcg_plus::{
-    Account, LiveNotices, LiveUpdate, RunView, TcgPlusPort, TcgPlusScreen, TcgPlusSection, TcgRow,
+    Account, LiveNotices, LiveUpdate, RememberEmail, RunView, TcgPlusPort, TcgPlusScreen, TcgPlusSection, TcgRow,
 };
 
 /// What the scripted port answers.
@@ -56,6 +56,7 @@ struct Scripted {
     expired: Signal<bool>,
     importing: Signal<Option<i64>>,
     notices: RefCell<bool>,
+    remember: RefCell<bool>,
 }
 
 impl TcgPlusPort for Scripted {
@@ -88,6 +89,14 @@ impl TcgPlusPort for Scripted {
 
     fn system_notices_blocked(&self) -> bool {
         false
+    }
+
+    fn remember_email(&self) -> bool {
+        *self.remember.borrow()
+    }
+
+    fn set_remember_email(&self, choice: RememberEmail) {
+        *self.remember.borrow_mut() = choice == RememberEmail::On;
     }
 
     fn sign_in(&self, _lang: Lang) -> LocalFuture<Result<(), String>> {
@@ -159,6 +168,7 @@ fn Page(scene: Scene, show: Show) -> Element {
             expired,
             importing,
             notices: RefCell::new(true),
+            remember: RefCell::new(false),
         })
     });
     use_context_provider(move || port.clone());

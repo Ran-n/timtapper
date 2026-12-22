@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.240194
-+ Revised: 	2026/12/21 15:20:56.191288
++ Revised: 	2026/12/22 20:48:38.706401
 */
 
 //! Small remembered values (the leader check's state now; every setting later): text by key, kept in
@@ -90,6 +90,9 @@ pub const TCG_PLUS_NAME: &str = "tcg_plus_name";
 pub const TCG_PLUS_MEMBER: &str = "tcg_plus_member";
 /// The key whether the live notices of a running TCG+ event are on (`"true"` or `"false"`; on when unset).
 pub const TCG_PLUS_LIVE_NOTICES: &str = "tcg_plus_live_notices";
+/// The key whether the TCG+ sign-in remembers the e-mail the person typed, to fill it in next time (`"true"` or
+/// `"false"`; off when unset). The e-mail itself is kept in the secret store, never here.
+pub const TCG_PLUS_REMEMBER_EMAIL: &str = "tcg_plus_remember_email";
 /// The prefix of the key each TCG+ event's live state is kept under (`tcg_plus_live:<event id>`): `r<round>` for the
 /// last round told, `ended` once the end was told.
 pub const TCG_PLUS_LIVE_PREFIX: &str = "tcg_plus_live:";

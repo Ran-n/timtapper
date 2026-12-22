@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:58:06.933064
-+ Revised: 	2026/12/21 14:43:18.465356
++ Revised: 	2026/12/22 20:48:39.194798
 */
 
 //! A page served on localhost: the sign-in test's stand-in for TCG+. It keeps a session token in its local storage
@@ -34,6 +34,14 @@ pub fn signed_in_page(token: &str) -> String {
 /// The page of a window that never signs in.
 pub fn signed_out_page() -> String {
     "<!doctype html><html><body><p>TCG+ test site, signed out</p></body></html>".to_owned()
+}
+
+/// A page that leaves for Google's sign-in a moment after it opens, as a person picking "Sign in with Google" would.
+pub fn refusing_page() -> String {
+    "<!doctype html><html><body><p>TCG+ test site, leaving for Google</p>\
+     <script>setTimeout(function () { location.href = \"https://accounts.google.com/o/oauth2/auth\"; }, 200);</script>\
+     </body></html>"
+        .to_owned()
 }
 
 /// Answers one request. A connection that sends nothing (a browser's pre-connect) is closed without an answer, and

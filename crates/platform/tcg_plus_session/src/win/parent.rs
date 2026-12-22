@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:58:00.550179
-+ Revised: 	2026/12/21 22:46:54.053709
++ Revised: 	2026/12/22 20:48:39.073270
 */
 
 //! The app's side of the sign-in window on Windows: it starts the window's process, sends it the configuration on
@@ -19,7 +19,7 @@ use crate::TARGET;
 use crate::answer::Answer;
 use crate::error::SignInError;
 use crate::request::{Config, SignInRequest};
-use crate::token::Token;
+use crate::token::Session;
 
 /// How long the window may take to close after its answer before it is stopped.
 const REAP_WAIT: Duration = Duration::from_secs(5);
@@ -30,7 +30,7 @@ const PROFILE_WAIT: Duration = Duration::from_secs(5);
 const SETTLE_WAIT: Duration = Duration::from_millis(300);
 
 /// The result of one sign-in window, started, configured, awaited and closed.
-pub(crate) fn sign_in(request: &SignInRequest) -> Result<Token, SignInError> {
+pub(crate) fn sign_in(request: &SignInRequest) -> Result<Session, SignInError> {
     reset_profile(&request.profile)?;
     let mut child = spawn(&request.program)?;
     let outcome = converse(&mut child, request);
@@ -92,7 +92,7 @@ fn spawn(program: &Path) -> Result<Child, SignInError> {
         .map_err(|error| SignInError::Failed(format!("could not start the sign-in window: {error}")))
 }
 
-fn converse(child: &mut Child, request: &SignInRequest) -> Result<Token, SignInError> {
+fn converse(child: &mut Child, request: &SignInRequest) -> Result<Session, SignInError> {
     send_config(child, &Config::from(request))?;
     let stdout = child
         .stdout
@@ -142,7 +142,7 @@ fn forward_log(stderr: ChildStderr) {
     });
 }
 
-fn wait_answer(lines: &Receiver<std::io::Result<String>>, timeout: Duration) -> Result<Token, SignInError> {
+fn wait_answer(lines: &Receiver<std::io::Result<String>>, timeout: Duration) -> Result<Session, SignInError> {
     match lines.recv_timeout(timeout) {
         Ok(Ok(line)) => Answer::parse(&line).map_err(SignInError::Failed)?.into_result(),
         Ok(Err(error)) => Err(SignInError::Failed(format!(

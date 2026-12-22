@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.429634
-+ Revised: 	2026/12/22 16:56:31.831735
++ Revised: 	2026/12/22 20:48:39.260570
 */
 
 //! What the TCG+ screens ask of the app: the sign-in, the listing, the import run and the live refresh. The app does
@@ -138,6 +138,11 @@ pub trait TcgPlusPort {
     /// Whether the system blocks the app's notifications now (the permission is not granted, or they are switched off
     /// in the system settings).
     fn system_notices_blocked(&self) -> bool;
+    /// Whether the sign-in remembers the e-mail the person typed on TCG+'s login page, to fill it in next time (a
+    /// setting, off unless the person turned it on).
+    fn remember_email(&self) -> bool;
+    /// Turns remembering the e-mail on or off. Turning it on keeps the address the last sign-in saw; off forgets it.
+    fn set_remember_email(&self, choice: RememberEmail);
     /// Signs in with TCG+'s window; the answer is the text the screens show when it fails (in `lang`).
     fn sign_in(&self, lang: Lang) -> LocalFuture<Result<(), String>>;
     /// Forgets the sign-in, the cached account and the queued imports; imported events stay.
@@ -172,6 +177,15 @@ pub enum LiveNotices {
     /// Posted as an event is followed.
     On,
     /// Not posted (the checks go on).
+    Off,
+}
+
+/// Whether the sign-in remembers the e-mail on TCG+'s login page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RememberEmail {
+    /// The e-mail is kept, and filled into the login next time.
+    On,
+    /// Nothing is kept; a kept e-mail is forgotten.
     Off,
 }
 
