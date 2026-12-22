@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 14:06:27.309134
-+ Revised: 	2026/12/15 18:37:02.230376
++ Revised: 	2026/12/22 19:32:24.921540
 */
 
 //! A round's kind and best of, as radio groups: the kind's change (a bye becomes a played round only with an opponent)
@@ -90,6 +90,7 @@ impl KindChange {
         let (edits, round_no) = (self.edits.clone(), self.round.round_no);
         self.picker.open(PickRequest {
             title: self.title.clone(),
+            scope: None,
             on_pick: Action::new(move |leader: Leader| {
                 edits.round(
                     round_no,

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:51.211162
-+ Revised: 	2026/12/21 00:58:35.772398
++ Revised: 	2026/12/22 20:20:20.563994
 */
 
 //! The overlays, opened over a screen: the leader picker sheet and the confirm dialog are named dialogs, the keys
@@ -28,6 +28,7 @@ fn OpenedPicker() -> Element {
     use_hook(move || {
         picker.open(PickRequest {
             title: "Your leader".into(),
+            scope: None,
             on_pick: Action::new(|_| {}),
         });
     });
@@ -218,6 +219,7 @@ fn OpenedSheet() -> Element {
     use_hook(move || {
         picker.open(PickRequest {
             title: "Your leader".into(),
+            scope: None,
             on_pick: Action::new(|_| {}),
         });
         SHEET.with_borrow_mut(|held| *held = Some((services.clone(), picker)));
@@ -256,6 +258,7 @@ fn the_catalogue_is_read_when_the_sheet_opens_and_not_on_each_redraw() {
         picker.dismiss();
         picker.open(PickRequest {
             title: "Your leader".into(),
+            scope: None,
             on_pick: Action::new(|_| {}),
         });
     });

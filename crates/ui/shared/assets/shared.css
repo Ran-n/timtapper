@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.741561
-+ Revised: 	2026/12/22 18:58:34.974028
++ Revised: 	2026/12/22 20:20:20.325332
 */
 
 /*
@@ -177,6 +177,11 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 .field select option { background: var(--surface); color: var(--fg); }
 .field.dense { min-height: 48px; }
 .field.dense select, .field.dense input { height: 44px; }
+.leader-field { cursor: pointer; text-align: left; background: transparent; }
+.leader-field-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: 8px; }
+/* a chevron drawn in CSS: a rotated corner, so the field needs no icon glyph */
+.field-chevron { flex-shrink: 0; width: 7px; height: 7px; margin: 0 4px 0 10px; border-right: 2px solid var(--fg-muted);
+                 border-bottom: 2px solid var(--fg-muted); transform: rotate(45deg); }
 .field.search { border-radius: 24px; }
 /* no overflow: hidden here, which would clip a segment's focus ring; the end segments round their own corners instead */
 .segmented { display: flex; width: 100%; border: 1px solid var(--outline); border-radius: 20px; }
@@ -282,6 +287,7 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 /* inside the scrolling list (overflow clips an outside ring): the ring is drawn within the option */
 .leader-option:focus { outline-offset: -2px; }
 .more-leaders { padding: 8px 12px; }
+.all-leaders { font-weight: 600; }
 .stand-in { border-top: 1px solid var(--outline-variant); margin-top: 8px; padding-top: 8px; }
 .stand-in .caption { padding: 0 12px 4px; }
 

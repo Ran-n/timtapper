@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:50.369441
-+ Revised: 	2026/12/20 17:15:20.164245
++ Revised: 	2026/12/22 20:20:20.427092
 */
 
 //! The sheet's controls, each drawn from the values and callbacks its [`super::sheet`] body gives it: the search
@@ -155,6 +155,19 @@ pub(super) fn Results(props: ResultsProps) -> Element {
                 p { class: "caption more-leaders", "data-testid": "more-leaders", "{more_text}" }
             }
             {children}
+        }
+    }
+}
+
+/// The "all" row a filter's picker shows first: tapping it clears the filter.
+#[component]
+pub(super) fn AllRow(label: String, on_all: Callback<()>) -> Element {
+    rsx! {
+        button {
+            class: "leader-option all-leaders",
+            "data-testid": "all-leaders",
+            onclick: move |_| on_all.call(()),
+            span { class: "all-leaders-label", "{label}" }
         }
     }
 }

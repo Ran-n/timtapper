@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.862392
-+ Revised: 	2026/12/20 17:15:19.878158
++ Revised: 	2026/12/22 20:20:20.632123
 */
 
 //! The leader picker (the Python app's (1.5.0) `tests/ui/test_leader_picker.py`): opened from a screen, it lists the
@@ -18,6 +18,7 @@ use crate::harness::{after, leader, with_event};
 fn open(h: &crate::harness::Hands, on_pick: impl Fn(Leader) + 'static) {
     h.picker.open(PickRequest {
         title: "Opponent's leader".into(),
+        scope: None,
         on_pick: Action::new(on_pick),
     });
 }

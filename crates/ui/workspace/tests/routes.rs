@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:47.092932
-+ Revised: 	2026/12/21 16:10:30.479907
++ Revised: 	2026/12/22 19:32:30.103396
 */
 
 //! Routing (the Python app's (1.5.0) `ui/app.py`): each route opens its screen in the shell, `/` reopens the last tab,
@@ -351,6 +351,7 @@ fn leaving_a_screen_closes_its_open_question_and_its_sheet() {
         });
         picker.open(PickRequest {
             title: "Opponent's leader".into(),
+            scope: None,
             on_pick: Action::new(|_| {}),
         });
     });

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:20.848821
-+ Revised: 	2026/12/15 15:01:55.711527
++ Revised: 	2026/12/22 20:20:20.387304
 */
 
 //! The own-leader, event-type and set dropdowns (the Python app's (1.5.0) `ui/filters.py`), shared by the Events and
@@ -21,7 +21,11 @@ use timtapper_prefs::{
 };
 use timtapper_stats::{Filters, own_leaders};
 
-use crate::{IconView, LeaderPortrait, SettingsStore, icons, use_appearance, use_leaders};
+use crate::{SettingsStore, use_appearance};
+
+mod leader;
+
+use leader::LeaderField;
 
 /// The value of an "all" option.
 const ALL: &str = "all";
@@ -122,37 +126,6 @@ pub fn FilterDropdowns(events: Vec<Event>, filters: Filters, on_change: EventHan
             LeaderField { codes: leader_codes, filters: filters.clone(), on_change }
             TypeField { filters: filters.clone(), on_change }
             SetField { codes: set_codes, filters, on_change }
-        }
-    }
-}
-
-/// Your leader's dropdown, with the chosen leader's portrait beside it.
-#[component]
-fn LeaderField(codes: Vec<String>, filters: Filters, on_change: EventHandler<Filters>) -> Element {
-    let appearance = use_appearance();
-    let leaders = use_leaders();
-    let tr = |s: &str| appearance.tr(s);
-    let picked_leader = filters.own_leader.as_ref().and_then(|c| leaders.get(c)).cloned();
-    let picked = |value: &str| (value != ALL).then(|| value.to_owned());
-    let f1 = filters.clone();
-    rsx! {
-        label { class: "field dense", "data-testid": "filter-leader",
-            span { class: "field-label", {tr("Your leader")} }
-            if let Some(leader) = picked_leader {
-                LeaderPortrait { leader, size: 28.0 }
-            } else {
-                IconView { icon: icons::GROUPS_OUTLINED, size: 22.0, color: "var(--fg-muted)" }
-            }
-            select {
-                "aria-label": tr("Your leader"),
-                onchange: move |e| on_change.call(Filters { own_leader: picked(&e.value()), ..f1.clone() }),
-                option { value: ALL, selected: filters.own_leader.is_none(), {tr("All leaders")} }
-                for code in codes {
-                    option { value: "{code}", selected: filters.own_leader.as_ref() == Some(&code),
-                        {leaders.get(&code).map_or_else(|| code.clone(), timtapper_catalog::Leader::label)}
-                    }
-                }
-            }
         }
     }
 }

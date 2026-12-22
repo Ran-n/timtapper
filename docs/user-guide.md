@@ -135,7 +135,8 @@ clears the search, so filling round after round needs no clearing; a search you 
   played. A person is one row even when the name is spelt differently, and imported rounds recognise them by their TCG+
   member number. A tap opens their rounds in place (their leader, the event, the result), and a tap on a round opens its
   event. Names stay on this device: they are not on share cards.
-- Filter by your leader (each shown with its portrait), event type and set.
+- Filter by your leader (each shown with its portrait; tap its field for the leader picker, "All leaders" first),
+  event type and set (each a list in the app's colours).
 
 ## Simulator
 

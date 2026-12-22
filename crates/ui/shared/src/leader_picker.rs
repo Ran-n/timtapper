@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:58.144567
-+ Revised: 	2026/12/15 18:37:01.855001
++ Revised: 	2026/12/22 19:32:23.355151
 */
 
 //! The leader picker (the Python app's (1.5.0) `ui/leader_picker.py`): a bottom sheet with a search field, one dot per
@@ -23,13 +23,26 @@ pub use sheet::LeaderPickerSheet;
 /// How many leaders the sheet lists before asking for a narrower search.
 pub const MAX_RESULTS: usize = 60;
 
-/// An open picker: its title and what a pick does.
+/// An open picker: its title, what a pick does, and the narrowing a filter asks for (none for a round or an event).
 #[derive(Clone, PartialEq)]
 pub struct PickRequest {
     /// The sheet's title ("Your leader", "Opponent's leader").
     pub title: String,
     /// Runs with the picked leader; dismissing the sheet runs nothing.
     pub on_pick: Action<Leader>,
+    /// Limits the list to some leaders and adds an "all" row, as a filter's field does.
+    pub scope: Option<PickScope>,
+}
+
+/// What a filter's picker offers: only these leader codes, and an "all" row first that clears the filter.
+#[derive(Clone, PartialEq)]
+pub struct PickScope {
+    /// The codes offered (the leaders the person has events with, and the one picked).
+    pub codes: Vec<String>,
+    /// The "all" row's label ("All leaders").
+    pub all_label: String,
+    /// Runs when the "all" row is tapped; dismissing the sheet runs nothing.
+    pub on_all: Action<()>,
 }
 
 /// Opens the picker. Provided once by the shell; read with [`use_picker`].

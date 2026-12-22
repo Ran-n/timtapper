@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:50.658228
-+ Revised: 	2026/12/21 00:58:35.892471
++ Revised: 	2026/12/22 19:32:29.241769
 */
 
 //! Android's back button (the Python app's (1.5.0) `ui/app.py`'s `view_pop`): the activity
@@ -215,6 +215,7 @@ mod tests {
             });
             picker.open(PickRequest {
                 title: "Your leader".into(),
+                scope: None,
                 on_pick: Action::new(|_| {}),
             });
             showcase.show();
