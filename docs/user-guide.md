@@ -46,8 +46,11 @@ loses only its own tag and is kept when TCG+ is read again; your own events, and
 and turn order you enter never remove a result's tag, and never stop TCG+'s results from arriving. Under the
 title, "Last updated from TCG+ 2 h ago" says when the event was last gathered.
 
-- **Leader to fill**: a round TCG+ gave has no opponent's leader (TCG+ doesn't tell it). Tap **Leader to fill** on the
-  round to pick it in the leader picker, as on any round.
+- **The opponent's name leads**: a round TCG+ gave shows the opponent's name as its title, beside the portrait; under it
+  come the leader and the table ("· Table 4"), in smaller muted text. A long name is cut with "…" so the badges keep
+  their place. The toggle reads "Round 1, Alex Tester, table 4" to a screen reader.
+- **Leader to fill**: a round TCG+ gave has no opponent's leader (TCG+ doesn't tell it). Tap **Leader to fill** under the
+  name to pick it in the leader picker, as on any round.
 - **Standings**: a collapsed section, when TCG+ gave a table. Open it for the table of the latest round, with a button
   for each round that has one (**R1**, **R2** …). Your row is highlighted; the top rows and the rows around yours are
   drawn, and **Show all** draws the rest (a 1,280-player table folds to about 40 rows). Open or closed, the round picked

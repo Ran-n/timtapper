@@ -14,6 +14,7 @@ mod failures;
 mod finished;
 mod harness;
 mod header;
+mod opponent_head;
 mod picker;
 mod rounds;
 mod set_list;

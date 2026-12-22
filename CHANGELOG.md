@@ -21,6 +21,10 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Stats show your record against each opponent: one row per person with the matches, record, win rate and last played, under the Stats filters; a tap opens every round you played them, with their leader, and a tap on a round opens its event. A person is one row across name spellings (their TCG+ member number when there is one)
 - Settings › Bandai TCG+ has "Remember my e-mail on this device" (off by default): the next sign-in fills in the e-mail; the password is never kept
 
+### Changed
+
+- Imported rounds lead with the opponent's name; the table is a small detail under it, and the separate line at the bottom of the round is gone.
+
 ### Fixed
 
 - An update whose files don't verify on one forge is skipped for the next release that does (the other forge's, or an older one), instead of failing the update

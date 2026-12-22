@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/22 23:40:08.189236
++ Revised: 	2026/12/23 00:24:51.074076
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -386,6 +386,12 @@ pub static ES: &[(&str, &str)] = &[
     (
         "Round {round} is paired: vs. {name}",
         "La ronda {round} está emparejada: vs. {name}",
+    ),
+    ("Round {round}, table {table}", "Ronda {round}, mesa {table}"),
+    ("Round {round}, {name}", "Ronda {round}, {name}"),
+    (
+        "Round {round}, {name}, table {table}",
+        "Ronda {round}, {name}, mesa {table}",
     ),
     ("Rounds", "Rondas"),
     (
