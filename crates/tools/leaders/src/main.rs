@@ -1,10 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:23.457931
-+ Revised: 	2026/12/20 17:15:19.575182
++ Revised: 	2026/12/22 20:00:23.202776
 */
 
 //! `timtapper-leaders [--force] [--proxy socks5h://host:port]`: builds the bundled leader catalogue and portraits.
+//! `timtapper-leaders official …`: the daily job that adds the newest sets' leaders the card API lacks ([`official_job`]).
 //! The proxy comes from `--proxy` or `TIMTAPPER_PROXY`; without one it refuses to run.
 
 use std::process::ExitCode;
@@ -12,7 +13,7 @@ use std::process::ExitCode;
 use timtapper_catalog_fetch::{Endpoints, HttpSource};
 use timtapper_leaders::{
     build::{self, Force, Paths, Sources},
-    official,
+    official, official_job,
     proxy::{self, PROXY_ENV},
 };
 
@@ -24,6 +25,15 @@ const USAGE: &str = "usage: timtapper-leaders [--force] [--proxy socks5h://host:
 async fn main() -> ExitCode {
     tracing_subscriber::fmt().with_target(true).init();
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("official") {
+        return match official_job::run(&args[1..], std::env::var(PROXY_ENV).ok()).await {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                tracing::error!("{e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     let mut force = Force::No;
     let mut proxy_arg = std::env::var(PROXY_ENV).ok();
     let mut it = args.iter();

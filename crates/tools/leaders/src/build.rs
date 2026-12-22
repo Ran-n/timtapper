@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:23.206413
-+ Revised: 	2026/12/20 17:15:19.382339
++ Revised: 	2026/12/22 20:00:23.111744
 */
 
 //! The build itself: fetch the leaders, set ids and release days, then the bundled portraits that are missing (or all,
@@ -201,8 +201,16 @@ async fn portrait(source: &impl CatalogSource, crops: &Crops, code: &str) -> Res
     Ok(encoder.encode(WEBP_QUALITY).to_vec())
 }
 
+/// Makes `code`'s portrait into `paths.portraits`: the default crop unless the placements have one for it.
+pub(crate) async fn make_portrait(source: &impl CatalogSource, paths: &Paths, code: &str) -> Result<(), String> {
+    let crops = Crops::load(&paths.data)?;
+    let target = paths.portraits.join(filename(code).map_err(|e| e.to_string())?);
+    let webp = portrait(source, &crops, code).await?;
+    write(&target, &webp)
+}
+
 /// Writes `bytes` to `path` whole: a `.part` file first, then moved into place.
-fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }

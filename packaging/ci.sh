@@ -2,7 +2,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/10 21:15:03.448620
-#+ Revised: 	2026/12/22 13:08:35.912447
+#+ Revised: 	2026/12/22 19:35:48.775103
 # ------------------------------------------------------------------------------
 
 # The checks every CI job runs (.github/workflows/ci.yml, .gitlab-ci.yml), and the same ones to run locally before
@@ -12,7 +12,12 @@
 #                                   (the markers that drive a built app stay out, pyproject.toml's addopts)
 #   bash packaging/ci.sh rust       the Rust app, on Windows: format, clippy on Windows, Android and the web, rustdoc
 #                                   with warnings as errors, cargo audit, every test under the coverage gate
-# The runners install the tools (the Rust toolchain, cargo-llvm-cov, cargo-audit, uv); this script only checks them.
+#   bash packaging/ci.sh android-build  (GitHub's android job, Linux) the release APK for every ABI, unsigned: signed
+#                                   with a throwaway key made here, never the upload key (packaging/android/build.py)
+#   bash packaging/ci.sh android-check  (inside the emulator, after android-build) the APK starts and its first screen
+#                                   is drawn (packaging/android/first_frame.py)
+# The runners install the tools (the Rust toolchain, cargo-llvm-cov, cargo-audit, uv, dx, the Android SDK and NDK);
+# this script only checks them.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -106,14 +111,38 @@ rust_checks() {
         --features timtapper/desktop,timtapper/test-driver,timtapper-ui-workspace/test-driver,timtapper-share-sheet/test-driver
 }
 
+# the release APKs, unsigned: build.py signs with the upload key unless TIMTAPPER_KEYSTORE says otherwise, so this makes
+# a throwaway key for the run, in a folder removed at the end (the upload key never reaches CI)
+android_build() {
+    [[ -n "${ANDROID_NDK_LATEST_HOME:-}" ]] || die "no Android NDK: the runner sets ANDROID_NDK_LATEST_HOME"
+    local keys password
+    keys="$(mktemp -d)"
+    trap 'rm -rf "$keys"' EXIT
+    password="$(uv run python -c 'import secrets; print(secrets.token_hex(16))')"
+    run keytool -genkeypair -keystore "$keys/ci.jks" -storetype PKCS12 -alias upload -keyalg RSA -keysize 2048 \
+        -validity 2 -storepass "$password" -keypass "$password" -dname "CN=timtapper CI throwaway"
+    export TIMTAPPER_KEYSTORE="$keys/ci.jks" TIMTAPPER_KEY_ALIAS=upload TIMTAPPER_KEY_PASSWORD="$password"
+    export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+    run uv run python packaging/android/build.py --unsigned
+}
+
+# the one APK the emulator job installs: the x86_64 one of android-build
+android_check() {
+    local apks=(dist/timtapper-*-x86_64.apk)
+    [[ ${#apks[@]} -eq 1 && -f "${apks[0]}" ]] || die "expected one dist/timtapper-*-x86_64.apk, found ${#apks[@]}"
+    run uv run python packaging/android/first_frame.py "${apks[0]}"
+}
+
 case "${1:-}" in
     python) python_checks ;;
     rust) rust_checks ;;
+    android-build) android_build ;;
+    android-check) android_check ;;
     "")
         python_checks
         if is_windows; then
             rust_checks
         fi
         ;;
-    *) die "usage: bash packaging/ci.sh [python|rust]" ;;
+    *) die "usage: bash packaging/ci.sh [python|rust|android-build|android-check]" ;;
 esac

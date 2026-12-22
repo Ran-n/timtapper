@@ -1,12 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 21:51:23.999563
-+ Revised: 	2026/12/20 12:27:07.386537
++ Revised: 	2026/12/22 19:31:18.349460
 */
 
 //! Deleting a download once it is placed, and keeping one handed to Android's installer.
 
 use super::*;
+use crate::updates::fetch::{goes_into_place, settle};
+use crate::updates::place::discard;
+use timtapper_updater::download::DownloadError;
+use timtapper_updater::install;
 
 fn download(dir: &std::path::Path) -> PathBuf {
     let file = dir.join("timtapper-update-1.apk");

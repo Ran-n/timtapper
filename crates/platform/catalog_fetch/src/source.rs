@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:20.681164
-+ Revised: 	2026/12/20 17:15:18.485348
++ Revised: 	2026/12/22 20:00:23.380373
 */
 
 //! Where the catalogue comes from: [`CatalogSource`], and [`HttpSource`], which asks optcgapi.com and Limitless
@@ -136,6 +136,17 @@ impl HttpSource {
         let url = template.replace("{code}", code);
         let response = self.get(&url, optcgapi::IMAGE_TIMEOUT_SECS).await?;
         read_capped(response, IMAGE_CAP).await.map_err(|e| body_error(code, &e))
+    }
+
+    /// The text of the HTML page at `url` (redirects followed), for the builder's reading of a card list. A page over
+    /// the size cap or not UTF-8 is an error, never a cut-off text.
+    ///
+    /// # Errors
+    /// [`CatalogError`] when the page can't be fetched, is too large or isn't UTF-8.
+    pub async fn text_page(&self, url: &str) -> Result<String, CatalogError> {
+        let response = self.get(url, optcgapi::LIST_TIMEOUT_SECS).await?;
+        let body = read_capped(response, PAGE_CAP).await.map_err(|e| body_error(url, &e))?;
+        String::from_utf8(body).map_err(|e| CatalogError::Invalid(format!("{url}: not text ({e})")))
     }
 
     async fn list(&self, endpoint: &str) -> Result<Vec<Value>, CatalogError> {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.366145
-+ Revised: 	2026/12/20 12:27:07.240018
++ Revised: 	2026/12/22 19:31:16.452939
 */
 
 //! The in-app updater, wired into the app: it keeps the screens' [`UpdateState`] current and does what Settings
@@ -14,6 +14,7 @@
 //! Under the test driver nothing runs on its own.
 
 mod actions;
+mod fetch;
 mod place;
 mod schedule;
 #[cfg(test)]
@@ -66,7 +67,7 @@ pub fn use_updater(settings: Rc<dyn SettingsStore>) -> Updates {
             state,
             settings,
             target,
-            offer: RefCell::default(),
+            offers: RefCell::default(),
             cancel: RefCell::default(),
             exe: RefCell::default(),
             watching: Cell::new(false),
@@ -109,7 +110,8 @@ struct Inner {
     state: Signal<UpdateState>,
     settings: Rc<dyn SettingsStore>,
     target: Option<Target>,
-    offer: RefCell<Option<Offer>>,
+    /// The offers of the last check that verify, newest first: the first is offered, the rest are the fallbacks.
+    offers: RefCell<Vec<Offer>>,
     cancel: RefCell<Option<Arc<AtomicBool>>>,
     /// The program as it was found before an update replaced it, to start again.
     exe: RefCell<Option<std::path::PathBuf>>,
@@ -208,7 +210,7 @@ impl Handle {
     }
 
     fn shown_status(&self, status: Status, at: String) -> UpdateStatus {
-        *self.0.offer.borrow_mut() = None;
+        self.0.offers.borrow_mut().clear();
         match status {
             Status::SourceBuild => UpdateStatus::SourceBuild,
             Status::UpToDate => UpdateStatus::UpToDate { at },
@@ -220,9 +222,11 @@ impl Handle {
                 version: version.to_string(),
                 at,
             },
-            Status::Available(offer) => {
-                let version = offer.release.version.to_string();
-                *self.0.offer.borrow_mut() = Some(*offer);
+            Status::Available(offers) => {
+                let version = offers
+                    .first()
+                    .map_or_else(String::new, |offer| offer.release.version.to_string());
+                *self.0.offers.borrow_mut() = offers;
                 UpdateStatus::Available { version, at }
             }
             Status::Failed(reasons) => UpdateStatus::Failed { reasons },

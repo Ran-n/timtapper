@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.428961
-+ Revised: 	2026/12/20 12:27:07.266859
++ Revised: 	2026/12/22 19:31:17.149241
 */
 
 //! What Settings and the banner can ask of the updater: check, install, cancel, skip, the daily check, restart and
@@ -66,7 +66,8 @@ impl UpdateActions for Handle {
             tracing::warn!(target: "timtapper::update", "an update is already downloading: not started again");
             return;
         }
-        let Some(offer) = self.0.offer.borrow().clone() else {
+        let offers = self.0.offers.borrow().clone();
+        let Some(newest) = offers.first() else {
             // a check since the button was drawn found nothing to offer: ask again, which shows what there is
             tracing::info!(target: "timtapper::update", "no update offered any more: checking again");
             self.check(Why::Asked);
@@ -74,7 +75,7 @@ impl UpdateActions for Handle {
         };
         let cancel = Arc::new(AtomicBool::new(false));
         *self.0.cancel.borrow_mut() = Some(Arc::clone(&cancel));
-        let version = offer.release.version.to_string();
+        let version = newest.release.version.to_string();
         self.set_state(|s| {
             s.error = None;
             s.task = UpdateTask::Downloading {
@@ -88,8 +89,9 @@ impl UpdateActions for Handle {
         // "Downloading" and never restart into the update
         spawn_forever(async move {
             let state = handle.0.state;
-            let outcome = work::download_and_install(offer, cancel, state).await;
-            handle.installed(outcome, version);
+            // the version that came out is the one installed, or the last one that failed: a fallback names itself
+            let (tried, outcome) = work::download_and_install(offers, cancel, state).await;
+            handle.installed(outcome, tried);
         });
     }
 
@@ -104,7 +106,7 @@ impl UpdateActions for Handle {
             return;
         };
         self.remember(SKIPPED, &version);
-        *self.0.offer.borrow_mut() = None;
+        self.0.offers.borrow_mut().clear();
         self.set_state(|s| s.status = UpdateStatus::Skipped { version, at });
     }
 

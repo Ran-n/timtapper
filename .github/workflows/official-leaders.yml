@@ -1,0 +1,48 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/22 20:18:02.069242
+#+ Revised: 	2026/12/22 20:18:02.069242
+# ------------------------------------------------------------------------------
+
+name: official-leaders
+
+# The daily job: reads Bandai's newest sets and opens a pull request for the leaders the card API lacks, so a person
+# checks the portraits before they go out (docs/development.md, "Leader catalogue and portraits"). It runs on GitHub's
+# runners, directly (the `--direct` route is refused anywhere else); on a developer's machine the same command goes
+# through the SOCKS proxy only.
+on:
+  schedule:
+    - cron: "17 5 * * *"  # daily, 05:17 UTC; GitHub may start a scheduled run a few minutes late
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "show what would change and open no pull request"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  official:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write       # the day's branch
+      pull-requests: write  # the pull request (the repository must allow Actions to open them)
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - run: rustup show active-toolchain || rustup toolchain install  # rust-toolchain.toml: the compiler
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2
+      - name: read Bandai's newest sets and add the leaders the card API lacks
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=(official --direct)
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          cargo run --release -p timtapper-leaders -- "${args[@]}"
+      - name: open the pull request
+        if: inputs.dry_run != true
+        run: bash packaging/official_pr.sh

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 01:38:07.674513
-+ Revised: 	2026/12/21 08:11:48.793114
++ Revised: 	2026/12/22 19:31:15.365478
 */
 
 //! timtapper's in-app updater, UI-free so every rule is testable without a window: which release build this is and
@@ -18,6 +18,8 @@ pub mod target;
 pub mod check;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod download;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod fallback;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod http;
 #[cfg(not(target_arch = "wasm32"))]

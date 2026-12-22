@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/22 23:20:17.732047
++ Revised: 	2026/12/22 23:24:55.734171
 -->
 
 # Changelog
@@ -22,11 +22,16 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Fixed
 
+- An update whose files don't verify on one forge is skipped for the next release that does (the other forge's, or an older one), instead of failing the update
 - Imported events get short names without the game, the type or the date, which the card already shows (the From TCG+ list too)
 - Imported TCG+ events get their set from their date, including the ones imported before this version
 - Standings show the players' names (imported events get them at their next refresh); a hidden row says "Hidden player"
 - Importing one TCG+ event no longer waits for the list or for Import all to finish: the row shows Importing…, then Imported with Open, and the list stays on screen (a reload keeps its rows under Updating…)
 - Entering dice on a game of an imported round no longer hides TCG+'s results, so later games still arrive from TCG+.
+
+### Added
+
+- Leaders of Bandai's newest sets reach the app within a day: a daily job reads the new sets and opens a pull request, with each new portrait shown, so a person checks the faces before they go out
 
 ### Changed
 
@@ -37,6 +42,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Events have a Store field under the name, with suggestions from the stores you have used. TCG+ imports fill it from the organiser instead of the notes, and earlier imports are moved over (their notes are kept if you edited them).
 - The database moves to schema revision 0008 when this version first opens it (an event's finished state; past events
   arrive finished).
+- CI: GitHub builds the Android app (unsigned, release configuration) and starts it on an emulator, which fails when the first screen isn't drawn
 - CI: the Rust checks move into `packaging/ci.sh` (`bash packaging/ci.sh rust`), the same script GitHub's `check` and GitLab's job run for the Python checks (`… python`). `bash packaging/ci.sh` runs them on the PC before a push
 
 ## [2.6.0] — 2026-12-22
