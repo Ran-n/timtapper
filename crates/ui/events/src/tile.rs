@@ -31,7 +31,7 @@ pub fn EventTile(event: Event) -> Element {
     let edge = edge_of(leader.as_ref());
     let today = timtapper_clock::today_local();
     let id = event.id;
-    let leader_name = leader.as_ref().map(|l| l.name.clone());
+    let leader_text = leader.as_ref().map(|l| (l.name.clone(), l.code.clone()));
     rsx! {
         Card { class: "event-tile", testid: "event-{id}", onclick: move |_| { navigator().push(event_path(id)); },
             span { class: "tile-edge", background: "{edge}" }
@@ -51,7 +51,7 @@ pub fn EventTile(event: Event) -> Element {
                 LeaderPortrait { leader, size: 56.0 }
                 div { class: "tile-texts",
                     span { class: "tile-name", "data-testid": "event-name", "{event.name}" }
-                    LeaderLine { name: leader_name, muted_text: tr("No leader chosen") }
+                    LeaderLine { leader: leader_text, muted_text: tr("No leader chosen") }
                     div { class: "tile-facts",
                         span { class: "tile-date", "data-testid": "tile-date",
                             IconView { icon: icons::CALENDAR_TODAY_OUTLINED, size: 13.0, color: "var(--fg-muted)" }
@@ -73,11 +73,16 @@ pub fn EventTile(event: Event) -> Element {
     }
 }
 
-/// The leader's name on the tile, or "No leader chosen" in muted text.
+/// The leader's name and card code on the tile ("Monkey.D.Luffy · OP05-060"), or "No leader chosen" in muted text.
 #[component]
-fn LeaderLine(name: Option<String>, muted_text: String) -> Element {
-    match name {
-        Some(name) => rsx! { span { class: "tile-leader", "data-testid": "tile-leader", "{name}" } },
+fn LeaderLine(leader: Option<(String, String)>, muted_text: String) -> Element {
+    match leader {
+        Some((name, code)) => rsx! {
+            span { class: "tile-leader", "data-testid": "tile-leader",
+                span { class: "tile-leader-name", "{name}" }
+                span { class: "tile-leader-code", "data-testid": "tile-leader-code", " · {code}" }
+            }
+        },
         None => rsx! { span { class: "tile-leader muted", "data-testid": "tile-leader", "{muted_text}" } },
     }
 }
