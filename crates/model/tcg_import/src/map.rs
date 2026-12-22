@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:01:11.978633
-+ Revised: 	2026/12/21 15:24:53.404921
++ Revised: 	2026/12/22 17:17:31.213569
 */
 
 //! The event: its name, type, date, store, players, placement, whether the player dropped, and the leader, mapped
@@ -98,12 +98,18 @@ fn leader_of(input: &TcgEvent, known_leader: &dyn Fn(&str) -> bool) -> Option<St
         .map(str::to_owned)
 }
 
-/// Maps `input` into an event to store. `known_leader` tells whether a card code is a leader in the catalogue.
+/// Maps `input` into an event to store. `known_leader` tells whether a card code is a leader in the catalogue, and
+/// `set_on_day` gives the set an event of that day (`YYYY-MM-DD`) was played in, when the catalogue knows one.
 ///
 /// # Errors
 /// [`MapError::NoDate`] when TCG+ gives no start date.
-pub fn map_event(input: &TcgEvent, known_leader: &dyn Fn(&str) -> bool) -> Result<Mapped, MapError> {
+pub fn map_event(
+    input: &TcgEvent,
+    known_leader: &dyn Fn(&str) -> bool,
+    set_on_day: &dyn Fn(&str) -> Option<String>,
+) -> Result<Mapped, MapError> {
     let date = date_of(input.start.as_deref())?;
+    let set_code = set_on_day(&date);
     let rounds = rounds_of(input);
     let players = players_of(input);
     let event = ImportedEvent {
@@ -117,7 +123,7 @@ pub fn map_event(input: &TcgEvent, known_leader: &dyn Fn(&str) -> bool) -> Resul
         placement: placement_of(input, players),
         players,
         dropped: dropped_of(input, input.rounds.len()),
-        set_code: None,
+        set_code,
         rounds: rounds.rounds,
     };
     Ok(Mapped {

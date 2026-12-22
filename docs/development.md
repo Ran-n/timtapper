@@ -1177,6 +1177,10 @@ plain types, so the model depends on no client: the importer converts the client
   starting a word (so "national" is not inside "International"). A blank or unknown title is `other`. "world" also
   matches "Worldwide": a known gap.
 - **Name**: the series title; else the store; else `TCG+ event <id>`. At most 120 characters.
+- **Set**: the set its day falls in, from the catalogue's sets and release dates (`set_on`, as for a hand-made event;
+  `map_event`'s third input). A day before every set has none. The start-up backfill (`src/tcg_plus/sets.rs`) fills the
+  imported events with no set and no `set` mark (`EventStore::fill_set_code`: no mark is left); a set the person set or
+  cleared is never filled.
 - **Date**: the first ten characters of `start_datetime`, read as the event's local day. Only the anonymised fixtures
   (an `Asia/Tokyo` event) have been read; whether TCG+ writes the player's European events in local time is **not
   confirmed**: the first real import checks it. No timezone database is used; a UTC answer would need converting. No

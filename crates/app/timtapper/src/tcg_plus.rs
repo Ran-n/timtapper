@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:18.904347
-+ Revised: 	2026/12/22 16:56:31.336409
++ Revised: 	2026/12/22 17:17:31.137592
 */
 
 //! Bandai TCG+ in the app (native targets; the web has none): the sign-in's secret store, the import queue in the
@@ -17,6 +17,7 @@ mod owner_tests;
 mod port;
 mod queue;
 mod rows;
+mod sets;
 mod setup;
 mod vault;
 

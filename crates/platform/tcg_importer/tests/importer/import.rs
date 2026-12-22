@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:17.624866
-+ Revised: 	2026/12/22 17:02:10.542344
++ Revised: 	2026/12/22 17:17:31.404213
 */
 
 //! One event imported or refreshed: the mapped event, its rounds and their results, its standings table, and what TCG+
 //! doesn't give (an event not played, rounds not shown, a battle royale).
 
-use timtapper_events::{EventStore, EventType, GameResult, Kind, NewEvent, Source};
+use timtapper_events::{EventChange, EventStore, EventType, GameResult, Kind, NewEvent, Source};
 use timtapper_tcg_importer::ImportError;
 use timtapper_tcg_plus::TcgPlusError;
 
@@ -286,4 +286,29 @@ async fn a_one_player_row_with_a_blank_name_stores_the_players_name_and_a_hidden
     let names: Vec<&str> = table.iter().map(|row| row.player_name.as_str()).collect();
     assert_eq!(names, ["Player A", "Player B", ""], "the hidden row has no name");
     assert!(table[0].is_self);
+}
+
+#[tokio::test]
+async fn an_import_takes_the_set_of_its_day_and_a_refresh_keeps_a_set_the_person_removed() {
+    let (base, _) = serve(played(1001)).await;
+    let vault = Vault::default();
+    *vault.0.borrow_mut() = Some(TOKEN.into());
+    let store = store();
+    let mut importer = importer(tcg(&base), &vault, MemQueue::default()).with_sets(|_| Some("OP01".into()));
+    let first = importer.import_one(&store, 1001).await.expect("imported");
+    assert_eq!(
+        store.borrow().event(first.event_id).expect("reads").set_code.as_deref(),
+        Some("OP01")
+    );
+    // the person takes the set off: the refresh leaves that mark alone
+    let removed = EventChange {
+        set_code: Some(None),
+        ..EventChange::default()
+    };
+    store
+        .borrow_mut()
+        .update_event(first.event_id, &removed)
+        .expect("edited");
+    importer.refresh(&store, first.event_id).await.expect("refreshed");
+    assert_eq!(store.borrow().event(first.event_id).expect("reads").set_code, None);
 }

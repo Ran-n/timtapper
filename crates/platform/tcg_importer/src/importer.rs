@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:07:09.566500
-+ Revised: 	2026/12/22 16:56:31.632230
++ Revised: 	2026/12/22 17:17:31.379985
 */
 
 //! The importer's core: one event's import or refresh with its standings, and the types the run and the listing share.
@@ -94,6 +94,9 @@ impl Canceller {
     }
 }
 
+/// The set an event of a day was played in (see [`Importer::with_sets`]).
+pub type SetOfDay = dyn Fn(&str) -> Option<String>;
+
 /// Imports TCG+ events into the store.
 pub struct Importer<V: TokenVault, Q: Queue> {
     pub(crate) tcg: TcgPlus,
@@ -101,6 +104,7 @@ pub struct Importer<V: TokenVault, Q: Queue> {
     pub(crate) queue: Q,
     pub(crate) ids: Vec<i64>,
     pub(crate) known_leader: Box<dyn Fn(&str) -> bool>,
+    pub(crate) set_on_day: Box<SetOfDay>,
     pub(crate) on_progress: Box<dyn Fn(&Progress)>,
     pub(crate) cancel: Canceller,
     pub(crate) progress: Progress,
@@ -141,6 +145,7 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
             queue,
             ids,
             known_leader: Box::new(|_| false),
+            set_on_day: Box::new(|_| None),
             on_progress: Box::new(|_| {}),
             cancel: Canceller(Arc::new(AtomicBool::new(false))),
             progress,
@@ -152,6 +157,13 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
     #[must_use]
     pub fn with_leaders(mut self, known: impl Fn(&str) -> bool + 'static) -> Self {
         self.known_leader = Box::new(known);
+        self
+    }
+
+    /// The set an event of a day (`YYYY-MM-DD`) was played in, when the catalogue knows one: an imported event takes it.
+    #[must_use]
+    pub fn with_sets(mut self, set_on_day: impl Fn(&str) -> Option<String> + 'static) -> Self {
+        self.set_on_day = Box::new(set_on_day);
         self
     }
 
@@ -190,7 +202,7 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
     pub async fn import_one<S: Shared>(&mut self, store: &S, id: i64) -> Result<Imported, ImportError> {
         let started = now_unix();
         let gathered = self.gather_refreshing(id).await?;
-        let mapped = map_event(&gathered, &*self.known_leader)?;
+        let mapped = map_event(&gathered, &*self.known_leader, &*self.set_on_day)?;
         let saved = store.with(|s| write(s, &gathered, &mapped))?;
         store.keep().await.map_err(ImportError::Store)?;
         let rounds = mapped.event.rounds.len();

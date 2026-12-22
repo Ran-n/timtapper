@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.232856
-+ Revised: 	2026/12/22 16:56:31.413759
++ Revised: 	2026/12/22 17:17:31.163481
 */
 
 //! The one owner of the TCG+ client, the importer and the jobs: every command the screens send is handled here, on one
@@ -28,6 +28,7 @@ use super::owner_jobs::{Listed, Purpose};
 use super::owner_report::{cache_account, known_leader, report};
 use super::queue::PrefsQueue;
 use super::rows;
+use super::sets;
 use super::setup::Wiring;
 use super::vault::Vault;
 
@@ -76,6 +77,7 @@ pub struct Owner {
 /// Runs the owner until the screens are gone. Commands that have arrived are served first; then one unit of background
 /// work; when there is none, the next command is awaited.
 pub async fn run(mut owner: Owner, mut commands: UnboundedReceiver<Command>) {
+    sets::backfill_at_start(&owner.store);
     loop {
         if owner.busy() {
             match commands.try_recv() {
@@ -210,6 +212,7 @@ impl Owner {
                 PrefsQueue::new(Rc::clone(&self.settings)),
             )
             .with_leaders(known_leader(self.store.clone()))
+            .with_sets(sets::set_on_day(self.store.clone()))
             .on_progress(report(self.link.clone()));
             *self.link.canceller.borrow_mut() = Some(importer.canceller());
             self.importer = Some(importer);
