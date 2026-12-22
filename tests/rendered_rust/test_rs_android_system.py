@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 18:08:55.348068
-Revised: 2026/12/22 03:12:07.321557
+Revised: 2026/12/22 09:31:20.069120
 
 Android's own parts of the shell, on the phone: the back key, the phone's dark mode switched with the app open, the
 log file, and the app removed from Recents.
@@ -13,6 +13,7 @@ import re
 import time
 
 import pytest
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from rs_checks import css_var
 
@@ -62,8 +63,13 @@ def test_androids_back_key_closes_a_question_or_the_picker_and_stays(shown, open
     for testid in opens:
         shown.tap(testid)
     shown.page.locator(overlay).wait_for(state="visible")
+    # the sheet or question slides in: back is pressed once it has settled (a back pressed mid-animation was ignored)
+    shown.page.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')")
     shown.press_back()
-    shown.page.locator(overlay).wait_for(state="detached")
+    try:
+        shown.page.locator(overlay).wait_for(state="detached")
+    except PlaywrightTimeoutError as error:  # the app's own log says what the press did
+        raise AssertionError(f"back did not close {overlay}; the app's log:\n{shown.log_text()[-3000:]}") from error
     assert shown.state()["screen"] == f"/event/{newest}", "back closed it and stayed on the event"
     assert any(e["id"] == newest for e in shown.state()["events"]), "closing the question deleted nothing"
 
