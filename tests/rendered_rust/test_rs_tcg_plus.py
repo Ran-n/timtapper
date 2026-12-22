@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:10:00.000000
-Revised: 2026/12/22 16:54:26.664585
+Revised: 2026/12/22 17:01:55.095213
 
 Bandai TCG+ as rendered (TODO 46), against a local fake of TCG+ (fake_tcg_plus.py), never the real site: Settings
 signed out and in, From TCG+ (imported or not), one event imported with its TCG+ tags, rounds and standings, a run
@@ -167,3 +167,19 @@ def test_the_web_build_has_no_tcg_plus(shown):
     assert shown.page.locator("[data-testid=tcg-plus-privacy]").count() == 0
     shown.show("/events")
     assert shown.page.locator("[data-testid=tcg-plus-entry]").count() == 0
+
+
+def test_the_standings_table_shows_the_players_names(tcg, tmp_path):
+    tcg.show("/settings")
+    sign_in(tcg)
+    open_list(tcg)
+    import_row(tcg, PLAYED)
+    row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-open]").click()
+    tcg.wait_state(lambda s: s["screen"].startswith("/event/"))
+    tcg.page.locator("[data-testid=standings-toggle]").click()
+    tcg.page.wait_for_selector("[data-testid=standings-table]")
+    names = tcg.page.locator(".standings-name").all_text_contents()
+    # one-player rows arrive with an empty team name: each row must still say who it is (or that it is hidden)
+    assert names and all(name.strip() for name in names), names
+    assert "Player A" in names, names
+    check(tcg, "tcg-plus-standings-names-dark", tmp_path)

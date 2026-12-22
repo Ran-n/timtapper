@@ -1319,6 +1319,12 @@ bugs, fixed: calls without a browser-style User-Agent are refused by TCG+'s fire
 (`is_best_of_one`, `only_swiss` …) sit beside `event`, not inside it. At the Regional, standings' `round_no` (10) was
 the Swiss rounds played, with neither flag set (the event had a top cut).
 
+**Checked live on 2026-12-22** (one standings read of a 23-player event, shape only): a one-player row has an empty
+`display_name` (a team's row carries its name there), and the player sits under `users[0]` (`player_name`,
+`membership_number`). The import read that empty text as the name, so imported standings had no names. The name is now
+the row's team name when it isn't blank, else the player's, else `#` and the member number, else none (a hidden row, which
+the table shows as "Hidden player"). Events imported before the fix get their names at their next refresh.
+
 **Still unverified** (a running event, or a top cut the player plays, checks them): `event_result` on a running event,
 the live pairing, a top cut's rounds in `history`.
 

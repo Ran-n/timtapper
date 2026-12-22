@@ -14,6 +14,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Fixed
 
+- Standings show the players' names (imported events get them at their next refresh); a hidden row says "Hidden player"
 - Importing one TCG+ event no longer waits for the list or for Import all to finish: the row shows Importing…, then Imported with Open, and the list stays on screen (a reload keeps its rows under Updating…)
 
 ### Changed

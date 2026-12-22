@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/22 16:56:31.589360
++ Revised: 	2026/12/22 17:02:10.361187
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -171,6 +171,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Green", "Verde"),
     ("Heroines Battle", "Heroines Battle"),
     ("Heroines Battle #{n}", "Heroines Battle #{n}"),
+    ("Hidden player", "Xogador oculto"),
     ("Hide", "Agochar"),
     ("Import", "Importar"),
     ("Import all", "Importar todos"),

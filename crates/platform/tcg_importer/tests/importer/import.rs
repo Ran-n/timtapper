@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:17.624866
-+ Revised: 	2026/12/21 15:24:53.833761
++ Revised: 	2026/12/22 17:02:10.542344
 */
 
 //! One event imported or refreshed: the mapped event, its rounds and their results, its standings table, and what TCG+
@@ -12,8 +12,8 @@ use timtapper_tcg_importer::ImportError;
 use timtapper_tcg_plus::TcgPlusError;
 
 use crate::{
-    DETAIL, MemQueue, Route, STANDINGS, Vault, battle_royale, blocked_then, event_routes, importer, no_deck,
-    not_played, played,
+    DETAIL, MemQueue, Route, STANDINGS, STANDINGS_ONE_PLAYER, TOKEN, Vault, battle_royale, blocked_then, event_routes,
+    importer, no_deck, not_played, played,
     server::{ok, serve, status},
     store, stored_under, tcg, with_leader_deck,
 };
@@ -267,4 +267,23 @@ async fn an_import_into_the_app_store_works_like_a_test_store() {
     let done = importer.import_one(&store, 1001).await.expect("imported");
     assert!(done.created);
     assert_eq!(store.event(done.event_id).expect("reads").tcg_plus_event_id, Some(1001));
+}
+
+#[tokio::test]
+async fn a_one_player_row_with_a_blank_name_stores_the_players_name_and_a_hidden_row_stores_none() {
+    let mut routes: Vec<Route> = played(1001)
+        .into_iter()
+        .filter(|(key, _)| !key.ends_with("/standing"))
+        .collect();
+    routes.push(("/api/user/event/1001/standing".into(), vec![ok(STANDINGS_ONE_PLAYER)]));
+    let (base, _) = serve(routes).await;
+    let vault = Vault::default();
+    *vault.0.borrow_mut() = Some(TOKEN.into());
+    let store = store();
+    let mut importer = importer(tcg(&base), &vault, MemQueue::default());
+    let done = importer.import_one(&store, 1001).await.expect("imported");
+    let table = store.borrow().standings(done.event_id, 4).expect("reads");
+    let names: Vec<&str> = table.iter().map(|row| row.player_name.as_str()).collect();
+    assert_eq!(names, ["Player A", "Player B", ""], "the hidden row has no name");
+    assert!(table[0].is_self);
 }
