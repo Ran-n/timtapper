@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.942497
-Revised: 2026/12/21 00:58:36.302833
+Revised: 2026/12/22 10:33:55.398035
 
 Every screen as rendered, against reviewed baselines (rs_checks.py), in light and dark, at the narrowest window and in
 the longest locales (Spanish and Galician); and every text on each at a 4.5:1 contrast or better.
@@ -112,9 +112,22 @@ def test_the_simulator_with_a_field(shown, mode, width, lang, tmp_path):
     box = shown.page.locator("[data-testid=sim-players] input")
     box.fill("32")
     box.evaluate("el => el.blur()")  # kept on leaving, with no field focused in the picture
-    shown.page.wait_for_selector("[data-testid=sim-table]")
+    shown.page.wait_for_selector("[data-testid=sim-answer]")  # 3-1 of five rounds: the answer, no final finish yet
     narrow = "-narrow" if width else ""
     check(shown, f"simulator-{mode}{narrow}-{lang}", tmp_path)
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_the_simulator_with_a_final_record(shown, mode, tmp_path):
+    """3-2 of five rounds is final: the record's own finish and the table of five-round records show with the answer."""
+    shown.show("/simulator", mode=mode, width=360, lang="en")
+    box = shown.page.locator("[data-testid=sim-players] input")
+    box.fill("32")
+    box.evaluate("el => el.blur()")
+    shown.tap("sim-losses-more")  # 3-1 to 3-2: five rounds, final
+    shown.page.wait_for_selector("[data-testid=sim-table]")
+    shown.settle()
+    check(shown, f"simulator-final-{mode}-narrow-en", tmp_path)
 
 
 PROJECTION = [("light", "en"), ("dark", "en"), ("dark", "es"), ("light", "gl")]
@@ -175,10 +188,13 @@ def test_the_logo_full_screen(shown, mode, width, tmp_path):
     logo.scroll_into_view_if_needed()
     logo.dblclick()
     shown.page.locator("#showcase").wait_for(state="visible")
-    shown.page.evaluate("document.getAnimations().forEach(a => a.finish())")
     shown.page.evaluate("document.activeElement.blur()")  # no focus ring in the picture
-    # drawn again once nothing animates: a capture right after the grow-in could still hold its scaled layer
-    shown.page.wait_for_timeout(500)
+    # the cheer starts a frame after the Champion is drawn, so the animations are waited for as they end (none
+    # finished early): a capture mid-cheer differed from the picture of the finished pose by 189 to 551 px
+    shown.page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+    shown.page.wait_for_function(
+        "() => document.getAnimations().every(a => a.playState !== 'running' && a.playState !== 'pending')"
+    )
     shown.settle()
     narrow = "-narrow" if width else ""
     check(shown, f"logo-full-screen-{mode}{narrow}", tmp_path)

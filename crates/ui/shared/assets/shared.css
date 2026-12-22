@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.741561
-+ Revised: 	2026/12/21 00:58:35.481210
++ Revised: 	2026/12/22 09:31:20.146974
 */
 
 /*
@@ -51,7 +51,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .nav-item.selected .nav-indicator { background: var(--nav-indicator); }
 .icon-button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
                border-radius: 20px; background: none; border: 0; cursor: pointer; color: var(--fg); }
-.icon-button:hover { background: var(--surface-high); }
+/* hover styles only where a pointer can hover: on a touch screen :hover sticks to the last tapped element (an event card
+   stayed highlighted after a tap until another tap) */
+@media (hover: hover) { .icon-button:hover { background: var(--surface-high); } }
 .fab { position: fixed; right: 16px; bottom: 96px; z-index: 6; display: inline-flex; align-items: center;
        height: 56px; padding: 0 20px; border-radius: 16px; border: 0; cursor: pointer; font-weight: 600;
        background: var(--primary-container); color: var(--fg); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25); }
@@ -59,7 +61,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* ---- surfaces ---------------------------------------------------------------------------------------------- */
 .card { --field-bg: var(--surface); background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 18px; padding: 14px; }
 .card.pressable { cursor: pointer; }
-.card.pressable:hover { background: var(--surface-high); }
+@media (hover: hover) { .card.pressable:hover { background: var(--surface-high); } }
 .caption { display: block; font-size: 12px; color: var(--fg-muted); }
 .section { margin: 0; padding: 20px 4px 4px; font-size: 12px; font-weight: 800; letter-spacing: 1.4px;
            text-transform: uppercase; color: var(--primary); }
@@ -273,7 +275,7 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 .leader-results { flex: 1; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; }
 .leader-option { display: flex; width: 100%; padding: 8px 12px; border: 0; border-radius: 12px; background: none;
                  cursor: pointer; text-align: left; }
-.leader-option:hover { background: var(--surface-high); }
+@media (hover: hover) { .leader-option:hover { background: var(--surface-high); } }
 /* inside the scrolling list (overflow clips an outside ring): the ring is drawn within the option */
 .leader-option:focus { outline-offset: -2px; }
 .more-leaders { padding: 8px 12px; }

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.750907
-Revised: 2026/12/22 03:12:07.238865
+Revised: 2026/12/22 09:31:20.120988
 
 The driven APK (`com.breren.timtapper.driven`) on an Android emulator, driven through its WebView's developer tools
 socket, forwarded by adb. tests/rendered_rust/android_phone.py boots the emulator headless when none runs; everything
@@ -11,14 +11,16 @@ TIMTAPPER_AVD's, else tests/rendered_rust/android_phone.py's default, the shared
 when it boots)."""
 
 import logging
+import math
 import time
 from contextlib import ExitStack
 from pathlib import Path
 
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+from rs_android_webview import connect, devtools_socket, page_of, wait_for_page
 
 from rs_cdp_relay import CdpRelay
-from rs_targets import BOOT_TIMEOUT, DX_OUT, DriverError, Target, free_port
+from rs_targets import DX_OUT, DriverError, Target, free_port
 
 APK = DX_OUT / "android" / "app" / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
 _log = logging.getLogger("tests.rendered_rust.android")
@@ -31,6 +33,14 @@ APP_AREA = (1080, 2210)
 
 
 NARROW = 360  # dp, the narrowest phones
+
+
+def webview_px(app_px: float, scale: float) -> int:
+    """The WebView's size in device pixels for an app area of `app_px` device pixels at `scale` pixels per dp (2.625 on
+    the 420 dpi test phone). Measured on the emulator: the page is whole dp, rounded up (411.43 dp becomes 412), and its
+    device size is that dp size rounded up again (1080 px gives 1082, 2210 px gives 2211, 945 px stays 945)."""
+    dp = math.ceil(app_px / scale - 1e-9)
+    return math.ceil(dp * scale - 1e-9)
 
 
 class AndroidTarget(Target):
@@ -66,12 +76,13 @@ class AndroidTarget(Target):
     def _start(self, playwright) -> None:
         """The app started, its WebView's developer tools forwarded and relayed, and Playwright on its page."""
         self.phone.shell("am", "start", "-n", ACTIVITY)  # no -W: the readiness waits below are the driver's own
-        socket_name = self._devtools_socket()
+        socket_name = devtools_socket(self.phone, PACKAGE)
         self.port = free_port()
         self.phone.run("forward", f"tcp:{self.port}", f"localabstract:{socket_name}")
+        wait_for_page(self.phone, PACKAGE, self.port)
         self.relay = CdpRelay(self.port)
-        self.browser = self._connect(playwright)
-        self.page = self._app_page()
+        self.browser = connect(playwright, self.relay.port)
+        self.page = page_of(self.browser, self.port)
         self.wait_ready()
 
     def resize(self, window_width: int) -> None:
@@ -85,22 +96,29 @@ class AndroidTarget(Target):
         if width != self.width:
             self.phone.size_app(width if window_width else APP_AREA[0] / self.phone.scale, self._height())
             self.width = width
-        # the WebView rounds its width up to whole dp: 412.19 on the 411.43 dp phone. Its height is checked too: the
-        # page is the display between the bars, so a height taken from stale bars shows here (the captures were 19 px
-        # taller than their baselines on some boots).
+        self._wait_for_layout(app_px=(NARROW * self.phone.scale if window_width else APP_AREA[0], APP_AREA[1]))
+
+    def _wait_for_layout(self, app_px: tuple[float, float]) -> None:
+        """Until the WebView is the size its baselines were drawn at, in device pixels, exactly. Chromium lays the page
+        out in whole dp and rounds that back up to device pixels (`webview_px`): a WebView 1 px taller than the area
+        moves everything anchored to its bottom (the New event button's "+") by that pixel, and 1 px wider moves the
+        centred Champion. A tolerance of 2 dp let exactly those sizes through."""
+        expected = [webview_px(px, self.phone.scale) for px in app_px]
         laid_out = (
-            "([width, height]) => Math.abs(document.documentElement.getBoundingClientRect().width - width) < 2"
-            " && Math.abs(window.innerHeight - height) < 2"
+            "([width, height]) => { const d = window.devicePixelRatio;"
+            " const r = document.documentElement.getBoundingClientRect();"
+            " return Math.abs(r.width * d - width) < 0.5 && Math.abs(r.height * d - height) < 0.5; }"
         )
         try:
-            self.page.wait_for_function(laid_out, arg=[width, self._height()])
+            self.page.wait_for_function(laid_out, arg=expected)
         except PlaywrightTimeoutError as error:
             measured = self.page.evaluate(
-                "() => [document.documentElement.getBoundingClientRect().width, window.innerHeight]"
+                "() => { const d = window.devicePixelRatio, r = document.documentElement.getBoundingClientRect();"
+                " return [r.width * d, r.height * d]; }"
             )
             raise DriverError(
-                f"the WebView never laid out {width} x {self._height():.1f} dp (it measured {measured}; the display is "
-                f"{self.phone.display_width()} px wide, its bars {self.phone.insets})"
+                f"the WebView never laid out {expected[0]} x {expected[1]} device px (it measured {measured}; the "
+                f"display is {self.phone.display_width()} px wide, its bars {self.phone.insets})"
             ) from error
 
     def _height(self) -> float:
@@ -128,38 +146,6 @@ class AndroidTarget(Target):
         """The app opened again as from its icon, after its process ended on its own (nothing is stopped here)."""
         self._disconnect()
         self._start(self.playwright)
-
-    def _devtools_socket(self) -> str:
-        """The socket the app's WebView serves its developer tools on, once the app runs."""
-        deadline = time.monotonic() + BOOT_TIMEOUT
-        while time.monotonic() < deadline:
-            pid = self.phone.shell("pidof", PACKAGE, check=False).strip()
-            if pid:
-                sockets = self.phone.shell("cat", "/proc/net/unix")
-                if f"webview_devtools_remote_{pid}" in sockets:
-                    return f"webview_devtools_remote_{pid}"
-            time.sleep(0.5)
-        raise DriverError(f"{PACKAGE} never opened its WebView developer tools")
-
-    def _connect(self, playwright):
-        """Playwright on the relay, once the WebView's endpoint answers (it opens before it serves)."""
-        deadline = time.monotonic() + BOOT_TIMEOUT
-        while True:
-            try:
-                return playwright.chromium.connect_over_cdp(f"http://127.0.0.1:{self.relay.port}", timeout=20_000)
-            except Exception:
-                if time.monotonic() > deadline:
-                    raise
-                time.sleep(1)
-
-    def _app_page(self):
-        deadline = time.monotonic() + BOOT_TIMEOUT
-        while time.monotonic() < deadline:
-            pages = [p for c in self.browser.contexts for p in c.pages]
-            if pages:
-                return pages[0]
-            time.sleep(0.5)
-        raise DriverError("the WebView shows no page")
 
     def pick_file(self, testid: str, name: str, data: bytes) -> None:
         """Through Android's own file picker: the file goes to the phone's Downloads, then is picked there."""
