@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.045403
-#+ Revised: 	2026/12/15 12:23:02.741351
+#+ Revised: 	2026/12/22 12:38:10.225622
 # ------------------------------------------------------------------------------
 
 name: ci
@@ -14,6 +14,8 @@ on:
 permissions:
   contents: read  # checks only read the code
 
+# The checks live in packaging/ci.sh, which runs the same way on this PC before a push (docs/development.md, "CI");
+# the workflow only installs the tools and calls the script.
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -23,7 +25,7 @@ jobs:
         with:
           version: "0.10.9"  # pinned: an unpinned uv asks the GitHub API, rate-limited on shared runners
           python-version: "3.14"
-      - run: bash packaging/ci.sh
+      - run: bash packaging/ci.sh python
 
   # The Rust app: format, lint on all three targets, every test under the coverage line gate. Windows, as the app's
   # desktop target; the Android and web lints compile C (ring, zstd) with the runner's NDK clang, as the development
@@ -37,28 +39,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - run: rustup show active-toolchain || rustup toolchain install  # rust-toolchain.toml: compiler, targets
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2
-      - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets --features timtapper/desktop -- -D warnings
-      - run: cargo clippy -p timtapper --all-targets --features timtapper/desktop,timtapper/test-driver -- -D warnings
-      - run: cargo doc --workspace --no-deps --document-private-items --features timtapper/desktop  # a broken doc link fails
-        env:
-          RUSTDOCFLAGS: -D warnings
-      - name: clippy (android, web)
-        run: |
-          NDK="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/windows-x86_64/bin"
-          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
-          export CC_x86_64_linux_android="$NDK/x86_64-linux-android28-clang.cmd" AR_x86_64_linux_android="$NDK/llvm-ar.exe"
-          export CC_wasm32_unknown_unknown="$NDK/clang.exe" AR_wasm32_unknown_unknown="$NDK/llvm-ar.exe"
-          cargo clippy --workspace --exclude timtapper-leaders --exclude timtapper-sign --target x86_64-linux-android --features timtapper/mobile,timtapper/desktop -- -D warnings
-          cargo clippy -p timtapper --target x86_64-linux-android --features timtapper/mobile -- -D warnings  # a release's features
-          cargo clippy --workspace --exclude timtapper-leaders --exclude timtapper-sign --target wasm32-unknown-unknown --features timtapper/web -- -D warnings
       - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02  # v2
         with:
           tool: cargo-llvm-cov@0.9.1,cargo-audit@0.22.2
-      # a known vulnerability in any dependency fails; the informational notices (unmaintained crates dioxus 0.7.10
-      # brings) are listed in docs/development.md, "Dependencies"
-      - run: cargo audit
-      # every test, under coverage: fails on a failed test or under the line gate (packaging/rust_coverage.toml)
-      - run: python packaging/rust_coverage.py lines
-      # the same crates built with the test driver, as the rendered tests' builds are
-      - run: cargo test -p timtapper -p timtapper-ui-workspace -p timtapper-share-sheet --features timtapper/desktop,timtapper/test-driver,timtapper-ui-workspace/test-driver,timtapper-share-sheet/test-driver
+      - run: bash packaging/ci.sh rust

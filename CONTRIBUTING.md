@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:37.050848
-+ Revised: 	2026/12/10 22:02:01.644287
++ Revised: 	2026/12/22 12:38:13.706548
 -->
 
 Thank you for your interest in contributing.
@@ -51,8 +51,8 @@ Open an issue and include:
 1. Fork the repository
 2. Branch from `main`
 3. Make your change
-4. Run the checks CI runs: the format check, the lint on every target and the tests with the coverage gate, as the
-   [development guide](docs/development.md#tests) lists them
+4. Run `bash packaging/ci.sh` (the checks CI runs, on this PC: the format check, the lint on every target and the tests
+   with the coverage gate; [development guide](docs/development.md#tests) lists them)
 5. Commit following the style below
 6. Open a pull request against `main` and describe *why* the change is needed
 
