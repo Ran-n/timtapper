@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/21 17:09:41.627692
++ Revised: 	2026/12/22 16:56:31.546786
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -180,6 +180,7 @@ pub static ES: &[(&str, &str)] = &[
         "Importación cancelada en {done} de {total}. Reanuda para continuar.",
     ),
     ("Imported", "Importado"),
+    ("Importing…", "Importando…"),
     ("Installing Timtapper {version}…", "Instalando Timtapper {version}…"),
     ("L", "D"),
     ("Language", "Idioma"),
@@ -356,6 +357,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Sealed", "Sellado"),
     ("Sealed #{n}", "Sellado #{n}"),
     ("Search events", "Buscar eventos"),
+    ("See above:", "Ver arriba:"),
     ("Set", "Set"),
     ("Settings", "Ajustes"),
     ("Share matchups", "Compartir enfrentamientos"),
@@ -579,6 +581,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Version {version}", "Versión {version}"),
     ("W", "V"),
     ("W-L", "V-D"),
+    ("Waiting for the current event…", "Esperando al evento actual…"),
     ("Went 1st", "Fui 1º"),
     ("Went 2nd", "Fui 2º"),
     (

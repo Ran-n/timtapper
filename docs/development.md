@@ -1243,11 +1243,16 @@ app provides as an `Rc<dyn TcgPlusPort>` context from `Ready` on native targets 
 section, the "From TCG+" entry and route, and the live watch render nothing; `crates/ui/workspace/tests/routes.rs`
 checks it.
 
-- **The owner task** (`src/tcg_plus/owner.rs`): one `spawn_forever` task holds the client, the importer and the run.
-  Every screen request is a `Command` with a `oneshot` answer, handled one at a time, so the importer's `&mut self`
-  and its pacer are never shared. A run takes as long as its queue; commands (a live check, a listing) wait behind it,
-  while Cancel is a flag the run checks before each event. `Reconnect` (after a sign-in) drops the client and importer,
-  which are built again from the saved token; `SignedOut` also clears the queue and the cached account.
+- **The owner task** (`src/tcg_plus/owner.rs`, `owner_jobs.rs`): one `spawn_forever` task holds the client, the importer
+  and the jobs. Every screen request is a `Command` with a `oneshot` answer, on one channel, so the importer's `&mut self`
+  and its pacer are never shared. The loop serves the commands that have arrived, then does one unit of background
+  work, and awaits the next command only when it has none: a single import, refresh, account or live check runs as soon
+  as the owner has finished the unit it is on (one paced call, one listing page, or one run event). Two jobs are
+  background: the **listing** (`ListingJob`, read one page per unit; every listing asked while it runs gets the same
+  answer, and an "Import all" that asks for one queues from it) and the **run** (`Importer::run_step`, one queued event
+  per unit). When both are going, they take turns. Cancel is a flag the run checks before each event. `Reconnect`
+  (after a sign-in) drops the client and importer, which are built again from the saved token; `SignedOut` also clears
+  the queue, the cached account and the listing's waiters.
 - **Progress** is a `Signal<RunView>` created at the app's root (so it survives leaving the screen), written from the
   importer's `on_progress`; the titles of the last listing resolve the event being imported. The expiry flag
   (`Signal<bool>`) is set by a `SignedOut` answer and cleared by a success or a sign-in.

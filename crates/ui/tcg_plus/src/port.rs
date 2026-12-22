@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.429634
-+ Revised: 	2026/12/21 17:09:42.071858
++ Revised: 	2026/12/22 16:56:31.831735
 */
 
 //! What the TCG+ screens ask of the app: the sign-in, the listing, the import run and the live refresh. The app does
@@ -158,6 +158,8 @@ pub trait TcgPlusPort {
     fn cancel(&self);
     /// The run's progress, shared by every screen (it outlives the screen that started it).
     fn run_view(&self) -> Signal<RunView>;
+    /// The single import now running, by TCG+ id (none when no single import is running), read by every screen.
+    fn importing(&self) -> Signal<Option<i64>>;
     /// A live check of a running event: refreshes it and says what is new (a round paired, the event ended).
     fn live_check(&self, event_id: i64) -> LocalFuture<Result<Vec<LiveUpdate>, ImportReason>>;
     /// Waits `duration` (the live refresh's pause; the browser's timer on the web).

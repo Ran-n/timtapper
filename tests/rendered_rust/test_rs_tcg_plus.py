@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:10:00.000000
-Revised: 2026/12/22 03:12:07.281521
+Revised: 2026/12/22 16:54:26.664585
 
 Bandai TCG+ as rendered (TODO 46), against a local fake of TCG+ (fake_tcg_plus.py), never the real site: Settings
 signed out and in, From TCG+ (imported or not), one event imported with its TCG+ tags, rounds and standings, a run
@@ -74,6 +74,18 @@ def test_importing_one_event_gives_its_rounds_tags_and_standings(tcg, tmp_path):
     tcg.page.wait_for_selector("[data-testid=standings-table]")
     tcg.tap("standings-all")
     check(tcg, "tcg-plus-event-standings-dark", tmp_path)
+
+
+def test_a_single_import_keeps_the_list_and_makes_no_second_listing(tcg, fake, tmp_path):
+    tcg.show("/settings")
+    sign_in(tcg)
+    open_list(tcg)
+    listings_before = sum("my/event" in call for call in fake.calls)
+    import_row(tcg, PLAYED)
+    # the row turned in place: the list is still all three rows, and reading it again was not needed
+    assert tcg.page.locator("[data-testid=tcg-plus-row]").count() == 3
+    assert sum("my/event" in call for call in fake.calls) == listings_before, fake.calls
+    check(tcg, "tcg-plus-single-import-dark", tmp_path)
 
 
 def test_import_all_stops_at_a_block_and_resume_finishes(tcg, fake, tmp_path):

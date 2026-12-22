@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/21 17:09:41.768080
++ Revised: 	2026/12/22 16:56:31.589360
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -180,6 +180,7 @@ pub static GL: &[(&str, &str)] = &[
         "Importación cancelada en {done} de {total}. Retoma para continuar.",
     ),
     ("Imported", "Importado"),
+    ("Importing…", "Importando…"),
     ("Installing Timtapper {version}…", "Instalando Timtapper {version}…"),
     ("L", "D"),
     ("Language", "Idioma"),
@@ -356,6 +357,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Sealed", "Selado"),
     ("Sealed #{n}", "Selado #{n}"),
     ("Search events", "Buscar eventos"),
+    ("See above:", "Ver máis arriba:"),
     ("Set", "Set"),
     ("Settings", "Axustes"),
     ("Share matchups", "Compartir enfrontamentos"),
@@ -579,6 +581,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Version {version}", "Versión {version}"),
     ("W", "V"),
     ("W-L", "V-D"),
+    ("Waiting for the current event…", "Agardando polo evento actual…"),
     ("Went 1st", "Fun 1º"),
     ("Went 2nd", "Fun 2º"),
     (

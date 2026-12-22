@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.462459
-+ Revised: 	2026/12/21 17:09:41.400815
++ Revised: 	2026/12/22 16:56:31.502816
 */
 
 //! The app's [`TcgPlusPort`]: the sign-in (its window, then the secret store), and every other request sent to the owner
@@ -194,6 +194,10 @@ impl TcgPlusPort for AppTcgPlus {
         if let Some(canceller) = self.link.canceller.borrow().as_ref() {
             canceller.cancel();
         }
+    }
+
+    fn importing(&self) -> Signal<Option<i64>> {
+        self.signals.importing
     }
 
     fn run_view(&self) -> Signal<RunView> {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:17.851016
-+ Revised: 	2026/12/21 15:24:53.963927
++ Revised: 	2026/12/22 16:56:31.785437
 */
 
 //! The "import all" run: the queue, a stop at a block or a refusal that keeps the event for a resume, a renewed
@@ -195,4 +195,48 @@ async fn a_sign_in_that_will_not_renew_can_be_replaced_and_the_run_resumes() {
     assert_eq!(importer.progress().state, RunState::Finished);
     assert!(queue.0.borrow().is_empty());
     assert_eq!(stored_under(&store, 1001), 1);
+}
+
+#[tokio::test]
+async fn a_run_taken_one_step_at_a_time_reports_each_event_and_then_the_end() {
+    let (base, _) = serve(routes_for(&[1001, 1002])).await;
+    let vault = Vault::default();
+    let store = store();
+    let queue = MemQueue(Rc::new(RefCell::new(vec![1001, 1002])));
+    let mut importer = importer(tcg(&base), &vault, queue.clone());
+    importer.begin_run();
+    assert_eq!(importer.progress().state, RunState::Running);
+    assert_eq!(
+        importer.run_step(&store).await,
+        None,
+        "the first event is done, the run goes on"
+    );
+    assert_eq!(importer.progress().done, 1);
+    assert_eq!(
+        importer.run_step(&store).await,
+        None,
+        "the second event is done, the run goes on"
+    );
+    assert_eq!(
+        importer.run_step(&store).await,
+        Some(RunState::Finished),
+        "an empty queue ends the run"
+    );
+    assert_eq!(importer.progress().state, RunState::Finished);
+    assert_eq!(importer.progress().done, 2);
+    assert!(queue.0.borrow().is_empty());
+}
+
+#[tokio::test]
+async fn a_cancel_between_steps_ends_the_run_before_its_next_event() {
+    let (base, _) = serve(routes_for(&[1001, 1002])).await;
+    let vault = Vault::default();
+    let store = store();
+    let queue = MemQueue(Rc::new(RefCell::new(vec![1001, 1002])));
+    let mut importer = importer(tcg(&base), &vault, queue.clone());
+    importer.begin_run();
+    assert_eq!(importer.run_step(&store).await, None);
+    importer.canceller().cancel();
+    assert_eq!(importer.run_step(&store).await, Some(RunState::Cancelled));
+    assert_eq!(*queue.0.borrow(), [1002], "the cancelled event stays queued");
 }

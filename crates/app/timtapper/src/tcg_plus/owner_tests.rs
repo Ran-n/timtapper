@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:42:14.088250
-+ Revised: 	2026/12/21 16:42:14.088250
++ Revised: 	2026/12/22 16:56:31.457984
 */
 
 //! The owner against a local fake of TCG+ (the importer's own fake server and the client crate's anonymised answers),
 //! a real in-memory store, and a recorded reporter and secret store: the list, an import, a run stopped by a block and
-//! resumed, and a renewal after a 401. No test touches the network.
+//! resumed, a renewal after a 401, a single import taking its turn during a run and during a listing, and two listings
+//! sharing one read. No test touches the network.
 
 #[path = "../../../../platform/tcg_importer/tests/importer/server.rs"]
 mod server;
@@ -18,7 +19,7 @@ use server::{Route, ok, serve, status};
 use timtapper_storage::{SharedStore, SqliteStore};
 use timtapper_tcg_import::ImportReason;
 use timtapper_ui_shared::SettingsStore;
-use timtapper_ui_tcg_plus::{RunPhase, RunView};
+use timtapper_ui_tcg_plus::{RunPhase, RunView, TcgRow};
 
 use super::link::{Link, Reporter};
 use super::owner::{Command, Owner};
@@ -45,6 +46,7 @@ const SECOND: i64 = 1002;
 struct Record {
     progress: RefCell<Vec<RunView>>,
     expired: RefCell<Vec<bool>>,
+    importing: RefCell<Vec<Option<i64>>>,
 }
 
 impl Reporter for Record {
@@ -58,6 +60,10 @@ impl Reporter for Record {
 
     fn clear_expired(&self) {
         self.expired.borrow_mut().push(false);
+    }
+
+    fn importing(&self, event: Option<i64>) {
+        self.importing.borrow_mut().push(event);
     }
 }
 
@@ -151,14 +157,28 @@ fn runtime() -> tokio::runtime::Runtime {
         .expect("a runtime")
 }
 
-/// Sends `command` to the owner and returns the owner's answer, made on the test's own runtime.
+/// Takes the background work (a listing's pages, a run's steps) until none is left, as the owner's loop does between
+/// the commands.
+async fn finish_jobs(owner: &mut Owner) {
+    while owner.busy() {
+        owner.work().await;
+    }
+}
+
+/// Sends `command` to the owner, takes its background work to the end, and returns the owner's answer.
 async fn ask<T>(
     owner: &mut Owner,
     make: impl FnOnce(oneshot::Sender<Result<T, ImportReason>>) -> Command,
 ) -> Result<T, ImportReason> {
     let (reply, answer) = oneshot::channel();
     owner.handle(make(reply)).await;
+    finish_jobs(owner).await;
     answer.await.expect("the owner answers")
+}
+
+/// The phase of the last progress the owner reported.
+fn last_phase(record: &Record) -> Option<RunPhase> {
+    record.progress.borrow().last().map(|view| view.phase)
 }
 
 #[test]
@@ -186,6 +206,7 @@ fn an_import_creates_the_event_and_a_signed_out_owner_says_so() {
         let stored = stored_ids(&rig.store).expect("the store reads");
         assert_eq!(stored.get(&FIRST), Some(&id));
         assert_eq!(rig.record.expired.borrow().last(), Some(&false));
+        assert_eq!(*rig.record.importing.borrow(), vec![Some(FIRST), None]);
 
         let (base, _seen) = serve(played(FIRST)).await;
         let mut signed_out = make_rig(base, None);
@@ -212,13 +233,90 @@ fn a_block_stops_the_run_and_resume_finishes_it() {
         let (base, _seen) = serve(routes).await;
         let mut rig = make_rig(base, Some("a-session-token"));
         rig.owner.handle(Command::RunAll).await;
-        let stopped = rig.record.progress.borrow().last().map(|view| view.phase);
-        assert_eq!(stopped, Some(RunPhase::Stopped(ImportReason::Blocked)));
+        finish_jobs(&mut rig.owner).await;
+        assert_eq!(last_phase(&rig.record), Some(RunPhase::Stopped(ImportReason::Blocked)));
         rig.owner.handle(Command::Resume).await;
-        let finished = rig.record.progress.borrow().last().map(|view| view.phase);
-        assert_eq!(finished, Some(RunPhase::Finished));
+        finish_jobs(&mut rig.owner).await;
+        assert_eq!(last_phase(&rig.record), Some(RunPhase::Finished));
         let stored = stored_ids(&rig.store).expect("the store reads");
         assert_eq!(stored.len(), 2);
+    });
+}
+
+#[test]
+fn a_single_import_is_served_between_two_events_of_a_run() {
+    let rt = runtime();
+    rt.block_on(async {
+        let mut routes = lists();
+        routes.extend(played(FIRST));
+        routes.extend(played(SECOND));
+        let (base, _seen) = serve(routes).await;
+        let mut rig = make_rig(base, Some("a-session-token"));
+        rig.owner.handle(Command::RunAll).await;
+        while rig.owner.listing.is_some() {
+            rig.owner.work().await;
+        }
+        // one event of the run is done, and the run is still going
+        rig.owner.work().await;
+        assert!(rig.owner.running);
+        let (reply, answer) = oneshot::channel();
+        rig.owner.handle(Command::ImportOne(SECOND, reply)).await;
+        assert!(answer.await.expect("answered").is_ok());
+        assert!(rig.owner.running, "the single import did not end the run");
+        finish_jobs(&mut rig.owner).await;
+        assert_eq!(last_phase(&rig.record), Some(RunPhase::Finished));
+        assert_eq!(stored_ids(&rig.store).expect("reads").len(), 2);
+    });
+}
+
+#[test]
+fn a_single_import_during_a_listing_is_served_and_the_list_sees_it() {
+    let rt = runtime();
+    rt.block_on(async {
+        let mut routes = lists();
+        routes.extend(played(FIRST));
+        let (base, _seen) = serve(routes).await;
+        let mut rig = make_rig(base, Some("a-session-token"));
+        let (list_reply, list_answer) = oneshot::channel();
+        rig.owner.handle(Command::Listing(list_reply)).await;
+        // one page of the listing, then the import, then the rest of the listing
+        rig.owner.work().await;
+        assert!(rig.owner.listing.is_some(), "the listing is between its pages");
+        let id = ask(&mut rig.owner, |reply| Command::ImportOne(FIRST, reply))
+            .await
+            .expect("the import");
+        assert_eq!(stored_ids(&rig.store).expect("reads").get(&FIRST), Some(&id));
+        finish_jobs(&mut rig.owner).await;
+        let rows: Vec<TcgRow> = list_answer.await.expect("answered").expect("a listing");
+        let first = rows
+            .iter()
+            .find(|row| row.tcg_id == FIRST)
+            .expect("the event is listed");
+        assert_eq!(first.stored, Some(id));
+    });
+}
+
+#[test]
+fn two_listings_at_once_make_one_read_and_get_the_same_answer() {
+    let rt = runtime();
+    rt.block_on(async {
+        let (base, seen) = serve(lists()).await;
+        let mut rig = make_rig(base, Some("a-session-token"));
+        let (first_reply, first) = oneshot::channel();
+        let (second_reply, second) = oneshot::channel();
+        rig.owner.handle(Command::Listing(first_reply)).await;
+        rig.owner.handle(Command::Listing(second_reply)).await;
+        finish_jobs(&mut rig.owner).await;
+        let first = first.await.expect("answered").expect("a listing");
+        let second = second.await.expect("answered").expect("a listing");
+        assert_eq!(first, second);
+        let pages = seen
+            .lock()
+            .expect("not poisoned")
+            .iter()
+            .filter(|request| request.contains("/api/user/my/event"))
+            .count();
+        assert_eq!(pages, 2, "one page per tab, asked once");
     });
 }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.004155
-+ Revised: 	2026/12/21 16:42:14.513593
++ Revised: 	2026/12/22 16:56:31.376392
 */
 
 //! The owner's link to the screens: what it reports (the run's progress and the expiry flag, through a [`Reporter`]
@@ -22,6 +22,8 @@ pub trait Reporter {
     fn expired(&self);
     /// The sign-in works (a call succeeded, a sign-in was kept, or it was forgotten).
     fn clear_expired(&self);
+    /// The single import now running (its event), or none once it has finished.
+    fn importing(&self, event: Option<i64>);
 }
 
 /// The app's reporter: the two signals every screen reads, created at the app's root so they outlive any screen.
@@ -31,6 +33,8 @@ pub struct Signals {
     pub progress: Signal<RunView>,
     /// Whether TCG+ said the sign-in has expired.
     pub expired: Signal<bool>,
+    /// The single import now running, by TCG+ id (none when no single import is running).
+    pub importing: Signal<Option<i64>>,
 }
 
 impl Reporter for Signals {
@@ -47,6 +51,11 @@ impl Reporter for Signals {
     fn clear_expired(&self) {
         let mut flag = self.expired;
         flag.set(false);
+    }
+
+    fn importing(&self, event: Option<i64>) {
+        let mut importing = self.importing;
+        importing.set(event);
     }
 }
 

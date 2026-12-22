@@ -1,27 +1,31 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.232856
-+ Revised: 	2026/12/21 16:42:15.110237
++ Revised: 	2026/12/22 16:56:31.413759
 */
 
-//! The one owner of the TCG+ client, the importer and the run: every command the screens send is handled here, one at
-//! a time, so the importer (which takes `&mut self`) and its pacer are never shared across tasks. A run takes as long
-//! as its queue; commands wait behind it (cancel is a flag, so it is never waited for).
+//! The one owner of the TCG+ client, the importer and the jobs: every command the screens send is handled here, on one
+//! task, so the importer (which takes `&mut self`) and its pacer are never shared. Single calls (an import, a refresh,
+//! a live check, the account) are served at once when the owner is free, and between two units of background work
+//! (a listing page, one step of the import-all run) when it is busy: a single import never waits for a run to end.
+//! The listing and the run's steps are in `owner_jobs.rs`.
 
 use std::rc::Rc;
 
 use futures_channel::{mpsc::UnboundedReceiver, oneshot};
 use futures_util::StreamExt;
-use timtapper_catalog::LeaderStore;
+
 use timtapper_storage::SharedStore;
 use timtapper_tcg_import::ImportReason;
-use timtapper_tcg_importer::{ImportError, Importer, Progress, RunState, connect};
+use timtapper_tcg_importer::{ImportError, Importer, connect};
 use timtapper_tcg_plus::TcgPlus;
 use timtapper_ui_shared::SettingsStore;
 use timtapper_ui_tcg_plus::{Account, LiveUpdate, RunPhase, RunView, TcgRow};
 
 use super::link::Link;
 use super::live;
+use super::owner_jobs::{Listed, Purpose};
+use super::owner_report::{cache_account, known_leader, report};
 use super::queue::PrefsQueue;
 use super::rows;
 use super::setup::Wiring;
@@ -38,13 +42,13 @@ pub enum Command {
     SignedOut,
     /// The player's TCG+ profile, fetched and cached.
     Account(Reply<Account>),
-    /// The player's events.
+    /// The player's events. Asked again while it is being read, the same read answers both.
     Listing(Reply<Vec<TcgRow>>),
     /// One event imported (or refreshed when stored): the stored event's id.
     ImportOne(i64, Reply<i64>),
     /// A stored TCG+ event refreshed.
     Refresh(i64, Reply<()>),
-    /// The queue of unimported events, run in the background.
+    /// The unimported events are queued (after a listing) and run in the background.
     RunAll,
     /// The queue run on from a stop.
     Resume,
@@ -52,20 +56,39 @@ pub enum Command {
     Live(i64, Reply<Vec<LiveUpdate>>),
 }
 
-/// The owner's state: the store, the settings, the screens' link, and the client and importer when built.
+/// The owner's state: the store, the settings, the screens' link, the client and importer when built, and the jobs in
+/// progress (a listing being read, an import-all run going on).
 pub struct Owner {
-    store: SharedStore,
+    pub(super) store: SharedStore,
     settings: Rc<dyn SettingsStore>,
-    link: Link,
+    pub(super) link: Link,
     wiring: Wiring,
     client: Option<TcgPlus>,
-    importer: Option<Importer<Vault, PrefsQueue>>,
+    pub(super) importer: Option<Importer<Vault, PrefsQueue>>,
+    /// The listing being read, when one is.
+    pub(super) listing: Option<Listed>,
+    /// Whether an import-all run is going on (its steps are taken between the other work).
+    pub(super) running: bool,
+    /// Which background unit is next when a listing and a run both wait: they take turns.
+    pub(super) listing_turn: bool,
 }
 
-/// Runs the owner until the screens are gone.
+/// Runs the owner until the screens are gone. Commands that have arrived are served first; then one unit of background
+/// work; when there is none, the next command is awaited.
 pub async fn run(mut owner: Owner, mut commands: UnboundedReceiver<Command>) {
-    while let Some(command) = commands.next().await {
-        owner.handle(command).await;
+    loop {
+        if owner.busy() {
+            match commands.try_recv() {
+                Ok(command) => owner.handle(command).await,
+                Err(error) if error.is_closed() => break,
+                Err(_) => owner.work().await,
+            }
+        } else {
+            match commands.next().await {
+                Some(command) => owner.handle(command).await,
+                None => break,
+            }
+        }
     }
 }
 
@@ -81,7 +104,16 @@ impl Owner {
             wiring,
             client: None,
             importer: None,
+            listing: None,
+            running: false,
+            listing_turn: false,
         }
+    }
+
+    /// Whether a listing or a run is going on, so the owner has background work to do.
+    #[must_use]
+    pub fn busy(&self) -> bool {
+        self.listing.is_some() || self.running
     }
 
     pub(super) async fn handle(&mut self, command: Command) {
@@ -92,20 +124,19 @@ impl Owner {
                 let result = self.account().await;
                 answer(reply, self.settle(result));
             }
-            Command::Listing(reply) => {
-                let result = self.listing().await;
-                answer(reply, self.settle(result));
-            }
+            Command::Listing(reply) => self.listing_or_new().waiters.push(reply),
             Command::ImportOne(id, reply) => {
+                self.link.reporter.importing(Some(id));
                 let result = self.import_one(id).await;
+                self.link.reporter.importing(None);
                 answer(reply, self.settle(result));
             }
             Command::Refresh(id, reply) => {
                 let result = self.refresh(id).await;
                 answer(reply, self.settle(result));
             }
-            Command::RunAll => self.run_all().await,
-            Command::Resume => self.resume().await,
+            Command::RunAll => self.listing_or_new().purpose = Purpose::Queue,
+            Command::Resume => self.resume(),
             Command::Live(id, reply) => {
                 let result = self.live(id).await;
                 answer(reply, self.settle(result));
@@ -116,12 +147,18 @@ impl Owner {
     fn drop_client(&mut self) {
         self.client = None;
         self.importer = None;
+        self.running = false;
     }
 
-    /// The sign-in was forgotten: the queue and the cached account go too (the importer's queue is in its memory until
-    /// dropped, so the client goes with them).
+    /// The sign-in was forgotten: the queue, the cached account and any listing go too (the importer's queue is in its
+    /// memory until dropped, so the client goes with them). The listing's waiters are answered as signed out.
     fn signed_out(&mut self) {
         self.drop_client();
+        if let Some(listed) = self.listing.take() {
+            for waiter in listed.waiters {
+                answer(waiter, Err(ImportReason::SignedOut));
+            }
+        }
         for key in [
             timtapper_prefs::TCG_PLUS_QUEUE,
             timtapper_prefs::TCG_PLUS_NAME,
@@ -134,20 +171,23 @@ impl Owner {
     }
 
     /// Reads an answer: a success clears the expiry flag; a refusal reads as its reason, and an expired sign-in sets it.
-    fn settle<T>(&self, result: Result<T, ImportError>) -> Result<T, ImportReason> {
+    pub(super) fn settle<T>(&self, result: Result<T, ImportError>) -> Result<T, ImportReason> {
         match result {
             Ok(value) => {
                 self.link.reporter.clear_expired();
                 Ok(value)
             }
-            Err(error) => {
-                let reason = error.reason();
-                if reason == ImportReason::SignedOut {
-                    self.link.reporter.expired();
-                }
-                Err(reason)
-            }
+            Err(error) => Err(self.reason_of(&error)),
         }
+    }
+
+    /// The reason an error stops at for the screens (an expired sign-in sets the flag).
+    pub(super) fn reason_of(&self, error: &ImportError) -> ImportReason {
+        let reason = error.reason();
+        if reason == ImportReason::SignedOut {
+            self.link.reporter.expired();
+        }
+        reason
     }
 
     /// The client for the saved sign-in, built on first use.
@@ -161,7 +201,7 @@ impl Owner {
     }
 
     /// The importer, built on first use (its queue loads from the settings now).
-    fn importer(&mut self) -> Result<&mut Importer<Vault, PrefsQueue>, ImportError> {
+    pub(super) fn importer(&mut self) -> Result<&mut Importer<Vault, PrefsQueue>, ImportError> {
         if self.importer.is_none() {
             let client = self.connect_client()?;
             let importer = Importer::new(
@@ -189,18 +229,6 @@ impl Owner {
         Ok(account)
     }
 
-    async fn listing(&mut self) -> Result<Vec<TcgRow>, ImportError> {
-        let store = self.store.clone();
-        let listed = self.importer()?.listing(&store).await?;
-        let stored = rows::stored_ids(&store).map_err(ImportError::Store)?;
-        let mut titles = self.link.titles.borrow_mut();
-        titles.clear();
-        for event in &listed {
-            titles.insert(event.id, rows::title_of(event));
-        }
-        Ok(rows::rows(&listed, &stored))
-    }
-
     async fn import_one(&mut self, id: i64) -> Result<i64, ImportError> {
         let store = self.store.clone();
         Ok(self.importer()?.import_one(&store, id).await?.event_id)
@@ -212,39 +240,32 @@ impl Owner {
         Ok(())
     }
 
-    /// Queues and runs the unimported events; a failure before the run (the list, the queue) stops it at once.
-    async fn run_all(&mut self) {
-        let store = self.store.clone();
-        let outcome = match self.importer() {
-            Ok(importer) => importer.import_all(&store).await,
-            Err(error) => Err(error),
-        };
-        if let Err(error) = outcome {
-            self.fail_run(error);
+    /// Resumes the queue from its stop (the importer clears TCG+'s block first). Ignored while a run is going on.
+    fn resume(&mut self) {
+        if self.running {
+            return;
         }
+        if let Err(error) = self.importer().map(|importer| importer.clear_block()) {
+            return self.fail_run(&error);
+        }
+        self.start_run();
     }
 
-    /// Resumes the queue from its stop (the importer clears TCG+'s block first).
-    async fn resume(&mut self) {
-        let store = self.store.clone();
-        if let Err(error) = self.importer().map(|_| ()) {
-            return self.fail_run(error);
+    /// Begins the run over the queue: its counts are shown, and its steps are taken between the other work.
+    pub(super) fn start_run(&mut self) {
+        if let Err(error) = self.importer().map(timtapper_tcg_importer::Importer::begin_run) {
+            return self.fail_run(&error);
         }
-        if let Some(importer) = self.importer.as_mut() {
-            importer.resume(&store).await;
-        }
+        self.running = true;
     }
 
     /// A run that couldn't start (or couldn't queue) stops at once; an expired sign-in sets the flag.
-    fn fail_run(&mut self, error: ImportError) {
-        let reason = match self.settle::<()>(Err(error)) {
-            Err(reason) => reason,
-            Ok(()) => ImportReason::Other,
-        };
+    pub(super) fn fail_run(&mut self, error: &ImportError) {
+        let reason = self.reason_of(error);
         self.show_stop(reason);
     }
 
-    fn show_stop(&mut self, reason: ImportReason) {
+    pub(super) fn show_stop(&mut self, reason: ImportReason) {
         tracing::warn!(?reason, "TCG+ import run stopped before it started");
         self.link.reporter.progress(RunView {
             phase: RunPhase::Stopped(reason),
@@ -252,7 +273,8 @@ impl Owner {
         });
     }
 
-    /// One live check: refreshes a running event and says what is new (the end, or a round paired since the last check).
+    /// One live check: refreshes a running event and says what is new (the end, or a round paired since the last
+    /// check).
     async fn live(&mut self, event_id: i64) -> Result<Vec<LiveUpdate>, ImportError> {
         let store = self.store.clone();
         self.importer()?.refresh(&store, event_id).await?;
@@ -275,57 +297,8 @@ impl Owner {
 }
 
 /// Sends an answer; a screen that left before it is logged (the answer has nowhere to go).
-fn answer<T>(reply: Reply<T>, result: Result<T, ImportReason>) {
+pub(super) fn answer<T>(reply: Reply<T>, result: Result<T, ImportReason>) {
     if reply.send(result).is_err() {
         tracing::info!("a TCG+ answer's screen had left");
-    }
-}
-
-/// Keeps the account for showing offline (a failure is logged, the account shows as it was).
-fn cache_account(settings: &dyn SettingsStore, account: &Account) {
-    let name = account.name.clone().unwrap_or_default();
-    let member = account.member.clone().unwrap_or_default();
-    for (key, value) in [
-        (timtapper_prefs::TCG_PLUS_NAME, name),
-        (timtapper_prefs::TCG_PLUS_MEMBER, member),
-    ] {
-        if let Err(why) = settings.set(key, &value) {
-            tracing::error!(%why, key, "TCG+ account not cached");
-        }
-    }
-}
-
-/// Whether a card code is a leader in the catalogue (a store that can't be read says no, and logs it).
-fn known_leader(store: SharedStore) -> impl Fn(&str) -> bool + 'static {
-    move |code: &str| {
-        store
-            .leaders()
-            .inspect_err(|error| tracing::error!(%error, "the leader catalogue couldn't be read"))
-            .is_ok_and(|leaders| leaders.iter().any(|leader| leader.code == code))
-    }
-}
-
-/// The importer's progress, as the run view the screens read (titles from the listing when it is known).
-fn report(link: Link) -> impl Fn(&Progress) + 'static {
-    move |progress: &Progress| {
-        let titles = link.titles.borrow();
-        let view = RunView {
-            phase: phase_of(progress.state),
-            total: progress.total,
-            done: progress.done,
-            skipped: progress.skipped,
-            current: progress.current.and_then(|id| titles.get(&id).cloned()),
-        };
-        link.reporter.progress(view);
-    }
-}
-
-fn phase_of(state: RunState) -> RunPhase {
-    match state {
-        RunState::Idle => RunPhase::Idle,
-        RunState::Running => RunPhase::Running,
-        RunState::Stopped(reason) => RunPhase::Stopped(reason),
-        RunState::Cancelled => RunPhase::Cancelled,
-        RunState::Finished => RunPhase::Finished,
     }
 }
