@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/21 14:45:23.524910
++ Revised: 	2026/12/22 11:19:08.938211
 -->
 
 # TODO
@@ -12,19 +12,20 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **7** | **2** |
+| **8** | **2** |
 
-Next item number: 54
+Next item number: 32
 
 ## Index
 
-- [24. Rust build: Windows, updater and CI](#24-rust-build-windows-updater-and-ci)
-- [31. README, CONTRIBUTING and docs to the standard layouts](#31-readme-contributing-and-docs-to-the-standard-layouts)
-- [47. Register the app with Google's Android developer verification](#47-register-the-app-with-googles-android-developer-verification)
-- [49. Build the Android app in CI](#49-build-the-android-app-in-ci)
-- [50. Updater: try the other forge when a signature fails](#50-updater-try-the-other-forge-when-a-signature-fails)
-- [51. New leaders added by a daily job](#51-new-leaders-added-by-a-daily-job)
-- [53. Check the TCG+ live follow-up at a real event](#53-check-the-tcg-live-follow-up-at-a-real-event)
+- [24. Make the Android rendered tests reliably green](#24-make-the-android-rendered-tests-reliably-green)
+- [25. Rust build: Windows, updater and CI](#25-rust-build-windows-updater-and-ci)
+- [26. README, CONTRIBUTING and docs to the standard layouts](#26-readme-contributing-and-docs-to-the-standard-layouts)
+- [27. Register the app with Google's Android developer verification](#27-register-the-app-with-googles-android-developer-verification)
+- [28. Build the Android app in CI](#28-build-the-android-app-in-ci)
+- [29. Updater: try the other forge when a signature fails](#29-updater-try-the-other-forge-when-a-signature-fails)
+- [30. New leaders added by a daily job](#30-new-leaders-added-by-a-daily-job)
+- [31. Check the TCG+ live follow-up at a real event](#31-check-the-tcg-live-follow-up-at-a-real-event)
 
 ## Adding an item
 
@@ -87,7 +88,38 @@ Next item number: 54
 
 ---
 
-## 24. Rust build: Windows, updater and CI
+## 24. Make the Android rendered tests reliably green
+
+**Why:** 2.6.0 was released on 2026-12-22 with the Android rendered suite not fully green (the user chose to release:
+Windows and web all green, 334 passed; Rust tests and clippy clean). Two fresh-boot runs of `-m rust_android` on the
+released code each passed 188 and failed 2, different tests each time:
+- `test_the_first_followed_running_event_asks_for_the_permission[android]`: `assert 0 == 1` on `permission_asks`;
+- `test_androids_back_key_closes_a_question_or_the_picker_and_stays[android-leader-picker]`: the sheet stays open
+  after back, and the app log shows no back handling;
+- `test_a_refused_download_says_why_and_where_to_get_it[android-light]` (`banner-refused-light`, 73 px on the "+") and
+  `test_screen_matches_baseline_and_reads_clearly[android-events-light]` (73 px, on the event-list thumbnails);
+- once, earlier: a tag count of 15 against 14.
+What was already found and fixed is in `docs/development.md` (the Android driver paragraph: WebView size rounding,
+`-gpu swiftshader_indirect`, waiting for the page target, animation waits, hover only under `@media (hover: hover)`).
+Software rendering reduced the pixel differences between boots but did not remove them.
+**Goal:** two runs of `-m rust_android`, each after a fresh emulator boot, pass with 0 failures.
+
+### Implementation
+1. Permission test: log when the app asks (Kotlin `LiveNotifier.kt` and `crates/ui/tcg_plus/src/live.rs`) and when
+   the test reads `permission_asks`; find whether the ask is never made or the count is read too early; fix the cause.
+2. Back key: check whether the key reaches the WebView while the sheet is opening (`adb shell input keyevent 4`
+   against the activity's back callback); wait for the app to report the sheet open, not for animations.
+3. The 73 px differences: diff the images of failing runs against the baseline; if they are anti-aliasing at
+   fractional pixels, put the "+" and the thumbnails on whole device pixels in the CSS, or mask only those spots with a
+   written reason. Never raise the global tolerance.
+4. `tests/rendered_rust/android_phone.py` is 428 lines: split adb and screen capture into their own modules.
+
+### Done when
+- [ ] Two fresh-boot Android runs with 0 failures, and the Windows and web runs still green.
+
+---
+
+## 25. Rust build: Windows, updater and CI
 
 **Why:** the Python app ships `timtapper-<version>-windows-x64.zip` and a per-user
 `timtapper-<version>-windows-x64-setup.exe` (Inno Setup, the Python app's `scripts/timtapper.iss`) but has **no in-app updater**
@@ -197,7 +229,7 @@ build attestation failed twice on Sigstore's transparency log, a 500, and passed
 
 ---
 
-## 31. README, CONTRIBUTING and docs to the standard layouts
+## 26. README, CONTRIBUTING and docs to the standard layouts
 
 **Why:** the user's standard layouts for a README and a CONTRIBUTING. Done on `rust-rewrite`
 (2026-12-08): the README in the rule's order with local badges (`assets/badges/`), light/dark screenshot SVGs
@@ -225,7 +257,7 @@ checked by `packaging/tests/test_docs_links.py`. One check needs the branch on t
 
 ---
 
-## 47. Register the app with Google's Android developer verification
+## 27. Register the app with Google's Android developer verification
 
 **Why:** the user saw Play Protect's "may be harmful" / scan prompts installing the APK (2026-12-13). The APK asks
 only `INTERNET` and `REQUEST_INSTALL_PACKAGES`, none of the permissions that make Play Protect block an install
@@ -246,7 +278,7 @@ identity.
 ### Done when
 - [ ] The user decided, and if yes the package is registered.
 
-## 49. Build the Android app in CI
+## 28. Build the Android app in CI
 
 **Why:** `packaging/android/MainActivity.kt` and `UpdateInstaller.kt` are compiled only by the maintainer's
 `packaging/android/build.py`: a Kotlin mistake surfaces at release time, and 2.3.0 shipped a release-only Android
@@ -267,7 +299,7 @@ it on an emulator to check its first screen draws.
 ### Done when
 - [ ] A push builds the APK and the emulator check passes; a broken Kotlin file or a blank first screen fails it.
 
-## 50. Updater: try the other forge when a signature fails
+## 29. Updater: try the other forge when a signature fails
 
 **Why:** found by the 2026-12-20 review. The updater asks GitHub and GitLab, takes the newest version offered and
 checks its signature only when it downloads (`proof` in `crates/platform/updater/src/download.rs`). If one forge
@@ -289,7 +321,7 @@ people are only kept from updating until the bad release is gone.
   only the forged release shows the signature error and installs nothing.
 - [ ] The elevated helper's path is covered by the same two tests.
 
-## 51. New leaders added by a daily job
+## 30. New leaders added by a daily job
 
 **Why:** optcgapi.com can lag a release by days (ST37 and ST38, out on 2026-12-18, weren't there two days later), while
 Bandai's English card list had them. Since 2.4.0 the app also reads timtapper's own list,
@@ -312,7 +344,7 @@ hand. The app must not read Bandai's page itself: it is a web page, whose redesi
 - [ ] The job has opened a pull request for a set the card API lacked, or a dry run shows what it would open.
 - [ ] `docs/development.md` ("Leader catalogue and portraits") says the job does it.
 
-## 53. Check the TCG+ live follow-up at a real event
+## 31. Check the TCG+ live follow-up at a real event
 
 **Why:** the Bandai TCG+ link (2.6.0) was checked live on 2026-12-21 against two real past events (a 23-player
 best-of-one Store Treasure Cup and a 1280-player Regional): dates, types, placements, rounds, standings with tiebreakers
