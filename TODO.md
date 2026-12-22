@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/22 11:19:08.938211
++ Revised: 	2026/12/22 12:25:29.168437
 -->
 
 # TODO
@@ -99,6 +99,10 @@ released code each passed 188 and failed 2, different tests each time:
 - `test_a_refused_download_says_why_and_where_to_get_it[android-light]` (`banner-refused-light`, 73 px on the "+") and
   `test_screen_matches_baseline_and_reads_clearly[android-events-light]` (73 px, on the event-list thumbnails);
 - once, earlier: a tag count of 15 against 14.
+- on GitHub's runner, once (2.6.0's first release run): `packaging/tests/test_web_release.py::test_a_repeat_visit_is_no_slower_than_the_first`
+  timed out after 30 s waiting for the service worker to control the page (`controlled`); locally it passes in 0.2 s.
+  Find what delays the worker there (its install caches the whole build) and wait on the worker's own `activated`
+  state, not a fixed 30 s.
 What was already found and fixed is in `docs/development.md` (the Android driver paragraph: WebView size rounding,
 `-gpu swiftshader_indirect`, waiting for the page target, animation waits, hover only under `@media (hover: hover)`).
 Software rendering reduced the pixel differences between boots but did not remove them.
