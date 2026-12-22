@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:10:00.000000
-Revised: 2026/12/21 21:22:29.041156
+Revised: 2026/12/22 03:12:07.281521
 
 Bandai TCG+ as rendered (TODO 46), against a local fake of TCG+ (fake_tcg_plus.py), never the real site: Settings
 signed out and in, From TCG+ (imported or not), one event imported with its TCG+ tags, rounds and standings, a run
@@ -11,6 +11,7 @@ events. The web build has no TCG+ at all. The live notices are in test_rs_tcg_pl
 """
 
 import pytest
+from playwright.sync_api import expect
 from tcg_plus_support import (
     BLOCKED,
     PLAYED,
@@ -112,7 +113,8 @@ def test_a_users_edit_drops_its_tag_and_survives_a_refresh(tcg, fake, tmp_path):
     field.fill("Store champs")
     field.blur()
     tcg.settle()
-    assert tcg.page.locator("[data-testid=tcg-tag]").count() == tags - 1
+    # the edit is stored and drawn a moment later (the platform answers it on its own schedule)
+    expect(tcg.page.locator("[data-testid=tcg-tag]")).to_have_count(tags - 1)
     open_list(tcg)
     listed = fake.calls.count("/api/user/my/event")
     row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-refresh]").click()
