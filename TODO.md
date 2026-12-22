@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/22 16:24:01.230253
++ Revised: 	2026/12/22 18:54:39.357506
 -->
 
 # TODO
@@ -12,9 +12,9 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **33** | **2** |
+| **30** | **2** |
 
-Next item number: 57
+Next item number: 58
 
 ## Index
 
@@ -28,16 +28,13 @@ Next item number: 57
 - [31. Check the TCG+ live follow-up at a real event](#31-check-the-tcg-live-follow-up-at-a-real-event)
 - [32. Make the TCG+ sign-in quicker and clearer](#32-make-the-tcg-sign-in-quicker-and-clearer)
 - [33. A compact TCG+ account card, and the player's name on the main screen](#33-a-compact-tcg-account-card-and-the-players-name-on-the-main-screen)
-- [34. TCG+: a single import never waits behind the list or an import-all run](#34-tcg-a-single-import-never-waits-behind-the-list-or-an-import-all-run)
 - [35. From TCG+ opens at once: the list is kept, shown page by page and refreshed behind it](#35-from-tcg-opens-at-once-the-list-is-kept-shown-page-by-page-and-refreshed-behind-it)
-- [36. Imported TCG+ events get their set from the date](#36-imported-tcg-events-get-their-set-from-the-date)
 - [37. Format stages: OP18.1 after a structure deck](#37-format-stages-op181-after-a-structure-deck)
 - [38. The leader picker's search starts empty after a pick](#38-the-leader-pickers-search-starts-empty-after-a-pick)
 - [39. Finished events: closed to new rounds, with Finish and Reopen](#39-finished-events-closed-to-new-rounds-with-finish-and-reopen)
 - [40. Imported TCG+ events close themselves when TCG+ says they're over](#40-imported-tcg-events-close-themselves-when-tcg-says-theyre-over)
 - [41. The TCG+ tag sits on each value and stays when you add dice](#41-the-tcg-tag-sits-on-each-value-and-stays-when-you-add-dice)
 - [42. A Store field for events, filled from TCG+ instead of the notes](#42-a-store-field-for-events-filled-from-tcg-instead-of-the-notes)
-- [43. Standings show the players' names](#43-standings-show-the-players-names)
 - [44. A round icon-only New event button that never hides the last card](#44-a-round-icon-only-new-event-button-that-never-hides-the-last-card)
 - [45. The opponent's name leads an imported round; the table is a small detail](#45-the-opponents-name-leads-an-imported-round-the-table-is-a-small-detail)
 - [46. Stats by opponent: your record against each person](#46-stats-by-opponent-your-record-against-each-person)
@@ -47,10 +44,10 @@ Next item number: 57
 - [50. The leader filter opens the leader picker](#50-the-leader-filter-opens-the-leader-picker)
 - [51. Themed dropdowns everywhere instead of the system's lists](#51-themed-dropdowns-everywhere-instead-of-the-systems-lists)
 - [52. Today's TCG+ events are imported and followed by themselves](#52-todays-tcg-events-are-imported-and-followed-by-themselves)
-- [53. Short, specific names for imported events](#53-short-specific-names-for-imported-events)
 - [54. The leader's card code on the Events list cards](#54-the-leaders-card-code-on-the-events-list-cards)
 - [55. Upcoming TCG+ events near your stores](#55-upcoming-tcg-events-near-your-stores)
 - [56. Enter and withdraw TCG+ events from Timtapper](#56-enter-and-withdraw-tcg-events-from-timtapper)
+- [57. One rendered round for everything this run changed](#57-one-rendered-round-for-everything-this-run-changed)
 
 ## Adding an item
 
@@ -605,108 +602,6 @@ TCG+" button becomes a small image-only button in the top bar showing the player
 - [ ] Rendered baselines redrawn and looked at, on all three targets.
 - [ ] en, es, gl complete; unused keys removed; tests green.
 
-## 34. TCG+: a single import never waits behind the list or an import-all run
-
-**Why:** the user, 2026-12-22 (on 2.6.0): "the from tcg+ loading takes forever and after it works i cant import a single
-thing and if i get out and go back i have to wait the whole time again". Cause, from the code: every TCG+ request goes
-through one owner task (`crates/app/timtapper/src/tcg_plus/owner.rs`, `run` and `Owner::handle`), which handles its
-`Command`s strictly one after another. Each call to TCG+ is also paced with a 2 s pause (`DEFAULT_PAUSE`,
-`crates/platform/tcg_plus/src/client.rs`). So:
-- An **Import** pressed while a listing is loading waits for the whole listing.
-- Leaving From TCG+ and coming back sends a **second `Listing`**, which queues behind the first (`use_listing` in
-  `crates/ui/tcg_plus/src/screen.rs` reads on every open). The wait doubles, and an Import waits behind both.
-- **Import all** (`Command::RunAll`, `Importer::drain` in `crates/platform/tcg_importer/src/importer.rs`) holds the
-  owner until the whole queue is done. The user's account has 354 past events, and one import is about six paced calls
-  (event, history, standings, final ranking, deck, recipe), so about 12 s each and over an hour for all. Every Import,
-  listing, account refresh and live check waits behind it (documented as intended in `docs/development.md`, "The
-  owner task", but wrong for the person).
-
-The user added (same day): the import *did* work, but "gave me no visual that it went through when i click the
-import", and going back to From TCG+ "i waited longer and nothing showed up". From the code:
-- `EventButtons` in `crates/ui/tcg_plus/src/rows.rs` gives the Import button no pressed or working state. Only an
-  import-all run dims it.
-- On success `report_then_reload` bumps the screen's `reload`. That throws the whole list away: `use_listing` sets
-  `Load::Loading`, so the rows are replaced by "Loading your events…", and every page is read from TCG+ again, 20 s
-  or more. The person sees their list vanish instead of a confirmation.
-- A list that fails for the same reason an import-all run stopped shows nothing at all (`stopped_for` in `screen.rs`
-  renders an empty fragment), so the screen can be blank below the run bar.
-
-Item 35 (the list itself) comes after this one.
-**Goal:** pressing Import on one event starts it within one paced call, whatever else is going on. The row shows that
-it is importing and then that it is done, and the list stays on screen the whole time.
-
-### Behaviour
-- **Import during an import-all run:** the run finishes the event it is on, then the single import goes next, then the
-  run continues where it was (its counts unchanged). The row shows "Importing…" at once and "Waiting for the current
-  event…" while the run finishes its event.
-- **Import while the listing loads:** the listing pauses between two pages, the import runs, then the listing
-  continues. Both answers still arrive.
-- **Two listings asked while one is running** (leave and come back): the second joins the first and gets the same
-  answer, never a second set of calls.
-- **Live checks:** they keep their place in the line; an open running event is still checked every three minutes.
-- **The pacer stays:** never two TCG+ calls at once, the 2 s pause kept. Priority changes only the order.
-- **Several imports pressed:** they run in the order pressed; each row shows its own state.
-- **A failed import:** the row says why in words (the existing `ImportReason` labels), and the run is unaffected.
-- **A finished import:** the row turns to "Imported" with its Open button at once (from the answer's stored id), and a
-  short notice says "Imported: <event title>". The list is **not** read from TCG+ again and never leaves the screen;
-  only the events list (Events tab) refreshes from the local store (`services.refresh()`).
-- **The list never goes blank:** every state shows something. A list refused for the same reason as the stopped run
-  still shows a short line ("See above: <reason>") instead of nothing. A reload keeps the old rows on screen with
-  "Updating…" above them, instead of swapping them for "Loading your events…".
-
-### Out of scope
-- Making calls faster or in parallel: TCG+ blocks bursts (the reason for the pacer).
-- Caching the list (item 35).
-
-### Implementation
-1. `crates/app/timtapper/src/tcg_plus/owner.rs`: split the commands into an urgent lane (`ImportOne`, `Refresh`,
-   `Account`, `Live`, `Reconnect`, `SignedOut`) and the background lane (`RunAll`, `Resume`). Keep one owner, so the
-   importer's `&mut self` and pacer are still never shared, but give it two receivers. Each command loop iteration
-   takes an urgent command first, with `futures::select_biased!`.
-2. `crates/platform/tcg_importer/src/importer.rs`: give `drain` a hook between events,
-   `between: impl FnMut() -> Option<…>`, or turn the run into steps (`Importer::run_step(&store) -> StepOutcome`).
-   The owner then interleaves: one run step, then any urgent commands, then the next step. Pick the step API, since it
-   keeps `drain`'s loop out of the owner's way: `run` becomes a loop over `run_step` for the existing tests.
-3. Listing coalescing: the owner keeps the in-flight listing's waiters (`Vec<Reply<Vec<TcgRow>>>`). A `Listing` that
-   arrives while one runs adds its reply there, and all are answered together. The listing becomes resumable between
-   pages (`list.rs`, `tab_events`): it reads one page per step, so urgent commands can run between pages.
-4. `crates/ui/tcg_plus/src/rows.rs` and `screen.rs`: replace `report_then_reload` after a successful import or
-   refresh. Update that row in the screen's `Load::Ready` rows in place (`imported = true`, `event_id = Some(id)`),
-   post the notifier's success notice with the event's title, and call `services.refresh()` for the Events tab. No
-   `reload`. In `use_listing`, a reload while rows are shown keeps them (`Load::Refreshing(rows)`, a new state) with an
-   "Updating…" line. `Events` renders a one-line pointer for the `stopped_for` case, not an empty fragment.
-5. `crates/ui/tcg_plus/src/rows.rs`: a per-row state (`Idle`, `Waiting`, `Importing`, `Failed(reason)`) instead of
-   the screen-wide busy flag. Labels: "Importing…", "Waiting for the current event…" in
-   `crates/model/i18n/src/locales/{en,es,gl}.rs`, sorted by key.
-6. Logging (`timtapper::tcg_import`): when an urgent command overtakes the run (event ids only, never names).
-7. `docs/development.md` "The owner task": replace "commands wait behind it" with the two lanes and the step-wise
-   run.
-
-### Tests
-- `crates/app/timtapper/src/tcg_plus/owner_tests.rs`, with the fake transport recording call order:
-  - an `ImportOne` sent during a three-event run is served after the run's current event, and the run then finishes
-    all three;
-  - an `ImportOne` during a two-page listing runs between the pages, and both answer;
-  - two `Listing`s during one listing produce one set of page calls and two equal answers;
-  - the pause is kept between every pair of calls (the fake clock).
-- `crates/platform/tcg_importer` tests: `run_step` reports each state (`Imported`, `Skipped`, `Stopped(reason)`,
-  `Finished`) and `run` still passes its existing tests.
-- Rendered (`tests/rendered_rust/test_rs_tcg_plus.py`): during Import all, pressing Import on another row shows
-  "Waiting…" then "Importing…" then imported, on Windows, web and Android.
-- Rendered: a single Import (no run) shows "Importing…" on its row, then "Imported" with Open and the success notice,
-  while the other rows stay on screen. The fake records no listing call after the import. A listing refused with the
-  run's stop reason shows the pointer line, not a blank screen.
-
-### Docs
-- `docs/development.md` as in step 6.
-- `CHANGELOG.md`: "Importing one TCG+ event no longer waits for the list or for Import all to finish".
-
-### Done when
-- [ ] With Import all running on the fake, a single Import completes within one event's time.
-- [ ] After an Import the row says Imported with Open, a notice confirms it, and the list never disappears.
-- [ ] Leaving and reopening From TCG+ during a listing makes no second set of calls.
-- [ ] Tests above pass on all three targets.
-
 ## 35. From TCG+ opens at once: the list is kept, shown page by page and refreshed behind it
 
 **Why:** same report as item 34 ("you didnt do pagination did you"). The list is paged on TCG+'s side
@@ -779,69 +674,6 @@ After item 34 (which keeps imports from waiting behind the list).
 - [ ] A first visit shows the newest events after one page call.
 - [ ] The live paging check is recorded; short pages can't skip events (test).
 - [ ] Tests green on all three targets; en, es and gl complete.
-
-## 36. Imported TCG+ events get their set from the date
-
-**Why:** the user, 2026-12-22, on 2.6.0: "you didnt automatically filled in the set, something you cant get from the tcg+
-app? you should be able to know it from the date tho". TCG+ doesn't say which set (format) an event was played in, but
-the app already knows it from the date: `set_on(day, codes, releases)` (`crates/model/catalog/src/sets.rs`) picks the
-newest main set released by that day. New events use it (`crates/ui/events/src/new_event.rs`), and so does a date
-edit (`crates/ui/event/src/edits/date.rs`, `set_on_day`). The import doesn't: `map_event` in
-`crates/model/tcg_import/src/map.rs` writes `set_code: None`, so every imported event shows no set, and the set filter
-on Events and Stats (`crates/ui/shared/src/filters.rs`, `crates/model/stats/src/filters.rs`) leaves them out.
-**Goal:** every imported event, new or already stored, has the set its date falls in, exactly as if it had been entered
-by hand that day. A set the person picked themselves is never overwritten.
-
-### Behaviour
-- **Importing or refreshing** an event: the set is `set_on(event date, the catalogue's set codes, the stored release
-  dates)`, the same call `new_event.rs` makes.
-- **Already-imported events with no set** (everything imported with 2.6.0): filled once, the next time the app opens
-  the store after this update, only where the set is empty and the person never edited it (`user_edit` has no
-  `SetCode` mark for the event).
-- **The person edited the set** (`EventField::SetCode` in `user_edit`): the import and the backfill leave it alone. The
-  merge already protects marked fields (`crates/model/events/src/imported.rs`), and a test proves it.
-- **No release dates known** (a catalogue never synced): `set_on`'s own rule applies (the newest set code). **Dates
-  known but the event is older than every set**: no set, as for a hand-made event.
-- **Catalogue unreadable** at import time: the event is imported without a set, the error is logged
-  (`timtapper::tcg_import`, no names), and the backfill fills it later. The import itself never fails for this.
-
-### Out of scope
-- Sub-stages like OP18.1 (item 37, after this one).
-
-### Implementation
-1. `crates/model/tcg_import/src/map.rs`: `map_event` takes a third input, `set_on_day: &dyn Fn(&str) -> Option<String>`,
-   and sets `set_code: set_on_day(&date)`. Grep every caller (`crates/platform/tcg_importer/src/importer.rs` line ~183,
-   the crate's tests) and update them.
-2. `crates/platform/tcg_importer/src/importer.rs`: `with_sets(impl Fn(&str) -> Option<String>)` beside
-   `with_leaders`, stored like `known_leader` (default: `|_| None`).
-3. `crates/app/timtapper/src/tcg_plus/owner.rs`: a `set_on_day(store)` next to `known_leader(store)`, reading
-   `store.leaders()` and `store.release_dates()` and calling `set_on`. It logs and answers `None` when the store can't
-   be read. Wire it in `importer()`.
-4. Backfill: one pass at start-up in the app's TCG+ setup (`crates/app/timtapper/src/tcg_plus/setup.rs`). For every
-   stored event with `tcg_plus_event_id` set, `set_code` empty and no `SetCode` user edit, save the set from
-   `set_on`. Use the store's existing change API (`changes.rs`, `set_code: Some(Some(code))`) so the save path and
-   its checks are the usual ones; the change is not marked as a user edit. Log how many were filled.
-5. `metadata -m` on every edited file; clippy and fmt clean.
-
-### Tests
-- `crates/model/tcg_import` tests: `map_event` gives the closure's set for the event's date, and `None` when the
-  closure answers `None`.
-- `crates/platform/tcg_importer` tests: an import with `with_sets` stores the set; a refresh of an event whose set the
-  person edited keeps their set.
-- App tests (`owner_tests.rs`, or a setup test with an in-memory store): the backfill fills empty sets of imported
-  events only, skips edited ones and hand-made events, and running it twice changes nothing more.
-- Rendered (`test_rs_tcg_plus.py`): an imported event's screen shows its set; the Events set filter includes it.
-
-### Docs
-- `docs/development.md` "Importing TCG+ events": the set comes from the date (`set_on`), plus the backfill.
-- `docs/user-guide.md` "Bandai TCG+": imported events get their set from the date; change it on the event like any
-  other.
-- `CHANGELOG.md`: "Imported TCG+ events get their set from their date, including ones imported before".
-
-### Done when
-- [ ] A fresh import shows the right set, and the 2.6.0 imports have theirs after the update.
-- [ ] An edited set survives a refresh (test).
-- [ ] Tests green; docs updated.
 
 ## 37. Format stages: OP18.1 after a structure deck
 
@@ -1239,54 +1071,6 @@ person can type it for their own events, and the notes are theirs alone.
 - [ ] Imported events show their store in the Store field with the TCG+ tag, and empty notes.
 - [ ] 2.6.0 imports are moved over; notes the person wrote are untouched.
 - [ ] Tests green; baselines looked at on three targets.
-
-## 43. Standings show the players' names
-
-**Why:** the user, 2026-12-22, on 2.6.0: "the standings you show me have no player names". The event screen's standings
-table (`crates/ui/event/src/standings_table.rs`, `span.standings-name` from `row.player_name`) shows blank names for
-imported events. The names are stored (`standing.player_name`, `crates/platform/storage/src/migrate_0007.sql`). The
-likely cause is in `row_of` (`crates/platform/tcg_importer/src/adapt.rs`): the name is `standing.display_name`,
-falling back to the first player's `player_name` only when `display_name` is *missing*. If TCG+ sends `display_name`
-as an empty string for one-player (non-team) rows, every name comes out blank, since `Some("")` never falls back.
-The 2026-12-21 live check looked at ranks, records and tiebreakers, not names.
-**Goal:** every standings row shows the player's name as TCG+ shows it, and the person's own row stays highlighted.
-
-### Behaviour
-- The name is the row's `display_name` when it isn't blank (teams), else the first player's `player_name`, else the
-  member number ("#0000000123"), else "Hidden player" when TCG+ hides the row (`is_user_data_hidden`). Never an empty
-  cell.
-- Events already imported get their names on their next refresh, with no other action. Refresh, already on the event
-  screen, re-reads the standings and replaces them.
-- Names are not logged (as now: the logs carry counts and ids only).
-
-### Implementation
-1. Confirm the cause with one paced, read-only `event/{id}/standing` call on the user's own account for event 8833538
-   (direct connection, which the user allowed for TCG+). Read `rankings[0].display_name` and `users[0].player_name`.
-   Keep the answer only in the scratchpad, never in the repo, and delete it after. Note the finding (shape only, no
-   names) in `docs/development.md` "Importing TCG+ events", "Checked live".
-2. `crates/platform/tcg_importer/src/adapt.rs`, `row_of`: treat a blank `display_name` (after trimming) as missing,
-   then apply the fallbacks above. If the live answer shows another cause, fix that instead and note it.
-3. `crates/model/tcg_import/src/standings.rs`: the "Hidden player" and member fallbacks (`player_name` stays
-   `NOT NULL`). Add the string in `crates/model/i18n/src/locales/{en,es,gl}.rs` if it is shown translated. Otherwise
-   store a neutral marker and translate it in `standings_table.rs`: prefer this, so a language change also changes
-   stored rows.
-4. Add a test fixture built from the confirmed shape: fake names only, never the real ones.
-5. `metadata -m` on every edited file.
-
-### Tests
-- `adapt.rs` unit: an empty `display_name` with a named player gives the player's name; a team name wins; no name gives
-  the member number; a hidden row gives the hidden marker.
-- Importer test: an import with the fixture stores the names; a refresh of an event stored with blank names fills them.
-- Rendered (`test_rs_tcg_plus.py`): the standings table shows names (the fake TCG+ in
-  `tests/rendered_rust/fake_tcg_plus.py` sends `display_name: ""` like the real one); light and dark, three targets.
-
-### Docs
-- `docs/development.md` as in step 1.
-- `CHANGELOG.md`: "Standings show the players' names (imported events get them at their next refresh)".
-
-### Done when
-- [ ] An imported event's standings show every player's name after a refresh.
-- [ ] The fake TCG+ matches the real answer's shape, and the tests pass.
 
 ## 44. A round icon-only New event button that never hides the last card
 
@@ -1854,76 +1638,6 @@ and the end come as notices, as today.
 - [ ] No duplicate checks; notices once each; follows stop at the end.
 - [ ] Tests green on three targets.
 
-## 53. Short, specific names for imported events
-
-**Why:** the user, 2026-12-22: "the event names need to be improved cuz for example they are too generic and you never
-need to put the date or the card game name, we already know all of those things. neither the type of event cuz we know
-that too on the listing". An imported event's name is TCG+'s series title as it comes (`name_of` in
-`crates/model/tcg_import/src/map.rs`: the series title, else the store, else `TCG+ event <id>`). TCG+'s titles repeat
-what every card already shows: the game ("ONE PIECE CARD GAME"), the event type ("Store Treasure Cup", "Regional"),
-and the month or date. The list then reads as a column of near-identical long names. The card already shows the type
-tag, the date, and the store (item 42).
-**Goal:** an imported event's name is only what tells it apart: what's left of the title once the game, type and
-date are removed (a city, a special edition), else the store's name. The From TCG+ list uses the same short names.
-
-### Behaviour
-- **Removed from the title,** case-insensitively and as whole words:
-  - the game's name in any form TCG+ uses ("ONE PIECE CARD GAME", "ONE PIECE", "OPCG", "Card Game");
-  - the event type's phrase that `type_key_of` matched (`RULES` in `crates/model/tcg_import/src/title.rs`), plus its
-    plural;
-  - dates (month names and abbreviations in en, es, ja romaji if seen; years 20xx; day/month numbers like `12/20`);
-  - set codes (`OP18`, `ST37`; the set is its own field, item 36);
-  - ordinal noise ("Vol.", "#3" when what's left is only that);
-  - brackets and separators left empty or dangling (`【】`, `()`, `-`, `|`, `/`, `:`), with spaces collapsed.
-- **What's left** with at least 3 letters is the name, in TCG+'s own capitals (e.g. "Regional Madrid December 2026"
-  gives "Madrid").
-- **Nothing left:** the store's name (TCG+'s organiser) is the name. The card then doesn't repeat the store line under
-  it (item 42's line hides when equal to the name).
-- **No store either:** the type's label in the app's language ("Store Treasure Cup"), so the name is never empty
-  (the event name is required). The tag then repeats it, which is acceptable for this rare case.
-- **Existing imported events** are renamed on their next refresh, or by a one-time pass at start-up, only where the name
-  is still TCG+'s (no `EventField::Name` user edit). A name the person typed is never touched.
-- **From TCG+ list rows** show the same short name (computed from the listing's series title and organiser).
-- At most 120 characters, as now.
-
-### Out of scope
-- Hand-made events' suggested names ("Local #3" from `crates/model/events/src/naming.rs`): the user spoke of imported
-  names, and hand-made names are typed by the person. A separate item if they want those changed too.
-
-### Implementation
-1. Collect real titles: the app's From TCG+ list already has the user's 354 past events. Read the distinct series
-   titles once from it on the user's account (one listing, paced, read-only, direct connection as allowed for TCG+).
-   Keep them only in the scratchpad, and delete after. Derive the patterns from them and note the patterns (not the
-   titles) in `docs/development.md`.
-2. `crates/model/tcg_import/src/title.rs`: `pub fn short_name(series_title, organizer, type_label) -> String`
-   implementing the rules, with the word lists as constants. A pure function; reuse `starts_a_word`.
-3. `crates/model/tcg_import/src/map.rs`: `name_of` uses `short_name`. The type label comes from `EventType`'s
-   English label (stored names don't change with the language; the screen shows the name as stored).
-4. `crates/platform/tcg_importer/src/list.rs` / `crates/app/timtapper/src/tcg_plus/rows.rs`: the listing rows use
-   `short_name` too.
-5. The start-up pass beside item 36's set backfill (`crates/app/timtapper/src/tcg_plus/setup.rs`): rename imported
-   events whose name equals the old rule's result (`series_title` as stored is not kept, so compare with the old
-   `name_of` on the refreshed data, or just rename on the next refresh if the old title isn't available; prefer the
-   refresh, which needs no stored title) and that have no Name user edit.
-6. `metadata -m` on every edited file.
-
-### Tests
-- `title.rs` unit tests from anonymised versions of the collected titles: each pattern class removed; a city kept;
-  nothing left gives the store; no store gives the type label; Japanese brackets cleaned; never empty; 120-char cap;
-  "International" not cut by "national".
-- Map test: the name follows the rules. Refresh test: a TCG+-named event gets the short name; a user-named one keeps
-  its name.
-- Rendered: the From TCG+ list and the Events list with short names; three targets.
-
-### Docs
-- `docs/development.md` "Importing TCG+ events": the **Name** rule replaced by the short-name rule and its patterns.
-- `CHANGELOG.md`: "Imported events get short names without the game, the type or the date, which the card already
-  shows".
-
-### Done when
-- [ ] Imported names carry no game name, type or date; generic ones become the store's name.
-- [ ] Names the person typed are untouched; tests green on three targets.
-
 ## 54. The leader's card code on the Events list cards
 
 **Why:** the user, 2026-12-22: "and on that list we have leader icon and leader name but i also want leader code". An
@@ -2092,3 +1806,27 @@ in the app) and **Withdraw**, with TCG+'s answer in plain words.
 - [ ] Enter and Withdraw work against the fake, with every outcome in words.
 - [ ] The read-only wording is gone everywhere; tests green on three targets.
 - [ ] The user has entered one real event through the app (recorded in docs).
+
+## 57. One rendered round for everything this run changed
+
+**Why:** the items done in the "do all todos" run of 2026-12-22 were built without running the rendered suites (one
+round at the end, the user's rule: tests once at the end). Some rendered tests were not written either. From the merge
+of items 34, 43, 36 and 53:
+- 36 (set from the date): no rendered test;
+- 53 (short names): no rendered test;
+- 34 (import feedback): only some of its rendered cases were written;
+- 43 (standings names): its rendered test covers only the dark theme.
+
+Every later item merged in this run adds its own gaps here.
+**Goal:** every rendered case the merged items list exists and passes on Windows, web and Android, in light and dark,
+with every changed baseline redrawn and looked at.
+
+### Implementation
+1. Write the missing rendered tests listed in Why (and those later items add here), following each item's Tests
+   section (in git history: `git log -S "## <n>. " -- TODO.md`).
+2. Build the driven builds (`tests/rendered_rust/build_driven.py`) and run `-m "rust_windows or rust_web or
+   rust_android"`. Redraw the baselines that changed on purpose and look at each picture before accepting it.
+3. Rerun only the failures until green; then one full run.
+
+### Done when
+- [ ] Every listed rendered case exists; the three targets are green; every redrawn baseline was looked at.
