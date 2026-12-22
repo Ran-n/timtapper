@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/22 18:54:39.357506
++ Revised: 	2026/12/22 18:57:25.431648
 -->
 
 # TODO
@@ -296,10 +296,27 @@ sideloaded apps to a verified developer.
 **Goal:** the user decides whether to register `com.breren.timtapper`; if yes, it is registered under their verified
 identity.
 
+### Decision and facts (2026-12-22)
+- The user chose to register ("Yes, guide me later").
+- Release signing certificate (`apksigner verify --print-certs dist/timtapper-2.6.0-universal.apk`): DN `CN="Ran#",
+  O=Breren`, SHA-256 `d2a29d8e18dd95808f1e5f0b4d31de2b2a8bf130361be47cf1b75c9dbf67fd6d`.
+- Official steps (Android Developer Console, https://developer.android.com/developer-verification/guides/android-developer-console;
+  package names, https://support.google.com/android-developer-console/answer/16640821):
+  1. Complete the developer identity verification; package registration stays blocked until every step is done.
+  2. Packages › **Register package name**: `com.breren.timtapper`, friendly name "Timtapper".
+  3. Choose the signing key: the SHA-256 above. An already-installed package lists its eligible keys.
+  4. For an existing package, prove ownership: the console gives a snippet for a file `adi-registration.properties` in
+     the app's assets. Build and sign a release APK with it (with the same key) and upload that APK only for the
+     check; it is not distributed.
+  5. Status: In review, then Registered (e-mail). Since September 2026, certified devices install only apps
+     registered to a verified developer.
+
 ### Implementation
-1. Ask the user (it needs their Play Console account and identity).
-2. If yes: give them the release signing certificate's SHA-256 (`apksigner verify --print-certs` on a release APK)
-   and walk them through registering the package name.
+1. The user does steps 1–3 in the console and passes on the snippet of step 4.
+2. Add `adi-registration.properties` to the Android assets (`packaging/android/activity.py` copies assets; check where
+   dx's Gradle project takes them), build a signed release APK (`packaging/android/build.py`), and give it to the user
+   to upload. Keep the file in the repo only if the console says it must stay; otherwise remove it after.
+3. When the status is Registered, record the date in `docs/development.md` ("Play Protect").
 
 ### Done when
 - [ ] The user decided, and if yes the package is registered.
