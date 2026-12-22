@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.083729
-+ Revised: 	2026/12/21 14:27:56.436874
++ Revised: 	2026/12/22 17:06:04.477957
 */
 
 //! Restoring a backup: every event is replaced by the backup's, in one transaction, as `import_backup` in the
@@ -49,8 +49,10 @@ fn replace_events(tx: &Transaction, events: &[BackupEvent]) -> rusqlite::Result<
         "DROP TRIGGER trg_match_round_cap; DELETE FROM user_edit; DELETE FROM standing; DELETE FROM game;
          DELETE FROM \"match\"; DELETE FROM event;",
     )?;
+    // a file older than version 5 says nothing about finished events: those dated before today are finished
+    let today = timtapper_clock::today_local();
     for ev in events {
-        let event_id = insert_event(tx, ev)?;
+        let event_id = insert_event(tx, ev, &today)?;
         for (round_no, round) in (1..).zip(&ev.rounds) {
             insert_round(tx, event_id, round_no, round)?;
         }
@@ -59,14 +61,14 @@ fn replace_events(tx: &Transaction, events: &[BackupEvent]) -> rusqlite::Result<
     tx.execute_batch(&migrate::round_cap_trigger())
 }
 
-fn insert_event(tx: &Transaction, ev: &BackupEvent) -> rusqlite::Result<i64> {
+fn insert_event(tx: &Transaction, ev: &BackupEvent, today: &str) -> rusqlite::Result<i64> {
     let type_id = event_type_id(tx, ev.event_type)?;
     let leader_id = ev.leader.as_deref().map(|code| leader_id(tx, code)).transpose()?;
     let set_id = ev.set.as_deref().map(|code| set_id(tx, code)).transpose()?;
     tx.execute(
-        "INSERT INTO event (name, event_type_id, date, leader_id, notes, placement, players, dropped, set_id,
-            source, tcg_plus_event_id, refreshed_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+        "INSERT INTO event (name, event_type_id, date, leader_id, notes, placement, players, dropped, finished,
+            set_id, source, tcg_plus_event_id, refreshed_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
         params![
             ev.name,
             type_id,
@@ -76,6 +78,7 @@ fn insert_event(tx: &Transaction, ev: &BackupEvent) -> rusqlite::Result<i64> {
             ev.placement,
             ev.players,
             ev.dropped,
+            ev.finished.unwrap_or_else(|| ev.date.as_str() < today),
             set_id,
             ev.origin.source.key(),
             ev.origin.tcg_plus_event_id,
@@ -83,10 +86,9 @@ fn insert_event(tx: &Transaction, ev: &BackupEvent) -> rusqlite::Result<i64> {
         ],
     )?;
     let id = tx.last_insert_rowid();
-    if ev.origin.source == Source::TcgPlus {
-        for field in &ev.origin.user_set {
-            insert_mark(tx, "event", id, field.key())?;
-        }
+    // a typed event's marks are its finished state only (a reopen the day rule must respect)
+    for field in &ev.origin.user_set {
+        insert_mark(tx, "event", id, field.key())?;
     }
     Ok(id)
 }

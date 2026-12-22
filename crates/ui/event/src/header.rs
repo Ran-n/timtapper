@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.738257
-+ Revised: 	2026/12/21 15:20:56.360704
++ Revised: 	2026/12/22 17:06:11.609886
 */
 
 //! The event's header, edited in place (the Python app's (1.5.0) `ui/event_view.py`'s `_header`, `_standing_fields`,
@@ -40,13 +40,18 @@ pub fn Header(event: Event, edits: Edits) -> Element {
     let ranked = is_ranked(&event);
     rsx! {
         NameTypeDate { event: event.clone(), edits: edits.clone() }
+        if event.finished {
+            span { class: "state-tag", "data-testid": "event-finished-tag", {appearance.tr("Finished")} }
+        }
         if ranked {
             Standing { event: event.clone(), edits: edits.clone() }
         }
         Format { event: event.clone(), edits: edits.clone() }
         OwnLeader { event: event.clone(), edits: edits.clone() }
-        if ranked {
+        if ranked && !event.finished {
             Projection { event: event.clone() }
+        }
+        if ranked {
             SimulateEvent { event: event.clone() }
         }
         Refreshed { refreshed_at: event.refreshed_at.clone() }

@@ -24,6 +24,7 @@ test-probes = []
 timtapper-events.workspace = true
 timtapper-backup.workspace = true
 timtapper-catalog.workspace = true
+timtapper-clock.workspace = true
 rusqlite.workspace = true
 tracing.workspace = true
 thiserror.workspace = true

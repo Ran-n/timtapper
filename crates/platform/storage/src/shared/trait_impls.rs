@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:41.638563
-+ Revised: 	2026/12/21 14:27:41.638563
++ Revised: 	2026/12/22 17:06:06.216529
 */
 
 //! The events and the leader catalogue of the shared database, as the model's traits ask for them. Each call borrows the
@@ -35,6 +35,11 @@ impl EventStore for SharedStore {
     fn update_event(&mut self, id: i64, change: &EventChange) -> Result<Event, StoreError> {
         self.check(Write::UpdateEvent)?;
         self.store.borrow_mut().update_event(id, change)
+    }
+
+    fn finish_past_events(&mut self, today: &str) -> Result<usize, StoreError> {
+        self.check(Write::FinishPastEvents)?;
+        self.store.borrow_mut().finish_past_events(today)
     }
 
     fn delete_event(&mut self, id: i64) -> Result<(), StoreError> {

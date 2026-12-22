@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.781116
-+ Revised: 	2026/12/21 15:20:57.653742
++ Revised: 	2026/12/22 17:06:14.137132
 */
 
 //! One event in the list (the Python app's (1.5.0) `ui/events_view.py`'s `event_tile`): its type and record on the
@@ -29,6 +29,7 @@ pub fn EventTile(event: Event) -> Element {
     let rounds = rounds_text(&tr, event.rounds.len());
     let standing = appearance.with_tr(|t| standing_text(&event, t));
     let edge = edge_of(leader.as_ref());
+    let today = timtapper_clock::today_local();
     let id = event.id;
     let leader_name = leader.as_ref().map(|l| l.name.clone());
     rsx! {
@@ -36,6 +37,11 @@ pub fn EventTile(event: Event) -> Element {
             span { class: "tile-edge", background: "{edge}" }
             div { class: "tile-top", "data-testid": "tile-top",
                 EventTypePill { type_key: event.event_type.key() }
+                if event.finished {
+                    span { class: "state-tag", "data-testid": "event-state-tag", {tr("Finished")} }
+                } else if event.date == today {
+                    span { class: "state-tag", "data-testid": "event-state-tag", {tr("In progress")} }
+                }
                 if event.source == Source::TcgPlus {
                     span { class: "tcg-tag", "data-testid": "event-tcg-mark", title: tr("Gathered from Bandai TCG+"), "TCG+" }
                 }

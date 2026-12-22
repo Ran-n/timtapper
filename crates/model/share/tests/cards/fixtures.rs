@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:26:21.756249
-+ Revised: 	2026/12/21 14:27:55.732661
++ Revised: 	2026/12/22 17:06:02.261647
 */
 
 //! The same events and leaders as the Python card goldens (`tests/share/test_card_snapshots.py`), so the two
@@ -137,6 +137,7 @@ pub fn event() -> Event {
         placement: Some(3),
         players: Some(64),
         dropped: false,
+        finished: false,
         set_code: Some("OP16".into()),
     }
 }
@@ -167,6 +168,7 @@ pub fn other() -> Event {
         placement: None,
         players: None,
         dropped: false,
+        finished: false,
         set_code: None,
     }
 }

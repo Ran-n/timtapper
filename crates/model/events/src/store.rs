@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.870429
-+ Revised: 	2026/12/21 14:27:53.846503
++ Revised: 	2026/12/22 17:05:59.234563
 */
 
 //! What the app asks of the storage that keeps its events. The platform layer implements it with `SQLite`.
@@ -67,6 +67,13 @@ pub trait EventStore {
     /// A [`Refusal`] as for [`EventStore::create_event`], or for counts out of range, a placement past the
     /// players, an unknown set or a missing event.
     fn update_event(&mut self, id: i64, change: &EventChange) -> Result<Event, StoreError>;
+
+    /// Finishes every event dated before `today` (`YYYY-MM-DD`, the local day) that is still in progress and that the
+    /// person hasn't finished or reopened by hand. Returns how many. Not a user edit: the day rule, not the person.
+    ///
+    /// # Errors
+    /// [`StoreError::Database`] when the write is refused; nothing is changed.
+    fn finish_past_events(&mut self, today: &str) -> Result<usize, StoreError>;
 
     /// Deletes an event with its rounds and games.
     ///

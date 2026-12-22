@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/22 12:38:14.128181
++ Revised: 	2026/12/22 16:45:10.186812
 -->
 
 # Changelog
@@ -12,8 +12,17 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [Unreleased]
 
+### Added
+
+- Events can be finished: **Finish event** closes an event to new rounds (no Add round or Add bye) and shows a
+  "Finished" tag on the event and its list card; **Reopen** undoes it. Past events finish by themselves when the app
+  opens, unless you reopened them by hand.
+- Backups: version 5 carries each event's finished state; versions 1 to 4 still restore (finished is read from the date).
+
 ### Changed
 
+- The database moves to schema revision 0008 when this version first opens it (an event's finished state; past events
+  arrive finished).
 - CI: the Rust checks move into `packaging/ci.sh` (`bash packaging/ci.sh rust`), the same script GitHub's `check` and GitLab's job run for the Python checks (`… python`). `bash packaging/ci.sh` runs them on the PC before a push
 
 ## [2.6.0] — 2026-12-22

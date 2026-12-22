@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:25:00.000000
-+ Revised: 	2026/12/21 16:25:00.000000
++ Revised: 	2026/12/22 17:06:11.321535
 */
 
 //! Events, rounds and standings the tests of this crate build on. Names are fake.
@@ -42,6 +42,7 @@ pub fn tcg_event() -> Event {
         placement: Some(3),
         players: Some(32),
         dropped: false,
+        finished: false,
         set_code: None,
         source: Source::TcgPlus,
         tcg_plus_event_id: Some(9001),

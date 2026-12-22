@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:26:21.899313
-+ Revised: 	2026/12/21 14:27:50.678680
++ Revised: 	2026/12/22 17:05:53.447251
 */
 
 //! Share cards in the app: the leaders a card shows, with their colours from the catalogue and their faces (a
@@ -252,6 +252,7 @@ mod tests {
             placement: None,
             players: None,
             dropped: false,
+            finished: false,
             set_code: None,
         };
         let codes: Vec<&str> = super::shown(&event).iter().map(|l| l.code.as_str()).collect();

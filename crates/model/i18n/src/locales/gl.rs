@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/21 17:09:41.768080
++ Revised: 	2026/12/22 17:06:01.178633
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -141,6 +141,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Event", "Evento"),
     ("Event #{n}", "Evento #{n}"),
     ("Event deleted", "Evento borrado"),
+    ("Event finished", "Evento rematado"),
     ("Event name", "Nome do evento"),
     ("Event type", "Tipo de evento"),
     ("Events", "Eventos"),
@@ -160,6 +161,8 @@ pub static GL: &[(&str, &str)] = &[
     ("Fewer losses", "Menos derrotas"),
     ("Fewer wins", "Menos vitorias"),
     ("Filters", "Filtros"),
+    ("Finish event", "Rematar evento"),
+    ("Finished", "Rematado"),
     ("Flagship #{n}", "Flagship #{n}"),
     ("Flagship Battle", "Flagship Battle"),
     ("From TCG+", "Desde TCG+"),
@@ -180,6 +183,7 @@ pub static GL: &[(&str, &str)] = &[
         "Importación cancelada en {done} de {total}. Retoma para continuar.",
     ),
     ("Imported", "Importado"),
+    ("In progress", "En curso"),
     ("Installing Timtapper {version}…", "Instalando Timtapper {version}…"),
     ("L", "D"),
     ("Language", "Idioma"),
@@ -312,6 +316,7 @@ pub static GL: &[(&str, &str)] = &[
     ),
     ("Remove", "Quitar"),
     ("Remove noted games?", "Quitar partidas anotadas?"),
+    ("Reopen", "Reabrir"),
     ("Report a problem", "Informar dun problema"),
     ("Restart now", "Reiniciar agora"),
     ("Restore", "Restaurar"),
@@ -481,6 +486,10 @@ pub static GL: &[(&str, &str)] = &[
     (
         "This event has {max} rounds, the most it can hold.",
         "Este evento ten {max} roldas, o máximo que admite.",
+    ),
+    (
+        "This event is finished. Reopen it to add rounds.",
+        "Este evento está rematado. Reábreo para engadir roldas.",
     ),
     (
         "This round and its notes will be removed.",

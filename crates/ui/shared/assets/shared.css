@@ -344,6 +344,9 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 .switch input:focus:not(:focus-visible) + .switch-track { outline: 0; }
 
 /* the "TCG+" tag on data gathered from Bandai TCG+ (not on the person's own): a small outlined pill beside the field */
+.state-tag { display: inline-block; margin-inline-start: 6px; padding: 0 6px; border-radius: 999px;
+             background: var(--surface-variant); color: var(--on-surface-variant); font-size: 10px; font-weight: 700;
+             letter-spacing: 0.04em; line-height: 16px; vertical-align: middle; white-space: nowrap; }
 .tcg-tag { display: inline-block; margin-inline-start: 6px; padding: 0 6px; border: 1px solid var(--outline); border-radius: 999px;
            color: var(--primary); font-size: 10px; font-weight: 700; letter-spacing: 0.04em; line-height: 16px;
            vertical-align: middle; white-space: nowrap; }

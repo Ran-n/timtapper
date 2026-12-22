@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:47.570699
-+ Revised: 	2026/12/21 14:27:47.570699
++ Revised: 	2026/12/22 17:06:08.923745
 */
 
-//! The upgrade from 0006 to 0007: every row of every table survives with its values, the new columns take their
-//! defaults, a row the new rules refuse stops the upgrade and changes nothing, and a long round list is kept.
+//! The upgrades from 0006 and 0007 to 0008: every row of every table survives with its values, the new columns take
+//! their defaults, a row the new rules refuse stops the upgrade and changes nothing, and a long round list is kept.
 
 use rusqlite::Connection;
 use timtapper_events::{EventStore, StoreError};
@@ -45,7 +45,7 @@ fn every_row_of_the_python_fixtures_survives_the_upgrade_unchanged() {
         let revision: String = conn
             .query_row("SELECT version_num FROM alembic_version", [], |r| r.get(0))
             .expect("revision");
-        assert_eq!(revision, "0007");
+        assert_eq!(revision, "0008");
         let mut stmt = conn.prepare("PRAGMA foreign_key_check").expect("prepare");
         let dangling = stmt.query([]).expect("query").next().expect("row").is_some();
         assert!(!dangling, "no reference is left dangling");
@@ -143,4 +143,80 @@ fn a_fresh_install_and_an_upgraded_fixture_have_the_same_schema() {
             .expect("rows")
     };
     assert_eq!(sql(&fresh), sql(&upgraded));
+}
+
+/// The 0007 rebuild (`migrate_0007.sql`) applied by hand to a copy of the 0006 fixture: a file at revision 0007.
+fn a_0007_file(dir: &std::path::Path) -> std::path::PathBuf {
+    let path = copy_of(FIXTURE, dir);
+    let conn = raw(&path);
+    // the rebuild runs with foreign keys off, as `migrate::to_0007` runs it
+    conn.pragma_update(None, "foreign_keys", false)
+        .expect("foreign keys off");
+    conn.execute_batch(include_str!("../../src/migrate_0007.sql"))
+        .expect("the 0007 rebuild applies to the 0006 fixture");
+    path
+}
+
+/// The finished state of every event named `name` in the file, in order.
+fn finished_named(path: &std::path::Path, name: &str) -> Vec<i64> {
+    raw(path)
+        .prepare("SELECT finished FROM event WHERE name = ?1 ORDER BY id")
+        .expect("prepare")
+        .query_map([name], |r| r.get(0))
+        .expect("query")
+        .collect::<Result<_, _>>()
+        .expect("rows")
+}
+
+#[test]
+fn a_0007_file_upgrades_with_past_events_finished_and_future_ones_open() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = a_0007_file(dir.path());
+    raw(&path)
+        .execute_batch(
+            "INSERT INTO event (name, event_type_id, date) VALUES ('past', 2, '2000-01-01');
+             INSERT INTO event (name, event_type_id, date) VALUES ('future', 2, '2099-01-01');",
+        )
+        .expect("events");
+    raw(&path)
+        .execute(
+            "INSERT INTO event (name, event_type_id, date) VALUES ('today', 2, ?1)",
+            [timtapper_clock::today_local()],
+        )
+        .expect("an event of today");
+    drop(SqliteStore::open(&path).expect("the 0007 file upgrades"));
+    assert_eq!(finished_named(&path, "past"), [1], "a past event arrives closed");
+    assert_eq!(finished_named(&path, "future"), [0], "a future event stays in progress");
+    assert_eq!(
+        finished_named(&path, "today"),
+        [0],
+        "an event of today stays in progress"
+    );
+}
+
+#[test]
+fn the_finished_column_refuses_a_value_other_than_0_or_1() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = copy_of(FIXTURE, dir.path());
+    drop(SqliteStore::open(&path).expect("upgrades"));
+    let refused = raw(&path).execute("UPDATE event SET finished = 2", []);
+    assert!(refused.is_err(), "finished holds 0 or 1 only");
+}
+
+#[test]
+fn the_user_edit_rule_accepts_the_finished_mark() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = copy_of(FIXTURE, dir.path());
+    drop(SqliteStore::open(&path).expect("upgrades"));
+    raw(&path)
+        .execute(
+            "INSERT INTO user_edit (entity, entity_id, field) SELECT 'event', id, 'finished' FROM event LIMIT 1",
+            [],
+        )
+        .expect("the finished mark is a known event field");
+    let refused = raw(&path).execute(
+        "INSERT INTO user_edit (entity, entity_id, field) VALUES ('event', 1, 'nope')",
+        [],
+    );
+    assert!(refused.is_err(), "an unknown field is still refused");
 }

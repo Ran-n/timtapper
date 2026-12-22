@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:16:46.949278
-+ Revised: 	2026/12/21 14:27:57.271215
++ Revised: 	2026/12/22 17:06:10.446222
 */
 
 //! A restore is one transaction: a database failure part way through changes nothing, and a damaged row fails the
@@ -9,10 +9,10 @@
 
 use rusqlite::Connection;
 use timtapper_backup::export_backup;
-use timtapper_events::{Event, EventStore, EventType, Kind, LeaderRef, Round, StoreError};
+use timtapper_events::{Event, EventChange, EventStore, EventType, Kind, LeaderRef, Round, StoreError};
 use timtapper_storage::{ImportError, SqliteStore};
 
-use crate::harness::{new_event, sample_event};
+use crate::harness::{fresh, new_event, sample_event};
 
 const EXPORTED: &str = "2026-12-02T10:15:00+00:00";
 
@@ -98,6 +98,7 @@ fn sixty_five_rounds() -> Event {
         placement: None,
         players: None,
         dropped: false,
+        finished: false,
         set_code: None,
     }
 }
@@ -136,4 +137,66 @@ fn a_game_result_that_is_no_result_fails_the_read() {
         matches!(&outcome, Err(StoreError::Database(text)) if text.contains("game result")),
         "a damaged game row is a database error naming the result, not an unplayed game: {outcome:?}"
     );
+}
+
+/// The backup of the golden version 4 file, which has no finished state: its events read finished by their date.
+const V4: &[u8] = include_bytes!("../../../../model/backup/tests/golden/v4.json");
+
+#[test]
+fn a_reopened_hand_made_event_stays_open_through_a_backup_and_the_day_rule() {
+    let (_dir, mut store) = fresh();
+    let id = store
+        .create_event(&new_event("Old", "locals", "2000-01-01", None))
+        .expect("created")
+        .id;
+    store
+        .update_event(
+            id,
+            &EventChange {
+                finished: Some(true),
+                ..EventChange::default()
+            },
+        )
+        .expect("finished");
+    store
+        .update_event(
+            id,
+            &EventChange {
+                finished: Some(false),
+                ..EventChange::default()
+            },
+        )
+        .expect("reopened");
+    let file = export_backup(
+        &store.events().expect("reads"),
+        &std::collections::BTreeMap::new(),
+        "2026-12-22T00:00:00Z",
+    )
+    .expect("exports");
+    store.import_backup(&file).expect("restores");
+    assert_eq!(
+        store.finish_past_events("2026-12-22").expect("day rule"),
+        0,
+        "the reopened event is not closed again"
+    );
+    let restored = store.events().expect("reads");
+    assert_eq!(restored.len(), 1);
+    assert!(!restored[0].finished, "the restore keeps the reopen");
+}
+
+#[test]
+fn a_version_4_backup_restores_its_events_finished_by_their_date() {
+    let (_dir, mut store) = fresh();
+    store.import_backup(V4).expect("the v4 golden restores");
+    let today = timtapper_clock::today_local();
+    let events = store.events().expect("reads");
+    assert!(!events.is_empty());
+    for event in &events {
+        assert_eq!(
+            event.finished,
+            event.date < today,
+            "{} is finished by its date",
+            event.date
+        );
+    }
 }

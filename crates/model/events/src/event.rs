@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.634479
-+ Revised: 	2026/12/21 14:27:52.665540
++ Revised: 	2026/12/22 17:05:57.081259
 */
 
 //! An event, its tier, and the record derived from its rounds.
@@ -93,6 +93,8 @@ pub struct Event {
     pub players: Option<u32>,
     /// You left before it ended.
     pub dropped: bool,
+    /// Finished: closed to new rounds (`Reopen` clears it). Past events are finished by the day rule.
+    pub finished: bool,
     /// The set it was played in (its newest legal set, e.g. `"OP16"`).
     pub set_code: Option<String>,
     /// Typed by hand, or gathered from Bandai TCG+.

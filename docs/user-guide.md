@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/22 16:19:22.334340
++ Revised: 	2026/12/22 16:45:10.153915
 -->
 
 # User guide
@@ -22,6 +22,11 @@ regional-level one), Flagship Battle, Extra Grand Battle, regional, national and
 testing sessions and "other".
 
 Each event has a name, date, your leader, notes, the set it was played in, where you finished and how many played.
+
+An event is **in progress** or **finished**. Tap **Finish event** under the rounds when it is over: a finished event
+shows a "Finished" tag, takes no new rounds (Add round and Add a bye go) and keeps its rounds editable. **Reopen** brings
+them back. Events dated before today finish by themselves when the app opens, unless you reopened them yourself; an
+event you reopened stays open until you finish it again.
 Standings read the way players say them ("Top 4 · #3 of 32", "1st place", "Dropped"); testing sessions have none.
 
 While the event is being played, once you've typed in how many players there are, the event shows which top your

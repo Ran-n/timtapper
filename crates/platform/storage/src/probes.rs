@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 12:36:24.220470
-+ Revised: 	2026/12/21 14:27:56.581733
++ Revised: 	2026/12/22 17:06:05.244070
 */
 
 //! What the UI crates' tests can do to the shared store (feature `test-probes`, never in the app): make a write fail,
@@ -26,6 +26,8 @@ pub enum Write {
     CreateEvent,
     /// A change to an event's fields.
     UpdateEvent,
+    /// The day rule finishing past events.
+    FinishPastEvents,
     /// An event deleted.
     DeleteEvent,
     /// A new round.

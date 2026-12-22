@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.869196
-+ Revised: 	2026/12/02 21:15:26.700445
++ Revised: 	2026/12/22 17:06:09.460390
 */
 
 //! Adding, changing and deleting events.
 
-use timtapper_events::{EventChange, EventStore, Refusal};
+use timtapper_events::{EventChange, EventField, EventStore, Refusal};
 
 use crate::harness::{LEADERS, fresh, kind, new_event, refusal, sample_event};
 
@@ -145,6 +145,7 @@ fn the_set_and_dropped_flag_change() {
     let change = EventChange {
         set_code: Some(Some("ST36".into())),
         dropped: Some(true),
+        finished: None,
         ..EventChange::default()
     };
     let ev = store.update_event(ev.id, &change).expect("set");
@@ -174,4 +175,79 @@ fn a_refused_change_leaves_every_field_as_it_was() {
     };
     refusal(store.update_event(before.id, &change));
     assert_eq!(store.event(before.id).expect("reads"), before);
+}
+
+#[test]
+fn a_hand_finish_and_reopen_are_marked_and_read_back() {
+    let (_dir, mut store) = fresh();
+    let id = store
+        .create_event(&new_event("Locals", "locals", "2026-12-01", None))
+        .expect("created")
+        .id;
+    let finished = EventChange {
+        finished: Some(true),
+        ..EventChange::default()
+    };
+    assert!(store.update_event(id, &finished).expect("finished").finished);
+    let reopened = EventChange {
+        finished: Some(false),
+        ..EventChange::default()
+    };
+    let event = store.update_event(id, &reopened).expect("reopened");
+    assert!(!event.finished);
+    assert!(
+        event.user_set.contains(&EventField::Finished),
+        "a hand reopen is the person's"
+    );
+}
+
+#[test]
+fn the_day_rule_finishes_past_open_events_once_and_not_a_reopened_one() {
+    let (_dir, mut store) = fresh();
+    let past = store
+        .create_event(&new_event("Past", "locals", "2000-01-01", None))
+        .expect("past")
+        .id;
+    let later = store
+        .create_event(&new_event("Later", "locals", "2099-01-01", None))
+        .expect("later")
+        .id;
+    let reopened = store
+        .create_event(&new_event("Reopened", "locals", "2000-01-02", None))
+        .expect("reopened")
+        .id;
+    finish_then_reopen(&mut store, reopened);
+    assert_eq!(
+        store.finish_past_events("2026-12-22").expect("day rule"),
+        1,
+        "only Past closes"
+    );
+    assert_eq!(
+        store.finish_past_events("2026-12-22").expect("again"),
+        0,
+        "running it twice changes nothing"
+    );
+    assert!(store.event(past).expect("past").finished);
+    assert!(
+        !store.event(later).expect("later").finished,
+        "a future event stays open"
+    );
+    assert!(
+        !store.event(reopened).expect("reopened").finished,
+        "a hand reopen is kept"
+    );
+}
+
+/// Finishes event `id` by hand, then reopens it by hand: both are the person's marks.
+fn finish_then_reopen(store: &mut timtapper_storage::SqliteStore, id: i64) {
+    let close = EventChange {
+        finished: Some(true),
+        ..EventChange::default()
+    };
+    store.update_event(id, &close).expect("closed by hand");
+    let open = EventChange {
+        finished: Some(false),
+        ..EventChange::default()
+    };
+    store.update_event(id, &open).expect("reopened by hand");
 }

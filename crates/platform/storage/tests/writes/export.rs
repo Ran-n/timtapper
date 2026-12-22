@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.917397
-+ Revised: 	2026/12/21 14:27:57.209130
++ Revised: 	2026/12/22 17:06:10.066587
 */
 
 //! Backup export: byte for byte what the Python app writes, and it restores into the same events.
@@ -24,7 +24,7 @@ fn edited() -> (tempfile::TempDir, SqliteStore) {
 }
 
 #[test]
-fn the_export_is_version_4_and_holds_the_same_events_as_the_python_export() {
+fn the_export_is_version_5_and_holds_the_same_events_as_the_python_export() {
     let (_dir, store) = edited();
     let ours = export_backup(
         &store.events().expect("reads"),
@@ -33,11 +33,18 @@ fn the_export_is_version_4_and_holds_the_same_events_as_the_python_export() {
     )
     .expect("exports");
     let text = String::from_utf8_lossy(&ours);
-    assert!(text.contains("\"version\": 4"), "{text}");
+    assert!(text.contains("\"version\": 5"), "{text}");
     let python = std::fs::read(PYTHON_EXPORT).expect("golden");
+    // the Python app's export has no finished state: ours is compared without it
+    let without_finished = |mut events: Vec<timtapper_backup::BackupEvent>| {
+        for event in &mut events {
+            event.finished = None;
+        }
+        events
+    };
     assert_eq!(
-        parse_backup(&ours).expect("valid"),
-        parse_backup(&python).expect("the Python export is valid"),
+        without_finished(parse_backup(&ours).expect("valid")),
+        without_finished(parse_backup(&python).expect("the Python export is valid")),
         "the same events, rounds and marks"
     );
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:22.903912
-+ Revised: 	2026/12/21 14:27:57.451096
++ Revised: 	2026/12/22 17:06:14.278640
 */
 
 //! The events the tests show.
@@ -60,6 +60,7 @@ pub fn locals() -> Event {
         placement: Some(3),
         players: Some(32),
         dropped: false,
+        finished: false,
         set_code: None,
     }
 }

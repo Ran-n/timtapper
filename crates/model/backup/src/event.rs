@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.215315
-+ Revised: 	2026/12/21 14:27:51.760510
++ Revised: 	2026/12/22 17:05:54.978428
 */
 
 //! A whole backup file and its events.
@@ -37,6 +37,9 @@ pub struct BackupEvent {
     pub players: Option<u32>,
     /// You left before it ended.
     pub dropped: bool,
+    /// Finished, as a version 5 file says; `None` for an older file, whose finished state is read from its date when
+    /// it is restored.
+    pub finished: Option<bool>,
     /// The set code it was played in.
     pub set: Option<String>,
     /// Its rounds, in order.
@@ -88,21 +91,22 @@ pub fn parse_backup(data: &[u8]) -> Result<Vec<BackupEvent>, BackupError> {
     let Some(Value::Array(events)) = payload.get("events") else {
         return Err(BackupError::new("the events are not a list"));
     };
-    let parsed: Vec<BackupEvent> = (1..)
-        .zip(events)
-        .map(|(i, ev)| {
-            parse_event(
-                ev,
-                At {
-                    event: i,
-                    ..At::default()
-                },
-                version,
-            )
-        })
-        .collect::<Result<_, _>>()?;
+    let parsed = parse_events(events, version)?;
     check_tcg_ids(&parsed)?;
     Ok(parsed)
+}
+
+fn parse_events(events: &[Value], version: u64) -> Result<Vec<BackupEvent>, BackupError> {
+    (1..)
+        .zip(events)
+        .map(|(i, ev)| {
+            let at = At {
+                event: i,
+                ..At::default()
+            };
+            parse_event(ev, at, version)
+        })
+        .collect()
 }
 
 /// No TCG+ event id may be listed twice: the file would restore two events for one TCG+ event.
@@ -128,11 +132,12 @@ fn parse_event(value: &Value, at: At, version: u64) -> Result<BackupEvent, Backu
     };
     let rounds = parse_rounds(ev, at, version)?;
     let (placement, players) = standing(ev, at)?;
-    let name = name(ev, at)?;
+    let date = date(ev.get("date"), at)?;
     Ok(BackupEvent {
-        name,
+        name: name(ev, at)?,
         event_type: event_type(ev.get("event_type"), at)?,
-        date: date(ev.get("date"), at)?,
+        finished: fields::opt_bool(ev.get("finished"), at, "finished")?,
+        date,
         leader: fields::code(
             ev.get("leader"),
             at,

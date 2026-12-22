@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 18:30:00.000000
-+ Revised: 	2026/12/21 18:30:00.000000
++ Revised: 	2026/12/22 17:06:13.809272
 */
 
 //! Where the data came from, on the event screen: the TCG+ tags, the "last updated" line, the leader prompt, the

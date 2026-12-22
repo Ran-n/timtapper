@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:41:56.709938
-+ Revised: 	2026/12/05 22:41:56.709938
++ Revised: 	2026/12/22 17:06:14.480299
 */
 
 //! An event as the tests read it: every stored field, its rounds and their games.
@@ -21,6 +21,7 @@ pub fn event_json(event: &Event) -> Value {
         "placement": event.placement,
         "players": event.players,
         "dropped": event.dropped,
+        "finished": event.finished,
         "set": event.set_code,
         "rounds": event.rounds.iter().map(round_json).collect::<Vec<_>>(),
     })

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:26.516796
-+ Revised: 	2026/12/21 14:27:54.453092
++ Revised: 	2026/12/22 17:05:59.636790
 */
 
 //! Records: counting, win rate, the label, and an event's game record (`tests/stats/test_compute.py`).
@@ -81,6 +81,7 @@ fn an_events_game_record_counts_every_decided_game() {
         placement: None,
         players: None,
         dropped: false,
+        finished: false,
         set_code: None,
     };
     assert_eq!(ev.games_record(), Record { wins: 2, losses: 2 });

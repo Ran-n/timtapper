@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.644385
-+ Revised: 	2026/12/15 21:09:47.119927
++ Revised: 	2026/12/22 17:06:10.942854
 */
 
 //! Saving the event screen's changes (the Python app's (1.5.0) `ui/event_view.py`'s `_guard`, `_save_event`,
@@ -118,6 +118,28 @@ impl Edits {
     /// Saves `change` to the event.
     pub fn event(&self, change: &EventChange) {
         let _ = self.save(|store| store.update_event(self.id, change));
+    }
+
+    /// Finishes the event by hand: it takes no more rounds until reopened. Whether it was saved (a failure is told).
+    #[must_use = "a failure is already told; the result says whether the event was finished"]
+    pub fn finish(&self) -> bool {
+        self.save(|store| {
+            store.update_event(
+                self.id,
+                &EventChange {
+                    finished: Some(true),
+                    ..EventChange::default()
+                },
+            )
+        })
+    }
+
+    /// Reopens the event by hand: rounds can be added again.
+    pub fn reopen(&self) {
+        self.event(&EventChange {
+            finished: Some(false),
+            ..EventChange::default()
+        });
     }
 
     /// Saves `change` to the event as a typed field `testid`'s text, which `pick` reads from the event. A refusal is

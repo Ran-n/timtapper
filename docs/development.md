@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/22 16:19:22.382720
++ Revised: 	2026/12/22 16:45:10.120259
 -->
 
 # Development guide
@@ -1027,9 +1027,15 @@ every existing icon kept its codepoint).
 
 ## Schema
 
-The database is at revision 0007 (`SCHEMA_REVISION`, `crates/platform/storage/src/store.rs`). Revision 0006 is the
+The database is at revision 0008 (`SCHEMA_REVISION`, `crates/platform/storage/src/store.rs`). Revision 0006 is the
 Python app's; a fresh install creates the 0006 schema (`schema.sql`) and upgrades it at once, so a fresh database and
 a migrated one are the same (`crates/platform/storage/tests/schema/upgrade.rs`).
+
+- **Revision 0008** (`migrate_0008.sql`, `migrate::to_0008`, run after 0007 in the same open): `event.finished`
+  (0 or 1, default 0), set to 1 for every event dated before the local day of the upgrade (`to_0008` gets `today`); the
+  `user_edit` CHECK gains the event field `finished` (the table is rebuilt; its deleted-marks triggers are dropped and
+  made again). The day rule (`finish_past_events`, `day_rule.rs`) finishes past events still open, skipping the ones
+  the person finished or reopened by hand (a `finished` mark); a typed event keeps only that mark.
 
 - **The upgrade** (`migrate.rs`, `migrate_0007.sql`): foreign keys are off, the tables with new rules are copied into
   new ones and renamed over the old (a `DROP` with foreign keys on would cascade into the children), every row keeps its
@@ -1043,8 +1049,9 @@ a migrated one are the same (`crates/platform/storage/tests/schema/upgrade.rs`).
   no opponent"). Only a gathered round can be left so; a manual round still needs one in the app. Stats count such a
   round in the records and no matchup; the share cards and round tiles say "Leader to fill".
 - **Marks**: `user_edit(entity, entity_id, field)`, one row per field the person changed on a gathered event or round
-  (`event`: name, event_type, date, leader, notes, placement, players, dropped, set; `match`: kind, best_of, opponent,
-  notes, games). Written only when a change really changes the value; a manual row gets none. The triggers
+  (`event`: name, event_type, date, leader, notes, placement, players, dropped, set, finished; `match`: kind, best_of,
+  opponent, notes, games). Written only when a change really changes the value; a typed event gets only its `finished` mark (the day rule must
+  leave a reopened one open), a typed round none. The triggers
   `trg_event_deleted_marks` and `trg_match_deleted_marks` remove a deleted event's or round's marks, cascades included.
   A TCG+ refresh (`merge_imported_event`) reads them and never writes them.
 - **Standings**: `standing(event_id, round_no, position, rank, …)`, keyed by `(event_id, round_no, position)`, not by
@@ -1055,8 +1062,10 @@ a migrated one are the same (`crates/platform/storage/tests/schema/upgrade.rs`).
   best of shrunk over a game it still holds (`trg_match_best_of_over_games`; the write path drops those games first).
   A restore drops the round cap while it writes the backup's events, then puts it back, so a backup of an older
   database with more rounds still restores (`import.rs`).
-- **Backups**: version 4 (`crates/model/backup`) carries the provenance, the marks and every saved standings table;
-  versions 1 to 3 still restore, as typed by hand. A version 4 file is for this app: the Python app reads 1 to 3 only.
+- **Backups**: version 5 (`crates/model/backup`) carries the provenance, the marks, every saved standings table and
+  each event's `finished`; versions 1 to 4 still restore (an older file's finished state is its date: before the day
+  of the read). `parse_backup_on(data, today)` takes the day, so tests don't depend on the clock. A version 5 file is for
+  this app: the Python app reads 1 to 3 only.
 
 ## Bandai TCG+
 

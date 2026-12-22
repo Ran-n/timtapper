@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:23.458614
-+ Revised: 	2026/12/21 15:20:57.905852
++ Revised: 	2026/12/22 17:06:14.392222
 */
 
 //! One tile in each state.
@@ -106,4 +106,34 @@ fn an_event_gathered_from_tcg_plus_carries_the_mark_and_a_typed_one_does_not() {
     let page = tile(gathered, Lang::Es);
     assert!(page.contains("data-testid=\"event-tcg-mark\""), "{page}");
     assert!(page.contains("TCG+"), "{page}");
+}
+
+#[test]
+fn a_finished_event_carries_the_finished_tag() {
+    let mut event = locals();
+    event.finished = true;
+    let page = tile(event, Lang::En);
+    assert!(
+        page.contains("data-testid=\"event-state-tag\"") && page.contains(">Finished<"),
+        "{page}"
+    );
+}
+
+#[test]
+fn an_event_of_today_still_open_is_in_progress() {
+    let mut event = locals();
+    event.finished = false;
+    event.date = timtapper_clock::today_local();
+    let page = tile(event, Lang::En);
+    assert!(page.contains(">In progress<"), "{page}");
+    assert!(!page.contains(">Finished<"), "{page}");
+}
+
+#[test]
+fn an_older_open_event_carries_no_state_tag() {
+    let mut event = locals();
+    event.finished = false;
+    event.date = "2000-01-01".into();
+    let page = tile(event, Lang::En);
+    assert!(!page.contains("event-state-tag"), "{page}");
 }

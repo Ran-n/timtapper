@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:39.179544
-+ Revised: 	2026/12/21 14:27:39.179544
++ Revised: 	2026/12/22 17:05:58.153593
 */
 
 //! Which fields a change really changes: the marks a person's edit leaves on an imported event or round. A value the
@@ -37,6 +37,7 @@ impl EventChange {
             ),
             (self.players.is_some_and(|p| p != now.players), EventField::Players),
             (self.dropped.is_some_and(|d| d != now.dropped), EventField::Dropped),
+            (self.finished.is_some_and(|f| f != now.finished), EventField::Finished),
             (
                 self.set_code
                     .as_ref()
