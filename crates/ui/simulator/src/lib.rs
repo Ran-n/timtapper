@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 19:48:10.788572
-+ Revised: 	2026/12/21 15:20:58.229906
++ Revised: 	2026/12/22 03:16:38.020229
 */
 
 //! The Simulator tab: type how many players there are and step a Swiss record (4-1, 3-3 …); it shows the top that
@@ -176,8 +176,12 @@ pub fn SimulatorTab() -> Element {
         if let Some((assessment, race)) = answer {
             Answer { assessment, race }
         }
+        // the record's own finish (and the records of as many rounds) only once it is final: with rounds still to
+        // play, the answer above is the one that holds, and a card treating the record as final contradicted it
         if let Some(projection) = result {
-            Projected { projection, record: current, on_pick: choose }
+            if race.is_none_or(|r| current.rounds() >= r.rounds) {
+                Projected { projection, record: current, on_pick: choose }
+            }
         } else {
             p { class: "text", "data-testid": "sim-prompt",
                 {tr("Type how many players there are to see where each record finishes.")}

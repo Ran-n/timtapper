@@ -137,8 +137,8 @@ The answer under the record:
   need 3-1 from here"); "only on tiebreakers" when that record is enough only if the tiebreakers go your way.
 - **Top cut**: the rounds to win the cut and the first opponent from your seat ("win 4 in a row from #1").
 
-Below it, the top the record finishes in ("Top 8", "The final") and the ranks it stands for ("about #3–#10 of 32"),
-then every record of as many rounds, best first; tap one to ask about it. Each record's ranks are the exact best and
+Once the record is final (all its rounds played), below it come the top it finishes in ("Top 8", "The final") and
+the ranks it stands for ("about #3–#10 of 32"), then every record of as many rounds, best first; tap one to ask about it. Each record's ranks are the exact best and
 worst still possible, by wins only (the same bounds as the event screen's "On track for" line); the tiebreakers aren't
 known while the event runs. Swiss rounds and top cut by registered players (Bandai Tournament Rules Manual, October 2025):
 
