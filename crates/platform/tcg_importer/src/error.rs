@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:07:09.492519
-+ Revised: 	2026/12/21 15:24:53.581819
++ Revised: 	2026/12/22 11:39:19.211141
 */
 
-//! Why one event couldn't be imported. The texts are for logs and tests; the screen shows a [`StopReason`] instead.
+//! Why one event couldn't be imported. The texts are for logs and tests; the screen shows an [`ImportReason`] instead.
 
 use timtapper_events::StoreError;
 use timtapper_tcg_import::{ImportReason, MapError};

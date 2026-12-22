@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/22 11:21:55.277162
++ Revised: 	2026/12/22 11:39:42.564478
 -->
 
 # Changelog
@@ -28,7 +28,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - The database moves to schema revision 0007 when 2.6.0 first opens it, keeping every row: it records where each event and round came from, lets a round wait for its leader, keeps the standings, and refuses what the app never writes (a date's shape, names over 120 characters, more than 64 rounds…). The Python app (1.x) can no longer open it
 - The event screen's "On track for" line and the simulator's table of records use the exact best and worst finish instead of an estimate; on an imported event the line uses its latest standings
 - A round whose leader isn't picked yet counts in your records but makes no matchup ("Unknown leader" is gone from the stats)
-- Tests: test builds never reach TCG+ (they call a local fake on 127.0.0.1 only and keep a fake sign-in in their data folder); rendered tests cover every TCG+ screen, the live notices and the notification permission on Windows, web and Android; the Android driver waits for the WebView's page before Playwright connects, sizes the WebView to the exact pixels its baselines use, waits for the logo's cheer to end on its own instead of a fixed 500 ms, and the emulator renders in software (`-gpu swiftshader_indirect`) to steady the New event button's "+" anti-aliasing across boots
+- Tests: test builds never reach TCG+ (they call a local fake on 127.0.0.1 only and keep a fake sign-in in their data folder); rendered tests cover every TCG+ screen, the live notices and the notification permission on Windows, web and Android; the Android driver waits for the WebView's page before Playwright connects, sizes the WebView to the exact pixels its baselines use, waits for the logo's cheer to end on its own instead of a fixed 500 ms, and the emulator renders in software (`-gpu swiftshader_indirect`) to steady the New event button's "+" anti-aliasing across boots; the new crates join the mutation run's list; the Windows notification test skips on GitHub's runners, which have no notification platform
 
 ### Fixed
 

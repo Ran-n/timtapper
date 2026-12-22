@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:00:00.000000
-+ Revised: 	2026/12/21 16:00:00.000000
++ Revised: 	2026/12/22 11:46:48.531505
 */
 
 //! The exact bounds of a field as it stands: the real win distribution after the rounds played (from a standings table
@@ -83,7 +83,7 @@ impl Memo {
         self.answer(Ask::Field(field.clone()))
     }
 
-    /// A fresh race's outlook (as [`outlook`](crate::outlook)), computed on the first ask and kept for the next.
+    /// A fresh race's outlook (as [`outlook`]), computed on the first ask and kept for the next.
     pub fn race(&mut self, race: Race) -> Option<Outlook> {
         self.answer(Ask::Race(race))
     }
