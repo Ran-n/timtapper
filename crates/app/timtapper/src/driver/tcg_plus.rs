@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:04:27.866439
-+ Revised: 	2026/12/22 20:48:38.485213
++ Revised: 	2026/12/22 19:45:40.397876
 */
 
 //! The Bandai TCG+ sign-in check (TODO 46, step 6), for the driven build only: with `tcg_plus_check.txt` in the data

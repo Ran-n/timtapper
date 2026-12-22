@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:57:47.363238
-+ Revised: 	2026/12/22 20:48:38.741327
++ Revised: 	2026/12/22 19:45:40.746153
 */
 
 //! Android: the sign-in window is a full-screen web view over the activity (`packaging/android/TcgPlusSignIn.kt`). It

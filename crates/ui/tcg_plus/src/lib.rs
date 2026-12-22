@@ -1,13 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.172109
-+ Revised: 	2026/12/22 20:48:39.226100
++ Revised: 	2026/12/22 19:45:41.596557
 */
 
 //! The Bandai TCG+ screens (TODO 46, step 8): the Settings section, Events › "From TCG+" (the list and the import
 //! run), the entry button, and the live refresh of a running event. The app supplies the work through
 //! [`TcgPlusPort`]; without one (the web) nothing shows.
 
+mod account;
 mod entry;
 mod front_override;
 mod labels;

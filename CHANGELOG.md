@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/22 23:39:33.355383
++ Revised: 	2026/12/22 23:40:07.571269
 -->
 
 # Changelog
@@ -37,6 +37,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Changed
 
 - The TCG+ sign-in opens straight on the login, says what to do in one line, and says in words when Google or Apple sign-in is refused inside the app
+- Settings shows your Bandai TCG+ account as a compact card (initial, name, member number, two switches, a quiet sign-out that asks first); the From TCG+ button is a small button with your initial in the Events top bar, and From TCG+ shows your name
 - Each value from TCG+ keeps its own TCG+ tag: each game's result, the table line, and the event's own fields. Changing a
   value by hand removes only its tag. The round-level tag is gone. On a 2.6.0 import a changed result may be replaced by
   TCG+'s on the next refresh, since TCG+'s result is the official one.

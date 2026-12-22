@@ -1,12 +1,108 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 18:53:23.029028
-+ Revised: 	2026/12/21 18:53:23.496993
++ Revised: 	2026/12/23 00:19:42.773499
 */
 
 /* The Bandai TCG+ screens: the list of imported and not-yet-imported events and the run's progress. */
-.tcg-plus-entry {
-    margin: 0 0 12px;
+/* The account card, the initial badge, the top-bar entry and the account name under a screen's title (TODO 33) */
+.account-card {
+    display: flex;
+    flex-direction: column;
+}
+
+/* the spacing between a flex container's children is a margin, not a gap (WebView 83) */
+.account-card > * + * {
+    margin-top: 12px;
+}
+
+.account-head {
+    display: flex;
+    align-items: center;
+}
+
+.account-head > * + * {
+    margin-left: 12px;
+}
+
+.account-who {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.account-name {
+    margin: 0;
+    font-size: 18px;
+    overflow-wrap: anywhere;
+}
+
+.account-card .switch-row {
+    align-items: flex-start;
+    white-space: normal;
+}
+
+.switch-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.switch-title + .caption {
+    margin-top: 2px;
+}
+
+.switch-title {
+    font-size: 15px;
+}
+
+.account-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.account-actions > * + * {
+    margin-left: 8px;
+}
+
+.account-actions .caption {
+    flex: 1 1 100%;
+}
+
+.initial-badge {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--primary-container);
+    font-weight: 600;
+}
+
+.initial-badge.card {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+}
+
+.initial-badge.bar {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+}
+
+.top-bar .tcg-plus-entry {
+    margin-left: auto;
+}
+
+.tcg-plus-top .top-bar {
+    flex-wrap: wrap;
+}
+
+.tcg-plus-top .top-bar-who {
+    flex: 1 1 100%;
+    padding-left: 40px;
 }
 
 .tcg-run {

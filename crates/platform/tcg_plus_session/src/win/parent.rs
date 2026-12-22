@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:58:00.550179
-+ Revised: 	2026/12/22 20:48:39.073270
++ Revised: 	2026/12/22 19:45:41.429229
 */
 
 //! The app's side of the sign-in window on Windows: it starts the window's process, sends it the configuration on

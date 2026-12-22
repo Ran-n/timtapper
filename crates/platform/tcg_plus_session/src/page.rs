@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:57:50.598222
-+ Revised: 	2026/12/22 20:48:38.916224
++ Revised: 	2026/12/22 19:45:41.145997
 */
 
 //! What the sign-in window reads and does on TCG+'s pages and the login page: the session token TCG+ keeps in its

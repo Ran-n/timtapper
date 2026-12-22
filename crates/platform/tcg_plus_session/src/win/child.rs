@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:57:59.359342
-+ Revised: 	2026/12/22 20:48:39.034629
++ Revised: 	2026/12/22 19:45:41.346615
 */
 
 //! The sign-in window, run in the app's own child process (Windows): WebView2 through wry, in a tao window. It opens

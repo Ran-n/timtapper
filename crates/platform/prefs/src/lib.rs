@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.240194
-+ Revised: 	2026/12/22 20:48:38.706401
++ Revised: 	2026/12/22 19:45:40.686538
 */
 
 //! Small remembered values (the leader check's state now; every setting later): text by key, kept in

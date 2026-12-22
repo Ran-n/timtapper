@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:57:48.085492
-+ Revised: 	2026/12/22 20:48:38.790686
++ Revised: 	2026/12/22 19:45:40.786771
 */
 
 //! The answer a sign-in window gives: one JSON line, the same on Windows (the child process's stdout) and Android

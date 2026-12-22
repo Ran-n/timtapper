@@ -20,6 +20,7 @@ use crate::back::{BackFrom, BackHandler};
 use crate::driver::DriverState;
 use crate::routes::{Route, Tab};
 use crate::scroll::ScrollPlace;
+use timtapper_ui_tcg_plus::TcgPlusEntry;
 
 /// The top bar, the tab's screen and the navigation bar.
 #[component]
@@ -41,6 +42,9 @@ pub fn TabShell() -> Element {
         Tab::Simulator => to_translate("Simulator"),
         Tab::Settings => to_translate("Settings"),
     });
+    let open_tcg_plus = Callback::new(|()| {
+        navigator().push(Route::TcgPlus {});
+    });
     rsx! {
         // the update banner and the title stay on top as the screen scrolls
         div { class: "top-area",
@@ -51,6 +55,9 @@ pub fn TabShell() -> Element {
                     Logo { size: 32.0 }
                 }
                 h1 { "{title}" }
+                if tab == Tab::Events {
+                    TcgPlusEntry { on_open: open_tcg_plus }
+                }
             }
         }
         main { class: "screen", Outlet::<Route> {} }

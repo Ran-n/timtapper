@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:57:48.670449
-+ Revised: 	2026/12/22 20:48:38.844016
++ Revised: 	2026/12/22 19:45:40.942132
 */
 
 //! The errors of the sign-in and the secret store, and the texts the screens show for them.

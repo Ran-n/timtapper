@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:18.904347
-+ Revised: 	2026/12/22 20:48:38.530357
++ Revised: 	2026/12/22 19:45:40.447670
 */
 
 //! Bandai TCG+ in the app (native targets; the web has none): the sign-in's secret store, the import queue in the

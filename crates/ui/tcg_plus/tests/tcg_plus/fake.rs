@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:21.052891
-+ Revised: 	2026/12/22 20:48:39.326604
++ Revised: 	2026/12/22 19:45:41.707691
 */
 
 //! A scripted TCG+ port and the page that shows the screens with it, rendered to HTML (dioxus-ssr).
@@ -16,7 +16,8 @@ use timtapper_ui_shared::{
     test_support::{Harness, Setup},
 };
 use timtapper_ui_tcg_plus::{
-    Account, LiveNotices, LiveUpdate, RememberEmail, RunView, TcgPlusPort, TcgPlusScreen, TcgPlusSection, TcgRow,
+    Account, LiveNotices, LiveUpdate, RememberEmail, RunView, TcgPlusEntry, TcgPlusPort, TcgPlusScreen, TcgPlusSection,
+    TcgRow,
 };
 
 /// What the scripted port answers.
@@ -32,6 +33,8 @@ pub struct Scene {
     pub listing: Result<Vec<TcgRow>, ImportReason>,
     /// The run's progress.
     pub run: RunView,
+    /// Whether the system blocks the app's notifications.
+    pub blocked: bool,
 }
 
 impl Default for Scene {
@@ -45,6 +48,7 @@ impl Default for Scene {
             expired: false,
             listing: Ok(Vec::new()),
             run: RunView::idle(),
+            blocked: false,
         }
     }
 }
@@ -88,7 +92,7 @@ impl TcgPlusPort for Scripted {
     fn system_notice(&self, _channel: &str, _title: &str, _text: &str) {}
 
     fn system_notices_blocked(&self) -> bool {
-        false
+        self.scene.blocked
     }
 
     fn remember_email(&self) -> bool {
@@ -153,6 +157,8 @@ pub enum Show {
     Section,
     /// The "From TCG+" screen.
     Screen,
+    /// The Events top bar's entry button.
+    Entry,
 }
 
 /// The page under test: the scene's port, then what `show` names.
@@ -174,6 +180,7 @@ fn Page(scene: Scene, show: Show) -> Element {
     use_context_provider(move || port.clone());
     match show {
         Show::Section => rsx! { TcgPlusSection {} },
+        Show::Entry => rsx! { TcgPlusEntry { on_open: Callback::new(|()| {}) } },
         Show::Screen => rsx! { TcgPlusScreen { on_back: Callback::new(|()| {}), on_open: Callback::new(|_: i64| {}) } },
     }
 }

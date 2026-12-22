@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:58:09.960591
-+ Revised: 	2026/12/22 20:48:39.485689
++ Revised: 	2026/12/22 19:45:41.816398
 */
 
 // timtapper's Bandai TCG+ sign-in window, copied beside MainActivity.kt (packaging/activity.py) before Gradle runs.

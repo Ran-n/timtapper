@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:57:53.950994
-+ Revised: 	2026/12/22 20:48:38.994072
++ Revised: 	2026/12/22 19:45:41.252469
 */
 
 //! The TCG+ session token: a secret, so it never prints.

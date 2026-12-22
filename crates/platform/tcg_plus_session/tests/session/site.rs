@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:58:06.933064
-+ Revised: 	2026/12/22 20:48:39.194798
++ Revised: 	2026/12/22 19:45:41.546907
 */
 
 //! A page served on localhost: the sign-in test's stand-in for TCG+. It keeps a session token in its local storage

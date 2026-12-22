@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:57:51.811998
-+ Revised: 	2026/12/22 20:48:38.954054
++ Revised: 	2026/12/22 19:45:41.201108
 */
 
 //! What a sign-in needs: the site, the window's title and profile, and how long it may take. The production request

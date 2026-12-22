@@ -62,8 +62,8 @@ pub fn TcgPlusScreen(on_back: Callback<()>, on_open: Callback<i64>) -> Element {
     };
     rsx! {
         // the same top bar as the other screens opened from a tab: the way back and the title, staying on top
-        div { class: "top-area",
-            BackBar { title: appearance.tr("From TCG+"), on_back, children: rsx! {} }
+        div { class: "top-area tcg-plus-top",
+            BackBar { title: appearance.tr("From TCG+"), on_back, children: account_line(port.as_ref()) }
         }
         main { class: "screen tcg-plus", "data-testid": "tcg-plus-screen",
             if port.signed_in() {
@@ -222,4 +222,14 @@ fn EventList(rows: Vec<TcgRow>, ui: Ui, on_open: Callback<i64>) -> Element {
 /// Whether the import run stopped for `reason`, so its bar already shows it.
 fn stopped_for(reason: ImportReason) -> bool {
     port().is_some_and(|port| port.run_view().peek().phase == RunPhase::Stopped(reason))
+}
+
+/// The cached player's name, under the screen's title, so the person sees which account the list belongs to.
+fn account_line(port: &dyn TcgPlusPort) -> Element {
+    match port.account().and_then(|account| account.name) {
+        Some(name) => rsx! {
+            span { class: "caption top-bar-who", "data-testid": "tcg-plus-who-bar", "{name}" }
+        },
+        None => rsx! {},
+    }
 }

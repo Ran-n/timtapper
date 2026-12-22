@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/22 23:39:33.511449
++ Revised: 	2026/12/22 23:40:08.002639
 -->
 
 # User guide
@@ -71,6 +71,10 @@ title, "Last updated from TCG+ 2 h ago" says when the event was last gathered.
 Timtapper can read your events from Bandai TCG+ (the official app's events, pairings and results). It only reads:
 it never enters a result on TCG+. On Windows and Android only; the web version doesn't have it.
 
+- **Your account:** signed in, Settings › Bandai TCG+ shows one card: your initial in a circle, your name, your member
+  number, the "Live notices" switch, "Remember my e-mail on this device", and a small "Sign out". Sign out asks first,
+  and says your imported events stay. The Events top bar has a small button with the same initial (or a cloud icon when
+  the name isn't known offline); tap it for From TCG+, whose top bar shows the name.
 - **Sign in:** Settings › Bandai TCG+ › "Sign in to Bandai TCG+". A TCG+ window opens straight on the login, and its
   one line says "Sign in with your Bandai Namco ID. This window closes by itself." Use your Bandai Namco ID e-mail and
   password; the window closes by itself once you are in. Your name and member number then show in Settings. The sign-in

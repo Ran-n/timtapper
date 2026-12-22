@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.791532
-+ Revised: 	2026/12/22 20:48:38.607645
++ Revised: 	2026/12/22 19:45:40.551340
 */
 
 //! The sign-in's secret store, as the owner and the port use it: the token the sign-in saved (Windows Credential

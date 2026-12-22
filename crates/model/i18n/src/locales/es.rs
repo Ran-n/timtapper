@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/22 23:39:33.562387
++ Revised: 	2026/12/22 23:40:08.189236
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -38,11 +38,8 @@ pub static ES: &[(&str, &str)] = &[
     ("Back", "Atrás"),
     ("Backup", "Copia de seguridad"),
     ("Bandai TCG+", "Bandai TCG+"),
+    ("Bandai TCG+ account", "Cuenta de Bandai TCG+"),
     ("Bandai TCG+ event", "Evento de Bandai TCG+"),
-    (
-        "Bandai TCG+ shows your events, pairings and standings. Timtapper signs in to it in a window and only reads from it.",
-        "Bandai TCG+ muestra tus eventos, emparejamientos y clasificaciones. Timtapper inicia sesión en él en una ventana y solo lee datos.",
-    ),
     ("Best matchup", "Mejor enfrentamiento"),
     ("Best of", "Al mejor de"),
     ("Best of 1", "Al mejor de 1"),
@@ -167,6 +164,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Flagship #{n}", "Flagship #{n}"),
     ("Flagship Battle", "Flagship Battle"),
     ("From TCG+", "Desde TCG+"),
+    ("From TCG+ · {name}", "De TCG+ · {name}"),
     ("Game {n}", "Partida {n}"),
     ("Games", "Partidas"),
     ("Gathered from Bandai TCG+", "Obtenido de Bandai TCG+"),
@@ -187,6 +185,10 @@ pub static ES: &[(&str, &str)] = &[
     (
         "Import cancelled at {done} of {total}. Resume to continue.",
         "Importación cancelada en {done} de {total}. Reanuda para continuar.",
+    ),
+    (
+        "Import your events from Bandai TCG+",
+        "Importa tus eventos de Bandai TCG+",
     ),
     ("Imported", "Importado"),
     ("Importing…", "Importando…"),
@@ -210,6 +212,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Licence: {licence}", "Licencia: {licence}"),
     ("Light", "Claro"),
     ("Live events", "Eventos en directo"),
+    ("Live notices", "Avisos en directo"),
     ("Loading your events…", "Cargando tus eventos…"),
     ("Local #{n}", "Local #{n}"),
     ("Locals", "Locales"),
@@ -232,7 +235,7 @@ pub static ES: &[(&str, &str)] = &[
         "Material Icons: Apache License 2.0",
         "Iconos Material: licencia Apache 2.0",
     ),
-    ("Member number {member}", "Número de socio {member}"),
+    ("Member {member}", "Socio {member}"),
     ("MiB", "MiB"),
     ("Mode", "Modo"),
     ("More losses", "Más derrotas"),
@@ -291,6 +294,10 @@ pub static ES: &[(&str, &str)] = &[
     (
         "On track to finish outside the top {n}",
         "En camino a quedar fuera del top {n}",
+    ),
+    (
+        "Only reads from TCG+; your sign-in stays on this device",
+        "Solo lee de TCG+; tu inicio de sesión queda en este dispositivo",
     ),
     (
         "Only your e-mail is kept, in this device's secure store. Your password is never kept.",
@@ -352,6 +359,10 @@ pub static ES: &[(&str, &str)] = &[
     ("Round kind", "Tipo de ronda"),
     ("Round notes", "Notas de la ronda"),
     (
+        "Round pairings and your finish, while an event runs",
+        "Emparejamientos de ronda y tu puesto, mientras un evento está en curso",
+    ),
+    (
         "Round {n}: the games this change drops hold results or turn orders, which will be removed.",
         "Ronda {n}: las partidas que este cambio quita tienen resultados o turnos anotados, que se eliminarán.",
     ),
@@ -405,8 +416,6 @@ pub static ES: &[(&str, &str)] = &[
         "Inicia sesión con tu Bandai Namco ID. Esta ventana se cierra sola.",
     ),
     ("Sign out", "Cerrar sesión"),
-    ("Signed in as {name}", "Sesión iniciada como {name}"),
-    ("Signed in to Bandai TCG+", "Sesión iniciada en Bandai TCG+"),
     (
         "Signing in to TCG+ isn't available on this platform.",
         "Iniciar sesión en TCG+ no está disponible en esta plataforma.",
@@ -602,8 +611,6 @@ pub static ES: &[(&str, &str)] = &[
     ("Treasure Cup #{n}", "Treasure Cup #{n}"),
     ("Try again", "Reintentar"),
     ("Try another search or filter.", "Prueba otra búsqueda u otro filtro."),
-    ("Turn live notices off", "Desactivar avisos en directo"),
-    ("Turn live notices on", "Activar avisos en directo"),
     ("Turn order", "Orden de turno"),
     ("Turn order — tap to change", "Orden de turno — toca para cambiar"),
     ("Type", "Tipo"),
@@ -623,10 +630,6 @@ pub static ES: &[(&str, &str)] = &[
     ("Waiting for the current event…", "Esperando al evento actual…"),
     ("Went 1st", "Fui 1º"),
     ("Went 2nd", "Fui 2º"),
-    (
-        "While an event is open and running, Timtapper says when a round is paired and when the event ends: in the app, and as a system notification when you're in another app.",
-        "Mientras un evento está abierto y en curso, Timtapper avisa cuando una ronda se empareja y cuando termina el evento: en la app y, si estás en otra app, como notificación del sistema.",
-    ),
     ("Who chose the turn", "Quién eligió el turno"),
     (
         "Who chose the turn order — tap to change",
@@ -662,10 +665,6 @@ pub static ES: &[(&str, &str)] = &[
     (
         "Your TCG+ sign-in has expired. Sign in again, then resume the import.",
         "Tu inicio de sesión en TCG+ ha caducado. Vuelve a iniciar sesión y reanuda la importación.",
-    ),
-    (
-        "Your TCG+ sign-in stays on this device; Timtapper only reads your events from TCG+.",
-        "Tu inicio de sesión de TCG+ se queda en este dispositivo; Timtapper solo lee tus eventos de TCG+.",
     ),
     (
         "Your data changed in another tab, so this tab stopped saving. Reload this tab to see it; changes made here since are not kept.",

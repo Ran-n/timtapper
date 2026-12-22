@@ -6369,6 +6369,7 @@ dependencies = [
  "timtapper-ui-shared",
  "tracing",
  "tracing-subscriber",
+ "unicode-segmentation",
 ]
 
 [[package]]

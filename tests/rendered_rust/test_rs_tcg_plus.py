@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:10:00.000000
-Revised: 2026/12/22 20:48:39.522064
+Revised: 2026/12/22 17:01:55.095213
 
 Bandai TCG+ as rendered (TODO 46), against a local fake of TCG+ (fake_tcg_plus.py), never the real site: Settings
 signed out and in, From TCG+ (imported or not), one event imported with its TCG+ tags, rounds and standings, a run
@@ -153,7 +153,9 @@ def test_sign_out_keeps_the_imported_events(tcg, tmp_path):
     tcg.wait_state(lambda s: s["screen"].startswith("/event/"))
     event_id = stored_id(tcg)
     tcg.go("/settings")
-    tcg.tap("tcg-plus-sign-out")
+    tcg.tap("tcg-plus-sign-out")  # asks inline first; the confirmation keeps the imported events
+    tcg.page.wait_for_selector("[data-testid=tcg-plus-sign-out-confirm]")
+    tcg.tap("tcg-plus-sign-out-confirm")
     tcg.page.wait_for_selector("[data-testid=tcg-plus-sign-in]")
     assert tcg.event(event_id)["name"]
     check(tcg, "tcg-plus-signed-out-kept-dark", tmp_path)
@@ -194,3 +196,19 @@ def test_the_remember_switch_is_off_until_turned_on(tcg, tmp_path):
     tcg.tap("tcg-plus-remember-email")
     expect(switch).to_be_checked()
     check(tcg, "tcg-plus-remember-on-dark", tmp_path)
+
+
+def test_the_events_top_bar_shows_the_initial_button_and_the_name_on_the_list(tcg, tmp_path):
+    tcg.show("/events")
+    entry = tcg.page.locator("[data-testid=tcg-plus-entry]")
+    assert entry.count() == 0, "signed out: no entry in the top bar"
+    tcg.go("/settings")
+    sign_in(tcg)
+    tcg.go("/events")
+    entry.wait_for(state="visible")
+    assert entry.get_attribute("aria-label") == "From TCG+ · Player A", entry.get_attribute("aria-label")
+    check(tcg, "tcg-plus-entry-initial-dark", tmp_path)
+    entry.click()
+    tcg.wait_state(lambda s: s["screen"].startswith("/tcg-plus"))
+    assert tcg.page.locator("[data-testid=tcg-plus-who-bar]").inner_text() == "Player A"
+    check(tcg, "tcg-plus-screen-name-dark", tmp_path)

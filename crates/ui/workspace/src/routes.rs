@@ -13,7 +13,6 @@ use timtapper_ui_events::EventsTab;
 use timtapper_ui_settings::SettingsTab;
 use timtapper_ui_shared::use_services;
 use timtapper_ui_simulator::SimulatorTab;
-use timtapper_ui_tcg_plus::TcgPlusEntry;
 
 use crate::watch::RouteWatch;
 use crate::{event_route::EventRoute, shell::TabShell, stats_route::StatsRoute, tcg_plus_route::TcgPlusRoute};
@@ -133,13 +132,7 @@ fn Start() -> Element {
 
 #[component]
 fn Events() -> Element {
-    let navigate = Callback::new(|()| {
-        navigator().push(Route::TcgPlus {});
-    });
-    rsx! {
-        TcgPlusEntry { on_open: navigate }
-        EventsTab {}
-    }
+    rsx! { EventsTab {} }
 }
 
 #[component]
