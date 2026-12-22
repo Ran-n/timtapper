@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/21 21:22:27.782376
++ Revised: 	2026/12/22 03:12:07.164868
 -->
 
 # Development guide
@@ -753,7 +753,7 @@ emulate, so the driver moves its cloaked window to a monitor at 100 % when it st
 when there is none (`crates/app/timtapper/src/driver/window.rs`). The emulator's system bars
 differ by 8 px from one boot to the next, and the page takes the space between them (2202 or 2210 px), so the Android
 driver sizes the display until that space is the 1080 × 2210 px the baselines were drawn at (`APP_AREA` in
-`tests/rendered_rust/rs_android.py`, through `Phone.size_app`; `Phone.close` puts the size back). After a resize `dumpsys window` still lists some windows' bars at the old width, first on some boots, so the bars are read only at the display's current width (`bars_at` in `tests/rendered_rust/android_phone.py`); reading the first ones made every narrow capture 19 px taller on those boots. The web's scrolled
+`tests/rendered_rust/rs_android.py`, through `Phone.size_app`; `Phone.close` puts the size back). The status bar's height follows the camera cutout, which the emulator scales with the display's width (136 px at 1080 px, 119 px at 945 px). After `wm size` the cutout's inset in `dumpsys window displays` changes at once, but the status bar's own frame is animated over one to six seconds and passes through other heights meanwhile (measured 2026-12-22). Two readings half a second apart that agreed on the old height sized the display from it: the page came out 17 px off (2193 px for 2210) when reproduced, the same mechanism as the 19 px captures on some boots. `Phone._settled_bars` therefore waits until the status bar's frame has reached the cutout's inset (60 s at most, then it fails), and `bars_at` reads only the bars at the display's current width (`tests/rendered_rust/android_display.py`, with `cutout_top`; the settle is `Phone._settled_bars` in `tests/rendered_rust/android_phone.py`). The WebView's page is the display minus those bars, so `Target.resize` also waits for the page's height (`window.innerHeight`), not only its width, and fails with what it measured if the page never gets there. A case that leaves a field focused made the page 48 dp (126 px) shorter for the next one (measured once), so `Target.resize` blurs the focused field before it checks the layout. Open: on some boots the floating **New event** button's "+" glyph differs from its baseline by 72 or 73 px (the same spot in every case, the events screen's and the banner's), and the logo's full-screen capture by 551 px on one boot; the cause isn't found yet. The emulator's `am start -W` once waited 120 s for the first draw, so the driver starts the app without `-W` and waits for the WebView itself. The web's scrolled
 screens moved by 1 px on 2026-12-08 and back on 2026-12-10 (the page's scroll offset, 264 against 265; same Edge,
 no field trial involved, cause not found). Also on 2026-12-10 the Windows window began drawing the themed thin
 scrollbar its CSS asks for, where the baselines of 2026-12-08 held WebView2's grey default (same WebView2 158).

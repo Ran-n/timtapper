@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.722788
-+ Revised: 	2026/12/21 18:53:02.230022
++ Revised: 	2026/12/22 02:41:16.520356
 */
 
 //! Events › "From TCG+": the player's TCG+ events, as the listing gives them, each imported or not; "Import all" as a
@@ -152,7 +152,7 @@ fn Events(load: Signal<Load>, reload: Signal<u64>, on_open: Callback<i64>) -> El
             }
         },
         // the run's bar above already says why it stopped: the listing, refused for the same reason, says nothing more
-        Load::Failed(reason) if stopped_for(&reason) => rsx! {},
+        Load::Failed(reason) if stopped_for(reason) => rsx! {},
         Load::Failed(reason) => {
             let why = appearance.with_tr(|tr| reason.label(tr));
             rsx! {
@@ -193,6 +193,6 @@ fn EventList(rows: Vec<TcgRow>, ui: Ui, on_open: Callback<i64>) -> Element {
 }
 
 /// Whether the import run stopped for `reason`, so its bar already shows it.
-fn stopped_for(reason: &ImportReason) -> bool {
-    port().is_some_and(|port| port.run_view().peek().phase == RunPhase::Stopped(*reason))
+fn stopped_for(reason: ImportReason) -> bool {
+    port().is_some_and(|port| port.run_view().peek().phase == RunPhase::Stopped(reason))
 }

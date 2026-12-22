@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/20 10:59:28.655204
-Revised: 2026/12/21 09:48:10.816191
+Revised: 2026/12/22 03:12:07.399185
 
 android_phone.Phone: a start that fails puts back what it changed on the phone, and stops only an emulator this run
 booted. Adb and the emulator are faked: no device is touched and the PIN is never typed.
@@ -15,6 +15,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests" / "rendered_rust"))
 
+import android_display
 import android_phone
 from android_phone import Phone, PhoneError
 
@@ -139,12 +140,51 @@ RESIZED_DUMP = """
 
 
 def test_the_bars_are_read_at_the_displays_width_whatever_the_order():
-    assert android_phone.bars_at(RESIZED_DUMP, 945) == (119, 63)
-    assert android_phone.bars_at(RESIZED_DUMP, 1080) == (136, 63)
+    assert android_display.bars_at(RESIZED_DUMP, 945) == (119, 63)
+    assert android_display.bars_at(RESIZED_DUMP, 1080) == (136, 63)
     reordered = "\n".join(reversed(RESIZED_DUMP.splitlines()))
-    assert android_phone.bars_at(reordered, 945) == (119, 63)
+    assert android_display.bars_at(reordered, 945) == (119, 63)
 
 
 def test_a_dump_without_bars_at_the_width_is_an_error():
     with pytest.raises(PhoneError, match="no bar 720 px wide"):
-        android_phone.bars_at(RESIZED_DUMP, 720)
+        android_display.bars_at(RESIZED_DUMP, 720)
+
+
+def settling_dump(status_bottom: int, cutout: int | None) -> str:
+    """`dumpsys window displays` at 945 px wide: the status bar frame (it lags) and the cutout inset (it does not)."""
+    inset = "" if cutout is None else f"mDisplayCutout=DisplayCutout{{insets=Rect(0, {cutout} - 0, 0) waterfall=x}}\n"
+    return (
+        inset
+        + f"""
+      InsetsSource id=3 type=statusBars frame=[0,0][945,{status_bottom}] visible=true
+      InsetsSource id=4 type=navigationBars frame=[0,2329][945,2392] visible=true
+"""
+    )
+
+
+def settle_on(monkeypatch, dumps: list[str], timeout: float = 60) -> tuple[int, int]:
+    """Phone._settled_bars reading `dumps` one by one (the poll's sleep is skipped, the readings are what is tested)."""
+    monkeypatch.setattr(android_phone.time, "sleep", lambda seconds: None)
+    readings = iter(dumps)
+    monkeypatch.setattr(Phone, "display_dump", lambda self: next(readings))
+    monkeypatch.setattr(Phone, "display_width", lambda self: 945)
+    return Phone._settled_bars(Phone.__new__(Phone), timeout=timeout)
+
+
+def test_the_bars_settle_once_the_status_bar_has_reached_the_cutout(monkeypatch):
+    """The cutout's inset changes at once after a resize, the status bar's frame about a second later (on the emulator,
+    up to six seconds): two readings that agreed on the old height settled on it, 17 px off."""
+    stale = settling_dump(status_bottom=136, cutout=119)
+    assert settle_on(monkeypatch, [stale, stale, stale, settling_dump(119, 119)]) == (119, 63)
+
+
+def test_a_display_without_a_cutout_settles_when_its_bars_read_the_same_twice(monkeypatch):
+    still = settling_dump(status_bottom=100, cutout=None)
+    assert settle_on(monkeypatch, [settling_dump(90, None), still, still]) == (100, 63)
+
+
+def test_bars_that_never_settle_are_an_error(monkeypatch):
+    stale = settling_dump(status_bottom=136, cutout=119)
+    with pytest.raises(PhoneError, match="never settled"):
+        settle_on(monkeypatch, [stale], timeout=0)

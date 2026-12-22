@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/21 22:49:31.336043
++ Revised: 	2026/12/22 03:12:07.201068
 -->
 
 # Changelog
@@ -31,6 +31,8 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Changed
 
+- The From TCG+ screen's stop check takes its reason by value (clippy's trivially-copy rule); no change in behaviour
+- Rendered tests on Android: the emulator's page is sized to 1080 × 2210 px on every boot (the status bar's frame lags its cutout after a resize, so the bars now settle on the cutout, and the page's height is checked too); the theme overlay test sends its setting unquoted (it was stored with its quotes, so Android never applied it); the Android baselines of the screens changed since 2.4.0 and the From TCG+ screens (back bar, no doubled stop reason, a blank leader portrait) are re-rendered, Windows and web too
 - Rendered tests of the live TCG+ notices: a round paired and the event's end are checked in the app and as system notices (out of front only, once each), the first followed running event's notification permission is checked on Android (asked, refused, allowed), and a live notice is read from the phone's notification list. The driver's reset forgets every simulator and standings setting, and the live state of each deleted event; a TCG+ test signs out when it ends
 - Test builds never reach Bandai TCG+: they call a local fake (only `http://127.0.0.1`) and keep a fake sign-in in their own data folder; a release still sends the sign-in only over https
 - The event screen's "On track for" line and the simulator's records use the exact best and worst finish still possible (the standings bounds, by wins only) instead of the binomial estimate; a linked event's line uses its latest stored standings table, and the bounds are memoised so a redraw doesn't search again
