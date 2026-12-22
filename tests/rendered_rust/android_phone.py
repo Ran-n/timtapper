@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/13 23:47:06.054826
-Revised: 2026/12/21 09:48:10.855664
+Revised: 2026/12/22 03:12:07.360019
 
 Drive an Android phone, normally the test emulator, through adb (the Android SDK's platform-tools): boot it when none is
 running, install and start apps, capture the screen between the system bars, and send real touches, keys and drags. Used
@@ -25,6 +25,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packaging" / "android"))
 
+from android_display import PhoneError, bars_at, cutout_top  # PhoneError is re-exported: callers take it from here
 from signing import sdk
 
 _log = logging.getLogger("tests.android_phone")
@@ -52,29 +53,6 @@ def sdk_tool(relative: str) -> Path:
     if not tool.is_file():
         raise FileNotFoundError(f"no {tool} (set ANDROID_HOME to the Android SDK)")
     return tool
-
-
-class PhoneError(RuntimeError):
-    """adb failed, or the phone didn't come up."""
-
-
-BAR = r"type=(?:{}) frame=\[0,(\d+)\]\[(\d+),(\d+)\]"
-STATUS_BAR = BAR.format("statusBars|ITYPE_STATUS_BAR")  # Android 11's names: ITYPE_STATUS_BAR / ITYPE_NAVIGATION_BAR
-NAVIGATION_BAR = BAR.format("navigationBars|ITYPE_NAVIGATION_BAR")
-
-
-def bars_at(windows: str, width: int) -> tuple[int, int]:
-    """The status bar's and navigation bar's heights in `dumpsys window`'s text, for a display `width` pixels wide.
-    After a resize the dump still holds some windows' bars at the old width, in an order that changes from boot to
-    boot: taking the first one sized narrow pages from the full width's bars, 19 px off."""
-
-    def height(pattern: str) -> int:
-        frames = [(int(t), int(b)) for t, right, b in re.findall(pattern, windows) if int(right) == width]
-        if not frames:
-            raise PhoneError(f"`dumpsys window` shows no bar {width} px wide ({pattern})")
-        return frames[-1][1] - frames[-1][0]
-
-    return height(STATUS_BAR), height(NAVIGATION_BAR)
 
 
 class Phone:
@@ -288,7 +266,11 @@ class Phone:
 
     def bars(self) -> tuple[int, int]:
         """The status bar's and navigation bar's heights in pixels, at the display's current width."""
-        return bars_at(self.shell("dumpsys", "window"), self.display_width())
+        return bars_at(self.display_dump(), self.display_width())
+
+    def display_dump(self) -> str:
+        """`dumpsys window displays`: the default display's bars and cutout, a third of `dumpsys window`'s text."""
+        return self.shell("dumpsys", "window", "displays")
 
     def display_width(self) -> int:
         """The display's width in pixels: `wm size`'s override when one is set, else the physical one."""
@@ -327,19 +309,28 @@ class Phone:
         self._sizes[(width, height)] = (f"{width}x{height + top + bottom}", self.insets)
         time.sleep(1)  # apps lay themselves out again
 
-    def _settled_bars(self, timeout: float = 10) -> tuple[int, int]:
-        """The bars once a new display size has taken: two readings half a second apart that agree (read straight
-        after `wm size`, they can still be the old size's)."""
+    def _settled_bars(self, timeout: float = 60) -> tuple[int, int]:
+        """The bars once a new display size has taken. On the emulator the status bar's height follows the camera
+        cutout's (the cutout's inset in `dumpsys window` changes at once after `wm size`), but the status bar's own
+        frame is animated to the new height over one to six seconds (it passes through other heights meanwhile): it
+        still reads the old height at first, and two readings half a second apart that agreed on it sized the display
+        from the wrong status bar (17 px off here, the two widths' difference). So the bars count as settled when the
+        status bar's frame has reached the cutout's inset. A display
+        without a cutout has no such signal: its bars must then read the same a second apart."""
         deadline = time.monotonic() + timeout
-        last = self.bars()
+        previous = None
         while True:
-            time.sleep(0.5)
-            now = self.bars()
-            if now == last:
-                return now
+            windows = self.display_dump()
+            bars = bars_at(windows, self.display_width())
+            cutout = cutout_top(windows)
+            if cutout and bars[0] == cutout:
+                return bars
+            if not cutout and bars == previous:
+                return bars
             if time.monotonic() > deadline:
-                raise PhoneError(f"the system bars never settled after resizing: {last} then {now}")
-            last = now
+                raise PhoneError(f"the system bars never settled after resizing: {bars} (cutout {cutout})")
+            previous = bars
+            time.sleep(0.5 if cutout else 1.0)
 
     def wait_still(self, settle: float = 0.4, timeout: float = 8) -> None:
         """Wait until nothing moves between the system bars: two screenshots `settle` seconds apart that match (the

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 18:08:55.348068
-Revised: 2026/12/20 17:53:00.296067
+Revised: 2026/12/22 03:12:07.321557
 
 Android's own parts of the shell, on the phone: the back key, the phone's dark mode switched with the app open, the
 log file, and the app removed from Recents.
@@ -103,7 +103,7 @@ def test_a_new_system_theme_keeps_the_app_running(shown):
     theme = f'{{"{key}.system_palette":"B1611C","{key}.accent_color":"B1611C","{key}.color_source":"preset"}}'
     shown.phone.run("logcat", "-b", "events", "-c")
     try:
-        shown.phone.shell("settings", "put", *setting, f"'{theme}'")
+        shown.phone.shell("settings", "put", *setting, theme)  # shell() quotes the value itself
         for _ in range(50):
             if "configuration_changed" in shown.phone.run("logcat", "-d", "-b", "events"):
                 break
@@ -113,7 +113,7 @@ def test_a_new_system_theme_keeps_the_app_running(shown):
         shown.page.wait_for_timeout(3000)  # Android recreates an activity within a second of the change
         assert shown.phone.shell("pidof", package, check=False).strip() == pid, "the new theme ended the app"
     finally:
-        restore = ("delete", *setting) if before == "null" else ("put", *setting, f"'{before}'")
+        restore = ("delete", *setting) if before == "null" else ("put", *setting, before)
         shown.phone.shell("settings", *restore)
 
 
