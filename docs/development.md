@@ -1376,6 +1376,24 @@ portrait, commit it with the list, push to `main`. Never move or rename either f
 addresses. Once the API lists a leader its record wins, and the log says to take the entry out. Don't add its set id to `sources`: installed
 apps then still sync the set when the API gets it.
 
+**The daily job adds those leaders by itself.** `timtapper-leaders official` (`crates/tools/leaders/src/official_job.rs`)
+reads Bandai's card list: the set menu on its newest page, then the pages of the newest two boosters and the newest two
+starter decks (one page at a time, two seconds apart). `bandai.rs` reads a set's leaders by the page's card blocks (the line
+that says LEADER, the name, the colour); parallel pictures are skipped, a page with no card or a cut-off card is an
+error, and a page with cards and no leader is an empty result. `official_update.rs` then writes the leaders the card API
+lacks into `official_leaders.json` (taking out the ones it lists now), makes their portraits with the default crop,
+and writes the portraits before the list. `--dry-run` shows the plan and writes nothing.
+`.github/workflows/official-leaders.yml` runs it every day at 05:17 UTC on GitHub's runners (`--direct`, which the tool
+refuses anywhere but a GitHub runner: a developer's machine always goes through the proxy). Its `packaging/official_pr.sh`
+opens a pull request on a branch of the day with every new portrait shown, so a person checks the faces
+(`portrait_crops.json`) before merging. The repository must allow Actions to open pull requests (Settings › Actions ›
+General › Workflow permissions), or the job's last step fails. Checked on 2026-12-22: a dry run through Tor read Bandai's
+menu and the newest sets' pages without a parse error. The card API (`optcgapi.com`) refused the Tor route from this
+machine ("cannot complete SOCKS5 connection"), so the comparison with the API has run only in the tests (fake API) and
+will first run live on GitHub's runners, which fetch directly. Fixtures are in `crates/tools/leaders/tests/golden/bandai`,
+saved from the live pages (the "no leader" page is the OP-18 page with its leader blocks taken out). The workflow itself
+is untested on GitHub until its first scheduled run.
+
 It fetches only through a `socks5h://` proxy (Tor's, for one; `TIMTAPPER_PROXY` instead of `--proxy`), never from
 this machine's own address, and refuses to run without one: `socks5h` also leaves the name lookups to the proxy.
 `crates/platform/catalog_fetch/tests/fetch/proxy.rs` proves it with a stub SOCKS5 proxy: every request reaches it with

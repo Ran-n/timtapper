@@ -20,6 +20,10 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Standings show the players' names (imported events get them at their next refresh); a hidden row says "Hidden player"
 - Importing one TCG+ event no longer waits for the list or for Import all to finish: the row shows Importing…, then Imported with Open, and the list stays on screen (a reload keeps its rows under Updating…)
 
+### Added
+
+- Leaders of Bandai's newest sets reach the app within a day: a daily job reads the new sets and opens a pull request, with each new portrait shown, so a person checks the faces before they go out
+
 ### Changed
 
 - CI: GitHub builds the Android app (unsigned, release configuration) and starts it on an emulator, which fails when the first screen isn't drawn
