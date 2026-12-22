@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:41.771305
-+ Revised: 	2026/12/21 15:20:56.071681
++ Revised: 	2026/12/22 17:06:03.453717
 */
 
 //! The clock, the same on every target (on the web, the browser's): the time now for stamps (a backup's
@@ -26,6 +26,19 @@ pub fn now_iso_utc() -> String {
 #[must_use]
 pub fn today_local() -> String {
     ZonedDateTime::now().strftime("%Y-%m-%d").to_string()
+}
+
+/// Seconds from now until the next local midnight; `None` when the time zone can't say where midnight falls.
+#[must_use]
+pub fn secs_until_midnight() -> Option<u64> {
+    let now = ZonedDateTime::now();
+    let start = now.date().tomorrow().ok()?.at(0, 0, 0, 0);
+    let midnight = TimeZone::system()
+        .to_ambiguous_zoned_datetime(start)
+        .compatible()
+        .ok()?;
+    let secs = midnight.timestamp().as_second() - now.timestamp().as_second();
+    u64::try_from(secs).ok()
 }
 
 /// Now in the local time zone to the second, e.g. `2026-12-02 10:15:00`, as a log line starts.
@@ -55,6 +68,12 @@ pub fn unix_of_utc_stamp(stamp: &str) -> Option<i64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn midnight_is_within_a_day_and_a_day_long_at_most_with_a_daylight_change() {
+        let secs = secs_until_midnight().expect("the system's time zone knows midnight");
+        assert!((1..=25 * 3600).contains(&secs), "{secs}");
+    }
 
     #[test]
     fn stamps_have_the_python_shape() {

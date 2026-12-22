@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:26.624171
-+ Revised: 	2026/12/19 23:22:41.044076
++ Revised: 	2026/12/22 19:47:45.226741
 */
 
 //! Which events the stats and the events list count: by own leader, event type, set and a name search.
@@ -54,7 +54,8 @@ impl Filters {
                 .set_code
                 .as_deref()
                 .is_none_or(|set| event.set_code.as_deref() == Some(set))
-            && fold(&event.name).contains(&fold(self.query.trim()))
+            && (fold(&event.name).contains(&fold(self.query.trim()))
+                || fold(&event.store).contains(&fold(self.query.trim())))
     }
 }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.504512
-+ Revised: 	2026/12/21 14:27:52.436293
++ Revised: 	2026/12/22 19:47:44.813112
 */
 
 //! Every backup format the Python app wrote reads back, using its own golden files (copied from
@@ -13,6 +13,8 @@ use timtapper_events::{GameResult, Kind};
 const V1: &[u8] = include_bytes!("golden/v1.json");
 const V2: &[u8] = include_bytes!("golden/v2.json");
 const V3: &[u8] = include_bytes!("golden/v3.json");
+const V4: &[u8] = include_bytes!("golden/v4.json");
+const V5: &[u8] = include_bytes!("golden/v5.json");
 
 fn refused(json: &str) -> String {
     parse_backup(json.as_bytes())
@@ -176,10 +178,12 @@ fn event_with_rounds() -> timtapper_events::Event {
             name: "Roronoa Zoro".into(),
         }),
         notes: "rainy".into(),
+        store: String::new(),
         rounds: vec![swiss_round(), bye_round()],
         placement: Some(3),
         players: Some(32),
         dropped: false,
+        finished: false,
         set_code: Some("OP16".into()),
     }
 }
@@ -394,5 +398,54 @@ fn a_file_over_the_size_cap_is_refused_before_it_is_parsed() {
     assert!(
         parse_backup(&vec![b' '; MAX_BYTES]).is_err(),
         "at the cap it is parsed (and is no backup)"
+    );
+}
+
+#[test]
+fn version_4_leaves_finished_to_the_restore() {
+    // a file older than version 5 has no finished state: the restore reads it from the date
+    let events = parse_backup(V4).expect("v4 golden parses");
+    assert!(events.iter().all(|e| e.finished.is_none()));
+}
+
+#[test]
+fn version_5_reads_finished_as_written() {
+    let events = parse_backup(V5).expect("v5 golden parses");
+    assert_eq!(
+        events.iter().map(|e| e.finished).collect::<Vec<_>>(),
+        [Some(true), Some(true)]
+    );
+}
+
+#[test]
+fn a_finished_event_exports_and_reads_back_finished() {
+    let mut event = event_with_rounds();
+    event.finished = true;
+    let file = timtapper_backup::export_backup(
+        std::slice::from_ref(&event),
+        &std::collections::BTreeMap::new(),
+        "2026-12-22T00:00:00Z",
+    )
+    .expect("exports");
+    let back = parse_backup(&file).expect("reads back");
+    assert_eq!(back[0].finished, Some(true), "a finished event stays finished");
+}
+
+#[test]
+fn a_store_exports_and_reads_back_and_an_older_file_has_none() {
+    let mut event = event_with_rounds();
+    event.store = "Sample Store".into();
+    let file = timtapper_backup::export_backup(
+        std::slice::from_ref(&event),
+        &std::collections::BTreeMap::new(),
+        "2026-12-22T00:00:00Z",
+    )
+    .expect("exports");
+    assert_eq!(parse_backup(&file).expect("reads back")[0].store, "Sample Store");
+    assert!(
+        parse_backup(V4)
+            .expect("v4 golden parses")
+            .iter()
+            .all(|e| e.store.is_empty())
     );
 }

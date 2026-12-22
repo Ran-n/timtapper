@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 12:00:00.000000
-+ Revised: 	2026/12/22 17:17:31.427560
++ Revised: 	2026/12/22 21:12:20.459744
 */
 
 //! The set an imported TCG+ event gets: the set its day falls in (`set_on`, as a hand-made event gets it), and the
@@ -101,6 +101,8 @@ mod tests {
             placement: None,
             players: None,
             dropped: false,
+            finished: false,
+            store: String::new(),
             set_code: None,
             rounds: Vec::new(),
         }

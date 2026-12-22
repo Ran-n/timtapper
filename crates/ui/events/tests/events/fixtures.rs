@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:22.903912
-+ Revised: 	2026/12/21 14:27:57.451096
++ Revised: 	2026/12/22 19:47:45.950009
 */
 
 //! The events the tests show.
@@ -52,6 +52,7 @@ pub fn locals() -> Event {
         date: "2026-10-05".into(),
         leader: Some(leader("Roronoa Zoro")),
         notes: String::new(),
+        store: String::new(),
         rounds: vec![
             round(1, Kind::Swiss, Some(GameResult::Win)),
             round(2, Kind::Bye, None),
@@ -60,6 +61,7 @@ pub fn locals() -> Event {
         placement: Some(3),
         players: Some(32),
         dropped: false,
+        finished: false,
         set_code: None,
     }
 }

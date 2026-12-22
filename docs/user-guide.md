@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/22 16:19:22.334340
++ Revised: 	2026/12/22 16:45:10.153915
 -->
 
 # User guide
@@ -21,7 +21,14 @@ Battle, team battles, Store Championship, Store Treasure Cup (a cup your store r
 regional-level one), Flagship Battle, Extra Grand Battle, regional, national and World Championship, plus your own
 testing sessions and "other".
 
-Each event has a name, date, your leader, notes, the set it was played in, where you finished and how many played.
+Each event has a name, a store (where it was held: type it, the stores you have used are offered), date, your leader,
+notes, the set it was played in, where you finished and how many played. A TCG+ import fills the store from TCG+'s
+organiser (with the TCG+ tag) and leaves the notes to you. The Events search finds an event by its store too.
+
+An event is **in progress** or **finished**. Tap **Finish event** under the rounds when it is over: a finished event
+shows a "Finished" tag, takes no new rounds (Add round and Add a bye go) and keeps its rounds editable. **Reopen** brings
+them back. Events dated before today finish by themselves when the app opens, unless you reopened them yourself; an
+event you reopened stays open until you finish it again.
 Standings read the way players say them ("Top 4 · #3 of 32", "1st place", "Dropped"); testing sessions have none.
 
 While the event is being played, once you've typed in how many players there are, the event shows which top your
@@ -34,8 +41,9 @@ the field size with the rules' Swiss rounds. The top named is the smallest one (
 the range; once you enter your placement, or drop, it gives way.
 
 **Events gathered from Bandai TCG+** carry a small **TCG+** tag beside each field and round that came from TCG+ (the
-name, type, date, placement and players, a round's result, its table and opponent's name). A field you change by hand
-loses its tag and is kept when TCG+ is read again; your own events, and your own changes, carry no tag. Under the
+name, type, date, placement and players, each game's result, its table and opponent's name). A value you change by hand
+loses only its own tag and is kept when TCG+ is read again; your own events, and your own changes, carry no tag. Dice
+and turn order you enter never remove a result's tag, and never stop TCG+'s results from arriving. Under the
 title, "Last updated from TCG+ 2 h ago" says when the event was last gathered.
 
 - **Leader to fill**: a round TCG+ gave has no opponent's leader (TCG+ doesn't tell it). Tap **Leader to fill** on the

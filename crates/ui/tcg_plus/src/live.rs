@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.331749
-+ Revised: 	2026/12/21 21:22:26.900606
++ Revised: 	2026/12/22 18:26:30.287329
 */
 
 //! The live refresh of a running event (the event screen is open, and the event starts today): it refreshes the
@@ -61,7 +61,7 @@ struct Watching {
 
 /// Checks, posts and waits, until the event is over, the sign-in is gone, or the event isn't running today.
 async fn watch(port: &dyn TcgPlusPort, services: &Services, watching: Watching) {
-    if !running_today(services, watching.id) {
+    if !still_running(services, watching.id) {
         return;
     }
     if port.live_notices() {
@@ -69,7 +69,7 @@ async fn watch(port: &dyn TcgPlusPort, services: &Services, watching: Watching) 
         // is first followed, rather than never; setting it again is harmless when it's already granted or refused
         port.set_live_notices(LiveNotices::On);
     }
-    while running_today(services, watching.id) {
+    while still_running(services, watching.id) {
         match port.live_check(watching.id).await {
             Ok(updates) => {
                 services.refresh();
@@ -126,11 +126,12 @@ async fn in_front() -> bool {
     }
 }
 
-/// Whether the stored event `id` is a TCG+ event starting today.
-fn running_today(services: &Services, id: i64) -> bool {
+/// Whether the stored event `id` is still being followed: a TCG+ event starting today that TCG+ hasn't finished (its
+/// final results, stored as `finished`, end the checks at once).
+fn still_running(services: &Services, id: i64) -> bool {
     services.read(|store| {
         store
             .event(id)
-            .is_ok_and(|event| event.tcg_plus_event_id.is_some() && event.date == today_local())
+            .is_ok_and(|event| event.tcg_plus_event_id.is_some() && event.date == today_local() && !event.finished)
     })
 }

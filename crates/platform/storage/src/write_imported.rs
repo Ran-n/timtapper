@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:44.362478
-+ Revised: 	2026/12/21 15:17:40.530201
++ Revised: 	2026/12/22 19:47:45.541119
 */
 
 //! Storing events gathered from Bandai TCG+: a new one with its rounds, or a refresh merged into the one already stored,
@@ -86,9 +86,9 @@ fn insert_event(conn: &Connection, new: &ImportedEvent) -> Result<i64, StoreErro
     let set_id = optional_set_id(conn, new.set_code.as_deref())?;
     let type_id = event_type_id(conn, new.event_type).map_err(|e| db_error(&e))?;
     conn.execute(
-        "INSERT INTO event (name, event_type_id, date, leader_id, notes, placement, players, dropped, set_id,
-            source, tcg_plus_event_id, refreshed_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+        "INSERT INTO event (name, event_type_id, date, leader_id, notes, placement, players, dropped, finished, store,
+            set_id, source, tcg_plus_event_id, refreshed_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
         params![
             name,
             type_id,
@@ -98,6 +98,8 @@ fn insert_event(conn: &Connection, new: &ImportedEvent) -> Result<i64, StoreErro
             new.placement,
             new.players,
             new.dropped,
+            new.finished,
+            new.store,
             set_id,
             Source::TcgPlus.key(),
             new.tcg_plus_event_id,

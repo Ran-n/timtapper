@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:03.623938
-+ Revised: 	2026/12/21 14:27:51.852309
++ Revised: 	2026/12/22 19:47:44.784734
 */
 
 //! Writing a backup: every event and round as one JSON file, format version 4. Versions 1 to 3 are laid out as the
@@ -32,9 +32,11 @@ struct EventOut<'a> {
     date: &'a str,
     leader: Option<&'a str>,
     notes: &'a str,
+    store: &'a str,
     placement: Option<u32>,
     players: Option<u32>,
     dropped: bool,
+    finished: bool,
     set: Option<&'a str>,
     rounds: Vec<RoundOut<'a>>,
     source: &'static str,
@@ -57,7 +59,7 @@ struct RoundOut<'a> {
     table: Option<&'a str>,
     opponent_name: Option<&'a str>,
     opponent_member: Option<&'a str>,
-    user_set: Vec<&'static str>,
+    user_set: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -101,7 +103,7 @@ fn event_marks(marks: &std::collections::BTreeSet<EventField>) -> Vec<&'static s
     marks.iter().map(|f| f.key()).collect()
 }
 
-fn round_marks(marks: &std::collections::BTreeSet<RoundField>) -> Vec<&'static str> {
+fn round_marks(marks: &std::collections::BTreeSet<RoundField>) -> Vec<String> {
     marks.iter().map(|f| f.key()).collect()
 }
 
@@ -145,9 +147,11 @@ fn event<'a>(ev: &'a Event, standings: &'a [(u32, StandingRow)]) -> EventOut<'a>
         date: &ev.date,
         leader: ev.leader.as_ref().map(|l| l.code.as_str()),
         notes: &ev.notes,
+        store: &ev.store,
         placement: ev.placement,
         players: ev.players,
         dropped: ev.dropped,
+        finished: ev.finished,
         set: ev.set_code.as_deref(),
         rounds: ev.rounds.iter().map(round).collect(),
         source: source_key(ev.source),

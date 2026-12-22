@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.674483
-+ Revised: 	2026/12/15 21:09:47.342804
++ Revised: 	2026/12/22 19:47:45.804518
 */
 
 //! The header's name, type, date and leader (the Python app's (1.5.0) `tests/ui/test_event_view.py`).
@@ -163,4 +163,22 @@ fn a_cleared_date_says_so_in_the_users_language() {
         h.edits.date(&h.event, " ");
     });
     assert!(html.contains(&Lang::Es.translate("The date is required")), "{html}");
+}
+
+#[test]
+fn the_store_field_shows_the_store_and_suggests_the_stores_used() {
+    use timtapper_events::{EventChange, EventStore as _};
+    let (setup, id) = with_event("Locals");
+    let change = EventChange {
+        store: Some("Sample Store".into()),
+        ..EventChange::default()
+    };
+    setup.store.clone().update_event(id, &change).expect("saved");
+    let html = page(&setup, id);
+    assert!(html.contains("data-testid=\"store\""), "{html}");
+    assert!(html.contains("value=\"Sample Store\""), "{html}");
+    assert!(
+        html.contains("<option value=\"Sample Store\""),
+        "the suggestion: {html}"
+    );
 }

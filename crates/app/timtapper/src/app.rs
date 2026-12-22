@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:32.945049
-+ Revised: 	2026/12/21 16:10:27.516773
++ Revised: 	2026/12/22 17:05:52.793195
 */
 
 //! The root component: on the web, first checks that this tab is the one allowed to open the database (another tab
@@ -247,6 +247,8 @@ impl PartialEq for Settings {
 #[component]
 fn Ready(store: Shared, settings: Settings, opening: Opening, unsaved: Option<StoreError>) -> Element {
     let services = use_hook(|| {
+        // the day rule: events dated before today that are still in progress are finished, once the store is open
+        crate::day_rule::finish_past_events(&mut store.0.clone());
         // a broken list (a build mistake, caught by catalog's tests) means every portrait is looked up in the data
         // folder; the start already logged it as an error when installing the leaders
         let bundled = crate::catalog::bundled().map_or_else(
@@ -270,6 +272,9 @@ fn Ready(store: Shared, settings: Settings, opening: Opening, unsaved: Option<St
         }
     });
     use_context_provider(|| services.clone());
+    // the midnight watch of the day rule (native: the web checks the day when it opens)
+    #[cfg(not(target_arch = "wasm32"))]
+    use_hook(|| crate::day_rule::watch_midnight(services.clone()));
     // the Bandai TCG+ port: on the web there is none, so the TCG+ screens show nothing there
     #[cfg(not(target_arch = "wasm32"))]
     crate::tcg_plus::provide(&store.0, &settings.0);

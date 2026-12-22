@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.542269
-+ Revised: 	2026/12/21 14:27:57.329103
++ Revised: 	2026/12/22 17:46:29.570488
 */
 
 //! A game's badges on a round row (the Python app's (1.5.0) `ui/event_view.py`'s `_game_badges`, `_cycler`,
@@ -14,7 +14,11 @@ use timtapper_events::{GameChange, GameResult, Round};
 use timtapper_i18n::fill;
 use timtapper_ui_shared::{ChooserBadge, DieBadge, ResultBadge, ScoreBadge, TurnBadge, use_appearance};
 
-use crate::{cycles::next_in, edits::Edits};
+use crate::{
+    cycles::next_in,
+    edits::Edits,
+    tcg::{Provenance, TcgTag, game_result},
+};
 
 /// What a result badge steps through, back to unknown.
 pub const RESULT_CYCLE: [Option<GameResult>; 3] = [None, Some(GameResult::Win), Some(GameResult::Loss)];
@@ -70,6 +74,12 @@ pub fn GameBadges(round: Round, game_no: u8, edits: Edits, #[props(default)] tag
     let chose = next_chooser(&round, game_no);
     let went = next_in(game.went_first, &TRISTATE_CYCLE);
     let result = next_in(game.result, &RESULT_CYCLE);
+    // a game with no result yet has nothing from TCG+ to tag
+    let result_tag = if game.result.is_some() {
+        game_result(&round, game_no)
+    } else {
+        Provenance::Own
+    };
     let chooser_tip = if round.chose_by_rule(game_no) {
         tr("Who chose the turn order: the previous game's loser — tap to change")
     } else {
@@ -95,6 +105,7 @@ pub fn GameBadges(round: Round, game_no: u8, edits: Edits, #[props(default)] tag
             on_tap: move |()| save(&e3, GameChange { result: Some(result), ..GameChange::default() }),
             ResultBadge { result: game.result }
         }
+        TcgTag { provenance: result_tag }
     }
 }
 

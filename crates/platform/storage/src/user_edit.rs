@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:42.966682
-+ Revised: 	2026/12/21 14:27:42.966682
++ Revised: 	2026/12/22 17:46:27.242558
 */
 
 //! The marks a person's change leaves on an event or round that came from Bandai TCG+ (`user_edit`): one row per field
@@ -15,12 +15,11 @@ use timtapper_events::{Event, EventField, Round, RoundField, Source, StoreError}
 
 use crate::store::db_error;
 
-/// Marks `fields` of event `now` as the person's, when `now` came from TCG+.
+/// Marks `fields` of event `now` as the person's: all of them when `now` came from TCG+, only `finished` when typed by hand.
 pub(crate) fn mark_event(conn: &Connection, now: &Event, fields: &BTreeSet<EventField>) -> Result<(), StoreError> {
-    if now.source == Source::Manual {
-        return Ok(());
-    }
-    for field in fields {
+    // a typed event keeps no marks, except its finished state: the day rule must leave a reopened one open
+    let manual = now.source == Source::Manual;
+    for field in fields.iter().filter(|f| !manual || **f == EventField::Finished) {
         mark(conn, "event", now.id, field.key())?;
     }
     tracing::debug!(
@@ -42,7 +41,7 @@ pub(crate) fn mark_round(
         return Ok(());
     }
     for field in fields {
-        mark(conn, "match", match_id, field.key())?;
+        mark(conn, "match", match_id, &field.key())?;
     }
     tracing::debug!(match_id, marked = fields.len(), "round fields marked as the person's");
     Ok(())

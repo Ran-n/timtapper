@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.772936
-+ Revised: 	2026/12/21 14:27:57.083216
++ Revised: 	2026/12/22 17:06:08.293985
 */
 
 //! The Rust app opens what the Python app left behind. `fixtures/python-0006.db` was built by the Python app's
@@ -88,9 +88,9 @@ fn another_schema_revision_is_refused_and_a_later_one_is_a_newer_versions() {
         conn.execute("UPDATE alembic_version SET version_num = ?1", [revision])
             .expect("set");
     };
+    set("0009");
+    assert!(matches!(SqliteStore::open(&path), Err(StoreError::Newer(r)) if r == "0009"));
     set("0008");
-    assert!(matches!(SqliteStore::open(&path), Err(StoreError::Newer(r)) if r == "0008"));
-    set("0007");
     assert!(SqliteStore::open(&path).is_ok(), "the current revision opens");
     set("0005");
     // an older schema is told to be opened once in the Python app first

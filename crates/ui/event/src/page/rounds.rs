@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 14:06:27.249096
-+ Revised: 	2026/12/15 20:14:29.467091
++ Revised: 	2026/12/22 17:06:11.820441
 */
 
 //! The rounds of the event screen: each round's tile, and the buttons that add one (after picking the opponent) or a
@@ -13,7 +13,9 @@ use dioxus::prelude::*;
 use timtapper_catalog::Leader;
 use timtapper_events::{Event, Kind, ROUNDS_MAX};
 use timtapper_i18n::fill;
-use timtapper_ui_shared::{Action, IconView, PickRequest, Picker, Section, icons, use_appearance, use_picker};
+use timtapper_ui_shared::{
+    Action, IconView, PickRequest, Picker, Section, icons, use_appearance, use_notifier, use_picker,
+};
 
 use crate::{cycles::next_kind, edits::Edits, round_tile::RoundTile};
 
@@ -30,7 +32,48 @@ pub(super) fn Rounds(event: Event, edits: Edits, open: Signal<BTreeSet<u32>>) ->
         for round in event.rounds.clone() {
             RoundTile { key: "{round.round_no}", round, edits: edits.clone(), open }
         }
-        AddRound { kind: next_kind(&event), edits: edits.clone(), room: Room::of(event.rounds.len()) }
+        if event.finished {
+            Finished { edits: edits.clone() }
+        } else {
+            AddRound { kind: next_kind(&event), edits: edits.clone(), room: Room::of(event.rounds.len()) }
+            FinishEvent { edits }
+        }
+    }
+}
+
+/// The button that finishes an event in progress: it takes no more rounds until it is reopened.
+#[component]
+fn FinishEvent(edits: Edits) -> Element {
+    let appearance = use_appearance();
+    let notifier = use_notifier();
+    rsx! {
+        div { class: "centered",
+            button { class: "tonal-button", "data-testid": "finish-event",
+                onclick: move |_| {
+                    if edits.finish() {
+                        notifier.info(appearance.tr("Event finished"));
+                    }
+                },
+                {appearance.tr("Finish event")}
+            }
+        }
+    }
+}
+
+/// A finished event's line: why no round can be added, and the button that reopens it.
+#[component]
+fn Finished(edits: Edits) -> Element {
+    let appearance = use_appearance();
+    rsx! {
+        p { class: "text muted", "data-testid": "event-finished-line",
+            {appearance.tr("This event is finished. Reopen it to add rounds.")}
+        }
+        div { class: "centered",
+            button { class: "text-button", "data-testid": "reopen-event",
+                onclick: move |_| edits.reopen(),
+                {appearance.tr("Reopen")}
+            }
+        }
     }
 }
 

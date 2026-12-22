@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.117571
-+ Revised: 	2026/12/21 15:20:57.022205
++ Revised: 	2026/12/22 17:46:30.349126
 */
 
 //! One round as an expandable tile (the Python app's (1.5.0) `ui/event_view.py`'s `_round_tile`, `_round_label`): the
@@ -12,7 +12,7 @@
 use std::collections::BTreeSet;
 
 use dioxus::prelude::*;
-use timtapper_events::{Kind, Round, RoundField};
+use timtapper_events::{Kind, Round};
 use timtapper_i18n::fill;
 use timtapper_ui_shared::{
     ByePortrait, IconView, LeaderRow, RowLook, icons, leader_of, use_appearance, use_leaders, use_picker,
@@ -22,7 +22,7 @@ use crate::{
     badges::{GameLines, Indicators},
     edits::Edits,
     round_editors::{RoundEditors, open_opponent_picker},
-    tcg::{TcgTag, round_field, round_gathered},
+    tcg::{TcgTag, round_gathered},
 };
 
 /// Round `round`'s tile; `open` holds the round numbers the person opened.
@@ -51,7 +51,6 @@ pub fn RoundTile(round: Round, edits: Edits, open: Signal<BTreeSet<u32>>) -> Ele
                         Opponent { round: round.clone() }
                     }
                     Indicators { round: round.clone(), edits: edits.clone() }
-                    TcgTag { provenance: round_field(&round, RoundField::Games) }
                     if round.kind != Kind::Bye && round.opponent.is_none() {
                         LeaderToFill { round_no, edits: edits.clone() }
                     }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.318893
-+ Revised: 	2026/12/21 14:27:56.872180
++ Revised: 	2026/12/22 17:06:06.742130
 */
 
 //! Opening the database: a file on disk, or (on the web) bytes loaded from the browser's storage.
@@ -14,7 +14,7 @@ use timtapper_events::StoreError;
 use crate::migrate;
 
 /// The schema revision this app reads and writes: 0007, the Python app's 0006 plus the TCG+ import tables and rules.
-pub const SCHEMA_REVISION: &str = "0007";
+pub const SCHEMA_REVISION: &str = "0008";
 
 /// The schema a fresh install starts from: the Python app's at revision 0006, with its seeded lookup rows (then upgraded).
 const SCHEMA: &str = include_str!("schema.sql");
@@ -99,8 +99,11 @@ impl SqliteStore {
             .map_err(|e| StoreError::Incompatible(e.to_string()))?;
         match revision.as_deref() {
             Some(SCHEMA_REVISION) => Ok(Self { conn }),
-            Some("0006") => {
-                migrate::to_0007(&mut conn)?;
+            Some(rev @ ("0006" | "0007")) => {
+                if rev == "0006" {
+                    migrate::to_0007(&mut conn)?;
+                }
+                migrate::to_0008(&mut conn, &timtapper_clock::today_local())?;
                 Ok(Self { conn })
             }
             // revisions are four digits, so a later one sorts after this one

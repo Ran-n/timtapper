@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:04.142854
-+ Revised: 	2026/12/15 11:36:58.322879
++ Revised: 	2026/12/22 19:47:44.843538
 */
 
 //! Changes to events, rounds and games, as the screens ask for them (`events/repository.py`'s `create`, `update`,
@@ -42,8 +42,12 @@ pub struct EventChange {
     pub players: Option<Option<u32>>,
     /// Whether you left before it ended.
     pub dropped: Option<bool>,
+    /// Finished (`true`) or reopened (`false`).
+    pub finished: Option<bool>,
     /// The set it was played in.
     pub set_code: Option<Option<String>>,
+    /// Where it was held.
+    pub store: Option<String>,
 }
 
 /// Where a round is: its event and its number there.

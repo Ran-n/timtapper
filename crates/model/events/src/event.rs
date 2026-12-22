@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.634479
-+ Revised: 	2026/12/21 14:27:52.665540
++ Revised: 	2026/12/22 19:47:44.873041
 */
 
 //! An event, its tier, and the record derived from its rounds.
@@ -85,6 +85,8 @@ pub struct Event {
     pub leader: Option<LeaderRef>,
     /// Free text.
     pub notes: String,
+    /// Where it was held: the store or venue (TCG+'s organiser for an import). At most 120 characters.
+    pub store: String,
     /// Its rounds, in order.
     pub rounds: Vec<Round>,
     /// Where you finished (1 = won); `None` when unknown.
@@ -93,6 +95,8 @@ pub struct Event {
     pub players: Option<u32>,
     /// You left before it ended.
     pub dropped: bool,
+    /// Finished: closed to new rounds (`Reopen` clears it). Past events are finished by the day rule.
+    pub finished: bool,
     /// The set it was played in (its newest legal set, e.g. `"OP16"`).
     pub set_code: Option<String>,
     /// Typed by hand, or gathered from Bandai TCG+.

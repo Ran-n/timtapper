@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:16.416899
-+ Revised: 	2026/12/22 17:17:31.237571
++ Revised: 	2026/12/22 20:51:15.007124
 */
 
 //! The games of a round from TCG+'s counts and result: every case the rounds can show (draws, both-lose, automatic
@@ -105,4 +105,25 @@ fn without_standings_a_round_of_several_games_makes_the_event_best_of_three() {
 #[test]
 fn the_outcome_is_only_used_for_the_end_of_the_event() {
     assert_eq!(finished(1).outcome, Outcome::Finished);
+}
+
+#[test]
+fn a_final_result_makes_the_event_finished_and_a_running_one_is_not() {
+    let done = timtapper_tcg_import::map_event(&finished(1), &crate::helpers::no_leader, &crate::helpers::no_set)
+        .expect("maps");
+    assert!(done.event.finished);
+    let running_event =
+        timtapper_tcg_import::map_event(&running(2), &crate::helpers::no_leader, &crate::helpers::no_set)
+            .expect("maps");
+    assert!(!running_event.event.finished, "running whatever its date");
+}
+
+#[test]
+fn the_organiser_is_the_store_and_the_notes_stay_empty() {
+    let mut event = running(3);
+    event.organizer = Some("Sample Store".into());
+    let mapped =
+        timtapper_tcg_import::map_event(&event, &crate::helpers::no_leader, &crate::helpers::no_set).expect("maps");
+    assert_eq!(mapped.event.store, "Sample Store");
+    assert_eq!(mapped.event.notes, "", "the notes are the person's alone");
 }

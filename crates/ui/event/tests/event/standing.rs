@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:58.055025
-+ Revised: 	2026/12/21 15:20:57.359329
++ Revised: 	2026/12/22 17:06:13.361937
 */
 
 //! The header's standing, set and dropped, and the set following the date (the Python app's (1.5.0)
@@ -79,6 +79,7 @@ fn the_events_set_and_dropped_are_set_in_place() {
         h.edits.event(&EventChange {
             set_code: Some(Some("OP05".into())),
             dropped: Some(true),
+            finished: None,
             ..EventChange::default()
         });
     });

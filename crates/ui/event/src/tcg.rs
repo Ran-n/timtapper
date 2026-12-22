@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:20:00.000000
-+ Revised: 	2026/12/21 16:20:00.000000
++ Revised: 	2026/12/22 17:46:30.667085
 */
 
 //! Where an event's or round's data came from: Bandai TCG+ (tagged "TCG+") or the person (no tag), and how long ago a
@@ -31,10 +31,11 @@ pub fn event_field(event: &Event, field: EventField) -> Provenance {
     gathered(event.source, &event.user_set, &field)
 }
 
-/// Where a round's field came from: TCG+ when the round is gathered and the person hasn't changed the field.
+/// Where game `game_no`'s result came from: TCG+ when the round is gathered and the person hasn't changed that result.
+/// Each game's result has its own mark, so entering dice on a game never takes the tag off its result.
 #[must_use]
-pub fn round_field(round: &Round, field: RoundField) -> Provenance {
-    gathered(round.source, &round.user_set, &field)
+pub fn game_result(round: &Round, game_no: u8) -> Provenance {
+    gathered(round.source, &round.user_set, &RoundField::Results(game_no))
 }
 
 /// Where a round's table and opponent came from. The person never changes those by hand, so the source alone decides.
@@ -121,7 +122,7 @@ pub fn Refreshed(refreshed_at: Option<String>) -> Element {
 
 #[cfg(test)]
 mod tests {
-    use super::{Ago, ago, event_field, round_field};
+    use super::{Ago, ago, event_field};
     use timtapper_events::{EventField, RoundField, Source};
 
     #[test]
@@ -147,8 +148,12 @@ mod tests {
     #[test]
     fn a_round_changed_by_hand_has_no_tag_on_that_field_only() {
         let mut round = crate::fixtures::tcg_round(1);
-        round.user_set.insert(RoundField::Games);
-        assert_eq!(round_field(&round, RoundField::Games), super::Provenance::Own);
-        assert_eq!(round_field(&round, RoundField::Kind), super::Provenance::TcgPlus);
+        round.user_set.insert(RoundField::Results(1));
+        assert_eq!(super::game_result(&round, 1), super::Provenance::Own);
+        assert_eq!(
+            super::game_result(&round, 2),
+            super::Provenance::TcgPlus,
+            "the other games keep theirs"
+        );
     }
 }

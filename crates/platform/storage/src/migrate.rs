@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:40.736599
-+ Revised: 	2026/12/21 14:27:40.736599
++ Revised: 	2026/12/22 17:06:04.884029
 */
 
 //! Upgrading a 0006 database (the Python app's, or a fresh install's schema) to 0007: the rebuild in `migrate_0007.sql`,
@@ -43,6 +43,32 @@ BEGIN DELETE FROM user_edit WHERE entity = 'event' AND entity_id = OLD.id; END;
 CREATE TRIGGER trg_match_deleted_marks AFTER DELETE ON \"match\"
 BEGIN DELETE FROM user_edit WHERE entity = 'match' AND entity_id = OLD.id; END;
 ";
+
+/// The 0008 changes (`migrate_0008.sql`).
+const REVISION_0008: &str = include_str!("migrate_0008.sql");
+
+/// Upgrades `conn` from 0007 to 0008 in one transaction. `today` (the local day, `YYYY-MM-DD`) finishes every event
+/// dated before it: past events arrive closed, and events of today or later stay in progress.
+///
+/// # Errors
+/// [`StoreError::Database`] when the upgrade is refused; nothing is changed.
+pub(crate) fn to_0008(conn: &mut Connection, today: &str) -> Result<(), StoreError> {
+    let tx = conn
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(|e| db_error(&e))?;
+    let finished = tx
+        .execute_batch(REVISION_0008)
+        .and_then(|()| tx.execute("UPDATE event SET finished = 1 WHERE date < ?1", [today]));
+    if let Err(e) = finished {
+        tracing::error!(error = %e, "upgrade to schema revision 0008 refused: nothing changed");
+        return Err(StoreError::Database(format!(
+            "the database could not be upgraded to schema revision 0008, so nothing changed: {e}"
+        )));
+    }
+    tx.commit().map_err(|e| db_error(&e))?;
+    tracing::info!("database upgraded to schema revision 0008");
+    Ok(())
+}
 
 /// Upgrades `conn` from 0006 to 0007. Foreign keys are off while the tables are rebuilt and on again afterwards,
 /// whether the upgrade worked or not.

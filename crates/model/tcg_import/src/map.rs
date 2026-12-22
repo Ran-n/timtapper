@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:01:11.978633
-+ Revised: 	2026/12/22 17:46:54.503054
++ Revised: 	2026/12/22 20:51:14.960802
 */
 
 //! The event: its name, type, date, store, players, placement, whether the player dropped, and the leader, mapped
@@ -119,11 +119,13 @@ pub fn map_event(
         event_type: event_type_of(input.series_title.as_deref()),
         date,
         leader: leader_of(input, known_leader),
-        notes: non_blank(input.organizer.as_deref()).unwrap_or_default(),
+        notes: String::new(),
+        store: non_blank(input.organizer.as_deref()).unwrap_or_default(),
         placement: placement_of(input, players),
         players,
         dropped: dropped_of(input, input.rounds.len()),
         set_code,
+        finished: input.outcome == Outcome::Finished,
         rounds: rounds.rounds,
     };
     Ok(Mapped {

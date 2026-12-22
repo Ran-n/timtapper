@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:45.643016
-+ Revised: 	2026/12/21 14:27:45.643016
++ Revised: 	2026/12/22 17:46:28.752909
 */
 
 //! The person's marks: a field is marked when a change really changes it, on a gathered row only, and never twice over.
@@ -98,7 +98,10 @@ fn a_round_change_marks_the_kind_opponent_and_games_it_changes() {
             },
         )
         .expect("corrected");
-    assert_eq!(game.user_set, BTreeSet::from([RoundField::Opponent, RoundField::Games]));
+    assert_eq!(
+        game.user_set,
+        BTreeSet::from([RoundField::Opponent, RoundField::Results(1)])
+    );
 }
 
 #[test]

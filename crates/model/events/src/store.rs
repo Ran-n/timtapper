@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.870429
-+ Revised: 	2026/12/22 17:17:31.187932
++ Revised: 	2026/12/22 20:51:14.818421
 */
 
 //! What the app asks of the storage that keeps its events. The platform layer implements it with `SQLite`.
@@ -77,6 +77,13 @@ pub trait EventStore {
     /// [`StoreError::Database`] when the write fails.
     fn fill_set_code(&mut self, id: i64, code: &str) -> Result<bool, StoreError>;
 
+    /// Finishes every event dated before `today` (`YYYY-MM-DD`, the local day) that is still in progress and that the
+    /// person hasn't finished or reopened by hand. Returns how many. Not a user edit: the day rule, not the person.
+    ///
+    /// # Errors
+    /// [`StoreError::Database`] when the write is refused; nothing is changed.
+    fn finish_past_events(&mut self, today: &str) -> Result<usize, StoreError>;
+
     /// Deletes an event with its rounds and games.
     ///
     /// # Errors
@@ -112,6 +119,12 @@ pub trait EventStore {
     /// # Errors
     /// [`StoreError::Database`].
     fn names_of_type(&self, event_type: EventType, except: Option<i64>) -> Result<Vec<String>, StoreError>;
+
+    /// The stores events were held at, the most used first (ties by name), for the suggestions while one is typed.
+    ///
+    /// # Errors
+    /// [`StoreError::Database`] when the read fails.
+    fn stores_used(&self) -> Result<Vec<String>, StoreError>;
 
     /// Your leader in the latest event that notes one: the default for a new event.
     ///

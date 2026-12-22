@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:36.758836
-+ Revised: 	2026/12/21 14:43:30.717981
++ Revised: 	2026/12/22 17:46:25.707247
 */
 
 //! Version 4 of the backup: the Bandai TCG+ fields (where a row came from, the person's marks, each round's standings)
@@ -69,7 +69,15 @@ fn a_round_gathered_without_its_leader_reads_as_leader_to_fill() {
     assert_eq!(round.origin.table_no.as_deref(), Some("12"));
     assert_eq!(round.origin.opponent_name.as_deref(), Some("Sample Player"));
     assert_eq!(round.origin.opponent_member.as_deref(), Some("1000001"));
-    assert_eq!(round.origin.user_set, BTreeSet::from([RoundField::Games]));
+    assert_eq!(
+        round.origin.user_set,
+        BTreeSet::from([
+            RoundField::TurnOrder(1),
+            RoundField::TurnOrder(2),
+            RoundField::TurnOrder(3)
+        ]),
+        "a version 4 games mark is the turn order of each game"
+    );
 }
 
 #[test]

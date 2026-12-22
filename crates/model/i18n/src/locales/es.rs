@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/22 17:02:10.313329
++ Revised: 	2026/12/22 20:51:14.865746
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -25,6 +25,7 @@ pub static ES: &[(&str, &str)] = &[
     ("About", "Acerca de"),
     ("Add a bye", "Añadir un bye"),
     ("Add round", "Añadir ronda"),
+    ("Add the store", "Añade la tienda"),
     ("All event types", "Todos los tipos de evento"),
     ("All leaders", "Todos los líderes"),
     ("All sets", "Todos los sets"),
@@ -141,6 +142,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Event", "Evento"),
     ("Event #{n}", "Evento #{n}"),
     ("Event deleted", "Evento borrado"),
+    ("Event finished", "Evento terminado"),
     ("Event name", "Nombre del evento"),
     ("Event type", "Tipo de evento"),
     ("Events", "Eventos"),
@@ -160,6 +162,8 @@ pub static ES: &[(&str, &str)] = &[
     ("Fewer losses", "Menos derrotas"),
     ("Fewer wins", "Menos victorias"),
     ("Filters", "Filtros"),
+    ("Finish event", "Terminar evento"),
+    ("Finished", "Terminado"),
     ("Flagship #{n}", "Flagship #{n}"),
     ("Flagship Battle", "Flagship Battle"),
     ("From TCG+", "Desde TCG+"),
@@ -182,6 +186,7 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("Imported", "Importado"),
     ("Importing…", "Importando…"),
+    ("In progress", "En curso"),
     ("Installing Timtapper {version}…", "Instalando Timtapper {version}…"),
     ("L", "D"),
     ("Language", "Idioma"),
@@ -314,6 +319,7 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("Remove", "Quitar"),
     ("Remove noted games?", "¿Quitar partidas anotadas?"),
+    ("Reopen", "Reabrir"),
     ("Report a problem", "Informar de un problema"),
     ("Restart now", "Reiniciar ahora"),
     ("Restore", "Restaurar"),
@@ -386,6 +392,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Standings", "Clasificación"),
     ("Stats", "Estadísticas"),
     ("Stop skipping {version}", "Dejar de omitir {version}"),
+    ("Store", "Tienda"),
     ("Store Championship", "Store Championship"),
     ("Store Championship #{n}", "Store Championship #{n}"),
     ("Store Treasure Cup", "Store Treasure Cup"),
@@ -484,6 +491,10 @@ pub static ES: &[(&str, &str)] = &[
     (
         "This event has {max} rounds, the most it can hold.",
         "Este evento tiene {max} rondas, el máximo que admite.",
+    ),
+    (
+        "This event is finished. Reopen it to add rounds.",
+        "Este evento está terminado. Reábrelo para añadir rondas.",
     ),
     (
         "This round and its notes will be removed.",

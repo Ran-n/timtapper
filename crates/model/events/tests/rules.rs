@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.927322
-+ Revised: 	2026/12/21 14:27:54.842473
++ Revised: 	2026/12/22 19:47:45.057783
 */
 
 //! The round and event rules ported from `events/domain.py`: results, turn-order choice and records.
@@ -52,10 +52,12 @@ fn event(rounds: Vec<Round>) -> Event {
         date: "2026-10-05".into(),
         leader: None,
         notes: String::new(),
+        store: String::new(),
         rounds,
         placement: None,
         players: None,
         dropped: false,
+        finished: false,
         set_code: None,
     }
 }

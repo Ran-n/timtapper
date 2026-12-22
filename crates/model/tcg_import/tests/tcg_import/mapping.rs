@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:16.633659
-+ Revised: 	2026/12/22 17:46:55.745054
++ Revised: 	2026/12/22 20:51:15.055952
 */
 
 //! The event's fields: name, type, date, store, players, placement, dropped, leader, and the rounds' kinds.
@@ -20,7 +20,8 @@ fn an_event_takes_its_series_title_store_date_and_type() {
     assert_eq!(event.name, "Store A");
     assert_eq!(event.event_type.key(), "regional");
     assert_eq!(event.date, "2026-12-13");
-    assert_eq!(event.notes, "Store A", "the store is kept in the notes");
+    assert_eq!(event.store, "Store A", "the store is the store field, not the notes");
+    assert_eq!(event.notes, "", "the notes are the person's alone");
     assert_eq!(event.players, Some(57), "no standings: the applicants count");
     assert_eq!(event.set_code, None);
 }

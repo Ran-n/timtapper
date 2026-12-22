@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/22 12:38:14.128181
++ Revised: 	2026/12/22 20:51:14.703736
 -->
 
 # Changelog
@@ -12,15 +12,30 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [Unreleased]
 
+### Added
+
+- Events can be finished: **Finish event** closes an event to new rounds (no Add round or Add bye) and shows a
+  "Finished" tag on the event and its list card; **Reopen** undoes it. Past events finish by themselves when the app
+  opens, unless you reopened them by hand.
+- Backups: version 5 carries each event's finished state; versions 1 to 4 still restore (finished is read from the date).
+
 ### Fixed
 
 - Imported events get short names without the game, the type or the date, which the card already shows (the From TCG+ list too)
 - Imported TCG+ events get their set from their date, including the ones imported before this version
 - Standings show the players' names (imported events get them at their next refresh); a hidden row says "Hidden player"
 - Importing one TCG+ event no longer waits for the list or for Import all to finish: the row shows Importing…, then Imported with Open, and the list stays on screen (a reload keeps its rows under Updating…)
+- Entering dice on a game of an imported round no longer hides TCG+'s results, so later games still arrive from TCG+.
 
 ### Changed
 
+- Each value from TCG+ keeps its own TCG+ tag: each game's result, the table line, and the event's own fields. Changing a
+  value by hand removes only its tag. The round-level tag is gone. On a 2.6.0 import a changed result may be replaced by
+  TCG+'s on the next refresh, since TCG+'s result is the official one.
+- Imported TCG+ events close themselves when TCG+ publishes the final results; a running one stays open past midnight.
+- Events have a Store field under the name, with suggestions from the stores you have used. TCG+ imports fill it from the organiser instead of the notes, and earlier imports are moved over (their notes are kept if you edited them).
+- The database moves to schema revision 0008 when this version first opens it (an event's finished state; past events
+  arrive finished).
 - CI: the Rust checks move into `packaging/ci.sh` (`bash packaging/ci.sh rust`), the same script GitHub's `check` and GitLab's job run for the Python checks (`… python`). `bash packaging/ci.sh` runs them on the PC before a push
 
 ## [2.6.0] — 2026-12-22

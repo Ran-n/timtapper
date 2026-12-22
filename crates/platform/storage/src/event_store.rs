@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.038173
-+ Revised: 	2026/12/22 17:17:31.307474
++ Revised: 	2026/12/22 20:51:15.085317
 */
 
 //! The events model's [`EventStore`] on SQLite. Every write runs in one transaction: a refused or failed change
@@ -81,6 +81,29 @@ impl EventStore for SqliteStore {
 
     fn delete_event(&mut self, id: i64) -> Result<(), StoreError> {
         self.in_transaction(|tx| write_event::delete(tx, id))
+    }
+
+    fn stores_used(&self) -> Result<Vec<String>, StoreError> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT store FROM event WHERE store <> '' GROUP BY store ORDER BY count(*) DESC, store LIMIT 20")
+            .map_err(|e| db_error(&e))?;
+        let rows = stmt.query_map([], |r| r.get(0)).map_err(|e| db_error(&e))?;
+        rows.collect::<Result<_, _>>().map_err(|e| db_error(&e))
+    }
+
+    fn finish_past_events(&mut self, today: &str) -> Result<usize, StoreError> {
+        let finished = self.in_transaction(|tx| {
+            tx.execute(
+                "UPDATE event SET finished = 1 WHERE finished = 0 AND date < ?1 AND tcg_plus_event_id IS NULL
+                 AND NOT EXISTS (SELECT 1 FROM user_edit u
+                    WHERE u.entity = 'event' AND u.entity_id = event.id AND u.field = 'finished')",
+                [today],
+            )
+            .map_err(|e| db_error(&e))
+        })?;
+        tracing::info!(finished, "past events finished by the day rule");
+        Ok(finished)
     }
 
     fn add_round(&mut self, event_id: i64, new: &NewRound) -> Result<Round, StoreError> {
