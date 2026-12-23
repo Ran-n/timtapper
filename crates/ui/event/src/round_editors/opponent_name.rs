@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 00:48:48.001742
-+ Revised: 	2026/12/23 00:59:27.846988
++ Revised: 	2026/12/23 08:21:37.378265
 */
 
 //! The opponent's name field of an opened round (item 47): saved when it is left changed, with suggestions from the
@@ -27,34 +27,32 @@ pub fn OpponentNameField(round: Round, edits: Edits) -> Element {
     let tr = |s: &str| appearance.tr(s);
     let round_no = round.round_no;
     let stored = round.opponent_name.clone().unwrap_or_default();
-    let mut typed = use_signal(|| stored.clone());
+    let saved = use_saved_text(
+        stored.clone(),
+        str::trim,
+        Callback::new(move |name: String| edits.round_opponent_name(round_no, &name)),
+    );
+    // the field's value is the text as typed: a value bound to the stored name alone is reset by each re-render
+    let typed = saved.text();
     let options = match services.read(EventStore::opponent_names) {
-        Ok(counts) => name_suggestions(&counts, &typed.read(), SUGGESTIONS),
+        Ok(counts) => name_suggestions(&counts, &typed, SUGGESTIONS),
         Err(error) => {
             tracing::warn!(target: "timtapper::store", %error, "opponent name suggestions not read");
             Vec::new()
         }
     };
     let list = format!("opponent-suggestions-{round_no}");
-    let saved = use_saved_text(
-        stored.clone(),
-        str::trim,
-        Callback::new(move |name: String| edits.round_opponent_name(round_no, &name)),
-    );
     rsx! {
         label { class: "field", "data-testid": "opponent-name-field",
             span { class: "field-label", {tr("Opponent's name")} }
             TcgTag { provenance: name_provenance(&round) }
             input {
                 list: "{list}",
-                value: "{stored}",
+                value: "{typed}",
                 placeholder: tr("Add the opponent's name"),
                 "aria-label": tr("Opponent's name"),
                 "data-testid": "opponent-name-input",
-                oninput: move |e| {
-                    typed.set(e.value());
-                    saved.typing(e.value());
-                },
+                oninput: move |e| saved.typing(e.value()),
                 onchange: move |e| saved.keep(&e.value()),
             }
             datalist { id: "{list}",

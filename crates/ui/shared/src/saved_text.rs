@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 14:06:27.501453
-+ Revised: 	2026/12/15 19:15:19.109790
++ Revised: 	2026/12/23 08:23:42.322695
 */
 
 //! A text field's saving. The text is saved when the person leaves the field, and also when the screen goes away with
@@ -25,6 +25,13 @@ impl SavedText {
     /// Records the text as typed (the field's input); nothing is saved yet.
     pub fn typing(mut self, text: String) {
         self.typed.set(text);
+    }
+
+    /// The text the field shows now: the typed text, or the kept one after a refused save. A field whose value is bound
+    /// to this keeps what the person typed.
+    #[must_use]
+    pub fn text(self) -> String {
+        self.typed.read().clone()
     }
 
     /// Saves `text`, normalised, when it differs from the last text kept.

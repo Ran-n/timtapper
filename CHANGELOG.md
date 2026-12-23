@@ -39,6 +39,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Fixed
 
 - A tap at the edges of the screen beside an open dropdown (Event type, Set) now closes its list; before, a strip at each side did not count as outside.
+- The opponent's name typed in a round stays as typed (it was cleared by each keystroke), and the next round suggests it, without accents.
 - A Windows system notification is no longer refused as "Element not found" when the app's id has not been registered by a toast yet (the first one after the Start-menu shortcut is written); the toast registers the id and shows.
 - An update whose files don't verify on one forge is skipped for the next release that does (the other forge's, or an older one), instead of failing the update
 - The leader picker's search starts empty after you pick a leader, so filling round after round needs no clearing
