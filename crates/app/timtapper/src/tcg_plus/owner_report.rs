@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 16:42:26.210398
-+ Revised: 	2026/12/22 16:56:32.044167
++ Revised: 	2026/12/23 07:25:12.553730
 */
 
 //! What the owner tells the rest of the app: the account cached for offline use, the leader check the importer makes,
@@ -49,6 +49,7 @@ pub(super) fn report(link: Link) -> impl Fn(&Progress) + 'static {
             done: progress.done,
             skipped: progress.skipped,
             current: progress.current.and_then(|id| titles.get(&id).cloned()),
+            checking: progress.checking,
         };
         link.reporter.progress(view);
     }

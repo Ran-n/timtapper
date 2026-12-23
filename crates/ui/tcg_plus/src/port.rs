@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.429634
-+ Revised: 	2026/12/23 04:24:58.871447
++ Revised: 	2026/12/23 07:48:06.005735
 */
 
 //! What the TCG+ screens ask of the app: the sign-in, the listing, the import run and the live refresh. The app does
@@ -87,6 +87,8 @@ pub struct RunView {
     pub skipped: usize,
     /// The title of the event being imported, when one is.
     pub current: Option<String>,
+    /// The events set aside to be checked and not yet answered (the run's line says how many, item 58).
+    pub checking: usize,
 }
 
 impl RunView {
@@ -99,6 +101,7 @@ impl RunView {
             done: 0,
             skipped: 0,
             current: None,
+            checking: 0,
         }
     }
 }

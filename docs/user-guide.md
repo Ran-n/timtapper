@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/23 02:16:46.628939
++ Revised: 	2026/12/23 07:48:06.083802
 -->
 
 # User guide
@@ -108,9 +108,12 @@ A question the app can't answer (follow-up questions, an unknown kind) opens the
   imported event's ⋮ menu and pick **Merge with an event I added by hand…**: the hand-made events of that day are listed
   with **Merge** and **Not the same**. Merge makes them one event as described below and Undo (From TCG+) brings both
   back; **Not the same** keeps the two apart, remembers it, and removes the tag. The tag also goes once they are merged.
+  A merge made this way lands you on the hand-made event, with **Undo merge** at the top of its screen: it puts both
+  events back as they were, and goes when you leave that screen (From TCG+ keeps its own Undo).
 - **Import all and events you may already have:** an event of a day on which you have a hand-made event is not
   imported by Import all. It is listed under **Check these** at the top of From TCG+; import it there to get the
-  merge question, as above.
+  merge question, as above. Import all's progress line ends with "· N to check" when N events were set aside, while
+  it runs and when it finishes, so you know how many are waiting there.
 - **Merge with an event you added by hand:** if you already added the event by hand on the same day, "Import" asks
   "You already added this event by hand. Merge them?" with each such event's name, date, leader and rounds, and what
   a merge changes (a round whose result differs, a round that is added). **Merge** makes the hand-made event the TCG+

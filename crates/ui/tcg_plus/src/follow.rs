@@ -1,26 +1,27 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 00:38:57.106277
-+ Revised: 	2026/12/23 00:51:56.990557
++ Revised: 	2026/12/23 03:25:38.490921
 */
 
 //! The live follower (item 52), mounted once at the app's root so it runs on any screen (and in the background on
 //! Windows): each fifteen minutes it reads the entered TCG+ events, imports those starting today (asking first when a
 //! hand-made event may be one), and every running stored event is checked every `LIVE_EVERY`, posting its round and
-//! end notices. The event screen only shows that it follows (`LiveWatch`); it never checks by itself.
+//! end notices. The event screen only shows that it follows (`LiveWatch`); it never checks by itself. The decisions
+//! are in `driver.rs`; this file is the Dioxus side: the store, the notices, the clock and the wait.
 
 use std::rc::Rc;
 
 use dioxus::prelude::*;
 use timtapper_clock::{now_unix, today_local};
 use timtapper_events::EventStore;
-use timtapper_tcg_import::ImportReason;
-use timtapper_ui_shared::{Appearance, Notifier, Services, use_appearance, use_notifier, use_services};
+use timtapper_ui_shared::{Appearance, LocalFuture, Notifier, Services, use_appearance, use_notifier, use_services};
 
+use crate::driver::{Clock, Follower, Note, Surface};
 use crate::front_override;
 use crate::labels::live_text;
-use crate::port::{ImportAnswer, LiveNotices, LiveUpdate, TcgPlusPort, TcgRow, port};
-use crate::schedule::{IDLE, Schedule, running_today};
+use crate::port::{LiveUpdate, TcgPlusPort, port};
+use crate::schedule::running_today;
 
 /// The stored events being followed now, shared with the event screens (`LiveWatch` reads it).
 #[derive(Clone, Copy)]
@@ -33,6 +34,19 @@ struct Host {
     appearance: Appearance,
     services: Services,
     following: Signal<Vec<i64>>,
+}
+
+/// The system clock, read at each use.
+struct SystemClock;
+
+impl Clock for SystemClock {
+    fn now(&self) -> i64 {
+        now_unix()
+    }
+
+    fn today(&self) -> String {
+        today_local()
+    }
 }
 
 /// Starts the follower at the app's root; renders nothing. Without a port (the web) it does nothing.
@@ -52,130 +66,63 @@ pub fn LiveFollower() -> Element {
     use_effect(move || {
         let (port, host) = (Rc::clone(&port), host.clone());
         spawn(async move {
-            follow(port.as_ref(), host).await;
+            follow(port, host).await;
         });
     });
     rsx! {}
 }
 
-/// The follower's loop: one tick of work, then the wait the state asks for. Nothing is called while signed out.
-async fn follow(port: &dyn TcgPlusPort, host: Host) {
-    let mut schedule = Schedule::default();
-    let mut permitted = false;
+/// The follower's loop: one step of work, then the wait the step asks for.
+async fn follow(port: Rc<dyn TcgPlusPort>, host: Host) {
+    let mut follower = Follower::new(Rc::clone(&port), host, SystemClock);
     loop {
-        let now = now_unix();
-        let (running, wait) = if port.signed_in() {
-            let running = tick(port, &host, &mut schedule, now).await;
-            if !permitted && !running.is_empty() && port.live_notices() {
-                // the system permission for notices (Android 13+) is asked once, when an event is first followed
-                port.set_live_notices(LiveNotices::On);
-                permitted = true;
-            }
-            let wait = schedule.next_wait(now, &running);
-            (running, wait)
-        } else {
-            (Vec::new(), IDLE)
-        };
-        host.following.clone().set(running);
+        let wait = follower.step().await;
         port.wait(wait).await;
     }
 }
 
-/// One tick: the entered events when due, then every running event that is due. Returns the events running today.
-async fn tick(port: &dyn TcgPlusPort, host: &Host, schedule: &mut Schedule, now: i64) -> Vec<i64> {
-    if schedule.entered_due(now) {
-        entered_check(port, host, schedule).await;
-        schedule.entered_checked(now);
+impl Surface for Host {
+    fn running(&self, today: &str) -> Vec<i64> {
+        self.services.read(|store| {
+            store
+                .events()
+                .map(|events| running_today(&events, today))
+                .unwrap_or_default()
+        })
     }
-    let running = host.services.read(|store| {
-        store
-            .events()
-            .map(|events| running_today(&events, &today_local()))
-            .unwrap_or_default()
-    });
-    for event in running.iter().copied() {
-        if schedule.live_due(event, now) {
-            live_check(port, host, schedule, event).await;
-        }
-    }
-    running
-}
 
-/// Reads the entered events and imports those starting today that aren't stored yet (once each per session when asked).
-async fn entered_check(port: &dyn TcgPlusPort, host: &Host, schedule: &mut Schedule) {
-    let rows = match port.entered_today().await {
-        Ok(rows) => rows,
-        Err(reason) => {
-            tracing::warn!(?reason, "TCG+ entered events not read; trying again later");
-            return;
-        }
-    };
-    let fresh: Vec<TcgRow> = rows
-        .into_iter()
-        .filter(|row| row.stored.is_none() && !schedule.was_asked(row.tcg_id))
-        .collect();
-    for row in &fresh {
-        import_found(port, host, schedule, row).await;
+    fn publish(&self, following: Vec<i64>) {
+        let mut signal = self.following;
+        signal.set(following);
     }
-}
 
-/// Imports one event of today: stored (noted), or asked about (noted once) when a hand-made event may be it.
-async fn import_found(port: &dyn TcgPlusPort, host: &Host, schedule: &mut Schedule, row: &TcgRow) {
-    match port.import_one(row.tcg_id).await {
-        Ok(ImportAnswer::Stored(_)) => {
-            host.services.refresh();
-            let text = host
-                .appearance
-                .with_tr(|tr| format!("{}: {}", tr("Imported"), row.title));
-            host.notifier.info(text);
-        }
-        Ok(ImportAnswer::Ask(_)) => {
-            schedule.asked(row.tcg_id);
-            host.notifier
-                .info(host.appearance.tr("Your TCG+ event today may already be here: merge?"));
-        }
-        Err(reason) => tracing::warn!(?reason, "TCG+ event of today not imported"),
+    fn refresh(&self) {
+        self.services.refresh();
     }
-}
 
-/// One live check of a running event: its new rounds and end are posted; a failed check is tried again at the next due
-/// time (the owner paces every call).
-async fn live_check(port: &dyn TcgPlusPort, host: &Host, schedule: &mut Schedule, event: i64) {
-    match port.live_check(event).await {
-        Ok(updates) => {
-            host.services.refresh();
-            let ended = updates.iter().any(|update| matches!(update, LiveUpdate::Ended { .. }));
-            post(port, &updates, host).await;
-            if ended {
-                schedule.live_ended(event);
-            } else {
-                schedule.live_checked(event, now_unix());
-            }
-        }
-        // the sign-in is gone: the next tick sees it, and nothing is called
-        Err(ImportReason::SignedOut) => {}
-        Err(reason) => {
-            tracing::warn!(?reason, "TCG+ live check failed; trying again");
-            schedule.live_checked(event, now_unix());
-        }
+    fn imported(&self, title: &str) {
+        let text = self.appearance.with_tr(|tr| format!("{}: {}", tr("Imported"), title));
+        self.notifier.info(text);
     }
-}
 
-/// Posts the updates when the live notices are on: always in the app, and as a system notification only when the
-/// person isn't looking at the app (in another app, or another window in front), so a notice never shows twice.
-async fn post(port: &dyn TcgPlusPort, updates: &[LiveUpdate], host: &Host) {
-    if !port.live_notices() || updates.is_empty() {
-        return;
+    fn asked(&self) {
+        self.notifier
+            .info(self.appearance.tr("Your TCG+ event today may already be here: merge?"));
     }
-    let looking = in_front().await;
-    for update in updates {
-        let (text, channel, title) = host
+
+    fn note(&self, update: &LiveUpdate) -> Note {
+        let (text, channel, title) = self
             .appearance
             .with_tr(|tr| (live_text(update, tr), tr("Live events"), tr("Bandai TCG+ event")));
-        if !looking {
-            port.system_notice(&channel, &title, &text);
-        }
-        host.notifier.info(text);
+        Note { text, channel, title }
+    }
+
+    fn show(&self, text: &str) {
+        self.notifier.info(text.to_owned());
+    }
+
+    fn in_front(&self) -> LocalFuture<bool> {
+        Box::pin(in_front())
     }
 }
 

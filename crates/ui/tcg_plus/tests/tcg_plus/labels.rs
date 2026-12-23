@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:21.147621
-+ Revised: 	2026/12/21 16:10:35.320935
++ Revised: 	2026/12/23 03:42:16.997338
 */
 
 //! The sentences the screens and the live notices are built from, in English and the translated languages.
@@ -87,6 +87,7 @@ fn the_progress_line_follows_the_phase() {
         done,
         skipped,
         current: current.map(str::to_owned),
+        checking: 0,
     };
     assert_eq!(progress_line(&RunView::idle(), &en), "");
     assert_eq!(
@@ -102,4 +103,54 @@ fn the_progress_line_follows_the_phase() {
         progress_line(&view(RunPhase::Cancelled, 1, 3, 0, None), &en),
         "Import cancelled at 1 of 3. Resume to continue."
     );
+}
+
+#[test]
+fn the_run_line_says_how_many_events_are_set_aside_to_check_in_each_language() {
+    let finished = |checking| RunView {
+        phase: RunPhase::Finished,
+        total: 3,
+        done: 2,
+        skipped: 1,
+        current: None,
+        checking,
+    };
+    let es = |text: &str| Lang::Es.translate(text);
+    let gl = |text: &str| Lang::Gl.translate(text);
+    assert_eq!(progress_line(&finished(0), &en), "2 of 3 imported · 1 skipped");
+    assert_eq!(
+        progress_line(&finished(1), &en),
+        "2 of 3 imported · 1 skipped · 1 to check"
+    );
+    assert_eq!(
+        progress_line(&finished(3), &en),
+        "2 of 3 imported · 1 skipped · 3 to check"
+    );
+    assert_eq!(
+        progress_line(&finished(1), &es),
+        "2 de 3 importados · 1 omitidos · 1 por revisar"
+    );
+    assert_eq!(
+        progress_line(&finished(3), &gl),
+        "2 de 3 importados · 1 omitidos · 3 por revisar"
+    );
+}
+
+#[test]
+fn the_count_is_kept_on_the_running_line_and_not_on_the_reading_one() {
+    let running = RunView {
+        phase: RunPhase::Running,
+        total: 4,
+        done: 1,
+        skipped: 0,
+        current: Some("Regional".to_owned()),
+        checking: 2,
+    };
+    assert_eq!(progress_line(&running, &en), "1 of 4 · importing Regional · 2 to check");
+    let reading = RunView {
+        phase: RunPhase::Reading(2),
+        checking: 2,
+        ..RunView::idle()
+    };
+    assert_eq!(progress_line(&reading, &en), "Reading your event list… (page 2)");
 }

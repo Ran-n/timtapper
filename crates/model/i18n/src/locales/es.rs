@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/23 05:12:22.708442
++ Revised: 	2026/12/23 07:48:05.900654
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -1180,6 +1180,7 @@ pub static ES: &[(&str, &str)] = &[
         "went_first must be true, false or None",
         "el turno tiene que ser sí, no o desconocido",
     ),
+    ("{count} to check", "{count} por revisar"),
     ("{done} of {total}", "{done} de {total}"),
     (
         "{done} of {total} imported · {skipped} skipped",

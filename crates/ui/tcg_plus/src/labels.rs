@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.058549
-+ Revised: 	2026/12/23 00:09:30.461302
++ Revised: 	2026/12/23 03:42:16.829618
 */
 
 //! The screens' sentences, built from the port's answers. Each is a pure function of its values and the translation,
@@ -11,9 +11,19 @@ use timtapper_i18n::{Translate, fill};
 
 use crate::port::{LiveUpdate, PairedWith, RunPhase, RunView};
 
-/// The progress line of an import run, in the reader's language (empty before any run).
+/// The progress line of an import run, in the reader's language (empty before any run). While the run is going or
+/// finished, the events set aside to check are counted at its end (item 58).
 #[must_use]
 pub fn progress_line(view: &RunView, tr: Translate<'_>) -> String {
+    let line = run_line(view, tr);
+    match view.phase {
+        RunPhase::Running | RunPhase::Finished => with_checking(line, view.checking, tr),
+        _ => line,
+    }
+}
+
+/// The line of the run's phase, without the events set aside.
+fn run_line(view: &RunView, tr: Translate<'_>) -> String {
     let (done, total, skipped) = (view.done.to_string(), view.total.to_string(), view.skipped.to_string());
     match view.phase {
         RunPhase::Idle => String::new(),
@@ -81,4 +91,14 @@ fn paired_text(round: u32, table: Option<&str>, opponent: &PairedWith, tr: Trans
         ),
         (PairedWith::Unknown, None) => fill(&tr("Round {round} is paired"), &[("round", &round)]),
     }
+}
+
+/// The line with "· N to check" at its end, when N events are set aside (nothing when N is 0).
+fn with_checking(line: String, checking: usize, tr: Translate<'_>) -> String {
+    if checking == 0 {
+        return line;
+    }
+    let count = checking.to_string();
+    let note = fill(&tr("{count} to check"), &[("count", &count)]);
+    format!("{line} · {note}")
 }

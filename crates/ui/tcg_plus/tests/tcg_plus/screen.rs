@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:21.555406
-+ Revised: 	2026/12/23 03:06:42.919450
++ Revised: 	2026/12/23 03:42:17.070728
 */
 
 //! The "From TCG+" screen in each state: signed out, the listing (loading is not shown here: the page settles), empty,
@@ -37,6 +37,7 @@ fn run(phase: RunPhase, done: usize, total: usize, current: Option<&str>) -> Run
         done,
         skipped: 0,
         current: current.map(str::to_owned),
+        checking: 0,
     }
 }
 

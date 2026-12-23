@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.924350
-+ Revised: 	2026/12/23 02:35:10.647362
++ Revised: 	2026/12/23 03:42:16.723968
 */
 
 //! The event's screen (the Python app's (1.5.0) `ui/app.py`'s `/event/<id>` view and the Python app's (1.5.0)
@@ -12,6 +12,7 @@
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
+mod merged;
 mod rounds;
 #[cfg(test)]
 mod unreadable_tests;
@@ -29,6 +30,7 @@ use timtapper_ui_shared::{
 };
 use timtapper_ui_tcg_plus::MergeCopyPanel;
 
+use self::merged::{UndoMergeBar, landed_on};
 use self::rounds::Rounds;
 use crate::{
     edits::Edits,
@@ -47,9 +49,10 @@ const MENU: &str = "event-menu";
 const MENU_BUTTON: &str = "event-menu-button";
 
 /// Event `id`'s screen. `on_back` is the Back arrow's action: the workspace's, which knows the screen before this one.
-/// `menu` is the ⋮ menu's open state, kept by the route, so that a press of back closes an open menu first.
+/// `menu` is the ⋮ menu's open state, kept by the route, so that a press of back closes an open menu first. `merged` is
+/// the event a menu merge last landed on, kept by the route (it outlives this page's id): its Undo shows on that page.
 #[component]
-pub fn EventPage(id: i64, on_back: Callback<()>, menu: Signal<bool>) -> Element {
+pub fn EventPage(id: i64, on_back: Callback<()>, menu: Signal<bool>, merged: Signal<Option<i64>>) -> Element {
     let services = use_services();
     let open = use_remembered_rounds(id);
     let merging = use_signal(|| false);
@@ -83,7 +86,10 @@ pub fn EventPage(id: i64, on_back: Callback<()>, menu: Signal<bool>) -> Element 
         }
         main { class: "screen",
             if merging() {
-                MergeCopyPanel { imported_id: id, on_done: on_back }
+                MergeCopyPanel { imported_id: id, on_done: landed_on(merging, merged, navigator()) }
+            }
+            if merged() == Some(id) {
+                UndoMergeBar { merged }
             }
             // keyed by the refusals: a refused edit of a control that isn't a typed field (a type, a kind, a game, an
             // opponent, a deletion) rebuilds the fields (the header's and the rounds'), so they show what's stored. A
