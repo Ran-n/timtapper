@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/23 03:12:05.968748
++ Revised: 	2026/12/23 03:59:18.716695
 -->
 
 # TODO
@@ -12,7 +12,7 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **13** | **2** |
+| **12** | **2** |
 
 Next item number: 59
 
@@ -27,7 +27,6 @@ Next item number: 59
 - [31. Check the TCG+ live follow-up at a real event](#31-check-the-tcg-live-follow-up-at-a-real-event)
 - [37. Format stages: OP18.1 after a structure deck](#37-format-stages-op181-after-a-structure-deck)
 - [47. An opponent's name on rounds you add by hand](#47-an-opponents-name-on-rounds-you-add-by-hand)
-- [55. Upcoming TCG+ events near your stores](#55-upcoming-tcg-events-near-your-stores)
 - [56. Enter and withdraw TCG+ events from Timtapper](#56-enter-and-withdraw-tcg-events-from-timtapper)
 - [57. One rendered round for everything this run changed](#57-one-rendered-round-for-everything-this-run-changed)
 - [58. Finish the duplicate merge and the live follower's loose ends](#58-finish-the-duplicate-merge-and-the-live-followers-loose-ends)
@@ -494,66 +493,6 @@ played. Imported rounds keep TCG+'s name, and the person can correct it.
 - [ ] An edited imported name survives a refresh.
 - [ ] Tests green on three targets.
 
-## 55. Upcoming TCG+ events near your stores
-
-**Why:** the user, 2026-12-22: "in fact, you should allow users to register to events, like another app does".
-Entering an event (item 56) first needs a way to find it. From TCG+ lists only the person's own events (entered and
-past). The user's other app, another_app, finds them with TCG+'s public event search, the one the TCG+ website uses,
-which needs no account: `GET https://api.bandai-tcg-plus.com/api/user/event/list?game_title_id=4&current_lat=<lat>
-&current_lng=<lng>&start_date=<YYYY-MM-DD>&end_date=<YYYY-MM-DD>&limit=<n>&order=1&distance=<km>&offset=<n>`, answering
-`{"success": {"event_list": [...], "total": N}}`. Each event has `start_datetime` (local wall time) and `timezone`,
-`apply_start_datetime`, `event_place_geo` `{"x": lat, "y": lng}` (`place_geo` as fallback), `entryFee` as text
-("7.000") with `entry_fee_currency_code`, `is_arriving_first` (false means a lottery) and `is_capacity_hidden`.
-Online events have no venue. Read another_app's `crates/platform/tcg-plus/src/parser.rs` and `source.rs` (the user's
-own code, reusable). It must not be named in this public repo.
-**Goal:** a new **Upcoming** tab on From TCG+ lists the One Piece events of the coming weeks around the stores the
-person plays at: date, store, type, fee, places taken, and whether entry is open, first-come or lottery.
-
-### Behaviour
-- **Where to search:** the stores of the person's own TCG+ events. Their coordinates come from each past event's
-  details (`event/{id}`'s `event_place_geo`, already fetched by imports; keep them per store). The default centre is the
-  most-played store; Settings › Bandai TCG+ offers "Search around" (a list of those stores) and a radius (5, 10, 25 or
-  50 km, default 25). No device location and no geocoding service, so no new third party and no location permission.
-- **What shows:** events from today to 4 weeks ahead, soonest first. Each row shows date and time (in the event's
-  timezone), short name (item 53's rule), store, type tag, fee ("7,00 €" formatted by the app's locale), places
-  ("12/32", or nothing when `is_capacity_hidden`), and a state chip: "Entry opens <date time>", "Open", "Lottery",
-  "Full", or "Entered" when it is in the person's entered list.
-- **Paging and pacing:** pages through the client's pacer (item 34's lanes, background). The list is kept like item 35's
-  and refreshed on open.
-- **Nothing found:** "No events in the next 4 weeks within 25 km of <store>." with the radius setting a tap away.
-- **Privacy:** the search's coordinates are a store's, not the person's. Still, the query string is never logged
-  (log counts only), as in another_app.
-
-### Out of scope
-- Entering (item 56). Notifications of new events.
-
-### Implementation
-1. `crates/platform/tcg_plus`: `search_events(EventSearch { lat, lng, from, to, km }, Page)` and its answer type
-   (`answers/event_list.rs`), ported from another_app's parser, with fixtures from an anonymised real answer (one live
-   public search, paced, saved only in the scratchpad).
-2. Store coordinates: the import keeps `event_place_geo` per store. Use item 42's store field plus a small
-   `store_place` table (store name, lat, lng, last seen) in the next schema revision. Fill it on import and refresh.
-3. App wiring (`owner.rs` background lane; `port.rs`) and the UI tab in `crates/ui/tcg_plus/src/screen.rs` (tabs: Mine,
-   Upcoming), the settings in Settings › Bandai TCG+ (item 33's card).
-4. Strings in en, es and gl, sorted by key; `metadata -m` on every edited file.
-
-### Tests
-- Parser unit tests (from the anonymised fixture): fee text and currency, timezone, a lottery, a hidden capacity, an
-  online event skipped, a bad item skipped with a warning.
-- Query: built from the setting; never logged (a log-capture test).
-- Owner tests with the fake TCG+: paging, kept list, entered events marked.
-- Rendered: the Upcoming tab with the fake's events, three targets, light and dark.
-
-### Docs
-- `docs/user-guide.md` (Bandai TCG+): Upcoming, Search around, the radius.
-- `docs/development.md`: the search call and the store places.
-- `PRIVACY.md`: the search sends a store's coordinates to TCG+.
-- `CHANGELOG.md`: "From TCG+ shows upcoming events around your stores".
-
-### Done when
-- [ ] Upcoming lists the next 4 weeks' events around the chosen store, with fee, places and entry state.
-- [ ] Tests green on three targets.
-
 ## 56. Enter and withdraw TCG+ events from Timtapper
 
 **Why:** the user, 2026-12-22: "in fact, you should allow users to register to events, like another app does". After
@@ -647,6 +586,8 @@ of items 34, 43, 36 and 53:
 - 35 (kept list): no scroll-to-end rendered case (the fake needs more than 50 past events).
 - 49 (merge duplicates): no rendered case for the event-menu merge, the "Possible duplicate" tag or the "Check these"
   group (same seeding helper as 48);
+- 55 (upcoming events): `test_rs_tcg_plus_upcoming.py` written, not run; no owner test against the fake TCG+ for the
+  Upcoming command; the wasm check of the web build (needs the NDK clang, see `docs/development.md`).
 
 Every later item merged in this run adds its own gaps here.
 **Goal:** every rendered case the merged items list exists and passes on Windows, web and Android, in light and dark,
