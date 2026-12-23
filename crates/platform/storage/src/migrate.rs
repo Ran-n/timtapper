@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:40.736599
-+ Revised: 	2026/12/23 00:09:28.640947
++ Revised: 	2026/12/23 03:08:14.936228
 */
 
 //! Upgrading a 0006 database (the Python app's, or a fresh install's schema) to 0007: the rebuild in `migrate_0007.sql`,
@@ -89,6 +89,28 @@ pub(crate) fn to_0009(conn: &mut Connection) -> Result<(), StoreError> {
     }
     tx.commit().map_err(|e| db_error(&e))?;
     tracing::info!("database upgraded to schema revision 0009");
+    Ok(())
+}
+
+/// The 0011 changes (`migrate_0011.sql`): the place of each store for the Upcoming search.
+const REVISION_0011: &str = include_str!("migrate_0011.sql");
+
+/// Upgrades `conn` from 0009 to 0011 in one transaction: the store places table (`migrate_0011.sql`).
+///
+/// # Errors
+/// [`StoreError::Database`] when the upgrade is refused; nothing is changed.
+pub(crate) fn to_0011(conn: &mut Connection) -> Result<(), StoreError> {
+    let tx = conn
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(|e| db_error(&e))?;
+    if let Err(e) = tx.execute_batch(REVISION_0011) {
+        tracing::error!(error = %e, "upgrade to schema revision 0011 refused: nothing changed");
+        return Err(StoreError::Database(format!(
+            "the database could not be upgraded to schema revision 0011, so nothing changed: {e}"
+        )));
+    }
+    tx.commit().map_err(|e| db_error(&e))?;
+    tracing::info!("database upgraded to schema revision 0011");
     Ok(())
 }
 

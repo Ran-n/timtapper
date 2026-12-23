@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:44.362478
-+ Revised: 	2026/12/22 23:52:45.660618
++ Revised: 	2026/12/23 03:08:15.592438
 */
 
 //! Storing events gathered from Bandai TCG+: a new one with its rounds, or a refresh merged into the one already stored,
@@ -15,7 +15,7 @@ use timtapper_events::{
 
 use crate::lookup::{event_type_id, optional_leader_id, optional_set_id};
 use crate::store::db_error;
-use crate::{read, write_event, write_imported_rounds};
+use crate::{read, store_place, write_event, write_imported_rounds};
 
 /// Stores `new` as a new event with its rounds; returns its id.
 pub(crate) fn create(conn: &Connection, new: &ImportedEvent) -> Result<i64, StoreError> {
@@ -24,6 +24,7 @@ pub(crate) fn create(conn: &Connection, new: &ImportedEvent) -> Result<i64, Stor
         return Err(Refusal::AlreadyImported(new.tcg_plus_event_id).into());
     }
     let id = insert_event(conn, new)?;
+    record_place(conn, new)?;
     for round in &new.rounds {
         write_imported_rounds::insert(conn, id, round)?;
     }
@@ -54,8 +55,17 @@ pub(crate) fn merge(conn: &Connection, id: i64, incoming: &ImportedEvent) -> Res
         params![incoming.refreshed_at, id],
     )
     .map_err(|e| db_error(&e))?;
+    record_place(conn, incoming)?;
     tracing::info!(id, rounds = incoming.rounds.len(), "event refreshed from tcg plus");
     Ok(())
+}
+
+/// Keeps the place TCG+ gave the event's store, when it gave one (`store_place`, for the Upcoming search).
+fn record_place(conn: &Connection, new: &ImportedEvent) -> Result<(), StoreError> {
+    match new.place {
+        Some(place) => store_place::upsert(conn, &new.store, place, &new.refreshed_at),
+        None => Ok(()),
+    }
 }
 
 /// The id of the event stored under this TCG+ id, if any.

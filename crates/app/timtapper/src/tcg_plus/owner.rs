@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.232856
-+ Revised: 	2026/12/23 00:51:40.795683
++ Revised: 	2026/12/23 03:08:14.048711
 */
 
 //! The one owner of the TCG+ client, the importer and the jobs: every command the screens send is handled here, on one
@@ -22,7 +22,7 @@ use timtapper_tcg_importer::{ImportError, Importer, connect};
 use timtapper_tcg_plus::TcgPlus;
 use timtapper_ui_shared::SettingsStore;
 use timtapper_ui_tcg_plus::{
-    Account, ImportAnswer as ScreenAnswer, ListingView, LiveUpdate, RunPhase, RunView, TcgRow,
+    Account, ImportAnswer as ScreenAnswer, ListingView, LiveUpdate, RunPhase, RunView, TcgRow, UpcomingView,
 };
 
 use super::link::Link;
@@ -63,6 +63,8 @@ pub enum Command {
     UndoLink(Reply<()>),
     /// The entered events that start today, as rows (the live follower imports and follows them).
     Entered(Reply<Vec<TcgRow>>),
+    /// The Upcoming tab: the stores to search around and the events TCG+ lists near the chosen one.
+    Upcoming(Reply<UpcomingView>),
     /// A stored TCG+ event refreshed.
     Refresh(i64, Reply<()>),
     /// The unimported events are queued (after a listing) and run in the background.
@@ -77,7 +79,7 @@ pub enum Command {
 /// progress (a listing being read, an import-all run going on).
 pub struct Owner {
     pub(super) store: SharedStore,
-    settings: Rc<dyn SettingsStore>,
+    pub(super) settings: Rc<dyn SettingsStore>,
     pub(super) link: Link,
     wiring: Wiring,
     client: Option<TcgPlus>,
@@ -172,6 +174,7 @@ impl Owner {
                 let result = self.live(id).await;
                 answer(reply, self.settle(result));
             }
+            Command::Upcoming(reply) => self.answer_upcoming(reply).await,
             other => self.handle_more(other).await,
         }
     }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.462459
-+ Revised: 	2026/12/23 01:51:02.080207
++ Revised: 	2026/12/23 03:08:14.137288
 */
 
 //! The app's [`TcgPlusPort`]: the sign-in (its window, then the secret store), and every other request sent to the owner
@@ -17,6 +17,7 @@ use timtapper_tcg_import::ImportReason;
 use timtapper_ui_shared::{LocalFuture, SettingsStore};
 use timtapper_ui_tcg_plus::{
     Account, ImportAnswer, ListingView, LiveNotices, LiveUpdate, RememberEmail, RunView, TcgPlusPort, TcgRow,
+    UpcomingView,
 };
 
 use super::email::RememberedEmail;
@@ -98,6 +99,13 @@ impl AppTcgPlus {
     /// A setting's text, empty when unset.
     fn setting(&self, key: &str) -> Option<String> {
         self.settings.get(key).filter(|text| !text.is_empty())
+    }
+
+    /// Saves a setting; a write that fails is logged, the screen keeps what it shows.
+    fn save(&self, key: &str, value: &str) {
+        if let Err(why) = self.settings.set(key, value) {
+            tracing::error!(%why, "a TCG+ setting was not kept");
+        }
     }
 }
 
@@ -221,6 +229,27 @@ impl TcgPlusPort for AppTcgPlus {
 
     fn older_listing(&self) -> LocalFuture<Result<ListingView, ImportReason>> {
         self.ask(Command::OlderListing)
+    }
+
+    fn upcoming(&self) -> LocalFuture<Result<UpcomingView, ImportReason>> {
+        self.ask(Command::Upcoming)
+    }
+
+    fn choose_upcoming_store(&self, store: String) {
+        self.save(timtapper_prefs::TCG_PLUS_UPCOMING_STORE, &store);
+    }
+
+    fn choose_upcoming_km(&self, km: u32) {
+        self.save(timtapper_prefs::TCG_PLUS_UPCOMING_KM, &km.to_string());
+    }
+
+    fn saved_tab(&self) -> String {
+        self.setting(timtapper_prefs::TCG_PLUS_TAB)
+            .unwrap_or_else(|| timtapper_ui_tcg_plus::MINE.to_owned())
+    }
+
+    fn save_tab(&self, tab: &str) {
+        self.save(timtapper_prefs::TCG_PLUS_TAB, tab);
     }
 
     fn import_one(&self, tcg_id: i64) -> LocalFuture<Result<ImportAnswer, ImportReason>> {

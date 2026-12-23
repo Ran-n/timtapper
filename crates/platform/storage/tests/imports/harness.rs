@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:45.026460
-+ Revised: 	2026/12/22 19:47:45.623296
++ Revised: 	2026/12/23 03:08:15.763714
 */
 
 //! Shared helpers: a store on a copy of the Python fixture (its 138 leaders are there), and gathered events to store.
@@ -53,6 +53,7 @@ pub fn gathered(rounds: u32) -> ImportedEvent {
         leader: Some(LEADER.into()),
         notes: String::new(),
         store: String::new(),
+        place: None,
         placement: Some(5),
         players: Some(24),
         dropped: false,

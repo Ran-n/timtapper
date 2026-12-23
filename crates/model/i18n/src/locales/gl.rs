@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/23 01:51:03.703605
++ Revised: 	2026/12/23 03:08:14.554614
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -96,6 +96,10 @@ pub static GL: &[(&str, &str)] = &[
     ("Could not read that file", "Non se puido ler ese ficheiro"),
     ("Could not read the data.", "Non se puideron ler os datos."),
     (
+        "Could not read upcoming events from TCG+.",
+        "Non se puideron ler os próximos eventos de TCG+.",
+    ),
+    (
         "Could not read your events from TCG+.",
         "Non se puideron ler os teus eventos de TCG+.",
     ),
@@ -136,6 +140,8 @@ pub static GL: &[(&str, &str)] = &[
         "Descargando Timtapper {version}… {progress}",
     ),
     ("Dropped", "Abandonado"),
+    ("Entered", "Inscrito"),
+    ("Entry opens {time}", "Inscrición desde {time}"),
     ("Event", "Evento"),
     ("Event #{n}", "Evento #{n}"),
     ("Event deleted", "Evento borrado"),
@@ -166,6 +172,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Following live", "Seguindo en directo"),
     ("From TCG+", "Desde TCG+"),
     ("From TCG+ · {name}", "De TCG+ · {name}"),
+    ("Full", "Completo"),
     ("Game {n}", "Partida {n}"),
     ("Games", "Partidas"),
     ("Gathered from Bandai TCG+", "Obtido de Bandai TCG+"),
@@ -229,6 +236,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Losses", "Derrotas"),
     ("Lost die roll", "Perdín o dado"),
     ("Lost the die roll", "Perdendo o dado"),
+    ("Lottery", "Sorteo"),
     ("Made by Breren", "Feito por Breren"),
     ("Make the champion cheer", "Facer que o campión o celebre"),
     (
@@ -256,6 +264,10 @@ pub static GL: &[(&str, &str)] = &[
     ("National", "Nacional"),
     ("National #{n}", "Nacional #{n}"),
     ("New event", "Novo evento"),
+    (
+        "No events in the next 4 weeks within {km} km of {store}.",
+        "Non hai eventos nas próximas 4 semanas a menos de {km} km de {store}.",
+    ),
     ("No events match", "Ningún evento coincide"),
     ("No events yet", "Aínda non hai eventos"),
     ("No games logged yet", "Aínda non hai partidas rexistradas"),
@@ -311,6 +323,7 @@ pub static GL: &[(&str, &str)] = &[
         "Só se garda o teu correo, no almacenamento seguro deste dispositivo. O teu contrasinal non se garda nunca.",
     ),
     ("Open", "Abrir"),
+    ("Open now", "Aberta xa"),
     ("Opening…", "Abrindo…"),
     ("Opp", "Rival"),
     ("Opponent", "Rival"),
@@ -323,6 +336,10 @@ pub static GL: &[(&str, &str)] = &[
     ("Pirates Party", "Pirates Party"),
     ("Pirates Party #{n}", "Pirates Party #{n}"),
     ("Placement", "Posto"),
+    (
+        "Play at a store on TCG+ first: its upcoming events show here.",
+        "Xoga primeiro nunha tenda de TCG+: aquí aparecen os seus próximos eventos.",
+    ),
     ("Player", "Xogador"),
     ("Players", "Xogadores"),
     ("Playing", "Xogando"),
@@ -422,7 +439,10 @@ pub static GL: &[(&str, &str)] = &[
     ("Saved", "Gardado"),
     ("Sealed", "Selado"),
     ("Sealed #{n}", "Selado #{n}"),
+    ("Search around", "Buscar arredor de"),
     ("Search events", "Buscar eventos"),
+    ("Search radius", "Radio de busca"),
+    ("Searching TCG+…", "Buscando en TCG+…"),
     ("See above:", "Ver máis arriba:"),
     ("Set", "Set"),
     ("Settings", "Axustes"),
@@ -647,6 +667,7 @@ pub static GL: &[(&str, &str)] = &[
     ),
     ("Undo merge", "Desfacer a unión"),
     ("Unknown leader", "Líder descoñecido"),
+    ("Upcoming", "Próximos"),
     ("Update and restart", "Actualizar e reiniciar"),
     ("Update leaders", "Actualizar líderes"),
     ("Updated {time}", "Actualizado {time}"),
@@ -720,6 +741,7 @@ pub static GL: &[(&str, &str)] = &[
         "Your data was saved by a newer version of timtapper. Update timtapper to open it.",
         "Os teus datos gardounos unha versión máis nova de timtapper. Actualiza timtapper para abrilos.",
     ),
+    ("Your events", "Os teus eventos"),
     ("Your leader", "O teu líder"),
     (
         "Your settings file couldn't be read, so Timtapper started with the default settings. The unreadable file is kept as {file}.",
@@ -1087,6 +1109,7 @@ pub static GL: &[(&str, &str)] = &[
         "{done} of {total} · importing {title}",
         "{done} de {total} · importando {title}",
     ),
+    ("{km} km", "{km} km"),
     ("{n} d ago", "hai {n} d"),
     ("{n} events", "{n} eventos"),
     ("{n} h ago", "hai {n} h"),
@@ -1099,6 +1122,7 @@ pub static GL: &[(&str, &str)] = &[
         "{n} pictures could not be downloaded",
         "{n} imaxes non se puideron descargar",
     ),
+    ("{n} places", "{n} prazas"),
     ("{n} players not shown", "{n} xogadores non amosados"),
     ("{n} rounds", "{n} roldas"),
     ("{platform} release", "versión oficial para {platform}"),

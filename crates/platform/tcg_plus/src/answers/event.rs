@@ -1,17 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:49:41.370266
-+ Revised: 	2026/12/21 13:49:41.370266
++ Revised: 	2026/12/23 03:08:16.380605
 */
 
 //! The event's details (`event/{event}`): what kind of event it is and how it was set up.
 
 use serde::Deserialize;
 
+use super::event_list::{Place, place_of};
 use super::fields::{count, or_default, text_or_number};
 
 /// An event's details.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct EventDetail {
     /// The series title (its name on TCG+).
     #[serde(default)]
@@ -41,6 +42,9 @@ pub struct EventDetail {
     /// The store or organiser.
     #[serde(default)]
     pub organizer_name: Option<String>,
+    /// The store's place (`event_place_geo`, or `place_geo` when that is none), when TCG+ gives one.
+    #[serde(default, deserialize_with = "place_of")]
+    pub event_place_geo: Option<Place>,
     /// When it starts, as TCG+ writes it.
     #[serde(default, deserialize_with = "text_or_number")]
     pub start_datetime: Option<String>,

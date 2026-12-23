@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:01:11.644878
-+ Revised: 	2026/12/21 15:24:53.343523
++ Revised: 	2026/12/23 03:08:14.601384
 */
 
 //! The answers the mapping reads, as plain values: the platform importer turns Bandai TCG+'s answers into these, so
@@ -111,6 +111,8 @@ pub struct TcgEvent {
     pub series_title: Option<String>,
     /// The store or organiser, when given.
     pub organizer: Option<String>,
+    /// The store's place, when TCG+ gives one.
+    pub place: Option<timtapper_events::Place>,
     /// The start as TCG+ writes it (its date is read as the event's local day).
     pub start: Option<String>,
     /// How many players applied (used when the standings aren't read).

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:41.771305
-+ Revised: 	2026/12/22 17:06:03.453717
++ Revised: 	2026/12/23 03:08:14.805301
 */
 
 //! The clock, the same on every target (on the web, the browser's): the time now for stamps (a backup's
@@ -26,6 +26,14 @@ pub fn now_iso_utc() -> String {
 #[must_use]
 pub fn today_local() -> String {
     ZonedDateTime::now().strftime("%Y-%m-%d").to_string()
+}
+
+/// The day `days` after `day` (`YYYY-MM-DD`, before or after), as `YYYY-MM-DD`; `None` when `day` isn't a date.
+#[must_use]
+pub fn day_after(day: &str, days: i64) -> Option<String> {
+    let date: jiff::civil::Date = day.parse().ok()?;
+    let moved = date.checked_add(jiff::Span::new().days(days)).ok()?;
+    Some(moved.to_string())
 }
 
 /// Seconds from now until the next local midnight; `None` when the time zone can't say where midnight falls.

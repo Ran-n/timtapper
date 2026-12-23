@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:49:40.447179
-+ Revised: 	2026/12/21 13:49:40.447179
++ Revised: 	2026/12/23 03:08:16.484743
 */
 
 //! The calls: each TCG+ endpoint the app reads, its answer read into typed values. Every call goes through the pacer
@@ -9,8 +9,8 @@
 
 use crate::{
     answers::{
-        EventDetail, EventPage, EventTab, History, HistoryRound, Page, Pairing, Placing, Profile, RegisteredDeck,
-        Standings, leader_card, token_of,
+        EventDetail, EventListPage, EventPage, EventSearch, EventTab, History, HistoryRound, Page, Pairing, Placing,
+        Profile, RegisteredDeck, Standings, leader_card, token_of,
     },
     client::{GAME_TITLE_ID, TcgPlus},
     error::TcgPlusError,
@@ -41,6 +41,16 @@ impl TcgPlus {
         query.push(("offset", page.offset.to_string()));
         let success = self.get("/api/user/my/event", &query).await?;
         parse(success, EventPage::from_answer)
+    }
+
+    /// One page of TCG+'s public event search around `search` (no sign-in is sent).
+    ///
+    /// # Errors
+    /// Any [`TcgPlusError`].
+    pub async fn search_events(&self, search: &EventSearch, page: Page) -> Result<EventListPage, TcgPlusError> {
+        let query = search.query(page.limit, page.offset);
+        let success = self.get_public("/api/user/event/list", &query).await?;
+        parse(success, EventListPage::from_answer)
     }
 
     /// The details of `event`: its kind, format, entry and organiser.

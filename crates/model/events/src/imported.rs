@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:38.152186
-+ Revised: 	2026/12/22 23:52:37.184353
++ Revised: 	2026/12/23 03:08:14.347347
 */
 
 //! An event as gathered from Bandai TCG+, ready for storage: what the importer's mapping (not in this crate) produces.
@@ -33,8 +33,17 @@ pub struct ImportedRound {
     pub opponent_member: Option<String>,
 }
 
+/// Where a store is, as TCG+ gives it: latitude and longitude in degrees.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Place {
+    /// The latitude.
+    pub lat: f64,
+    /// The longitude.
+    pub lng: f64,
+}
+
 /// An event gathered from TCG+, keyed by its TCG+ event id.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ImportedEvent {
     /// TCG+'s id of the event: the dedup key (`event.tcg_plus_event_id`).
     pub tcg_plus_event_id: i64,
@@ -52,6 +61,8 @@ pub struct ImportedEvent {
     pub notes: String,
     /// Where it was held, as TCG+ gives the organiser.
     pub store: String,
+    /// The store's place, when TCG+ gives one: kept per store for the Upcoming search.
+    pub place: Option<Place>,
     /// Where you finished.
     pub placement: Option<u32>,
     /// How many entered.
@@ -123,6 +134,8 @@ impl Event {
             leader: self.leader.as_ref().map(|leader| leader.code.clone()),
             notes: self.notes.clone(),
             store: self.store.clone(),
+            // an event keeps no place: the store's place is kept apart, and a link or merge leaves it as it is
+            place: None,
             placement: self.placement,
             players: self.players,
             dropped: self.dropped,

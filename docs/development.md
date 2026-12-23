@@ -1235,6 +1235,28 @@ file `tcg_plus_check.txt` is in the data folder: `url=`, `host=` and `timeout=` 
 trigger first.
 
 
+### Upcoming events and store places (item 55)
+
+- **The search call:** `GET /api/user/event/list` on TCG+'s API (`TcgPlus::search_events`, `answers/event_list.rs`), with
+  `game_title_id=4`, `current_lat`, `current_lng`, `start_date`, `end_date`, `limit`, `order=1`, `distance` and `offset`.
+  It is public: no `X-Authentication` is sent, and a 401 on it is a refusal, never an expired sign-in
+  (`transport.rs`, `Auth::Public`).
+- **Paging:** the offset advances by the items TCG+ sent (`EventListPage::received`, online and cancelled ones included),
+  never by the events kept, so a short page can't skip events. Pages hold 50; the search stops at TCG+'s total, at an
+  empty page, when no total is given, or after ten pages (`timtapper-tcg-importer`, `search.rs`).
+- **Departure from the item:** TCG+ gives no count of places taken, only `max_join_count`, so the tab shows the capacity
+  ("32 places"), and a hidden capacity shows nothing.
+- **Logging:** the query (coordinates, dates, radius) is never logged; the log has the path, the status and the counts.
+- **Store places:** an import or refresh that gives the organiser's place (`event_place_geo`, which the import reads
+  from the event's details) writes `store_place` (schema revision 0011, `migrate_0011.sql`), keyed by the store name as
+  `event.store` holds it. The Upcoming search centres on the stores of the person's imported events that have a place,
+  most played first (`store_place::centres`). Nothing is deleted with an event; a place is replaced by the next one
+  TCG+ gives for that store.
+- **Upcoming's choices** are saved: `tcg_plus_upcoming_store`, `tcg_plus_upcoming_km` (5, 10, 25 or 50) and the tab last
+  open (`tcg_plus_tab`).
+- **Schema note:** `migrate_0011.sql` is numbered 0011 while item 47's 0010 was not in main. When 0010 lands, the chain
+  becomes 0010 → 0011.
+
 ### Importing TCG+ events (`timtapper-tcg-import`, `timtapper-tcg-importer`)
 
 **Mapping** (`crates/model/tcg_import`, pure): `map_event(&TcgEvent, known_leader)` gives an `ImportedEvent` with the

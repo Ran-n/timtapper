@@ -50,6 +50,9 @@ about you or your matches:
 - **onepiece.limitlesstcg.com**: the release date of each set.
 - **raw.githubusercontent.com** (GitHub): timtapper's own short list of new leaders the card data doesn't have yet, and
   their portraits.
+- **Bandai TCG+ public search** (only when you open the Upcoming tab, and no sign-in is sent): the search sends the
+  place of a store you have played at (its coordinates, which are the store's, never yours), the radius, and the
+  dates of the next four weeks to TCG+. Nothing about you is sent with it.
 - **api.github.com** and **gitlab.com** (the Windows and Android apps, not the web version): once a day, whether a
   newer version of timtapper is out, and, when you choose to update, its file and signature. The request carries only
   the app's name and version. Turn it off in Settings › Updates ("Check for updates automatically").

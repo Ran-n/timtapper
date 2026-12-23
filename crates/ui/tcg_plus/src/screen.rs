@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.722788
-+ Revised: 	2026/12/23 00:20:56.020845
++ Revised: 	2026/12/23 03:08:17.353360
 */
 
 //! Events › "From TCG+": the player's TCG+ events, as the listing gives them, each imported or not; "Import all" as a
@@ -21,6 +21,8 @@ use crate::labels::progress_line;
 use crate::older::OlderRow;
 use crate::port::{ListingView, RunPhase, RunView, TcgPlusPort, port};
 use crate::rows::{EventRow, RowState, Ui};
+use crate::tabs::{TabBar, UPCOMING};
+use crate::upcoming_tab::UpcomingTab;
 
 /// The listing as the screen holds it.
 #[derive(Clone, PartialEq)]
@@ -88,6 +90,8 @@ pub fn TcgPlusScreen(on_back: Callback<()>, on_open: Callback<i64>) -> Element {
         appearance,
         older: use_signal(|| false),
     };
+    let tab = use_signal(|| port.saved_tab());
+    let upcoming_open = tab.read().as_str() == UPCOMING;
     rsx! {
         // the same top bar as the other screens opened from a tab: the way back and the title, staying on top
         div { class: "top-area tcg-plus-top",
@@ -95,8 +99,13 @@ pub fn TcgPlusScreen(on_back: Callback<()>, on_open: Callback<i64>) -> Element {
         }
         main { class: "screen tcg-plus", "data-testid": "tcg-plus-screen",
             if port.signed_in() {
-                RunBar {}
-                Events { ui, on_open }
+                TabBar { tab }
+                if upcoming_open {
+                    UpcomingTab {}
+                } else {
+                    RunBar {}
+                    Events { ui, on_open }
+                }
             } else {
                 p { class: "text", "data-testid": "tcg-plus-signed-out",
                     {appearance.tr("Sign in to Bandai TCG+ in Settings to see your events.")}

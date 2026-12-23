@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:07:09.527787
-+ Revised: 	2026/12/21 15:24:53.611149
++ Revised: 	2026/12/23 03:08:16.045501
 */
 
 //! What TCG+ answers about one event, as the mapping reads it. Each call is paced by the client; an answer TCG+ won't
@@ -62,6 +62,9 @@ fn event_of(id: i64, refreshed_at: String, detail: &EventDetail, outcome: Outcom
         refreshed_at,
         series_title: detail.event_series_title.clone(),
         organizer: detail.organizer_name.clone(),
+        place: detail
+            .event_place_geo
+            .map(|p| timtapper_events::Place { lat: p.lat, lng: p.lng }),
         start: detail.start_datetime.clone(),
         applicants: detail.count_applicants,
         games: None,

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 21:22:20.113906
-Revised: 2026/12/22 17:01:55.135242
+Revised: 2026/12/23 03:08:17.717474
 
 The answers of the local fake of Bandai TCG+ (fake_tcg_plus.py): the client crate's anonymised fixtures (fake names such
 as "Player A", fixed past dates), in the shapes TCG+ sends them, with the rules flags beside `event`. The routes a call
@@ -106,6 +106,8 @@ def event_history(event_id: int, query: dict) -> dict:
 # the fake's routes: a path pattern (`\d+` is an event id) and the answer for a call to it
 ROUTES = (
     ("/api/user/profile", lambda event_id, query: fixture_json("profile.json")),
+    # the public search (item 55): no sign-in, the anonymised list
+    ("/api/user/event/list", lambda event_id, query: fixture_json("event_list.json")),
     ("/api/user/my/event", lambda event_id, query: my_events(int(query.get("selected_tab", ["1"])[0]))),
     (r"/api/user/event/(\d+)", lambda event_id, query: event_detail(event_id)),
     (r"/api/user/event/(\d+)/history", event_history),

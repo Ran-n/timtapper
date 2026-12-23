@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 23:31:27.827480
-+ Revised: 	2026/12/22 23:31:27.827480
++ Revised: 	2026/12/23 03:08:14.647654
 */
 
 //! Linking a TCG+ event to a hand-made one that is probably the same (items 48 and 49): which hand-made events a TCG+
@@ -158,6 +158,7 @@ mod tests {
             leader: None,
             notes: String::new(),
             store: store.into(),
+            place: None,
             placement: None,
             players: None,
             dropped: false,
