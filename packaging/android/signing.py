@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:05.334551
-Revised: 2026/12/23 15:00:27.465508
+Revised: 2026/12/23 22:06:15.574814
 
 Signing Android release artifacts with the upload key, the one the Python app's releases carry, so an update
 installs over them.
@@ -74,16 +74,23 @@ def build_tools() -> Path:
     return newest
 
 
+def tool(name: str, ending: str) -> str:
+    """A build tool's file name: `ending` is only there on Windows."""
+    return name + ending if os.name == "nt" else name
+
+
 def sign_apk(unsigned: Path, out: Path, key: UploadKey) -> None:
     tools = build_tools()
     aligned = unsigned.with_name("aligned.apk")
     from_env = "env:TIMTAPPER_KS_PASS"
-    command = [str(tools / "apksigner.bat"), "sign", "--ks", key.store, "--ks-key-alias", key.alias]
+    command = [str(tools / tool("apksigner", ".bat")), "sign", "--ks", key.store, "--ks-key-alias", key.alias]
     command += ["--ks-pass", from_env, "--key-pass", from_env]
     # no v4 signature: its .idsig file serves only incremental adb installs, and a release ships the APK alone
     command += ["--v4-signing-enabled", "false", "--out", str(out), str(aligned)]
     try:
-        subprocess.run([str(tools / "zipalign.exe"), "-f", "-p", "4", str(unsigned), str(aligned)], check=True)
+        subprocess.run(
+            [str(tools / tool("zipalign", ".exe")), "-f", "-p", "4", str(unsigned), str(aligned)], check=True
+        )
         subprocess.run(command, check=True, env={**os.environ, "TIMTAPPER_KS_PASS": key.password})
     finally:
         aligned.unlink(missing_ok=True)  # a failed align or signature leaves no stray file in the build folder

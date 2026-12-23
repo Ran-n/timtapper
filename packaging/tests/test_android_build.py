@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:25.587195
-Revised: 2026/12/23 21:42:49.345931
+Revised: 2026/12/23 22:06:44.542971
 
 packaging/android/build.py, activity.py and launcher_icon.py: version codes, file names, checksums, the manifest's
 FileProvider and the launcher icon, without building anything.
@@ -348,7 +348,8 @@ def test_an_apk_is_aligned_then_signed_without_a_v4_signature_file(tmp_path, mon
     (tmp_path / "aligned.apk").write_bytes(b"aligned")
     signing.sign_apk(unsigned, tmp_path / "out.apk", signing.UploadKey("upload.jks", "upload", "secret"))
     zipalign, apksigner = commands
-    assert zipalign[0].endswith("zipalign.exe") and apksigner[0].endswith("apksigner.bat")
+    assert zipalign[0].endswith(signing.tool("zipalign", ".exe"))
+    assert apksigner[0].endswith(signing.tool("apksigner", ".bat"))
     assert apksigner[apksigner.index("--v4-signing-enabled") + 1] == "false", "a .idsig file would ship"
     assert "secret" not in apksigner, "the password goes through the environment, never the command line"
 

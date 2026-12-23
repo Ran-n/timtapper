@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/22 19:35:43.672646
-Revised: 2026/12/22 19:35:43.672646
+Revised: 2026/12/23 22:06:15.904487
 
 The emulator check of the Android CI job (`bash packaging/ci.sh android-check`, run inside
 reactivecircus/android-emulator-runner): installs the release APK on the running emulator, starts the app and checks
@@ -73,7 +73,7 @@ def install(apk: Path) -> None:
 
 def focused_on_app() -> bool:
     """Whether the window in focus belongs to the app (the launch may still be in another window)."""
-    windows = adb("shell", "dumpsys", "window", "windows")
+    windows = adb("shell", "dumpsys", "window")  # all of it: `window windows` has no mCurrentFocus since Android 10
     return any("mCurrentFocus" in line and PACKAGE in line for line in windows.splitlines())
 
 
