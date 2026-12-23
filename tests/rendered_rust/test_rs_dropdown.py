@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/22 19:49:22.909416
-Revised: 2026/12/23 15:00:29.228675
+Revised: 2026/12/23 16:28:37.120015
 
 The app's own dropdowns (dropdown.rs), tapped and typed as a person does: the list opens in the app, a pick or
 an outside tap closes it, the keys move and pick, and no screen draws a native select. The leader filter opens the
@@ -60,7 +60,7 @@ def test_escape_and_an_outside_tap_close_without_a_change(shown):
     field(shown, "filter-type").click()
     # the outside tap goes to the page's left margin, level with the middle: the scrim covers it (the header and the
     # tab bar sit above the scrim, and the champion's tap is his own, so those are not outside)
-    shown.page.mouse.click(2, shown.page.viewport_size["height"] // 2)
+    shown.page.mouse.click(2, shown.page.evaluate("window.innerHeight") // 2)  # a phone sets no viewport size
     expect(field(shown, "filter-type")).to_have_attribute("aria-expanded", "false")
     assert field(shown, "filter-type").inner_text() == before
 

@@ -34,6 +34,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 - Imported rounds lead with the opponent's name; the table is a small detail under it, and the separate line at the bottom of the round is gone.
 - Sets show their stage after each structure deck (OP18.1), and the set filters can pick a stage (OP18 keeps every stage)
+- The web build's tests and the logo drawing use Playwright's own Chromium instead of the installed Edge, whose start crashed Windows 10 (blue screen 0x1A). Nothing changes for you.
 - The live follower's timing (the entered read every 15 minutes, each running event every 3) is decided in one place and tested with a fake clock. Nothing changes for you.
 
 ### Fixed

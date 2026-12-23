@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:39:45.657496
-Revised: 2026/12/22 18:35:55.071299
+Revised: 2026/12/23 16:28:36.173350
 
 The web release as a visitor meets it, in headless Edge against the built site (target/web-site, from
 packaging/web/build.py): a first visit at 18 Mbit/s is ready no slower than the Rust slice's 1.47 s (medians of
@@ -108,7 +108,7 @@ def _handler(server: PagesServer):
             try:
                 self.wfile.write(body)
             except ConnectionError as dropped:
-                # Edge drops a request when the new release's worker takes over and reloads the page
+                # the browser drops a request when the new release's worker takes over and reloads the page
                 _log.debug("%s dropped by the browser: %s", self.path, dropped)
 
         def log_message(self, *args) -> None:
@@ -127,9 +127,9 @@ def browser():
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as pw:
-        edge = pw.chromium.launch(channel="msedge", args=[LOCAL_ONLY])
-        yield edge
-        edge.close()
+        browser = pw.chromium.launch(args=[LOCAL_ONLY])
+        yield browser
+        browser.close()
 
 
 @pytest.fixture

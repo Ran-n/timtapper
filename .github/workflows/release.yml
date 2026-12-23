@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/06 03:13:08.448130
-#+ Revised: 	2026/12/15 14:29:49.728828
+#+ Revised: 	2026/12/23 16:28:35.327071
 # ------------------------------------------------------------------------------
 
 # A tag vX.Y.Z builds, tests and drafts the release "Timtapper X.Y.Z" with the Windows files and the web zip, their
@@ -67,9 +67,11 @@ jobs:
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           uv run python packaging/web/build.py --unsigned
-      - name: the web release opens, works offline and takes over from an older one (headless Edge)
+      - name: the browser the web tests use
+        run: uv run playwright install --only-shell chromium
+      - name: the web release opens, works offline and takes over from an older one (headless Chromium)
         run: uv run pytest packaging/tests/test_web_release.py -m rust_web
-      - name: the icons and logos are drawn from the logo as it is now (headless Edge)
+      - name: the icons and logos are drawn from the logo as it is now (headless Chromium)
         run: uv run pytest packaging/tests/test_logo.py -m rust_web
       - name: the checksums hold and the file count is right
         run: |

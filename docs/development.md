@@ -543,7 +543,7 @@ stays in IndexedDB on the same origin. The page preloads the wasm beside the scr
 ready in 0.91 s (median of five, 2026-12-06), against the Rust slice's 1.47 s. The wasm dx hands over is already
 optimised: dx keeps its own Binaryen in `~/.dx/tools` (`binaryen-129`), a second `-Oz` pass (Binaryen 134) took only
 4.8 KB off 3.61 MB and 3.3 KB off the 1.30 MB brotli copy (2026-12-08), and dx's `[web.wasm_opt] level = "z"` changed no
-byte; so the build adds neither. The browser tests reach only their own server: Edge resolves no other host, since the
+byte; so the build adds neither. The browser tests reach only their own server: Chromium resolves no other host, since the
 app's daily leader check would otherwise ask optcgapi.com and Limitless TCG from this machine.
 
 Both build scripts give release builds `TIMTAPPER_RELEASE_TARGET` (so the app's updater knows which file is its own;
@@ -707,9 +707,9 @@ runner is an administrator) over 2.3.1.
 ### Rendered tests
 
 `tests/rendered_rust/` drives the real app as rendered, the same cases on three targets: the Windows build in its
-WebView2 window (marker `rust_windows`), the web build in headless Edge (`rust_web`) and the APK on an Android
+WebView2 window (marker `rust_windows`), the web build in headless Chromium (`rust_web`) and the APK on an Android
 emulator (`rust_android`). All three go through Playwright over the Chrome DevTools Protocol: WebView2's debugging
-port, Edge's, and the Android WebView's developer-tools socket forwarded by adb (through `rs_cdp_relay.py`, which
+port, Chromium's, and the Android WebView's developer-tools socket forwarded by adb (through `rs_cdp_relay.py`, which
 answers the one browser-wide call the WebView refuses). Input is posted to the page, never the person's mouse or
 keyboard; state comes from the app, never from pixels. None of them run by default.
 
@@ -741,6 +741,10 @@ uv run pytest tests/rendered_rust -m desktop_real       # opt-in: real mouse and
 
 The tests run whatever `build_driven.py` last built and never rebuild it: run it again after every change and every
 version bump. With an old build the About tests fail on the version, and other screens on their baselines.
+
+The web tests use Playwright's own Chromium (`uv run playwright install --only-shell chromium`, once per Playwright
+version), never the installed Edge: Edge's start loads a security enclave that stopped Windows 10 with a blue screen
+(0x1A) twice on the maintainer's PC (2026-12-22 and 2026-12-23).
 
 The Android target uses a running emulator, else boots the shared test phone `generic_phone_api34` (Pixel 7 shape, API
 34, x86_64; `TIMTAPPER_AVD` names another) headless. That phone has a screen lock, PIN `1111` (other projects'

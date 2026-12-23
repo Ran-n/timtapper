@@ -2,9 +2,9 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.778359
-Revised: 2026/12/23 15:00:28.386444
+Revised: 2026/12/23 16:28:36.838507
 
-The driven web build, served from this machine under /timtapper (as the published site), in headless Edge.
+The driven web build, served from this machine under /timtapper (as the published site), in headless Chromium.
 """
 
 import functools
@@ -53,7 +53,7 @@ class WebTarget(Target):
         self.thread.start()
         self.console: list[str] = []
         # the driven build's own logs (what it asked, and where) reach the browser's console
-        self.browser = playwright.chromium.launch(channel="msedge", args=[LOCAL_ONLY])
+        self.browser = playwright.chromium.launch(args=[LOCAL_ONLY])
         try:
             context = self.browser.new_context(
                 viewport={"width": client_width(0), "height": CLIENT_HEIGHT}, locale="en-GB", color_scheme="light"

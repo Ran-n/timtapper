@@ -2,9 +2,9 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/10 21:25:38.669288
-Revised: 2026/12/20 17:15:21.325774
+Revised: 2026/12/23 16:28:36.411000
 
-A visitor of the Python web app (1.5.0, its release zip) meets the Rust release, in headless Edge: the Python site
+A visitor of the Python web app (1.5.0, its release zip) meets the Rust release, in headless Chromium: the Python site
 makes an event and is set to Nord, Dark and Español through its own screens; then the Rust site is published in its
 place, the browser's update check installs the Rust worker, and the next visit opens the Rust app with that event
 listed and in those settings. Both layouts the hosts serve: under /timtapper/ (GitLab, Codeberg; target/web-site) and
@@ -94,9 +94,9 @@ def browser():
 
     pac = "data:application/x-ns-proxy-autoconfig;base64," + base64.b64encode(PAC.encode()).decode()
     with sync_playwright() as pw:
-        edge = pw.chromium.launch(channel="msedge", args=[f"--proxy-pac-url={pac}"])
-        yield edge
-        edge.close()
+        browser = pw.chromium.launch(args=[f"--proxy-pac-url={pac}"])
+        yield browser
+        browser.close()
 
 
 def labels(page) -> list[str]:

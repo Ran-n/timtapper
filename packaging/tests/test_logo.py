@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/20 01:38:50.887226
-Revised: 2026/12/21 00:58:36.246821
+Revised: 2026/12/23 16:28:35.748805
 
 The files that show the logo are the ones packaging/icons/draw_logo.py draws from logo.svg: a change to the drawing
 that isn't drawn again would ship the old icons.
@@ -21,7 +21,7 @@ import app_icon  # noqa: E402  found through the path above
 import draw_logo  # noqa: E402
 
 DRAWN = {"MARKS": draw_logo.MARKS, "ICON": draw_logo.ICON, "ICO": draw_logo.ICO, "README_LOGO": draw_logo.README_LOGO}
-SAME = 2.0  # mean difference out of 255: another Edge smooths edges slightly differently
+SAME = 2.0  # mean difference out of 255: another Chromium smooths edges slightly differently
 
 
 def frames(path: Path) -> list[Image.Image]:

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/20 00:34:26.377807
-Revised: 2026/12/21 00:58:36.198532
+Revised: 2026/12/23 16:28:35.436617
 
 The app's logo, the Champion (a card that won its match), drawn from logo.svg into every file that shows it:
 
@@ -15,7 +15,7 @@ The app's logo, the Champion (a card that won its match), drawn from logo.svg in
 
     uv run python packaging/icons/draw_logo.py
 
-Run it again after changing logo.svg. It draws with the installed Edge, headless.
+Run it again after changing logo.svg. It draws with Playwright's Chromium, headless.
 """
 
 import base64
@@ -150,7 +150,7 @@ def main() -> None:
     svg = LOGO.read_text(encoding="utf-8")
     CHAMPION.write_text(moving_parts(svg), encoding="utf-8", newline="\n")
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel="msedge", args=["--disable-gpu"])
+        browser = playwright.chromium.launch(args=["--disable-gpu"])
         page = browser.new_page()
         mark = square(page, alone(svg), 512, corner=0)
         for out in MARKS:

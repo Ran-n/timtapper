@@ -2,12 +2,12 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.832787
-Revised: 2026/12/23 15:22:17.751487
+Revised: 2026/12/23 16:28:36.583433
 
 The Rust app on each platform it ships to, behind one interface, so every rendered case runs on all of them:
 
     windows   the driven build in its cloaked WebView2 window, through WebView2's debugging port (marker `rust_windows`)
-    web       the driven web build in headless Edge (marker `rust_web`)
+    web       the driven web build in headless Chromium (marker `rust_web`)
     android   the driven APK on an emulator, through the WebView's developer-tools socket (marker `rust_android`)
 
 All three are driven the same way: Playwright over the Chrome DevTools Protocol. Input is posted to the page (never
