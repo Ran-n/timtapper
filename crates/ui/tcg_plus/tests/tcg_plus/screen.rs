@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:21.555406
-+ Revised: 	2026/12/21 16:10:35.881420
++ Revised: 	2026/12/23 01:29:09.810292
 */
 
 //! The "From TCG+" screen in each state: signed out, the listing (loading is not shown here: the page settles), empty,
@@ -158,4 +158,25 @@ fn the_screen_speaks_the_chosen_language() {
         "{html}"
     );
     assert!(html.contains(&Lang::Gl.translate("From TCG+")), "{html}");
+}
+
+#[test]
+fn the_kept_list_says_when_it_was_read_and_that_there_are_no_older_events() {
+    let html = screen(Scene {
+        listing: Ok(vec![row(11, "Store Tournament", None)]),
+        ..Scene::default()
+    });
+    assert!(html.contains("Updated 2026-12-22 18:04"), "{html}");
+    assert!(html.contains("data-testid=\"tcg-plus-end\""), "{html}");
+    assert!(!html.contains("Load older events"), "{html}");
+}
+
+#[test]
+fn a_page_being_read_for_the_import_run_names_the_page() {
+    let html = screen(Scene {
+        run: run(RunPhase::Reading(3), 0, 0, None),
+        ..Scene::default()
+    });
+    assert!(html.contains("Reading your event list"), "{html}");
+    assert!(html.contains("(page 3)"), "{html}");
 }

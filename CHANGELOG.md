@@ -20,6 +20,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
   "Finished" tag on the event and its list card; **Reopen** undoes it. Past events finish by themselves when the app
   opens, unless you reopened them by hand.
 - Backups: version 5 carries each event's finished state; versions 1 to 4 still restore (finished is read from the date).
+- From TCG+ opens at once with your last list and loads older events as you scroll
 - Stats show your record against each opponent: one row per person with the matches, record, win rate and last played, under the Stats filters; a tap opens every round you played them, with their leader, and a tap on a round opens its event. A person is one row across name spellings (their TCG+ member number when there is one)
 - Settings › Bandai TCG+ has "Remember my e-mail on this device" (off by default): the next sign-in fills in the e-mail; the password is never kept
 

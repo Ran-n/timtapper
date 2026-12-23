@@ -41,6 +41,17 @@ pub struct TcgRow {
     pub today: bool,
 }
 
+/// The kept list as the screen shows it: its rows, when it was last read, and whether older events remain.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ListingView {
+    /// The rows: entered events first, then past ones, newest first.
+    pub rows: Vec<TcgRow>,
+    /// When the list was last read from TCG+ (`YYYY-MM-DD HH:MM`, local), when it ever was.
+    pub updated: Option<String>,
+    /// Whether TCG+ has older past events not yet loaded.
+    pub more: bool,
+}
+
 /// Where the import run is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RunPhase {
@@ -48,6 +59,8 @@ pub enum RunPhase {
     Idle,
     /// Working through the queue.
     Running,
+    /// Reading the event list before it is queued (the page being read, from 1).
+    Reading(u32),
     /// Stopped at an event, which stays queued for a resume.
     Stopped(ImportReason),
     /// Cancelled by the person; the queue is kept.
@@ -203,8 +216,13 @@ pub trait TcgPlusPort {
     fn sign_out(&self);
     /// Fetches the account again (for the cache) when signed in.
     fn refresh_account(&self) -> LocalFuture<Result<Account, ImportReason>>;
-    /// The player's events, each marked when it is stored.
-    fn listing(&self) -> LocalFuture<Result<Vec<TcgRow>, ImportReason>>;
+    /// The kept list, at once (no network): the last list kept on this device, each event marked when it is stored.
+    fn listing(&self) -> LocalFuture<Result<ListingView, ImportReason>>;
+    /// Reads the first page of each tab and merges it into the kept list (the new events first); the answer is the
+    /// list as it now stands. A failure leaves the kept list as it was.
+    fn refresh_listing(&self) -> LocalFuture<Result<ListingView, ImportReason>>;
+    /// Loads the next page of older past events into the kept list.
+    fn older_listing(&self) -> LocalFuture<Result<ListingView, ImportReason>>;
     /// Imports one event (or refreshes it, when stored). When a hand-made event of its day may be it, the answer is the
     /// question instead, and nothing is stored until [`Self::link`] or [`Self::keep_both`].
     fn import_one(&self, tcg_id: i64) -> LocalFuture<Result<ImportAnswer, ImportReason>>;

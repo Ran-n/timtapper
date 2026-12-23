@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:10:00.000000
-Revised: 2026/12/22 17:01:55.095213
+Revised: 2026/12/23 00:33:33.412658
 
 Bandai TCG+ as rendered (TODO 46), against a local fake of TCG+ (fake_tcg_plus.py), never the real site: Settings
 signed out and in, From TCG+ (imported or not), one event imported with its TCG+ tags, rounds and standings, a run
@@ -212,3 +212,19 @@ def test_the_events_top_bar_shows_the_initial_button_and_the_name_on_the_list(tc
     tcg.wait_state(lambda s: s["screen"].startswith("/tcg-plus"))
     assert tcg.page.locator("[data-testid=tcg-plus-who-bar]").inner_text() == "Player A"
     check(tcg, "tcg-plus-screen-name-dark", tmp_path)
+
+
+def test_the_kept_list_shows_offline_with_its_time_and_a_refused_refresh_keeps_it(tcg, fake, tmp_path):
+    tcg.show("/settings")
+    sign_in(tcg)
+    rows = open_list(tcg)
+    rows.first.wait_for(state="visible")
+    # the list is kept by this visit; TCG+ now refuses both tabs (the firewall page), so the next open is offline
+    fake.block("/api/user/my/event", times=2)
+    tcg.go("/settings")
+    open_list(tcg)
+    # the kept rows are on screen at once; the refresh is refused and says why, without clearing them
+    tcg.page.wait_for_selector("[data-testid=tcg-plus-error]")
+    assert tcg.page.locator("[data-testid=tcg-plus-row]").count() == 3
+    assert tcg.page.locator("[data-testid=tcg-plus-updated]").count() == 1
+    check(tcg, "tcg-plus-kept-offline-dark", tmp_path)

@@ -87,6 +87,9 @@ it never enters a result on TCG+. On Windows and Android only; the web version d
   so. Use your Bandai Namco ID e-mail and password instead.
 - **Remember my e-mail on this device:** off by default, in Settings › Bandai TCG+ once you are signed in. On, the next
   sign-in fills in your e-mail (your password is never kept). Off, the e-mail is forgotten at once.
+- **Your list:** Events › "From TCG+" shows the list you last saw at once, even offline, with "Updated" and the time.
+  It then refreshes behind it: new events come to the top. Older past events load as you scroll to the end, or with
+  "Load older events"; "That's all" means there are no more.
 - **Import one:** Events › "From TCG+" lists your events, newest first. "Import" stores one with its rounds, results,
   placing and the final standings. "Open" goes to an imported event.
 - **Merge with an event you added by hand:** if you already added the event by hand on the same day, "Import" asks

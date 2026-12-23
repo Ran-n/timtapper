@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.058549
-+ Revised: 	2026/12/22 11:46:20.117368
++ Revised: 	2026/12/23 00:09:30.461302
 */
 
 //! The screens' sentences, built from the port's answers. Each is a pure function of its values and the translation,
@@ -17,6 +17,10 @@ pub fn progress_line(view: &RunView, tr: Translate<'_>) -> String {
     let (done, total, skipped) = (view.done.to_string(), view.total.to_string(), view.skipped.to_string());
     match view.phase {
         RunPhase::Idle => String::new(),
+        RunPhase::Reading(page) => fill(
+            &tr("Reading your event list… (page {page})"),
+            &[("page", &page.to_string())],
+        ),
         RunPhase::Running => match &view.current {
             Some(title) => fill(
                 &tr("{done} of {total} · importing {title}"),

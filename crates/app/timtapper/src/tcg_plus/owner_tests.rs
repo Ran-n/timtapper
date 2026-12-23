@@ -10,7 +10,7 @@
 //! sharing one read. No test touches the network.
 
 #[path = "../../../../platform/tcg_importer/tests/importer/server.rs"]
-mod server;
+pub(super) mod server;
 
 use std::{cell::RefCell, collections::HashMap, rc::Rc, time::Duration};
 
@@ -19,7 +19,7 @@ use server::{Route, ok, serve, status};
 use timtapper_storage::{SharedStore, SqliteStore};
 use timtapper_tcg_import::ImportReason;
 use timtapper_ui_shared::SettingsStore;
-use timtapper_ui_tcg_plus::{RunPhase, RunView, TcgRow};
+use timtapper_ui_tcg_plus::{RunPhase, RunView};
 
 use super::link::{Link, Reporter};
 use super::owner::{Command, Owner};
@@ -38,15 +38,15 @@ const ENTERED: &str = include_str!("../../../../platform/tcg_plus/tests/tcg_plus
 const PAST: &str = include_str!("../../../../platform/tcg_plus/tests/tcg_plus/fixtures/my_event_history.json");
 
 /// The two past events of the fixture (and the entered one, 2001, in the list test).
-const FIRST: i64 = 1001;
-const SECOND: i64 = 1002;
+pub(super) const FIRST: i64 = 1001;
+pub(super) const SECOND: i64 = 1002;
 
 /// The reporter the owner writes to, kept for the assertions.
 #[derive(Default)]
-struct Record {
-    progress: RefCell<Vec<RunView>>,
-    expired: RefCell<Vec<bool>>,
-    importing: RefCell<Vec<Option<i64>>>,
+pub(super) struct Record {
+    pub(super) progress: RefCell<Vec<RunView>>,
+    pub(super) expired: RefCell<Vec<bool>>,
+    pub(super) importing: RefCell<Vec<Option<i64>>>,
 }
 
 impl Reporter for Record {
@@ -69,8 +69,8 @@ impl Reporter for Record {
 
 /// The secret store, kept in memory: `saved` is what the owner last kept.
 #[derive(Default)]
-struct Keep {
-    token: RefCell<Option<String>>,
+pub(super) struct Keep {
+    pub(super) token: RefCell<Option<String>>,
 }
 
 impl Secrets for Keep {
@@ -105,7 +105,7 @@ impl SettingsStore for Map {
 }
 
 /// One event's answers, as a Swiss event the player played (no deck).
-fn played(id: i64) -> Vec<Route> {
+pub(super) fn played(id: i64) -> Vec<Route> {
     vec![
         (format!("/api/user/event/{id}"), vec![ok(DETAIL)]),
         (format!("/api/user/event/{id}/history"), vec![ok(HISTORY)]),
@@ -115,7 +115,7 @@ fn played(id: i64) -> Vec<Route> {
     ]
 }
 
-fn lists() -> Vec<Route> {
+pub(super) fn lists() -> Vec<Route> {
     vec![
         ("/api/user/my/event?selected_tab=1".into(), vec![ok(ENTERED)]),
         ("/api/user/my/event?selected_tab=3".into(), vec![ok(PAST)]),
@@ -123,14 +123,14 @@ fn lists() -> Vec<Route> {
 }
 
 /// The owner, its store and its recorded side, with the fake TCG+ at `base`.
-struct Rig {
-    owner: Owner,
-    store: SharedStore,
-    record: Rc<Record>,
-    keep: Rc<Keep>,
+pub(super) struct Rig {
+    pub(super) owner: Owner,
+    pub(super) store: SharedStore,
+    pub(super) record: Rc<Record>,
+    pub(super) keep: Rc<Keep>,
 }
 
-fn make_rig(base: String, token: Option<&str>) -> Rig {
+pub(super) fn make_rig(base: String, token: Option<&str>) -> Rig {
     let store = SharedStore::new(SqliteStore::create_in_memory().expect("a store"));
     let record = Rc::new(Record::default());
     let keep = Rc::new(Keep::default());
@@ -150,7 +150,7 @@ fn make_rig(base: String, token: Option<&str>) -> Rig {
     }
 }
 
-fn runtime() -> tokio::runtime::Runtime {
+pub(super) fn runtime() -> tokio::runtime::Runtime {
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -159,14 +159,14 @@ fn runtime() -> tokio::runtime::Runtime {
 
 /// Takes the background work (a listing's pages, a run's steps) until none is left, as the owner's loop does between
 /// the commands.
-async fn finish_jobs(owner: &mut Owner) {
+pub(super) async fn finish_jobs(owner: &mut Owner) {
     while owner.busy() {
         owner.work().await;
     }
 }
 
 /// Sends `command` to the owner, takes its background work to the end, and returns the owner's answer.
-async fn ask<T>(
+pub(super) async fn ask<T>(
     owner: &mut Owner,
     make: impl FnOnce(oneshot::Sender<Result<T, ImportReason>>) -> Command,
 ) -> Result<T, ImportReason> {
@@ -177,21 +177,8 @@ async fn ask<T>(
 }
 
 /// The phase of the last progress the owner reported.
-fn last_phase(record: &Record) -> Option<RunPhase> {
+pub(super) fn last_phase(record: &Record) -> Option<RunPhase> {
     record.progress.borrow().last().map(|view| view.phase)
-}
-
-#[test]
-fn the_list_shows_the_entered_and_past_events_none_imported() {
-    let rt = runtime();
-    rt.block_on(async {
-        let (base, _seen) = serve(lists()).await;
-        let mut rig = make_rig(base, Some("a-session-token"));
-        let rows = ask(&mut rig.owner, Command::Listing).await.expect("a listing");
-        let ids: Vec<i64> = rows.iter().map(|row| row.tcg_id).collect();
-        assert_eq!(ids, vec![2001, FIRST, SECOND]);
-        assert!(rows.iter().all(|row| row.stored.is_none()));
-    });
 }
 
 #[test]
@@ -272,18 +259,22 @@ fn a_single_import_is_served_between_two_events_of_a_run() {
 }
 
 #[test]
-fn a_single_import_during_a_listing_is_served_and_the_list_sees_it() {
+fn a_single_import_during_a_listing_is_served_and_the_run_goes_on() {
     let rt = runtime();
     rt.block_on(async {
         let mut routes = lists();
         routes.extend(played(FIRST));
         let (base, _seen) = serve(routes).await;
         let mut rig = make_rig(base, Some("a-session-token"));
-        let (list_reply, list_answer) = oneshot::channel();
-        rig.owner.handle(Command::Listing(list_reply)).await;
-        // one page of the listing, then the import, then the rest of the listing
+        // an "Import all" reads the listing page by page: one page, then the import, then the rest of the run
+        rig.owner.handle(Command::RunAll).await;
         rig.owner.work().await;
         assert!(rig.owner.listing.is_some(), "the listing is between its pages");
+        assert_eq!(
+            last_phase(&rig.record),
+            Some(RunPhase::Reading(1)),
+            "the run's bar names the page"
+        );
         let id = stored(
             &ask(&mut rig.owner, |reply| Command::ImportOne(FIRST, reply))
                 .await
@@ -291,36 +282,7 @@ fn a_single_import_during_a_listing_is_served_and_the_list_sees_it() {
         );
         assert_eq!(stored_ids(&rig.store).expect("reads").get(&FIRST), Some(&id));
         finish_jobs(&mut rig.owner).await;
-        let rows: Vec<TcgRow> = list_answer.await.expect("answered").expect("a listing");
-        let first = rows
-            .iter()
-            .find(|row| row.tcg_id == FIRST)
-            .expect("the event is listed");
-        assert_eq!(first.stored, Some(id));
-    });
-}
-
-#[test]
-fn two_listings_at_once_make_one_read_and_get_the_same_answer() {
-    let rt = runtime();
-    rt.block_on(async {
-        let (base, seen) = serve(lists()).await;
-        let mut rig = make_rig(base, Some("a-session-token"));
-        let (first_reply, first) = oneshot::channel();
-        let (second_reply, second) = oneshot::channel();
-        rig.owner.handle(Command::Listing(first_reply)).await;
-        rig.owner.handle(Command::Listing(second_reply)).await;
-        finish_jobs(&mut rig.owner).await;
-        let first = first.await.expect("answered").expect("a listing");
-        let second = second.await.expect("answered").expect("a listing");
-        assert_eq!(first, second);
-        let pages = seen
-            .lock()
-            .expect("not poisoned")
-            .iter()
-            .filter(|request| request.contains("/api/user/my/event"))
-            .count();
-        assert_eq!(pages, 2, "one page per tab, asked once");
+        assert_eq!(last_phase(&rig.record), Some(RunPhase::Finished));
     });
 }
 
@@ -343,7 +305,7 @@ fn a_401_renews_the_sign_in_once_and_keeps_the_new_token() {
 }
 
 /// The id of an import that was stored; a question is a failure of the test.
-fn stored(answer: &timtapper_ui_tcg_plus::ImportAnswer) -> i64 {
+pub(super) fn stored(answer: &timtapper_ui_tcg_plus::ImportAnswer) -> i64 {
     match answer {
         timtapper_ui_tcg_plus::ImportAnswer::Stored(id) => *id,
         timtapper_ui_tcg_plus::ImportAnswer::Ask(_) => panic!("the import asked a question"),

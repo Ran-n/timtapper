@@ -31,7 +31,7 @@ pub use browse::finish_listing;
 pub use error::ImportError;
 pub use gather::gather;
 pub use importer::{Canceller, Imported, Importer, Progress, RunState};
-pub use list::{Listing, ListingJob};
+pub use list::{Cursor, Listing, ListingJob, PageRead};
 pub use queue::{Queue, decode_ids, encode_ids};
 pub use shared::Shared;
 pub use timtapper_tcg_import::ImportReason;

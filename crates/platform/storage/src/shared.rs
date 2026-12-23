@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:26.653703
-+ Revised: 	2026/12/21 14:27:56.796914
++ Revised: 	2026/12/23 00:09:28.765369
 */
 
 //! One database for the whole app, shared by every screen and the background leader check. Each call borrows the
@@ -18,6 +18,7 @@ use crate::keep::KeepQueue;
 use crate::probes::{Failures, Reads};
 use crate::{SqliteStore, Write};
 
+mod kept;
 mod trait_impls;
 
 /// A handle on the app's one [`SqliteStore`]; clones share it.
