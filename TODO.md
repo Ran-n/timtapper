@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/23 05:21:04.092139
++ Revised: 	2026/12/23 06:04:59.545435
 -->
 
 # TODO
@@ -12,7 +12,7 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **10** | **2** |
+| **9** | **2** |
 
 Next item number: 59
 
@@ -25,7 +25,6 @@ Next item number: 59
 - [28. Build the Android app in CI](#28-build-the-android-app-in-ci)
 - [30. New leaders added by a daily job](#30-new-leaders-added-by-a-daily-job)
 - [31. Check the TCG+ live follow-up at a real event](#31-check-the-tcg-live-follow-up-at-a-real-event)
-- [37. Format stages: OP18.1 after a structure deck](#37-format-stages-op181-after-a-structure-deck)
 - [57. One rendered round for everything this run changed](#57-one-rendered-round-for-everything-this-run-changed)
 - [58. Finish the duplicate merge and the live follower's loose ends](#58-finish-the-duplicate-merge-and-the-live-followers-loose-ends)
 
@@ -378,77 +377,6 @@ assumption above is confirmed or fixed.
 ### Done when
 - [ ] A live event was followed to its end and every unverified item is checked or fixed.
 
-## 37. Format stages: OP18.1 after a structure deck
-
-**Why:** the user, 2026-12-22: "and not only op18 but also what it is rn that is op18.1 since we have the new decks",
-then "structure decks". When a structure (starter) deck comes out during a main set, the meta changes. Players call
-that stage OP18.1 (and .2 after the next one), but the app only knows OP18. The new decks are ST37 and ST38, released
-2026-12-18 (item 30). The release dates are already stored for every set code Limitless lists, ST decks included
-(`crates/model/catalog/src/limitless.rs`, `parse_release_dates`, stored by `set_releases`). So the stage can be
-worked out from dates, like the set. After item 36.
-**Goal:** wherever the app shows an event's set, it shows the stage (OP18, OP18.1, OP18.2…). The Events and Stats set
-filters can pick one stage or the whole set.
-
-### Behaviour
-- **The stage of an event** with set `S` on day `D` is the number of `ST` releases dated after `S`'s release and on or
-  before `D`, and before the next main set's release. 0 shows as plain `OP18`, 1 as `OP18.1`, 2 as `OP18.2`. Only `ST`
-  codes count (structure/starter decks), as the user asked. Extra boosters (`EB`) and premium boosters (`PRB`) don't
-  count: keep the counted prefixes in one constant (`STAGE_PREFIXES = ["ST"]`) so adding EB later is a one-line
-  change.
-- **Several ST decks out the same day** (ST37 and ST38 on 2026-12-18) count as one stage: count distinct release
-  days, not codes.
-- **The stage is derived, never stored:** it is worked out from the event's date, its stored set code and the release
-  dates. It follows a date edit at once, and a corrected release date fixes every event. The set the person picked
-  stays the stored field. Picking a set by hand picks the set; its stage still comes from the date.
-- **Unknown dates** (a set with no release date, or no ST dates known): plain set code, no stage.
-- **Where it shows:** the event screen's format line (`crates/ui/event/src/header/format.rs`), the Events list cards
-  if they show the set, share images if they print the set, and the set filter lists.
-- **Filters** (`crates/ui/shared/src/filters.rs`, `crates/model/stats/src/filters.rs`): the set list shows each set,
-  then its stages under it (OP18, OP18.1). OP18 matches every stage of OP18; OP18.1 matches only that stage. The
-  remembered filter keeps working: a stored `OP18` still means the whole set.
-- **Backups** keep only the set code, as today. The stage is derived again after a restore.
-
-### Out of scope
-- Typing a stage by hand: it always follows the dates.
-- Stages for EB or PRB releases (the constant makes it a later one-line change if the user asks).
-
-### Implementation
-1. `crates/model/catalog/src/sets.rs`: `pub fn stage_on(day, set_code, releases) -> Option<u32>` and
-   `pub fn stage_label(set_code, stage) -> String`, plus `STAGE_PREFIXES`. Pure functions, unit-tested.
-2. A small `Format { set: String, stage: Option<u32> }` view type in the catalog crate, built once per screen from the
-   release dates the store already loads (`release_dates()`), so screens don't each re-read the store.
-3. `crates/ui/event/src/header/format.rs` and every other place that prints an event's set (grep `set_code` in
-   `crates/ui` and the share crate): print `stage_label`.
-4. Filters: `crates/model/stats/src/filters.rs` gets `stage: Option<u32>` beside `set_code`; matching uses
-   `stage_on`. Update `crates/ui/stats/src/scope.rs`, `crates/ui/events/src/list.rs` and
-   `crates/ui/shared/src/filters.rs` (the set dropdown lists the stages under their set). The filter's settings key
-   stores `OP18.1` for a stage, and an old `OP18` value still parses as the whole set.
-5. Strings: none new beyond the label shape (digits). If a word is needed ("all of OP18"), add it in en, es and gl,
-   sorted by key.
-6. `metadata -m` on every edited file; clippy and fmt clean.
-
-### Tests
-- `sets.rs` unit tests:
-  - before any ST release after OP18 the stage is 0;
-  - on the ST37/ST38 day it is 1 (same day counts once);
-  - after a second ST date it is 2;
-  - an ST dated after the next main set doesn't count for the previous one;
-  - no dates means no stage;
-  - labels are `OP18`, `OP18.1`.
-- Stats filter tests: OP18 matches stages 0 and 1; OP18.1 only stage 1; an old stored `OP18` filter still works.
-- Rendered: the event screen shows `OP18.1` for an event after 2026-12-18 with the bundled dates; the set filter lists
-  OP18 and OP18.1; light and dark, three targets.
-
-### Docs
-- `docs/user-guide.md` (Events, Stats): what OP18.1 means (a structure deck came out during OP18) and the filter.
-- `docs/development.md`: `stage_on`, the ST-only rule and why, and that stages are derived.
-- `CHANGELOG.md`: "Sets show their stage after each structure deck (OP18.1), and the filters can pick a stage".
-
-### Done when
-- [ ] An event on or after 2026-12-18 shows OP18.1, and one before it OP18 (with the real release dates).
-- [ ] The filters pick a stage or the whole set, and old saved filters still work.
-- [ ] Tests green on all three targets.
-
 ## 57. One rendered round for everything this run changed
 
 **Why:** the items done in the "do all todos" run of 2026-12-22 were built without running the rendered suites (one
@@ -477,6 +405,9 @@ of items 34, 43, 36 and 53:
 - 56 (enter and withdraw): `test_rs_tcg_plus_entry.py` written, not run (it assumes event id 2001 is an open row:
   check); no owner tests against the fake TCG+ for the write commands; no "Waiting list" chip (the kept list stores no
   team status); the first real entry is the user's own check (item 31's event).
+- 37 (format stages): `test_the_set_shows_its_stage_after_a_structure_deck` (assumes OP18 is in the set list) and
+  `test_the_set_filter_lists_each_set_and_its_stages` (uses the demo's OP16 / OP16.1) written, not run; the demo's OP16
+  events after 2026-07-31 now show OP16.1 (look at the baselines that show them).
 
 Every later item merged in this run adds its own gaps here.
 **Goal:** every rendered case the merged items list exists and passes on Windows, web and Android, in light and dark,
