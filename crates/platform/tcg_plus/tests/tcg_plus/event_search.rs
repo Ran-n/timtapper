@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 05:30:00.000000
-+ Revised: 	2026/12/23 04:34:19.515816
++ Revised: 	2026/12/23 05:18:42.683538
 */
 
 //! The public event search (item 55): the query the website sends, the listed events read from an anonymised answer

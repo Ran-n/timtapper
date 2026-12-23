@@ -71,8 +71,8 @@ title, "Last updated from TCG+ 2 h ago" says when the event was last gathered.
 
 ## Bandai TCG+
 
-Timtapper can read your events from Bandai TCG+ (the official app's events, pairings and results). It only reads:
-it never enters a result on TCG+. On Windows and Android only; the web version doesn't have it.
+Timtapper can read your events from Bandai TCG+ (the official app's events, pairings and results). It reads them and
+never enters a result on TCG+; it enters or withdraws you from an event only when you tap Enter or Withdraw. On Windows and Android only; the web version doesn't have it.
 
 - **Your account:** signed in, Settings › Bandai TCG+ shows one card: your initial in a circle, your name, your member
   number, the "Live notices" switch, "Remember my e-mail on this device", and a small "Sign out". Sign out asks first,
@@ -91,7 +91,10 @@ it never enters a result on TCG+. On Windows and Android only; the web version d
   weeks near the store you play at most (the search centres on the stores of your imported events). "Search around"
   chooses another of those stores, and the radius (5, 10, 25 or 50 km; 25 by default) is one tap. Each row shows the
   date and time, the store, the fee, the places (when TCG+ shows them) and whether entry is open, a lottery, full,
-  opens later, or you are entered already. Nothing is entered from this tab.
+  opens later, or you are entered already. Enter opens TCG+'s questions under the row: answer them, then Enter this event
+sends your answers once and shows TCG+'s answer (You're in, the waiting list, or the reason it turned you down). Withdraw
+asks first and then withdraws you; when the app has no way to withdraw you, it opens the event's TCG+ page instead.
+A question the app can't answer (follow-up questions, an unknown kind) opens the TCG+ page too.
 - **Your list:** Events › "From TCG+" shows the list you last saw at once, even offline, with "Updated" and the time.
   It then refreshes behind it: new events come to the top. Older past events load as you scroll to the end, or with
   "Load older events"; "That's all" means there are no more.

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.462459
-+ Revised: 	2026/12/23 05:01:44.853946
++ Revised: 	2026/12/23 05:12:22.665192
 */
 
 //! The app's [`TcgPlusPort`]: the sign-in (its window, then the secret store), and every other request sent to the owner
@@ -13,7 +13,7 @@ use dioxus::prelude::*;
 use futures_channel::{mpsc::UnboundedSender, oneshot};
 use timtapper_i18n::Lang;
 use timtapper_platform_notify as notify;
-use timtapper_tcg_import::ImportReason;
+use timtapper_tcg_import::{EntryAnswer, EntryForm, FormAnswer, ImportReason, WithdrawAnswer};
 use timtapper_ui_shared::{LocalFuture, SettingsStore};
 use timtapper_ui_tcg_plus::{
     Account, ImportAnswer, ListingView, LiveNotices, LiveUpdate, RememberEmail, RunView, TcgPlusPort, TcgRow,
@@ -237,6 +237,18 @@ impl TcgPlusPort for AppTcgPlus {
 
     fn upcoming(&self) -> LocalFuture<Result<UpcomingView, ImportReason>> {
         self.ask(Command::Upcoming)
+    }
+
+    fn questionnaire(&self, event: i64) -> LocalFuture<Result<EntryForm, ImportReason>> {
+        self.ask(|reply| Command::Questionnaire(event, reply))
+    }
+
+    fn enter(&self, event: i64, answers: Vec<FormAnswer>) -> LocalFuture<Result<EntryAnswer, ImportReason>> {
+        self.ask(|reply| Command::Enter(event, answers, reply))
+    }
+
+    fn withdraw(&self, event: i64) -> LocalFuture<Result<WithdrawAnswer, ImportReason>> {
+        self.ask(|reply| Command::Withdraw(event, reply))
     }
 
     fn choose_upcoming_store(&self, store: String) {

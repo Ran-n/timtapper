@@ -1,13 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 21:25:56.096273
-+ Revised: 	2026/12/23 03:08:16.829428
++ Revised: 	2026/12/23 04:24:34.766029
 */
 
-//! The read-only TCG+ client against a local server answering as TCG+'s API does (shapes from its website's script,
+//! The TCG+ client against a local server answering as TCG+'s API does (shapes from its website's script,
 //! fixtures anonymised by hand: no real names, member numbers or tokens): the headers every call sends, each answer
 //! read, each way a call fails, and the pacer. No test touches the network.
 
+mod entry;
 mod errors;
 mod event_search;
 mod events;
@@ -15,6 +16,7 @@ mod history;
 mod pacer;
 mod results;
 mod server;
+mod withdraw;
 
 use std::{collections::HashMap, time::Duration};
 

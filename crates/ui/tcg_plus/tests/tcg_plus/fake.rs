@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:21.052891
-+ Revised: 	2026/12/23 03:55:02.876904
++ Revised: 	2026/12/23 04:25:01.635237
 */
 
 //! A scripted TCG+ port and the page that shows the screens with it, rendered to HTML (dioxus-ssr).
@@ -10,7 +10,7 @@ use std::{cell::RefCell, rc::Rc, time::Duration};
 
 use dioxus::prelude::*;
 use timtapper_i18n::Lang;
-use timtapper_tcg_import::ImportReason;
+use timtapper_tcg_import::{EntryAnswer, EntryForm, FormAnswer, ImportReason, WithdrawAnswer};
 use timtapper_ui_shared::{
     LocalFuture,
     test_support::{Harness, Setup},
@@ -134,6 +134,18 @@ impl TcgPlusPort for Scripted {
     fn choose_upcoming_store(&self, _store: String) {}
 
     fn choose_upcoming_km(&self, _km: u32) {}
+
+    fn questionnaire(&self, _event: i64) -> LocalFuture<Result<EntryForm, ImportReason>> {
+        Box::pin(async { Ok(EntryForm::default()) })
+    }
+
+    fn enter(&self, _event: i64, _answers: Vec<FormAnswer>) -> LocalFuture<Result<EntryAnswer, ImportReason>> {
+        Box::pin(async { Ok(EntryAnswer::Entered) })
+    }
+
+    fn withdraw(&self, _event: i64) -> LocalFuture<Result<WithdrawAnswer, ImportReason>> {
+        Box::pin(async { Ok(WithdrawAnswer::Withdrawn) })
+    }
 
     fn saved_tab(&self) -> String {
         MINE.to_owned()

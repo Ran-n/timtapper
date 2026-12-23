@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 04:55:00.000000
-+ Revised: 	2026/12/23 04:55:00.000000
++ Revised: 	2026/12/23 04:24:56.805541
 */
 
 //! The Upcoming tab (item 55): the One Piece events TCG+ lists over the next four weeks near the store the search is
@@ -15,8 +15,10 @@ use timtapper_i18n::{Lang, fill};
 use timtapper_tcg_import::ImportReason;
 use timtapper_ui_shared::{Dropdown, use_appearance};
 
+use crate::entry_panel::EntryPanel;
 use crate::port::{TcgPlusPort, port};
 use crate::upcoming::{Price, RADII, UpcomingRow, UpcomingState, UpcomingView};
+use crate::withdraw_panel::WithdrawPanel;
 
 /// The tab's data as it stands: being read, read, or refused for a reason.
 #[derive(Clone, PartialEq)]
@@ -92,7 +94,7 @@ pub fn UpcomingTab() -> Element {
         }
         Load::Ready(view) => rsx! {
             Choices { view: view.clone(), reload }
-            Rows { view }
+            Rows { view, reload }
         },
     };
     rsx! {
@@ -158,7 +160,7 @@ fn Choices(view: UpcomingView, reload: Signal<u64>) -> Element {
 
 /// The events found, or the line that none were within the radius of the store.
 #[component]
-fn Rows(view: UpcomingView) -> Element {
+fn Rows(view: UpcomingView, reload: Signal<u64>) -> Element {
     let appearance = use_appearance();
     let lang = *appearance.lang.read();
     if view.rows.is_empty() {
@@ -177,7 +179,7 @@ fn Rows(view: UpcomingView) -> Element {
     rsx! {
         ul { class: "tcg-events", "data-testid": "tcg-plus-upcoming-events",
             for row in view.rows {
-                UpcomingItem { key: "{row.tcg_id}", row: row.clone(), lang }
+                UpcomingItem { key: "{row.tcg_id}", row: row.clone(), lang, reload }
             }
         }
     }
@@ -185,7 +187,7 @@ fn Rows(view: UpcomingView) -> Element {
 
 /// One event: when, its name and store, the fee, the places and the state chip.
 #[component]
-fn UpcomingItem(row: UpcomingRow, lang: Lang) -> Element {
+fn UpcomingItem(row: UpcomingRow, lang: Lang, reload: Signal<u64>) -> Element {
     let appearance = use_appearance();
     let fee = row.price.as_ref().map(|price| fee_text(price, lang));
     let places = row.capacity.map(|n| fill("{n} places", &[("n", &n.to_string())]));
@@ -208,6 +210,30 @@ fn UpcomingItem(row: UpcomingRow, lang: Lang) -> Element {
                 span { class: "tcg-event-places", "{places}" }
             }
             span { class: "tcg-event-state", "{chip}" }
+            RowActions { row: row.clone(), reload }
+        }
+    }
+}
+
+/// The row's entry actions: **Enter** (open the questions) while entry is open or by lottery, and **Withdraw** on an
+/// entered row. Each opens its panel inline.
+#[component]
+fn RowActions(row: UpcomingRow, reload: Signal<u64>) -> Element {
+    let appearance = use_appearance();
+    let mut entering = use_signal(|| false);
+    let can_enter = matches!(row.state, UpcomingState::Open | UpcomingState::Lottery);
+    let entered = matches!(row.state, UpcomingState::Entered);
+    rsx! {
+        if can_enter && !entering() {
+            button { class: "primary", "data-testid": "tcg-plus-enter-open", onclick: move |_| entering.set(true),
+                {appearance.tr("Enter")}
+            }
+        }
+        if entering() {
+            EntryPanel { tcg_id: row.tcg_id, title: row.title.clone(), reload }
+        }
+        if entered {
+            WithdrawPanel { tcg_id: row.tcg_id, title: row.title.clone(), reload }
         }
     }
 }

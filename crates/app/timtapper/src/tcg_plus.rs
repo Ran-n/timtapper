@@ -1,17 +1,19 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:18.904347
-+ Revised: 	2026/12/23 03:08:13.987066
++ Revised: 	2026/12/23 04:25:05.573155
 */
 
 //! Bandai TCG+ in the app (native targets; the web has none): the sign-in's secret store, the import queue in the
 //! settings, the owner task that runs the client and the importer, and the port the screens use. `start` wires them.
 
 mod email;
+mod entry_map;
 mod kept;
 mod link;
 mod live;
 mod owner;
+mod owner_entry;
 mod owner_follow;
 mod owner_jobs;
 mod owner_kept;

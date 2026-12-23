@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 00:37:40.875088
-+ Revised: 	2026/12/23 02:35:07.930566
++ Revised: 	2026/12/23 04:25:05.506216
 */
 
 //! The owner's answer to the live follower's entered-events read (item 52): the entered events that start today, as the
@@ -36,6 +36,9 @@ impl Owner {
                 let result = self.entered_today().await;
                 answer(reply, self.settle(result));
             }
+            Command::Questionnaire(event, reply) => self.answer_questionnaire(event, reply).await,
+            Command::Enter(event, answers, reply) => self.answer_enter(event, answers, reply).await,
+            Command::Withdraw(event, reply) => self.answer_withdraw(event, reply).await,
             Command::MergeCopy(imported, manual, reply) => {
                 let result = self.merge_copy(imported, manual).await;
                 answer(reply, self.settle(result));

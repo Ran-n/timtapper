@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 21:25:56.187956
-+ Revised: 	2026/12/14 19:30:31.158609
++ Revised: 	2026/12/23 04:24:34.803848
 */
 
 //! A tiny HTTP server answering canned replies by path and keeping each request it read, for testing the client
@@ -51,16 +51,39 @@ pub async fn serve(routes: HashMap<&'static str, Reply>) -> (String, Seen) {
     (base, seen)
 }
 
-async fn answer(mut socket: TcpStream, routes: HashMap<String, Reply>, seen: Seen) {
+/// The request read from the socket: its head, and a write's JSON body (by its Content-Length). `None` when the
+/// client hung up first.
+async fn read_request(socket: &mut TcpStream) -> Option<String> {
     let mut request = Vec::new();
     let mut buf = [0u8; 1024];
-    while !request.windows(4).any(|w| w == b"\r\n\r\n") {
+    let head_end = loop {
+        if let Some(at) = request.windows(4).position(|w| w == b"\r\n\r\n") {
+            break at + 4;
+        }
         match socket.read(&mut buf).await {
-            Ok(0) | Err(_) => return,
+            Ok(0) | Err(_) => return None,
+            Ok(n) => request.extend_from_slice(&buf[..n]),
+        }
+    };
+    let head = String::from_utf8_lossy(&request[..head_end]).to_ascii_lowercase();
+    let length: usize = head
+        .lines()
+        .find_map(|line| line.strip_prefix("content-length:"))
+        .and_then(|value| value.trim().parse().ok())
+        .unwrap_or(0);
+    while request.len() < head_end + length {
+        match socket.read(&mut buf).await {
+            Ok(0) | Err(_) => return None,
             Ok(n) => request.extend_from_slice(&buf[..n]),
         }
     }
-    let text = String::from_utf8_lossy(&request).into_owned();
+    Some(String::from_utf8_lossy(&request).into_owned())
+}
+
+async fn answer(mut socket: TcpStream, routes: HashMap<String, Reply>, seen: Seen) {
+    let Some(text) = read_request(&mut socket).await else {
+        return;
+    };
     let path = text.split_whitespace().nth(1).unwrap_or("/").to_owned();
     seen.lock().expect("not poisoned").push(text);
     let reply = routes.get(&path).cloned().unwrap_or(Reply {
@@ -80,4 +103,19 @@ async fn answer(mut socket: TcpStream, routes: HashMap<String, Reply>, seen: See
     // a client that hung up early is the test's own doing; its assertions catch it
     let _ = socket.write_all(head.as_bytes()).await;
     let _ = socket.write_all(body.as_bytes()).await;
+}
+
+/// The requests with `method` the server read, as text, in order.
+pub fn sent(seen: &Seen, method: &str) -> Vec<String> {
+    let requests = seen.lock().expect("not poisoned");
+    requests.iter().filter(|r| r.starts_with(method)).cloned().collect()
+}
+
+/// The JSON body of the `index`th request with `method`, and that request's first line.
+pub fn body_of(seen: &Seen, method: &str, index: usize) -> (String, serde_json::Value) {
+    let requests = sent(seen, method);
+    let text = &requests[index];
+    let body = text.split("\r\n\r\n").nth(1).unwrap_or_default();
+    let line = text.lines().next().unwrap_or_default().to_owned();
+    (line, serde_json::from_str(body).unwrap_or(serde_json::Value::Null))
 }

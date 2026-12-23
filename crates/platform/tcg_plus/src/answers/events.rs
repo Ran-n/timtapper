@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:49:41.471726
-+ Revised: 	2026/12/21 13:49:41.471726
++ Revised: 	2026/12/23 04:24:34.722248
 */
 
 //! The player's events (`my/event`): the tabs, the paging, and each event's summary.
@@ -80,6 +80,9 @@ pub struct EventSummary {
     /// The player's status in the team (TCG+'s number).
     #[serde(default, deserialize_with = "int")]
     pub team_status_id: Option<i64>,
+    /// The event this entry is for, when the entry has its own `id` (a withdrawal tells the two apart).
+    #[serde(default, deserialize_with = "int")]
+    pub event_id: Option<i64>,
 }
 
 #[derive(Deserialize)]

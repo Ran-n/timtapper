@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/23 04:00:46.650655
++ Revised: 	2026/12/23 05:12:22.708442
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -23,6 +23,10 @@ pub static ES: &[(&str, &str)] = &[
     ("2nd", "2º"),
     ("2nd place", "2.º puesto"),
     ("About", "Acerca de"),
+    (
+        "Accept TCG+'s new terms on the TCG+ page, then enter again.",
+        "Acepta los nuevos términos de TCG+ en su página de TCG+ y vuelve a inscribirte.",
+    ),
     ("Add a bye", "Añadir un bye"),
     ("Add round", "Añadir ronda"),
     ("Add the opponent's name", "Añade el nombre del rival"),
@@ -33,6 +37,14 @@ pub static ES: &[(&str, &str)] = &[
     (
         "All your current events will be replaced by the ones in the backup.",
         "Todos tus eventos actuales se sustituirán por los de la copia.",
+    ),
+    (
+        "Answer every question before you enter.",
+        "Responde a todas las preguntas antes de inscribirte.",
+    ),
+    (
+        "Answer this event's questions on TCG+",
+        "Responde las preguntas de este evento en TCG+",
     ),
     ("Appearance", "Apariencia"),
     ("Automatic win", "Victoria automática"),
@@ -142,7 +154,13 @@ pub static ES: &[(&str, &str)] = &[
         "Descargando Timtapper {version}… {progress}",
     ),
     ("Dropped", "Abandonado"),
+    ("Enter", "Inscribirse"),
+    ("Enter this event", "Inscribirse en este evento"),
     ("Entered", "Inscrito"),
+    (
+        "Entries for this event are closed.",
+        "Las inscripciones de este evento están cerradas.",
+    ),
     ("Entry opens {time}", "Inscripción desde {time}"),
     ("Event", "Evento"),
     ("Event #{n}", "Evento #{n}"),
@@ -214,6 +232,7 @@ pub static ES: &[(&str, &str)] = &[
         "Mantén Timtapper abierto durante un evento para las notificaciones en directo: en Android, los eventos se siguen solo mientras la app está en marcha.",
     ),
     ("Keep both", "Mantener ambos"),
+    ("Keep my place", "Mantener mi plaza"),
     ("L", "D"),
     ("Language", "Idioma"),
     ("Last played", "Última partida"),
@@ -235,6 +254,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Live notices", "Avisos en directo"),
     ("Load older events", "Cargar eventos anteriores"),
     ("Loading older events…", "Cargando eventos anteriores…"),
+    ("Loading the questions…", "Cargando las preguntas…"),
     ("Loading your events…", "Cargando tus eventos…"),
     ("Local #{n}", "Local #{n}"),
     ("Locals", "Locales"),
@@ -338,15 +358,12 @@ pub static ES: &[(&str, &str)] = &[
         "En camino a quedar fuera del top {n}",
     ),
     (
-        "Only reads from TCG+; your sign-in stays on this device",
-        "Solo lee de TCG+; tu inicio de sesión queda en este dispositivo",
-    ),
-    (
         "Only your e-mail is kept, in this device's secure store. Your password is never kept.",
         "Solo se guarda tu correo, en el almacén seguro de este dispositivo. Tu contraseña nunca se guarda.",
     ),
     ("Open", "Abrir"),
     ("Open now", "Abierta ya"),
+    ("Open the TCG+ page", "Abrir la página de TCG+"),
     ("Opening…", "Abriendo…"),
     ("Opp", "Rival"),
     ("Opponent", "Rival"),
@@ -380,6 +397,10 @@ pub static ES: &[(&str, &str)] = &[
     (
         "Reading your event list… (page {page})",
         "Leyendo tu lista de eventos… (página {page})",
+    ),
+    (
+        "Reads your events from TCG+ and enters or withdraws only when you tap Enter or Withdraw; your sign-in stays on this device",
+        "Lee tus eventos de TCG+ y te inscribe o da de baja solo cuando pulsas Inscribirse o Darse de baja; tu inicio de sesión queda en este dispositivo",
     ),
     ("Recent form", "Forma reciente"),
     ("Record", "Récord"),
@@ -520,10 +541,26 @@ pub static ES: &[(&str, &str)] = &[
         "No se pudo conectar con TCG+. Revisa la conexión y reanuda la importación.",
     ),
     (
+        "TCG+ doesn't let your account enter events right now.",
+        "TCG+ no deja inscribir eventos en tu cuenta ahora mismo.",
+    ),
+    (
         "TCG+ gave this event no date, so it can't be imported.",
         "TCG+ no dio fecha a este evento, así que no se puede importar.",
     ),
+    (
+        "TCG+ has no address for you yet. Add it on TCG+'s page, then enter again.",
+        "TCG+ aún no tiene tu dirección. Añádela en la página de TCG+ y vuelve a inscribirte.",
+    ),
+    (
+        "TCG+ has no way to withdraw you from here. Withdraw on TCG+'s page.",
+        "TCG+ no permite darte de baja desde aquí. Date de baja en la página de TCG+.",
+    ),
     ("TCG+ sign-in", "Inicio de sesión en TCG+"),
+    (
+        "TCG+ turned the entry down (HTTP {status}).",
+        "TCG+ rechazó la inscripción (HTTP {status}).",
+    ),
     ("Table {table}", "Mesa {table}"),
     ("Tap to choose your leader", "Toca para elegir tu líder"),
     ("Target", "Objetivo"),
@@ -604,6 +641,7 @@ pub static ES: &[(&str, &str)] = &[
         "This event is finished. Reopen it to add rounds.",
         "Este evento está terminado. Reábrelo para añadir rondas.",
     ),
+    ("This event is full.", "Este evento está completo."),
     (
         "This round and its notes will be removed.",
         "Se eliminarán esta ronda y sus notas.",
@@ -719,6 +757,8 @@ pub static ES: &[(&str, &str)] = &[
     ("Win %", "% Vict."),
     ("Win rate", "% de victorias"),
     ("Wins", "Victorias"),
+    ("Withdraw", "Darse de baja"),
+    ("Withdraw from {title}?", "¿Darte de baja de {title}?"),
     ("Won die roll", "Gané el dado"),
     ("Won the die roll", "Ganando el dado"),
     ("World Championship", "Mundial"),
@@ -738,6 +778,17 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("You have no events on TCG+ yet.", "Todavía no tienes eventos en TCG+."),
     ("You need {record} from here", "Necesitas {record} desde aquí"),
+    (
+        "You're already entered in this event.",
+        "Ya estás inscrito en este evento.",
+    ),
+    (
+        "You're entered in another event at this time (within two hours).",
+        "Estás inscrito en otro evento a esta hora (en un margen de dos horas).",
+    ),
+    ("You're in.", "Estás inscrito."),
+    ("You're on the waiting list.", "Estás en la lista de espera."),
+    ("You're withdrawn.", "Te has dado de baja."),
     (
         "Your TCG+ event today may already be here: merge?",
         "Tu evento de TCG+ de hoy quizá ya esté aquí: ¿lo unimos?",

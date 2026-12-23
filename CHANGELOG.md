@@ -15,6 +15,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Added
 
 - From TCG+ shows upcoming events around your stores (the next four weeks, within a chosen radius).
+- Enter and withdraw TCG+ events from Timtapper, with TCG+'s questions answered in the app: an Upcoming row has Enter (its questions, then Enter this event, with TCG+'s answer in words) and an entered row has Withdraw (with a confirm).
 
 - On an event day, your TCG+ events are imported and followed by themselves, with notices for each pairing and your finish, from any screen (Timtapper open; on Android, while the app runs).
 - Merge an imported event into the one you added by hand from its ⋮ menu; events that may be the same are tagged "Possible duplicate" (Not the same keeps them apart), and Import all sets aside the ones you may already have under "Check these".

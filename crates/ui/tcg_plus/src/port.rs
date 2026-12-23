@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.429634
-+ Revised: 	2026/12/23 03:55:02.799538
++ Revised: 	2026/12/23 04:24:58.871447
 */
 
 //! What the TCG+ screens ask of the app: the sign-in, the listing, the import run and the live refresh. The app does
@@ -12,7 +12,7 @@ use std::{rc::Rc, time::Duration};
 
 use dioxus::prelude::*;
 use timtapper_i18n::Lang;
-use timtapper_tcg_import::ImportReason;
+use timtapper_tcg_import::{EntryAnswer, EntryForm, FormAnswer, ImportReason, WithdrawAnswer};
 use timtapper_ui_shared::LocalFuture;
 
 use crate::upcoming::UpcomingView;
@@ -244,6 +244,12 @@ pub trait TcgPlusPort {
     fn import_one(&self, tcg_id: i64) -> LocalFuture<Result<ImportAnswer, ImportReason>>;
     /// Merges TCG+ event `tcg_id` into the hand-made event `event_id` (the person's answer): the event's id.
     fn link(&self, tcg_id: i64, event_id: i64) -> LocalFuture<Result<i64, ImportReason>>;
+    /// The questions before entering `event`, for the entry panel (none when TCG+ has no questionnaire for it).
+    fn questionnaire(&self, event: i64) -> LocalFuture<Result<EntryForm, ImportReason>>;
+    /// Enters `event` with the player's answers, sent once: TCG+'s answer, or its refusal in words.
+    fn enter(&self, event: i64, answers: Vec<FormAnswer>) -> LocalFuture<Result<EntryAnswer, ImportReason>>;
+    /// Withdraws from `event`, sent once: withdrawn, or done on TCG+'s page when the app has no route for it.
+    fn withdraw(&self, event: i64) -> LocalFuture<Result<WithdrawAnswer, ImportReason>>;
     /// Imports TCG+ event `tcg_id` as a new event beside the hand-made one (the person's "Keep both"): its id.
     fn keep_both(&self, tcg_id: i64) -> LocalFuture<Result<i64, ImportReason>>;
     /// Undoes the last merge: both events are put back as they were.
