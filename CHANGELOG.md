@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/23 20:20:02.113333
++ Revised: 	2026/12/23 21:29:17.225678
 -->
 
 # Changelog
@@ -12,11 +12,12 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [Unreleased]
 
+## [2.7.0] — 2026-12-23
+
 ### Added
 
 - From TCG+ shows upcoming events around your stores (the next four weeks, within a chosen radius).
 - Enter and withdraw TCG+ events from Timtapper, with TCG+'s questions answered in the app: an Upcoming row has Enter (its questions, then Enter this event, with TCG+'s answer in words) and an entered row has Withdraw (with a confirm).
-
 - On an event day, your TCG+ events are imported and followed by themselves, with notices for each pairing and your finish, from any screen (Timtapper open; on Android, while the app runs).
 - Merge an imported event into the one you added by hand from its ⋮ menu; events that may be the same are tagged "Possible duplicate" (Not the same keeps them apart), and Import all sets aside the ones you may already have under "Check these".
 - Import all says how many events it set aside to check ("· N to check" on its progress line), and a merge from an event's menu can be undone right there: **Undo merge** shows at the top of the hand-made event's screen until you leave it.
@@ -29,6 +30,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Stats show your record against each opponent: one row per person with the matches, record, win rate and last played, under the Stats filters; a tap opens every round you played them, with their leader, and a tap on a round opens its event. A person is one row across name spellings (their TCG+ member number when there is one)
 - Rounds you add by hand can carry the opponent's name: an "Opponent's name" field in the open round, with suggestions from the names you have played (most played first, capitals don't matter). It shows as the round's title and counts in Stats › Opponents; a name TCG+ gave can be changed, and a refresh keeps your change.
 - Settings › Bandai TCG+ has "Remember my e-mail on this device" (off by default): the next sign-in fills in the e-mail; the password is never kept
+- Leaders of Bandai's newest sets reach the app within a day: a daily job reads the new sets and opens a pull request, with each new portrait shown, so a person checks the faces before they go out
 
 ### Changed
 
@@ -40,6 +42,21 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - The test of moving from the old Python site blocks every host but that site's CDNs again (they go through Tor), and opens the page anew as a returning visitor does. Nothing changes for you.
 - The Android screen tests launch the app again when Android drops the run's first launch, and give a swiped-away app the second Android needs before opening it again. Nothing changes for you.
 - The live follower's timing (the entered read every 15 minutes, each running event every 3) is decided in one place and tested with a fake clock. Nothing changes for you.
+- The TCG+ sign-in opens straight on the login, says what to do in one line, and says in words when Google or Apple sign-in is refused inside the app
+- Settings shows your Bandai TCG+ account as a compact card (initial, name, member number, two switches, a quiet sign-out that asks first); the From TCG+ button is a small button with your initial in the Events top bar, and From TCG+ shows your name
+- Each value from TCG+ keeps its own TCG+ tag: each game's result, the table line, and the event's own fields. Changing a
+  value by hand removes only its tag. The round-level tag is gone. On a 2.6.0 import a changed result may be replaced by
+  TCG+'s on the next refresh, since TCG+'s result is the official one.
+- Imported TCG+ events close themselves when TCG+ publishes the final results; a running one stays open past midnight.
+- Events have a Store field under the name, with suggestions from the stores you have used. TCG+ imports fill it from the organiser instead of the notes, and earlier imports are moved over (their notes are kept if you edited them).
+- The database moves to schema revision 0008 when this version first opens it (an event's finished state; past events
+  arrive finished).
+- CI: GitHub builds the Android app (unsigned, release configuration) and starts it on an emulator, which fails when the first screen isn't drawn
+- The leader filter on Stats and Events opens the leader picker, with the leaders you have played and "All leaders"
+- Every dropdown list follows the app's theme and colours, not the system's
+- The New event button is a round + that no longer covers the last event
+- Event cards show the leader's card code beside the name
+- CI: the Rust checks move into `packaging/ci.sh` (`bash packaging/ci.sh rust`), the same script GitHub's `check` and GitLab's job run for the Python checks (`… python`). `bash packaging/ci.sh` runs them on the PC before a push
 
 ### Fixed
 
@@ -62,31 +79,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - The question "You already added this event by hand. Merge them?" shows across its whole card in From TCG+ (its row came out one letter per line), and its candidates show day, leader and rounds apart.
 - Entering or withdrawing that TCG+ refuses, or an Upcoming list it doesn't answer, says to try again; it said "This event couldn't be imported".
 - Opening an event checks its running TCG+ event at once (the live follower wakes), so its notification permission is asked on Android without waiting up to three minutes. Opening it again checks it again, at least five seconds after the last check (it waited for the rest of the three minutes).
-
-### Added
-
-- Leaders of Bandai's newest sets reach the app within a day: a daily job reads the new sets and opens a pull request, with each new portrait shown, so a person checks the faces before they go out
-
-### Changed
-
-- The TCG+ sign-in opens straight on the login, says what to do in one line, and says in words when Google or Apple sign-in is refused inside the app
-- Settings shows your Bandai TCG+ account as a compact card (initial, name, member number, two switches, a quiet sign-out that asks first); the From TCG+ button is a small button with your initial in the Events top bar, and From TCG+ shows your name
-- Each value from TCG+ keeps its own TCG+ tag: each game's result, the table line, and the event's own fields. Changing a
-  value by hand removes only its tag. The round-level tag is gone. On a 2.6.0 import a changed result may be replaced by
-  TCG+'s on the next refresh, since TCG+'s result is the official one.
-- Imported TCG+ events close themselves when TCG+ publishes the final results; a running one stays open past midnight.
-- Events have a Store field under the name, with suggestions from the stores you have used. TCG+ imports fill it from the organiser instead of the notes, and earlier imports are moved over (their notes are kept if you edited them).
-- The database moves to schema revision 0008 when this version first opens it (an event's finished state; past events
-  arrive finished).
-- CI: GitHub builds the Android app (unsigned, release configuration) and starts it on an emulator, which fails when the first screen isn't drawn
-- The leader filter on Stats and Events opens the leader picker, with the leaders you have played and "All leaders"
-- Every dropdown list follows the app's theme and colours, not the system's
-- The New event button is a round + that no longer covers the last event
-- Event cards show the leader's card code beside the name
-- CI: the Rust checks move into `packaging/ci.sh` (`bash packaging/ci.sh rust`), the same script GitHub's `check` and GitLab's job run for the Python checks (`… python`). `bash packaging/ci.sh` runs them on the PC before a push
-
-### Fixed
-
 - Building the Android test APK (`build_driven.py android`) no longer fails at the link step: `packaging/android/signing.py` quotes its own return type, which Python 3.13 evaluates at once
 - Android's rendered tests (the test driver, not the app): the phone driver waits out a dark-mode change before it reads the system bars, the permission test waits for the app's ask, the back-key test waits for the page's back handler, and the web repeat-visit test's server listens with a wider backlog. The activity logs each back press's answer under `timtapper.back`
 
