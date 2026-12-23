@@ -2,9 +2,9 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:39:45.657496
-Revised: 2026/12/23 16:28:36.173350
+Revised: 2026/12/23 19:37:40.512547
 
-The web release as a visitor meets it, in headless Edge against the built site (target/web-site, from
+The web release as a visitor meets it, in headless Chromium against the built site (target/web-site, from
 packaging/web/build.py): a first visit at 18 Mbit/s is ready no slower than the Rust slice's 1.47 s (medians of
 five); after one visit the app opens offline; and a new release takes over on the next visit and keeps the data.
 
@@ -46,6 +46,16 @@ MBIT_18 = 18_000_000 / 8  # bytes a second
 SLICE_FIRST_VISIT = 1.47  # seconds, docs/development.md's start-up table
 SLICE_REPEAT_VISIT = 1.34
 READY = "[data-testid=nav-events]"
+# notes in the page, on its own clock from the start of the visit, the frame that first shows READY: Playwright's
+# wait_for_selector looks at growing intervals of up to 0.5 s, so a screen ready at 1.0 s could be read as 1.46 s
+NOTE_READY = """{
+  const look = () => {
+    const box = document.querySelector("READY")?.getBoundingClientRect();
+    if (box?.width && box.height) window.__readyAt = performance.now();
+    else requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+}""".replace("READY", READY)
 # the worker's install copies the whole build into its cache; a bound for a slow runner, never a fixed pause
 WORKER_TIMEOUT = 120_000  # ms
 # listen backlog of the test's server: a worker's install opens a burst of connections at once, and socketserver's
@@ -154,19 +164,23 @@ def local_context(browser, server: PagesServer):
     return context
 
 
+def throttled_visit_seconds(context, server: PagesServer) -> float:
+    """A visit in a new tab at 18 Mbit/s: from the start of the page's navigation to the app's first screen."""
+    page = context.new_page()
+    page.add_init_script(NOTE_READY)
+    cdp = context.new_cdp_session(page)
+    cdp.send("Network.enable")
+    conditions = {"offline": False, "latency": 0, "downloadThroughput": MBIT_18, "uploadThroughput": MBIT_18}
+    cdp.send("Network.emulateNetworkConditions", conditions)
+    page.goto(server.url)
+    return page.wait_for_function("window.__readyAt", timeout=30_000).json_value() / 1000
+
+
 def first_visit_seconds(browser, server: PagesServer) -> float:
     """From asking for the page to the app's first screen, in a new profile at 18 Mbit/s."""
     context = local_context(browser, server)
     try:
-        page = context.new_page()
-        cdp = context.new_cdp_session(page)
-        cdp.send("Network.enable")
-        conditions = {"offline": False, "latency": 0, "downloadThroughput": MBIT_18, "uploadThroughput": MBIT_18}
-        cdp.send("Network.emulateNetworkConditions", conditions)
-        start = time.perf_counter()
-        page.goto(server.url)
-        page.wait_for_selector(READY, timeout=30_000)
-        return time.perf_counter() - start
+        return throttled_visit_seconds(context, server)
     finally:
         context.close()
 
@@ -188,15 +202,7 @@ def repeat_visit_seconds(browser, server: PagesServer) -> float:
         page.wait_for_selector(READY)
         controlled(page)
         page.close()
-        page = context.new_page()
-        cdp = context.new_cdp_session(page)
-        cdp.send("Network.enable")
-        conditions = {"offline": False, "latency": 0, "downloadThroughput": MBIT_18, "uploadThroughput": MBIT_18}
-        cdp.send("Network.emulateNetworkConditions", conditions)
-        start = time.perf_counter()
-        page.goto(server.url)
-        page.wait_for_selector(READY, timeout=30_000)
-        return time.perf_counter() - start
+        return throttled_visit_seconds(context, server)
     finally:
         context.close()
 

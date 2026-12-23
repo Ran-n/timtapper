@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/23 07:48:06.056613
++ Revised: 	2026/12/23 19:37:34.537520
 -->
 
 # Development guide
@@ -540,7 +540,8 @@ first screen is drawn) that keeps the build for repeat and offline visits. A new
 and takes over on the next one, which reloads once. It sits where the Python site's did, with the same cache prefix and
 "activate" message, and drops the Python app's own cache, so Python visitors move over like to any new build; the data
 stays in IndexedDB on the same origin. The page preloads the wasm beside the script. At 18 Mbit/s a first visit is
-ready in 0.91 s (median of five, 2026-12-06), against the Rust slice's 1.47 s. The wasm dx hands over is already
+ready in 1.02 s (2.7.0, median of ten, 2026-12-23; 2.6.0 beside it 0.94 s, its wasm being 90 KB smaller), against the
+Rust slice's 1.47 s. The wasm dx hands over is already
 optimised: dx keeps its own Binaryen in `~/.dx/tools` (`binaryen-129`), a second `-Oz` pass (Binaryen 134) took only
 4.8 KB off 3.61 MB and 3.3 KB off the 1.30 MB brotli copy (2026-12-08), and dx's `[web.wasm_opt] level = "z"` changed no
 byte; so the build adds neither. The browser tests reach only their own server: Chromium resolves no other host, since the
@@ -912,8 +913,9 @@ emulator, offline; the web throttled to 18 Mbit/s):
 The 2.0.0 column comes from the release files in `dist/`, measured by tests that also fail when a time is no better
 than Python's: `packaging/tests/test_start_time.py` (Windows: launch to the events list through WebView2's debugging
 port, after a first start that makes the data folder; Android: the process start to the app's "ready" log line, both
-on logcat's clock) and `packaging/tests/test_web_release.py` (the first and repeat visits); add `--log-cli-level=INFO`
-to see the medians. Run it with nothing else working: beside the Windows screen tests, 2.5.1's Android cold start read
+on logcat's clock) and `packaging/tests/test_web_release.py` (the first and repeat visits, read
+from the page's own clock: Playwright's `wait_for_selector` looks up to 0.5 s apart, and read a screen ready at 1.0 s
+as 1.46 s); add `--log-cli-level=INFO` to see the medians. Run it with nothing else working: beside the Windows screen tests, 2.5.1's Android cold start read
 7.5 s, and 1.45 s alone (2.5.0: 1.38 s; the limit is 2.95 s). The slice's Windows time
 was taken another way, not kept; through the same test the release build's is the 0.58 s here.
 
