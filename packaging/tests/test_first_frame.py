@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/22 19:35:47.802714
-Revised: 2026/12/22 19:35:47.802714
+Revised: 2026/12/23 23:18:00.084500
 
 The first-frame check's decision (`packaging/android/first_frame.py`): a drawn page passes, a window's plain
 background fails, on synthetic screens (the emulator itself is the Android CI job's, not this test's).
@@ -45,3 +45,40 @@ def test_a_colour_close_to_the_background_is_still_background():
     near = tuple(c + 4 for c in NORD_DARK)  # within SAME_COLOUR: a gradient's step, not a page
     ImageDraw.Draw(screen).rectangle([0, 0, 359, 319], fill=near)
     assert not first_frame.is_drawn(screen)
+
+
+def _phone(monkeypatch, *, ready_at: float, shows):
+    """A phone and its clock in place of adb and time: the app logs that it is ready at `ready_at` seconds, and
+    `shows(seconds)` is its screen."""
+    now = [0.0]
+
+    def adb(*args: str, binary: bool = False) -> str:
+        return f"I RustStdoutStderr: {first_frame.READY}" if args[0] == "logcat" and now[0] >= ready_at else ""
+
+    monkeypatch.setattr(first_frame, "adb", adb)
+    monkeypatch.setattr(first_frame.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(first_frame.time, "sleep", lambda seconds: now.__setitem__(0, now[0] + seconds))
+    monkeypatch.setattr(first_frame, "screen", lambda: shows(now[0]))
+    monkeypatch.setattr(first_frame, "focused_on_app", lambda: True)
+
+
+def _drawn() -> Image.Image:
+    picture = Image.new("RGB", SIZE, NORD_DARK)
+    ImageDraw.Draw(picture).rectangle([40, 120, 320, 480], fill=(0xD8, 0xDE, 0xE9))
+    return picture
+
+
+def test_an_app_that_stays_blank_after_its_start_screen_fails(monkeypatch):
+    blank = Image.new("RGB", SIZE, NORD_DARK)
+    _phone(monkeypatch, ready_at=2, shows=lambda seconds: _drawn() if seconds < 4 else blank)
+    assert not first_frame.first_screen_drawn()
+
+
+def test_an_app_drawn_once_it_is_ready_passes(monkeypatch):
+    _phone(monkeypatch, ready_at=20, shows=lambda _: _drawn())
+    assert first_frame.first_screen_drawn()
+
+
+def test_an_app_that_never_gets_ready_fails(monkeypatch):
+    _phone(monkeypatch, ready_at=10_000, shows=lambda _: _drawn())
+    assert not first_frame.first_screen_drawn()

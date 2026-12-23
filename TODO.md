@@ -12,19 +12,18 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **7** | **2** |
+| **6** | **2** |
 
-Next item number: 61
+Next item number: 62
 
 ## Index
 
 - [25. Rust build: Windows, updater and CI](#25-rust-build-windows-updater-and-ci)
 - [27. Register the app with Google's Android developer verification](#27-register-the-app-with-googles-android-developer-verification)
-- [28. Build the Android app in CI](#28-build-the-android-app-in-ci)
-- [30. New leaders added by a daily job](#30-new-leaders-added-by-a-daily-job)
 - [31. Check the TCG+ live follow-up at a real event](#31-check-the-tcg-live-follow-up-at-a-real-event)
 - [59. A Google Play bundle without the updater](#59-a-google-play-bundle-without-the-updater)
 - [60. Reopening right after a swipe-away](#60-reopening-right-after-a-swipe-away)
+- [61. The page's own colour before the web app appears](#61-the-pages-own-colour-before-the-web-app-appears)
 
 ## Adding an item
 
@@ -234,55 +233,6 @@ identity.
 ### Done when
 - [ ] The user decided, and if yes the package is registered.
 
-## 28. Build the Android app in CI
-
-**Why:** `packaging/android/MainActivity.kt` and `UpdateInstaller.kt` are compiled only by the maintainer's
-`packaging/android/build.py`: a Kotlin mistake surfaces at release time, and 2.3.0 shipped a release-only Android
-setting that blanked the app (fixed in 2.3.1) because no automated run used a release-configured APK. The upload
-key never goes to CI, so CI can build only an unsigned or debug-signed APK.
-**Goal:** every push to main builds the Android app in release configuration (unsigned) on GitHub Actions and starts
-it on an emulator to check its first screen draws.
-
-### Implementation
-1. A `android` job in `.github/workflows/ci.yml` on `ubuntu-latest`: the NDK and SDK (android-actions/setup-android,
-   pinned to a commit), dx 0.7.10, then `packaging/android/build.py --unsigned` with a throwaway key made in the job
-   (`keytool -genkeypair`), never the real one.
-2. reactivecircus/android-emulator-runner (pinned) with API 34, installing the x86_64 APK and checking the first
-   frame isn't only the window background (as `packaging/tests/test_android_upgrade.py` reads the screen).
-3. Keep the job's run time in mind: public repositories have free minutes on GitHub, the user's rule is free compute
-   only.
-
-### Done when
-- [ ] A push builds the APK and the emulator check passes; a broken Kotlin file or a blank first screen fails it.
-
-## 30. New leaders added by a daily job
-
-**Why:** optcgapi.com can lag a release by days (ST37 and ST38, out on 2026-12-18, weren't there two days later), while
-Bandai's English card list had them. Since 2.4.0 the app also reads timtapper's own list,
-`crates/tools/leaders/data/official_leaders.json`, from GitHub's main branch, but somebody has to add each leader by
-hand. The app must not read Bandai's page itself: it is a web page, whose redesign would break every install.
-**Goal:** a leader on Bandai's list reaches the app within a day, with nobody doing anything but checking it.
-
-### Implementation
-1. `timtapper-leaders official`: reads the set list and each newest set's page
-   (`https://en.onepiece-cardgame.com/cardlist/?series=5690NN`, NN the starter deck; the `<option>`s give every id) and
-   takes each `<dl class="modalCol">` whose line says LEADER: code, name, colours. Parallels (`_p1`) are skipped. A
-   page it can't read is an error, never an empty list.
-2. It writes those the card API lacks into `official_leaders.json`, takes out the ones it has now, and makes each
-   portrait with the default crop.
-3. A daily GitHub Actions job runs it and opens a pull request with the portraits shown, so a person checks the faces
-   (`portrait_crops.json`) before they go out. From a developer's machine it still runs only through the proxy.
-
-**Status (2026-12-23):** the tool, the fixtures and the workflow are in, and a dry run through Tor read Bandai's pages.
-Decided: GitHub's runner may fetch Bandai directly (it isn't the user's IP), and "Allow GitHub Actions to create and
-approve pull requests" is on (set through the API). Left: run the workflow by hand once after the 2.7.0 push and see
-its pull request (or its "nothing new" end).
-
-### Done when
-- [ ] Tests read saved copies of the pages (a starter deck, a booster, one with no leader, a broken one).
-- [ ] The job has opened a pull request for a set the card API lacked, or a dry run shows what it would open.
-- [ ] `docs/development.md` ("Leader catalogue and portraits") says the job does it.
-
 ## 31. Check the TCG+ live follow-up at a real event
 
 **Why:** the Bandai TCG+ link (2.6.0) was checked live on 2026-12-21 against two real past events (a 23-player
@@ -386,3 +336,21 @@ closes the same way.
 ### Done when
 - [ ] 20 or more tries from 0 to 1.3 s each get a running app, with an empty crash log
 - [ ] The app destroyed without being swiped away still reopens on its tab
+
+---
+
+## 61. The page's own colour before the web app appears
+
+**Why:** on a first visit the browser shows a plain white page for about a second while the app downloads, in dark mode
+too. Seen on 2026-12-23 in 2.7.0 and in 2.6.0 (the page is the same).
+**Goal:** the page has the start screen's colour from its first moment, light or dark.
+
+### Implementation
+1. `packaging/web/build.py`: put `<meta name="color-scheme" content="light dark">` and a small inline style with the two
+   start colours (`packaging/android/start_screen.py` holds them) into the page's head, before the preloads.
+
+### Tests
+- `packaging/tests/test_web_release.py`: the page's background before the app is drawn, in light and in dark.
+
+### Done when
+- [ ] No white frame on a first visit in dark mode, at 18 Mbit/s

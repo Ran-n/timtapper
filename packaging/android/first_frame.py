@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/22 19:35:43.672646
-Revised: 2026/12/23 22:06:15.904487
+Revised: 2026/12/23 23:17:59.937656
 
 The emulator check of the Android CI job (`bash packaging/ci.sh android-check`, run inside
 reactivecircus/android-emulator-runner): installs the release APK on the running emulator, starts the app and checks
@@ -27,6 +27,10 @@ DRAWN_SHARE = 0.02
 SAME_COLOUR = 12
 FIRST_FRAME_TIMEOUT = 90
 POLL = 3
+# the app's own log line once its first screen is built, and the seconds after it in which Android's start screen, a
+# drawn picture itself, gives way to the app: judged sooner, an app that stays blank passed by its start screen
+READY = "timtapper.app: ready"
+START_SCREEN_GONE = 5
 _log = logging.getLogger("packaging.android.first_frame")
 
 
@@ -82,13 +86,21 @@ def screen() -> Image.Image:
 
 
 def first_screen_drawn() -> bool:
-    """Starts the app, then polls the screen until it shows a drawn page with the app in focus, or the time is up."""
+    """Starts the app, waits until it says it is ready and its start screen is gone, then polls the screen until it
+    shows a drawn page with the app in focus, or the time is up."""
+    adb("logcat", "-c")
     adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
     deadline = time.monotonic() + FIRST_FRAME_TIMEOUT
+    while READY not in adb("logcat", "-d"):
+        if time.monotonic() > deadline:
+            _log.error("the app never said it was ready")
+            return False
+        time.sleep(1)
+    time.sleep(START_SCREEN_GONE)
     while time.monotonic() < deadline:
-        time.sleep(POLL)
         if is_drawn(screen()) and focused_on_app():
             return True
+        time.sleep(POLL)
     return False
 
 
