@@ -71,6 +71,10 @@ the standings and rounds are kept with the event, on your device and in the back
 none of it anywhere else. Your name and member number are kept on the device so Settings can show them offline; "Sign
 out" clears them, and the imported events stay until you delete them.
 
+**What timtapper sends to Bandai TCG+ on your account.** Only when you tap Enter or Withdraw in Upcoming: the answers to
+TCG+'s questions and the entry (or the withdrawal of your entry), each sent once, with the event's id. A failed one is
+shown, never sent again. Nothing else is written to your account, and no answer or token is logged.
+
 The web version is itself downloaded from **GitHub Pages** (timtapper.breren.com), **Codeberg Pages**
 (ran-n.codeberg.page) or **GitLab Pages** (ran-n.gitlab.io); after that it runs entirely in your browser and sends
 nothing back. Everything it runs comes from that same site; the only other sites it asks are the card-data ones

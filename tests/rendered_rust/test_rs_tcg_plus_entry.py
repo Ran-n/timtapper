@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""
+Authors: Ran# <ran.hash@proton.me>
+Created: 2026/12/23 08:00:00.000000
+Revised: 2026/12/23 08:00:00.000000
+
+Entering and withdrawing (item 56), rendered against the local fake of TCG+ (fake_tcg_plus.py), never the real site: the
+questions open under an Upcoming row, the answers are sent once and TCG+'s answer shows in words, and a withdrawal asks
+first and then says it is done (or opens TCG+'s page when the fake has no route). Every write lands on the fake; the
+fake's log of writes is what the tests check. Written for the end-of-run rendered round; not run yet.
+"""
+
+import json
+
+import pytest
+from playwright.sync_api import expect
+from tcg_plus_support import PLAYED, check, import_row, open_list, sign_in
+from tcg_plus_fixtures import fake, tcg  # noqa: F401 (the TCG+ flows' fixtures)
+
+
+pytestmark = pytest.mark.snapshot
+
+
+def open_upcoming(tcg):
+    tcg.show("/settings")
+    sign_in(tcg)
+    open_list(tcg)
+    import_row(tcg, PLAYED)
+    tcg.page.locator("[data-testid=tcg-plus-tab-upcoming]").click()
+
+
+def sent_writes(fake, method):
+    return [(path, body) for sent, path, body in fake.writes if sent == method]
+
+
+@pytest.mark.parametrize(("mode", "label"), [("dark", "dark"), ("light", "light")])
+def test_enter_answers_the_questions_and_says_youre_in(tcg, fake, tmp_path, mode, label):
+    open_upcoming(tcg)
+    tcg.page.locator("[data-testid=tcg-plus-enter-open]").first.click()
+    expect(tcg.page.locator("[data-testid=tcg-plus-entry-question]").first).to_be_visible()
+    tcg.page.get_by_label("Friend", exact=True).check()
+    tcg.page.locator("[data-testid=tcg-plus-entry-text]").fill("Fake answer")
+    check(tcg, f"tcg-plus-entry-questions-{label}", tmp_path)
+    tcg.page.locator("[data-testid=tcg-plus-enter]").click()
+    expect(tcg.page.locator("[data-testid=tcg-plus-entry-result]")).to_have_text("You're in.")
+    (path, body), = sent_writes(fake, "POST")
+    assert path.startswith("/api/user/event/apply/"), path
+    items = json.loads(body)["questionnaire_items"]
+    assert [item["answer"] for item in items] == ["Friend", "Fake answer"], items
+
+
+def test_a_full_event_says_the_waiting_list(tcg, fake, tmp_path):
+    fake.answer_write("POST", "*", 200, json.dumps({"success": {"team_status": "alternate winning"}}))
+    open_upcoming(tcg)
+    tcg.page.locator("[data-testid=tcg-plus-enter-open]").first.click()
+    expect(tcg.page.locator("[data-testid=tcg-plus-entry-question]").first).to_be_visible()
+    tcg.page.locator("[data-testid=tcg-plus-enter]").click()
+    expect(tcg.page.locator("[data-testid=tcg-plus-entry-result]")).to_have_text("You're on the waiting list.")
+    assert len(sent_writes(fake, "POST")) == 1
+
+
+def test_withdraw_asks_first_and_then_says_withdrawn(tcg, fake, tmp_path):
+    fake.answer_write("DELETE", "*", 200, json.dumps({"success": {}}))
+    open_upcoming(tcg)
+    tcg.page.locator("[data-testid=tcg-plus-withdraw]").first.click()
+    expect(tcg.page.locator("[data-testid=tcg-plus-withdraw-confirm]")).to_be_visible()
+    check(tcg, "tcg-plus-withdraw-confirm", tmp_path)
+    assert sent_writes(fake, "DELETE") == [], "nothing is withdrawn before the confirm"
+    tcg.page.locator("[data-testid=tcg-plus-withdraw-yes]").click()
+    expect(tcg.page.locator("[data-testid=tcg-plus-withdraw-result]")).to_have_text("You're withdrawn.")
+    assert len(sent_writes(fake, "DELETE")) == 1
+    assert json.loads(sent_writes(fake, "DELETE")[0][1]) == {"cancel_reason": 4}
+
+
+def test_a_withdrawal_with_no_route_opens_the_tcg_plus_page(tcg, fake, tmp_path):
+    open_upcoming(tcg)
+    tcg.page.locator("[data-testid=tcg-plus-withdraw]").first.click()
+    tcg.page.locator("[data-testid=tcg-plus-withdraw-yes]").click()
+    result = tcg.page.locator("[data-testid=tcg-plus-withdraw-result]")
+    expect(result).to_contain_text("TCG+ has no way to withdraw you from here")
+    expect(result.locator("a")).to_have_attribute("href", "https://www.bandai-tcg-plus.com/event/" + "2001")
+    assert all(path.endswith("/register") for _, path, _ in fake.writes)

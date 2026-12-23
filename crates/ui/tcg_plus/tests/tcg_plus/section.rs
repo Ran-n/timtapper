@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:21.686971
-+ Revised: 	2026/12/21 16:10:36.302286
++ Revised: 	2026/12/23 04:25:03.820998
 */
 
 //! The Settings section, in each state the port can give it (signed out, expired, signed in as a compact account card,
@@ -26,7 +26,8 @@ fn signed_out_offers_the_sign_in_and_says_it_is_read_only() {
     });
     assert!(html.contains("Sign in to Bandai TCG+"), "{html}");
     assert!(html.contains("Import your events from Bandai TCG+"), "{html}");
-    assert!(html.contains("Only reads from TCG+"), "{html}");
+    assert!(html.contains("Reads your events from TCG+"), "{html}");
+    assert!(html.contains("only when you tap Enter or Withdraw"), "{html}");
     assert!(html.contains("stays on this device"), "{html}");
     assert!(!html.contains("Sign out"), "{html}");
     assert!(!html.contains("tcg-plus-account"), "{html}");
@@ -126,5 +127,5 @@ fn the_section_speaks_the_chosen_language() {
     assert!(html.contains("Cerrar sesión"), "{html}");
     assert!(html.contains("Ana Ejemplo"), "{html}");
     assert!(html.contains("Socio 000123"), "{html}");
-    assert!(html.contains("Solo lee de TCG+"), "{html}");
+    assert!(html.contains("Lee tus eventos de TCG+"), "{html}");
 }

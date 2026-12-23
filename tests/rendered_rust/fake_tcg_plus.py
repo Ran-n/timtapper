@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:00:00.000000
-Revised: 2026/12/23 03:08:17.556525
+Revised: 2026/12/23 04:25:05.607875
 
 A local fake of Bandai TCG+'s player API for the driven builds' rendered tests. It serves anonymised answers (the client
 crate's fixtures: fake names such as "Player A", fake member numbers, fixed past dates), in the shapes TCG+ sends them,
@@ -40,6 +40,9 @@ class TcgPlusFake:
         self.pairings: dict[int, dict] = {}
         self.held: set[str] = set()
         self.calls: list[str] = []
+        # the writes (item 56): each POST or DELETE as (method, path, body), and the scripted answers per (method, path)
+        self.writes: list[tuple[str, str, str]] = []
+        self.write_answers: dict[tuple[str, str], tuple[int, str]] = {}
         self.problems: list[str] = []
         self._lock = threading.Lock()
         self._server: ThreadingHTTPServer | None = None
@@ -73,12 +76,36 @@ class TcgPlusFake:
         """The next `times` calls to `path` get TCG+'s firewall page (a plain 403), then answers return."""
         self.blocks[path] = times
 
-    def reply(self, target: str, user_agent: str, token: str) -> tuple[int, str]:
+    def answer_write(self, method: str, path: str, status: int, body: str) -> None:
+        """The next answer to `method` `path` (an entry or a withdrawal), whatever the fake would otherwise say."""
+        # path "*" answers every path of that method
+        self.write_answers[(method, path)] = (status, body)
+
+    def reply(self, target: str, user_agent: str, token: str, method: str = "GET", body: str = "") -> tuple[int, str]:
         url = urlsplit(target)
         with self._lock:
             self.calls.append(url.path)
+            if method != "GET":
+                self.writes.append((method, url.path, body))
             refused = self._refusal(url.path, user_agent, token)
-            return refused or self._answer(url.path, parse_qs(url.query))
+            if refused:
+                return refused
+            if method == "GET":
+                return self._answer(url.path, parse_qs(url.query))
+            return self._write(method, url.path)
+
+    def _write(self, method: str, path: str) -> tuple[int, str]:
+        """An entry or a withdrawal: the scripted answer; else TCG+'s plain success for an entry, and its "no route"
+        for a withdrawal id the fake has no route for (not a problem: the app then tries the event's id)."""
+        scripted = self.write_answers.get((method, path)) or self.write_answers.get((method, "*"))
+        if scripted:
+            return scripted
+        if method == "POST" and re.fullmatch(r"/api/user/event/apply/\d+", path):
+            return 200, json.dumps({"success": {"team_status": "applied"}})
+        if method == "DELETE" and re.fullmatch(r"/api/user/\d+/register", path):
+            return 404, json.dumps({"exception": [{"message": "No routes found"}]})
+        self.problems.append(f"{method} {path}: a write the fake doesn't know")
+        return 404, json.dumps({"error": {"code": "not_found"}})
 
     def _refusal(self, path: str, user_agent: str, token: str) -> tuple[int, str] | None:
         """What TCG+ refuses before it answers: no browser User-Agent (403 page), no session (401), a scripted block."""
@@ -118,8 +145,25 @@ class TcgPlusFake:
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self) -> None:
+                self._send("GET", "")
+
+            def do_POST(self) -> None:
+                self._send("POST", self._read_body())
+
+            def do_DELETE(self) -> None:
+                self._send("DELETE", self._read_body())
+
+            def _read_body(self) -> str:
+                length = int(self.headers.get("Content-Length", "0") or 0)
+                return self.rfile.read(length).decode("utf-8") if length else ""
+
+            def _send(self, method: str, request_body: str) -> None:
                 status, text = fake.reply(
-                    self.path, self.headers.get("User-Agent", ""), self.headers.get("X-Authentication", "")
+                    self.path,
+                    self.headers.get("User-Agent", ""),
+                    self.headers.get("X-Authentication", ""),
+                    method,
+                    request_body,
                 )
                 body = text.encode("utf-8")
                 kind = "text/html" if text.startswith("<") else "application/json"

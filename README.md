@@ -55,7 +55,8 @@ into numbers you can act on: which matchups you lose, whether you should choose 
 - **Keeps up with new sets.** Every leader up to the newest set ships with the app, and new sets arrive on their own.
 - **Shares your results.** Event, matchup and summary pictures, ready for your group chat.
 - **Reads your Bandai TCG+ events.** On Windows and Android, sign in to Bandai TCG+ and import your events, rounds and
-  standings; it only reads, and it tells you when a round is paired or an event ends.
+  standings; it reads your events and tells you when a round is paired or an event ends. It enters or withdraws only when
+  you tap Enter or Withdraw.
 - **Your data stays yours.** No account, nothing sent anywhere; a backup file moves it to another device.
 
 ---

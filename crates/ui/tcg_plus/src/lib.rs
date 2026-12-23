@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.172109
-+ Revised: 	2026/12/23 03:55:02.762890
++ Revised: 	2026/12/23 04:24:59.723211
 */
 
 //! The Bandai TCG+ screens (TODO 46, step 8): the Settings section, Events › "From TCG+" (the list and the import
@@ -10,6 +10,7 @@
 
 mod account;
 mod entry;
+mod entry_panel;
 mod follow;
 mod front_override;
 mod labels;
@@ -26,6 +27,7 @@ mod section;
 mod tabs;
 mod upcoming;
 mod upcoming_tab;
+mod withdraw_panel;
 
 use dioxus::prelude::*;
 

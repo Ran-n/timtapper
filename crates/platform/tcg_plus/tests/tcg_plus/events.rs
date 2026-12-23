@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:49:42.725238
-+ Revised: 	2026/12/21 13:49:42.725238
++ Revised: 	2026/12/23 04:24:34.838982
 */
 
 //! The player's events and one event's details: the tabs and paging, the summaries, the details' fields and the
@@ -40,6 +40,7 @@ async fn the_history_tab_asks_for_past_events_with_the_flag() {
             organizer_name: Some("Store A".into()),
             team_count: None,
             team_status_id: None,
+            event_id: None,
         }
     );
     let request = seen.lock().expect("not poisoned")[0].clone();

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:49:40.637568
-+ Revised: 	2026/12/23 03:08:16.728490
++ Revised: 	2026/12/23 04:24:34.540162
 */
 
 //! One GET to TCG+: the call through the pacer, the headers, the answer read and its refusals told apart.
@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use crate::{
     client::{BODY_CAP, LOG, TIMEOUT, TcgPlus},
-    error::TcgPlusError,
+    error::{Declined, TcgPlusError},
     time,
 };
 use timtapper_bounded_body::{BodyError, read_capped};
@@ -20,7 +20,7 @@ impl Verb<'_> {
     /// The verb's name, for the log (never the body).
     pub(crate) const fn name(self) -> &'static str {
         match self {
-            Self::Get => "GET",
+            Self::Get | Self::Look => "GET",
             Self::Delete(_) => "DELETE",
             Self::Post(_) => "POST",
         }
@@ -54,11 +54,11 @@ pub(crate) enum Auth {
 pub(crate) enum Verb<'a> {
     /// A read.
     Get,
+    /// A read whose refusal keeps its status and codes (a 404 can mean "none here", as the questionnaire's does).
+    Look,
     /// A withdrawal, sent once (never retried).
-    #[expect(dead_code, reason = "used by item 56: entering and withdrawing")]
     Delete(&'a Value),
     /// An entry, sent once (never retried).
-    #[expect(dead_code, reason = "used by item 56: entering and withdrawing")]
     Post(&'a Value),
 }
 
@@ -79,20 +79,20 @@ impl TcgPlus {
 
     /// A write (`verb` is a DELETE or a POST) on the session, through the pacer. It is sent once: a failure is returned
     /// as it is, and the caller reads the account again rather than sending the write twice.
-    #[expect(dead_code, reason = "used by item 56: entering and withdrawing")]
     pub(crate) async fn write(&self, verb: Verb<'_>, path: &str, query: Query<'_>) -> Result<Value, TcgPlusError> {
         self.pacer
             .turn(self.send(Auth::Session, verb, Call { path, query }))
             .await
     }
 
-    async fn send(&self, auth: Auth, verb: Verb<'_>, call: Call<'_>) -> Result<Value, TcgPlusError> {
+    /// One call, sent once: the caller waits its turn at the pacer and decides what may be repeated (never a write).
+    pub(crate) async fn send(&self, auth: Auth, verb: Verb<'_>, call: Call<'_>) -> Result<Value, TcgPlusError> {
         let (path, query) = (call.path, call.query);
         let url = self.url(path, query)?;
         let started = time::mark();
         tracing::debug!(target: LOG, path, verb = verb.name(), "TCG+ call");
         let request = match verb {
-            Verb::Get => self.http.get(url),
+            Verb::Get | Verb::Look => self.http.get(url),
             Verb::Delete(body) => self.http.delete(url).json(body),
             Verb::Post(body) => self.http.post(url).json(body),
         };
@@ -111,7 +111,10 @@ impl TcgPlus {
             BodyError::TooLarge { .. } => TcgPlusError::Unexpected(e.to_string()),
             BodyError::Read(_) => TcgPlusError::Network(e.to_string()),
         });
-        let answer = bytes.and_then(|bytes| answer_of(status, &bytes));
+        let answer = bytes.and_then(|bytes| match verb {
+            Verb::Get => answer_of(status, &bytes),
+            Verb::Look | Verb::Delete(_) | Verb::Post(_) => write_answer_of(status, &bytes),
+        });
         let answer = match (auth, answer) {
             (Auth::Public, Err(TcgPlusError::SignedOut)) => Err(TcgPlusError::Refused(format!("HTTP {status}"))),
             (_, answer) => answer,
@@ -148,6 +151,23 @@ pub(crate) fn answer_of(status: StatusCode, body: &[u8]) -> Result<Value, TcgPlu
         },
         Err(e) if status.is_success() => Err(TcgPlusError::Unexpected(e.to_string())),
         Err(_) => Err(refusal(status, None)),
+    }
+}
+
+/// The answer to a write: TCG+'s refusal (an `error` object, or a top-level `exception`) becomes
+/// [`TcgPlusError::Declined`], with its codes and fields. A 401, a 429 and a page that isn't JSON are read as for a
+/// read (expired, blocked, refused).
+pub(crate) fn write_answer_of(status: StatusCode, body: &[u8]) -> Result<Value, TcgPlusError> {
+    let json = serde_json::from_slice::<Value>(body).ok();
+    let declined = json.as_ref().filter(|json| {
+        !status.is_success()
+            && status != StatusCode::UNAUTHORIZED
+            && status != StatusCode::TOO_MANY_REQUESTS
+            && (json.get("error").is_some() || json.get("exception").is_some())
+    });
+    match declined {
+        Some(json) => Err(TcgPlusError::Declined(Declined::of(status.as_u16(), json))),
+        None => answer_of(status, body),
     }
 }
 

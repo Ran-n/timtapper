@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:07:09.604929
-+ Revised: 	2026/12/23 03:55:02.725860
++ Revised: 	2026/12/23 05:00:27.526482
 */
 
-//! Bandai TCG+ events, gathered by the read-only client and stored: the player's list (marked where already stored),
+//! Bandai TCG+ events, gathered by the client and stored: the player's list (marked where already stored),
 //! one import or refresh, and the "import all" run: a persisted queue, one event at a time, paced by the client,
 //! resumable after a stop, and cancellable. Mapping is in `timtapper-tcg-import`; this crate does the I/O and the
 //! store writes, never holding the store across a network call.
@@ -12,6 +12,7 @@
 mod adapt;
 mod ask;
 mod browse;
+mod entry;
 mod error;
 mod gather;
 mod importer;

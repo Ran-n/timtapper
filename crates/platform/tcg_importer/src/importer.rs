@@ -187,7 +187,7 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
         (self.on_progress)(&self.progress);
     }
 
-    /// The TCG+ ids set aside to be checked, in order (see [`possible_twins`]).
+    /// The TCG+ ids set aside to be checked, in order (see [`crate::possible_twins`]).
     #[must_use]
     pub fn checking(&self) -> &[i64] {
         &self.check

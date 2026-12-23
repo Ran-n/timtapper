@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:07:09.492519
-+ Revised: 	2026/12/22 11:39:19.211141
++ Revised: 	2026/12/23 04:24:42.365417
 */
 
 //! Why one event couldn't be imported. The texts are for logs and tests; the screen shows an [`ImportReason`] instead.
@@ -38,7 +38,9 @@ impl ImportError {
             Self::Tcg(TcgPlusError::Network(_)) => ImportReason::Network,
             Self::Tcg(TcgPlusError::NotPlayed) => ImportReason::NotPlayed,
             Self::Tcg(TcgPlusError::Unsupported(_)) => ImportReason::Unsupported,
-            Self::Tcg(TcgPlusError::Refused(_) | TcgPlusError::Unexpected(_)) => ImportReason::Other,
+            Self::Tcg(TcgPlusError::Refused(_) | TcgPlusError::Unexpected(_) | TcgPlusError::Declined(_)) => {
+                ImportReason::Other
+            }
             Self::Map(_) => ImportReason::NoDate,
             Self::Store(StoreError::Refused(_)) => ImportReason::Refused,
             Self::Store(_) | Self::Keep(_) => ImportReason::NotKept,
@@ -68,5 +70,6 @@ pub(crate) fn tcg_kind(error: &TcgPlusError) -> &'static str {
         TcgPlusError::Blocked => "blocked",
         TcgPlusError::Unsupported(_) => "unsupported",
         TcgPlusError::Unexpected(_) => "unexpected",
+        TcgPlusError::Declined(_) => "declined",
     }
 }

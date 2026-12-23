@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:49:40.541939
-+ Revised: 	2026/12/21 16:42:16.129123
++ Revised: 	2026/12/23 04:24:34.582973
 */
 
 //! The client: where TCG+ answers, the player's token (which a refresh can replace), the pacer and the pause.
@@ -29,7 +29,7 @@ pub(crate) const BODY_CAP: usize = 4 << 20;
 pub(crate) const GAME_TITLE_ID: u8 = 4;
 /// The log target of every line this crate writes.
 pub(crate) const LOG: &str = "timtapper::tcg_plus";
-/// A signed-in player's way into TCG+, read only. Clones share the token, the pacer and any block. Its `Debug`
+/// A signed-in player's way into TCG+. Clones share the token, the pacer and any block. Its `Debug`
 /// leaves the session token out.
 #[derive(Clone)]
 pub struct TcgPlus {

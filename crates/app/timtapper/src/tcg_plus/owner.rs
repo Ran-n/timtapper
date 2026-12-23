@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.232856
-+ Revised: 	2026/12/23 03:55:02.530616
++ Revised: 	2026/12/23 04:25:05.476327
 */
 
 //! The one owner of the TCG+ client, the importer and the jobs: every command the screens send is handled here, on one
@@ -17,7 +17,7 @@ use futures_util::StreamExt;
 
 use timtapper_events::EventSnapshot;
 use timtapper_storage::SharedStore;
-use timtapper_tcg_import::ImportReason;
+use timtapper_tcg_import::{EntryAnswer, EntryForm, FormAnswer, ImportReason, WithdrawAnswer};
 use timtapper_tcg_importer::{ImportError, Importer, connect};
 use timtapper_tcg_plus::TcgPlus;
 use timtapper_ui_shared::SettingsStore;
@@ -75,6 +75,12 @@ pub enum Command {
     Resume,
     /// A live check of a stored event: what is new.
     Live(i64, Reply<Vec<LiveUpdate>>),
+    /// The questions before entering an event (the entry panel).
+    Questionnaire(i64, Reply<EntryForm>),
+    /// An entry in an event with the player's answers (sent once).
+    Enter(i64, Vec<FormAnswer>, Reply<EntryAnswer>),
+    /// A withdrawal from an event (sent once).
+    Withdraw(i64, Reply<WithdrawAnswer>),
 }
 
 /// The owner's state: the store, the settings, the screens' link, the client and importer when built, and the jobs in

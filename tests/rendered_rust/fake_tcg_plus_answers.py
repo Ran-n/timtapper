@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 21:22:20.113906
-Revised: 2026/12/23 03:08:17.717474
+Revised: 2026/12/23 04:25:05.637696
 
 The answers of the local fake of Bandai TCG+ (fake_tcg_plus.py): the client crate's anonymised fixtures (fake names such
 as "Player A", fixed past dates), in the shapes TCG+ sends them, with the rules flags beside `event`. The routes a call
@@ -114,6 +114,9 @@ ROUTES = (
     (r"/api/user/event/(\d+)/standing", lambda event_id, query: standings()),
     (r"/api/user/ranking/event_result/(\d+)", lambda event_id, query: fixture_json("event_result.json")),
     (r"/api/user/event/deck/(\d+)", lambda event_id, query: fixture_json("deck_none.json")),
+    # the entry (item 56): the questions before it, and the public master data its app version comes from
+    (r"/api/user/event/(\d+)/before_application_questionnaire", lambda event_id, query: fixture_json("questionnaire.json")),
+    ("/masterdata", lambda event_id, query: fixture_json("masterdata.json")),
 )
 
 

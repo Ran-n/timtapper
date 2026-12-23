@@ -138,6 +138,27 @@ async fn a_refused_search_is_an_error_not_an_empty_list() {
 #[derive(Clone, Default)]
 struct Sink(Arc<Mutex<Vec<u8>>>);
 
+/// The one subscriber of this test binary, installed once for the whole process: a per-thread subscriber races the
+/// callsite interest cache of the tests running beside it, which made the capture flaky. Its lines are the whole
+/// binary's; the assertions look for this call's own path.
+fn captured() -> Sink {
+    static LOG: std::sync::OnceLock<Sink> = std::sync::OnceLock::new();
+    LOG.get_or_init(|| {
+        let sink = Sink::default();
+        let subscriber = tracing_subscriber::fmt()
+            .with_max_level(tracing::Level::DEBUG)
+            .with_ansi(false)
+            .with_writer({
+                let sink = sink.clone();
+                move || sink.clone()
+            })
+            .finish();
+        tracing::subscriber::set_global_default(subscriber).expect("this binary has no other subscriber");
+        sink
+    })
+    .clone()
+}
+
 impl io::Write for Sink {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         self.0.lock().expect("not poisoned").extend_from_slice(bytes);
@@ -151,18 +172,7 @@ impl io::Write for Sink {
 
 #[tokio::test(flavor = "current_thread")]
 async fn the_query_is_never_logged_not_even_when_the_call_fails() {
-    let sink = Sink::default();
-    let subscriber = tracing_subscriber::fmt()
-        .with_max_level(tracing::Level::DEBUG)
-        .with_ansi(false)
-        .with_writer({
-            let sink = sink.clone();
-            move || sink.clone()
-        })
-        .finish();
-    let _guard = tracing::subscriber::set_default(subscriber);
-    // other tests in this binary may have cached "no subscriber" for these call sites: count them again
-    tracing::callsite::rebuild_interest_cache();
+    let sink = captured();
     // a distinctive place, so any leak of the query shows
     let far = EventSearch {
         lat: 41.4242,
@@ -172,7 +182,10 @@ async fn the_query_is_never_logged_not_even_when_the_call_fails() {
     let (base, _) = serve(HashMap::new()).await;
     let _ = client(&base).search_events(&far, Page { limit: 50, offset: 0 }).await;
     let logged = String::from_utf8(sink.0.lock().expect("not poisoned").clone()).expect("utf-8");
-    assert!(logged.contains("TCG+"), "the failed call is logged: {logged}");
+    assert!(
+        logged.contains("/api/user/event/list"),
+        "the failed call is logged: {logged}"
+    );
     // the log's own timestamps carry today's date, so the query's dates are checked by their parameter names
     for secret in [
         "41.4242",

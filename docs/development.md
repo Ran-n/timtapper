@@ -6,13 +6,13 @@
 
 # Development guide
 
-[README](../README.md) · [User guide](user-guide.md) · **Development guide** · [Contributing](../CONTRIBUTING.md) · [Changelog](../CHANGELOG.md)
+[README](../README.md) Â· [User guide](user-guide.md) Â· **Development guide** Â· [Contributing](../CONTRIBUTING.md) Â· [Changelog](../CHANGELOG.md)
 
 Building, testing and releasing Timtapper on every platform. New here? Get the code, then read
 [The app](#the-app) and [Tests](#tests); [CONTRIBUTING.md](../CONTRIBUTING.md) says how to send a change.
 
-[Get the code](#get-the-code) · [The app](#the-app) · [Releases](#releases) · [Rendered tests](#rendered-tests) ·
-[Tests](#tests) · [Backlog](#backlog) · [Project layout](#project-layout)
+[Get the code](#get-the-code) Â· [The app](#the-app) Â· [Releases](#releases) Â· [Rendered tests](#rendered-tests) Â·
+[Tests](#tests) Â· [Backlog](#backlog) Â· [Project layout](#project-layout)
 
 ## Get the code
 
@@ -73,9 +73,9 @@ Each crate, and the part of the Python app (tag `v1.5.0`) it was ported from, wi
 | `crates/model/i18n`       | `i18n/__init__.py` and `i18n/translations.py` (Spanish and Galician tables) |
 | `crates/model/share`      | the event, matchups and summary cards of `share/render.py`                  |
 | `crates/platform/storage` | `events/repository.py`, `catalog/repository.py`'s tables, restoring backups, the web's IndexedDB copy; `SharedStore`, the one database every screen shares |
-| `crates/platform/tcg_plus` | a read-only Bandai TCG+ client (events and their details, rounds, standings, results, deck leader, profile, token refresh, paced calls); no screen uses it yet ([Bandai TCG+](#bandai-tcg)) |
+| `crates/platform/tcg_plus` | a Bandai TCG+ client (events and their details, rounds, standings, results, deck leader, profile, token refresh, paced calls; and the entry and withdrawal writes, sent once) ([Bandai TCG+](#bandai-tcg)) |
 | `crates/model/tcg_import` | the mapping of TCG+ answers into an event, its rounds and standings (pure: plain input types, no client); series title to event type; games from the counts |
-| `crates/platform/tcg_importer` | the import over the read-only client: the player's list, one import or refresh (standings saved per round), the resumable "import all" queue, the sign-in renewal |
+| `crates/platform/tcg_importer` | the import over the client (and the entry and withdrawal writes, each sent once): the player's list, one import or refresh (standings saved per round), the resumable "import all" queue, the sign-in renewal |
 | `crates/platform/notify`  | system notifications for live TCG+ notices: a Windows toast (WinRT; the Start-menu shortcut `Timtapper.lnk` that carries the app id, `shortcut.rs`: the installer's, or one a portable build writes on its first toast; the test writes and removes `Timtapper test.lnk`), an Android notification through `packaging/android/LiveNotifier.kt`, none on the web (`Unsupported`); the access decision is pure (`policy.rs`) |
 | `crates/platform/clock`   | the clock: now (backup stamps, the leader check) and today's local date, the browser's on the web |
 | `crates/ui/shared`        | `ui/theme.py`, `ui/widgets.py`, the app's own `Dropdown` (`dropdown.rs`: every dropdown list, no native `select` anywhere in `crates/ui`, a test greps for it), the notifier and confirm dialog, the logo's cheer (`widgets/brand.rs`, drawn from `assets/champion.svg`) and the full-screen logo (`showcase.rs`); `Services`, what the app wires and screens use; the translated sentence of every store error |
@@ -127,7 +127,7 @@ things the app does itself (found 2026-12-13 on an Android 11 emulator):
 - Dioxus answers every asset extension it doesn't know (fonts, PNG, WebP) as `text/html`, and on a WebView without
   document-start scripts wry parses each `text/html` answer as a page to add Dioxus's start script (a release has one:
   `with_disable_context_menu(true)`), which mangles the file: no fonts, icons or pictures. `phone_assets.rs` serves
-  the APK's `/assets/…` itself with the types in `asset_types.rs`; a test fails if any shipped non-page asset would be
+  the APK's `/assets/â¦` itself with the types in `asset_types.rs`; a test fails if any shipped non-page asset would be
   `text/html`. The driven build has no start script, so the rendered tests can't catch this: check a release APK.
 - Stylesheets keep to what Chrome 83 knows: a rule it doesn't know is dropped (`inset: 0` left the scrim, and every
   sheet in it, unsized). dx minifies CSS with lightningcss for the targets in the root `.browserslistrc` (found from
@@ -154,7 +154,7 @@ the home folder, `RUSTUP_HOME`, `CARGO_HOME` and the workspace (to `/home`, `/ru
 Dioxus's `asset!` also keeps each asset's absolute source path in the binary, which no remap reaches: dx reads it to
 bundle the file (canonicalized, so a `subst` drive or a junction doesn't hide it). A bundled app finds its assets by
 their bundled path and never reads it again, so the build scripts then overwrite the workspace's path in the built
-binary with `////…/timtapper` of the same length (`release_env.scrub`), which keeps the binary's layout; it does
+binary with `////â¦/timtapper` of the same length (`release_env.scrub`), which keeps the binary's layout; it does
 the same to the home folder's path, which C dependencies (aws-lc, under the cargo registry) keep in their assertion
 messages as `__FILE__`, in UTF-8 and, built by MSVC, in UTF-16. Then
 `release_env`'s `scan` looks through an artifact (zips, APKs and AABs nested to any depth, UTF-8 and UTF-16 text) for the home
@@ -222,7 +222,7 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   The install's steps (`crates/app/timtapper/src/catalog/install.rs`) are in this order: the resync flag and the check's
   time are written first; if that write is refused while the catalogue has leaders, nothing is installed this start (the
   settled rule: storage that can't remember would undo the online names at every start), and the start tells the person
-  with the setting sentence ("Could not save this setting — it applies until the app restarts", as the start's problem
+  with the setting sentence ("Could not save this setting â it applies until the app restarts", as the start's problem
   notice, `Opening.problem`); then the list is installed and
   kept; the stamp is written last, after a keep that succeeded. A kill between two steps leaves at most one extra install
   at the next start, with the resync still pending. A failed install or keep with leaders in the catalogue doesn't stop
@@ -252,7 +252,7 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
   (`BY_NAME`: pass-throughs, `to_translate` values, the event types and colours the test adds, the backup errors
   their own test walks).
 - Share cards: `crates/model/share` draws the three cards of `share/render.py` with the same layout, fonts and
-  colours, and leaves out its last-resort "…": text shrinks, then wraps, and pushes the layout down. At the smallest
+  colours, and leaves out its last-resort "â¦": text shrinks, then wraps, and pushes the layout down. At the smallest
   row height a round's pill shrinks with its row and a bye shows "Bye" alone, so nothing sticks out of its panel. The
   app looks each leader's face up as the Python app did: a downloaded portrait first, else the bundled one
   (`dioxus::asset_resolver::read_asset_bytes`, which reads the bundle on every target); a leader without one is an
@@ -291,7 +291,7 @@ Data compatibility, kept by design and covered by `crates/platform/storage/tests
 The UI (`crates/ui/*`) follows Dioxus's one-way flow. The app (`crates/app/timtapper/src/app.rs`) opens the database
 once and provides `timtapper_ui_shared::Services`: the `SharedStore`, the settings, leader pictures, the leader update
 and the share cards, the last four behind traits so tests wire stand-ins. A screen reads with `services.read(|store|
-…)`, which subscribes it to the revision counter, and writes with `services.write(|store| …)`, which bumps it so every
+â¦)`, which subscribes it to the revision counter, and writes with `services.write(|store| â¦)`, which bumps it so every
 reader redraws. The shell (`crates/ui/workspace`) provides the language, theme and mode (`Appearance`, three signals
 remembered under `lang`, `theme` and `theme_mode`), the `Notifier` and the `Confirmer`, and the leader catalogue
 (`provide_leaders`: a memo on the revision, so a screen of many tiles reads the catalogue once per change, each tile
@@ -322,7 +322,7 @@ CHROMEDRIVER="$(pwd -W)/target/tools/chromedriver-win64/chromedriver.exe" \
 ```
 
 Lint every target, since Android and web code doesn't compile on the host (the
-web one needs the `CC_wasm32_…` variables above, the Android one `CC_x86_64_linux_android` and
+web one needs the `CC_wasm32_â¦` variables above, the Android one `CC_x86_64_linux_android` and
 `AR_x86_64_linux_android` pointing at the NDK's `x86_64-linux-android28-clang.cmd` and `llvm-ar.exe`):
 
 ```sh
@@ -344,7 +344,7 @@ cargo clippy --target wasm32-unknown-unknown -p timtapper-stats -p timtapper-bac
 
 - **Level:** `LOG_LEVEL` (`trace`, `debug`, `info`, `warn`/`warning`, `error`, any case), INFO when unset; a misspelt
   one means INFO and a warning naming it. It applies to the `timtapper*` crates; every other crate logs WARNING and
-  above. A debug build also takes the value it was compiled with (`LOG_LEVEL=debug dx serve …`), since an Android app
+  above. A debug build also takes the value it was compiled with (`LOG_LEVEL=debug dx serve â¦`), since an Android app
   and a web page get no environment; a release reads only the run-time variable.
 - **Line:** `2026-12-02 10:15:00 [INFO    ] timtapper.storage.write_round: round added event_id=3`: local time,
   Python's level names, the logger named after the crate and module (`timtapper_storage::write_round` reads
@@ -372,8 +372,8 @@ client, would ignore a `socks5h://` one, as it lacks its `socks-proxy` feature, 
 
 ### About and licences
 
-Settings › About (`crates/ui/settings/src/about.rs`) follows the global About standard: the app's mark, name and line,
-`Version X · <platform> release` or `Built from source` (`AppFacts`, provided by the app from the updater's
+Settings âº About (`crates/ui/settings/src/about.rs`) follows the global About standard: the app's mark, name and line,
+`Version X Â· <platform> release` or `Built from source` (`AppFacts`, provided by the app from the updater's
 `release_target`, or `TIMTAPPER_RELEASE_TARGET` compiled in on the web), the author, Breren's logo linking
 breren.com, the app's licence, the fan-made notice (not affiliated with Bandai), and links to the source, the
 releases, the changelog and CONTRIBUTING's "Reporting Bugs". What isn't Breren's is at the bottom of "Read the licence",
@@ -509,7 +509,7 @@ python packaging/windows/build-installer.py            # dist/: portable exe + i
 python packaging/windows/test-installer.py             # install, reinstall, uninstall in a scratch folder
 python packaging/windows/test-installer.py --over dist/timtapper-1.5.0-windows-x64-setup.exe  # from Python (v1.5.0's)
 python packaging/windows/test-installer.py --over dist/timtapper-2.3.1-windows-x86_64-setup.exe  # from a 2.x one
-python packaging/windows/test-installer.py --all-users …  # all users: from an administrator prompt
+python packaging/windows/test-installer.py --all-users â¦  # all users: from an administrator prompt
 python packaging/android/build.py                      # dist/: three APKs, the universal APK, the AAB
 python packaging/web/build.py                          # dist/: the site zip, .b3, .minisig (the site: target/web-site)
 uv run pytest packaging/tests/test_web_release.py -m rust_web   # first visit, offline, a new release takes over
@@ -517,12 +517,12 @@ uv run pytest packaging/tests/test_web_release.py -m rust_web   # first visit, o
 
 **The Windows release's assets** ride inside its exe. dx builds a desktop app as `timtapper.exe` with an `assets`
 folder beside it (the stylesheets, pictures, fonts and leader portraits under their hashed names), and Dioxus serves
-`/assets/…` from that folder; the portable exe is one file and the installer installs only it, so 2.0.0 and 2.0.1
+`/assets/â¦` from that folder; the portable exe is one file and the installer installs only it, so 2.0.0 and 2.0.1
 shipped without the folder and ran unstyled (every stylesheet answered 404; the rendered tests' build sits beside its
 folder, and on the build machine dx also falls back to the source paths, so nothing noticed). `build-installer.py`
 now appends the folder to the exe after the path scrub (`packaging/windows/appended_assets.py`: the files, an index of
 `<name>	<offset>	<length>` lines, the index's offset and length as little-endian `u64`s, then `TTASSET1`), and the
-app serves `/assets/…` from its own file through Dioxus' `assets` handler, with each file's content type
+app serves `/assets/â¦` from its own file through Dioxus' `assets` handler, with each file's content type
 (`crates/app/timtapper/src/bundle.rs`; leader pictures for share cards come from there too). A build from source has
 nothing appended and serves the folder as dx made it. `packaging/tests/test_release_styled.py` runs the portable
 alone in an empty folder and checks every stylesheet loads and applies, and a font and a portrait load; it fails,
@@ -674,8 +674,8 @@ it: the `gitlab-pages` workflow (daily at 07:17 UTC, or `gh workflow run gitlab-
 `gitlab-runner` with its checksum, `run-single`, one job). That pipeline's only job, `pages-github` in the `pages`
 branch's CI file (`GITLAB_CI` in `publish.py`), is tagged `github`, which only that runner has, so GitLab's runners
 never take it. A runner of your own uses none of GitLab's minutes. GitHub secrets: `GITLAB_RUNNER_TOKEN` (the
-project runner "github-actions fallback for gitlab pages", tag `github`, untagged jobs off: GitLab › Settings ›
-CI/CD › Runners) and `GITLAB_PAGES_TRIGGER` (GitLab › Settings › CI/CD › Pipeline trigger tokens); a token that
+project runner "github-actions fallback for gitlab pages", tag `github`, untagged jobs off: GitLab âº Settings âº
+CI/CD âº Runners) and `GITLAB_PAGES_TRIGGER` (GitLab âº Settings âº CI/CD âº Pipeline trigger tokens); a token that
 leaks only lets someone run this project's tagged jobs or start a `pages` pipeline, and both are revoked there. Codeberg
 mirrors the code and serves the site from its `pages` branch, which `packaging/web/publish.py` pushes with each
 release; it has no CI (its runners stop at 10 minutes) and no releases since 1.5.0, so the README doesn't send anyone
@@ -757,11 +757,11 @@ The Windows baselines are drawn at 96 DPI: WebView2 lays the page out at its mon
 emulate, so the driver moves its cloaked window to a monitor at 100 % when it starts on a scaled one, and logs an error
 when there is none (`crates/app/timtapper/src/driver/window.rs`). The emulator's system bars
 differ by 8 px from one boot to the next, and the page takes the space between them (2202 or 2210 px), so the Android
-driver sizes the display until that space is the 1080 × 2210 px the baselines were drawn at (`APP_AREA` in
+driver sizes the display until that space is the 1080 Ã 2210 px the baselines were drawn at (`APP_AREA` in
 `tests/rendered_rust/rs_android.py`, through `Phone.size_app`; `Phone.close` puts the size back). The status bar's height follows the camera cutout, which the emulator scales with the display's width (136 px at 1080 px, 119 px at 945 px). After `wm size` the cutout's inset in `dumpsys window displays` changes at once, but the status bar's own frame is animated over one to six seconds and passes through other heights meanwhile (measured 2026-12-22). Two readings half a second apart that agreed on the old height sized the display from it: the page came out 17 px off (2193 px for 2210) when reproduced, the same mechanism as the 19 px captures on some boots. `Phone._settled_bars` therefore waits until the status bar's frame has reached the cutout's inset (60 s at most, then it fails), and `bars_at` reads only the bars at the display's current width (`tests/rendered_rust/android_display.py`, with `cutout_top`; the settle is `Phone._settled_bars` in `tests/rendered_rust/android_phone.py`). The WebView's page is the display minus those bars, and its device size is not the display's: Chromium lays the page out in
 whole dp and rounds that back up to device pixels. Measured on the 420 dpi test phone (2.625 px per dp) over 40 display
 heights and two widths, the WebView is `ceil(ceil(px / 2.625) * 2.625)` px: 1080 px wide gives 1082, 945 px stays 945, and
-the 2210 px height the baselines were first drawn at never comes out (the heights are 2205, 2208, 2211, 2213 …). So
+the 2210 px height the baselines were first drawn at never comes out (the heights are 2205, 2208, 2211, 2213 â¦). So
 `Target.resize` waits until the WebView is exactly that size in device pixels (`webview_px` and `_wait_for_layout` in
 `tests/rendered_rust/rs_android.py`, no tolerance), and the baselines were redrawn at the 2211 px height this emulator always
 gives. Before, a 2 dp tolerance let a WebView 1 px taller through. The New event button's "+" then sat at a fractional device
@@ -782,7 +782,7 @@ The emulator's `am start -W` once waited 120 s for the first draw, so the driver
 screens moved by 1 px on 2026-12-08 and back on 2026-12-10 (the page's scroll offset, 264 against 265; same Edge,
 no field trial involved, cause not found). Also on 2026-12-10 the Windows window began drawing the themed thin
 scrollbar its CSS asks for, where the baselines of 2026-12-08 held WebView2's grey default (same WebView2 158).
-The version lines (Settings › Updates, About) are painted grey in every capture (`VERSION_LINES` in
+The version lines (Settings âº Updates, About) are painted grey in every capture (`VERSION_LINES` in
 `tests/rendered_rust/rs_targets.py`), so a version bump changes no baseline; the tests read their text instead. They
 are also kept to one line from `show` on (`PIN_VERSION_LINES`), not only in the capture: at 2.2.0 the Galician line
 wrapped where 2.1.0's fitted ("2" is wider than "1" in Poppins), and a case that scrolls to the About card moved by
@@ -814,7 +814,7 @@ Dioxus 0.7 quirks these tests caught, to keep in mind:
 A store that fails (a refused delete, a failed new event or round, a failed write) is covered by the SSR tests
 instead (`crates/ui/events/tests/events/failures.rs`, `crates/ui/event/tests/event/failures.rs`): the storage
 crate's feature `test-probes`, which the UI crates' `test-support` turns on and the app never does, adds
-`SharedStore::fail_next(Write::DeleteEvent, StoreError::Database(…))`, and the next such write answers that
+`SharedStore::fail_next(Write::DeleteEvent, StoreError::Database(â¦))`, and the next such write answers that
 error and changes nothing. A database that can't be read is a real file whose table a second connection renamed
 (`test_support::Unreadable` in `crates/ui/shared`).
 
@@ -891,7 +891,7 @@ was taken another way, not kept; through the same test the release build's is th
 | `python packaging/rust_coverage.py lines` | the same under coverage, failing below the line gate ([Coverage and mutants](#coverage-and-mutants)) |
 | `bash packaging/ci.sh` | every check CI runs on this PC, in CI's order: the python checks, and on Windows the rust ones (below). Run it before pushing |
 | `bash packaging/ci.sh rust` | the Rust job: format, clippy on Windows, Android and the web, rustdoc, `cargo audit`, every test under the coverage gate, and the test-driver build (the commands are in `packaging/ci.sh`) |
-| `cargo test --target wasm32-unknown-unknown … --test browser` | storage, settings and the leader fetch in headless Chrome (above) |
+| `cargo test --target wasm32-unknown-unknown â¦ --test browser` | storage, settings and the leader fetch in headless Chrome (above) |
 | `uv run pytest` | the tooling's own tests (`packaging/tests/`, the docs' links, the licences, the screenshots) |
 | `uv run pytest tests/rendered_rust -m "rust_windows or rust_web or rust_android"` | the app as rendered, on every target ([Rendered tests](#rendered-tests)) |
 | `uv run pytest tests/rendered_rust -m desktop_real` | real mouse and keyboard on a shown window (takes over the input for a few minutes) |
@@ -899,7 +899,7 @@ was taken another way, not kept; through the same test the release build's is th
 | `python packaging/rust_mutants.py` | the mutation run, in a copy (hours; before a release) |
 
 The upgrade tests start from the last Python release's own files, kept outside the repository: its installer
-(`test-installer.py --over …-setup.exe`), its x86_64 APK (`TIMTAPPER_PYTHON_APK`) and its web zip
+(`test-installer.py --over â¦-setup.exe`), its x86_64 APK (`TIMTAPPER_PYTHON_APK`) and its web zip
 (`TIMTAPPER_PYTHON_WEB`), by default the main checkout's `dist/timtapper-1.5.0-*`. The web one
 (`packaging/tests/test_web_upgrade.py`) drives the Python site through Flutter's accessibility tree, loads Pyodide and
 CanvasKit from their CDNs through Tor (`socks5h://127.0.0.1:9050`, which must run) and reaches no other host; a
@@ -922,7 +922,7 @@ focus). A broken Kotlin file fails the build step. The job needs KVM (its udev s
 check isn't in `packaging/ci.sh` with no argument: it needs an emulator and the APK, so run it by hand only.
 **Before you push, run `bash packaging/ci.sh` on this PC**: with no argument it runs the python checks and, on Windows,
 the rust ones, the same commands in the same order as CI. It needs the Rust toolchain, `cargo-llvm-cov` 0.9.1 and
-`cargo-audit` 0.22.2 (`cargo install … --version … --locked`) and an Android NDK under `~/Android/sdk/ndk` (or
+`cargo-audit` 0.22.2 (`cargo install â¦ --version â¦ --locked`) and an Android NDK under `~/Android/sdk/ndk` (or
 `ANDROID_NDK_LATEST_HOME`). A tag runs the release workflow ([Releases](#releases)).
 
 **Dependencies.** `cargo audit` fails CI on a known vulnerability. It still lists five crates as unmaintained or
@@ -1015,7 +1015,7 @@ parts are covered in `test_android_build.py` and `test_web_build.py`.
 ## Third-party art
 
 The jester standing in for a bye's opponent is adapted from Microsoft's
-[Fluent Emoji](https://github.com/microsoft/fluentui-emoji) "Joker" (MIT License, © Microsoft Corporation; the notice
+[Fluent Emoji](https://github.com/microsoft/fluentui-emoji) "Joker" (MIT License, Â© Microsoft Corporation; the notice
 ships as `assets/LICENSE-fluent-emoji.txt`, copied into the About section's licences).
 
 The icons are Google's [Material Icons](https://fonts.google.com/icons), the same glyphs the Python app drew
@@ -1083,7 +1083,7 @@ a migrated one are the same (`crates/platform/storage/tests/schema/upgrade.rs`).
   `turn_order:N`; a hand result marks only `results:N`, a hand die roll only `turn_order:N`. A refresh writes each game's
   result unless `results:N` is marked, and its turn order unless `turn_order:N` is. Revision 0008 turns a 2.6.0
   `games` mark into `turn_order:N` for each game of the round (`migrate_0008.sql`); the v4 backup reader does the same.
-- **Standings**: `standing(event_id, round_no, position, rank, …)`, keyed by `(event_id, round_no, position)`, not by
+- **Standings**: `standing(event_id, round_no, position, rank, â¦)`, keyed by `(event_id, round_no, position)`, not by
   rank: TCG+ can give two players one rank, and a membership number may be hidden. A round's table is replaced whole.
 - **Rules the database keeps** (`ck_*` and triggers, tested in `tests/schema/`): the date's shape, name at most 120,
   card set codes at most 16 and leader codes at most 24 characters, `dropped`, `went_first` and `chose_turn` 0 or 1,
@@ -1104,18 +1104,18 @@ a pause (TCG+'s firewall answers a Tor exit with a plain 403, and bursts trip it
 calls are the ones TCG+'s own website makes (`https://www.bandai-tcg-plus.com`; its script `/dist/js/bundle.js` names
 them and the fields it reads, the API base is in `/js/api_url.js`). All are under
 `https://api.bandai-tcg-plus.com/api/user/`, with the player's session token in `X-Authentication` and
-`X-Accept-Version: v1`; answers are `{"success": …}` or `{"error": …}`. One Piece (English) is `game_title_id=4`:
+`X-Accept-Version: v1`; answers are `{"success": â¦}` or `{"error": â¦}`. One Piece (English) is `game_title_id=4`:
 
 | Call | Answer |
 |---|---|
 | `my/event?selected_tab=N&game_title_id=4` (`&past_event_display_flg=1` for tab 3) | the player's events (`events[]`: `id`, `start_datetime`, `timezone`, `event_series_title`, `organizer_name`, `team_count`, `team_status_id`; `total`); tab 1 entered, 2 lottery (Japan), 3 history. Without the flag tab 3 answers `total` 0 |
 | `event/{event}` | `event` (`event_series_title`, `event_series_type`, `event_format`, `game_format_ids`, `entry_type`, `max_join_count`, `entry_fee`, `entry_fee_currency_code`, `organizer_name`, `start_datetime`, `timezone`, `no_use_tcg_plus`) and `count_applicants` |
-| `pairing/{event}` | the round being played (live only): `match`, `opponent_name` (`BYE@@@…` a bye, `LOSS@@@…` a loss), `your_win_count`, `opponent_win_count` |
+| `pairing/{event}` | the round being played (live only): `match`, `opponent_name` (`BYE@@@â¦` a bye, `LOSS@@@â¦` a loss), `your_win_count`, `opponent_win_count` |
 | `event/{event}/history` | the player's rounds: `rounds[]` (`round_no`, `table_no`, `opponent_users[]` with `player_name` and `membership_number`, `is_win`, `is_both_win`, `is_both_lose`, `is_win_ascendance`, `win_count`, `lose_count`, `draw_count`, `match_point`, `is_user_data_hidden`); `event.is_battle_royale` |
 | `event/{event}/standing` | `event`: `round_no` and the rules (`is_best_of_one`, `only_swiss`, `only_bracket_single`, `is_battle_royale`, `use_percentage`), `rankings[]` (`rank`, `display_name`, W/L/D counts, `match_point`, `game_win_percentage`, `opp_match_win_percentage`, `opp_game_win_percentage`, `opp_opp_match_win_percentage`, `users[]`, `is_own_team`, `users_count`, `is_user_data_hidden`) |
 | `ranking/event_result/{event}` | `rankings[]` of `{rank, users[{id, player_name, public_id}]}` |
 | `event/deck/{event}` | `registered_deck` (`url_code`, `deck_name`) or `null` (events with deck registration only) |
-| `deck/recipe?url_code=…&game_title_id=4` | `extra_deck`, an object or a list: the leader is the card with `type` "Leader" (`card_number`) |
+| `deck/recipe?url_code=â¦&game_title_id=4` | `extra_deck`, an object or a list: the leader is the card with `type` "Leader" (`card_number`) |
 | `profile` | `player_name`, `membership_number`, `country_id`, `user_game_title` |
 | `register/refresh_token` | the new session token (text, or `token` in an object) |
 | `POST match/{match}/result`, `PUT match/{match}/result/confirm` | reporting and confirming a result (the later, writing step) |
@@ -1171,7 +1171,7 @@ e-mail, the fill script (`fill_email_script`) puts it into the empty e-mail fiel
 navigation to `accounts.google.com` or `appleid.apple.com` (`host.rs`, `REFUSED_HOSTS`) is cancelled and answered
 `embedded_refused`. The child writes one JSON line on stdout: `token` (with `email` when one was seen), `cancelled`
 (the window was closed), `embedded_refused`, `engine_missing` (no WebView2 runtime, checked with
-`wry::webview_version`) or `failed`. The window title is the title and the help line joined by ` · `. The parent
+`wry::webview_version`) or `failed`. The window title is the title and the help line joined by ` Â· `. The parent
 stops the child after 10 minutes (`timed_out`).
 
 **The login route (checked 2026-12-22 18:59, Madrid time).** TCG+'s own script, `https://www.bandai-tcg-plus.com/dist/js/
@@ -1220,7 +1220,7 @@ A Windows app id that no toast has registered yet answers "Element not found" to
 toast is accepted: `toast.rs` (`check_setting`) lets that through and leaves the verdict to `Show`. Only a refusal, or
 notifications switched off, fails before the toast.
 
-**Remembered e-mail.** Settings › Bandai TCG+ (signed in) has "Remember my e-mail on this device", off by default,
+**Remembered e-mail.** Settings âº Bandai TCG+ (signed in) has "Remember my e-mail on this device", off by default,
 kept in the setting `tcg_plus_remember_email`. The app's `RememberedEmail` (`crates/app/timtapper/src/tcg_plus/email.rs`)
 keeps the address in the secret store under its own name (`tcg_plus_email`, Credential Manager / Android Keystore),
 never in the settings. The address a sign-in saw is held in memory until the switch is turned on, so turning it on right
@@ -1259,7 +1259,7 @@ trigger first.
 - **Upcoming's choices** are saved: `tcg_plus_upcoming_store`, `tcg_plus_upcoming_km` (5, 10, 25 or 50) and the tab last
   open (`tcg_plus_tab`).
 - **Schema note:** `migrate_0011.sql` is numbered 0011 while item 47's 0010 was not in main. When 0010 lands, the chain
-  becomes 0010 → 0011.
+  becomes 0010 â 0011.
 
 ### Importing TCG+ events (`timtapper-tcg-import`, `timtapper-tcg-importer`)
 
@@ -1267,7 +1267,7 @@ trigger first.
 counts of skipped and contradicted rounds; `standings_of(rows)` gives the `StandingRow`s. The input is the mapping's own
 plain types, so the model depends on no client: the importer converts the client's answers.
 
-- **Series title → event type**: the first rule that matches, in TODO 46's order, case-insensitively, each pattern
+- **Series title â event type**: the first rule that matches, in TODO 46's order, case-insensitively, each pattern
   starting a word (so "national" is not inside "International"). A blank or unknown title is `other`. "world" also
   matches "Worldwide": a known gap.
 - **Name** (`short_name`, `src/short_name.rs`): the series title without what the card or the list already says, as
@@ -1276,7 +1276,7 @@ plain types, so the model depends on no client: the importer converts the client
   `Heroines Battle`; the filler (`for Stores`, `Event`); the regions and languages in brackets (`Europe`, `EU`, `EN`,
   `ENG`); the dates (English month names and abbreviations, uppercase too, `2026`, `12/20`, `26-27`, `September-October`);
   the set codes (`OP-18`, `ST-31`, `EB-05`, `PRB-01`, `LD-01`, the season `CS26-27`); `Season N` with its number; and the
-  ordinal noise (`Vol.N`, `#N`). Brackets (`[]`, `()`, `【】`) and separators (`|`, `~`, `&`, `,`, `;`, `:`) split words,
+  ordinal noise (`Vol.N`, `#N`). Brackets (`[]`, `()`, `ãã`) and separators (`|`, `~`, `&`, `,`, `;`, `:`) split words,
   and empty ones go. What is left with three letters is the name, in TCG+'s capitals (`Regional Madrid December 2026` gives
   `Madrid`). Nothing left: the store's name (TCG+'s organiser), else the type's own words from the title. Gap: a type
   word that is only a prefix of a word (`Worldwide`) stays. Checked against the user's 355 past events on 2026-12-22
@@ -1330,7 +1330,7 @@ Candidates are the hand-made events of the same day (`candidates_for`), ranked i
 (`rank_candidates`, `link_changes`). The importer (`crates/platform/tcg_importer/src/ask.rs`) answers an import with
 `ImportAnswer::Ask` when a candidate exists and stores nothing; the mapped event waits in `Importer::pending` so the
 answer (`link`, `import_new`) makes no TCG+ call. An event already stored under its id is refreshed, never asked about.
-The event menu's merge (`crates/ui/tcg_plus/src/merge_copy.rs`, `MergeCopyPanel`, opened from `crates/ui/event`'s ⋮ menu)
+The event menu's merge (`crates/ui/tcg_plus/src/merge_copy.rs`, `MergeCopyPanel`, opened from `crates/ui/event`'s â® menu)
 calls `Command::MergeCopy` (owner, `owner_merge.rs`: both snapshots kept for Undo, then `merge_into_manual`). The
 possible duplicates are pure (`crates/model/tcg_import/src/duplicates.rs`: same-day imported and hand-made pairs, minus
 the remembered "not the same" pairs in `TCG_PLUS_NOT_SAME`, `imported:hand-made,...`); the Events list computes them
@@ -1350,21 +1350,21 @@ and standings: `NotPlayed` leaves them out, any other refusal skips the event.
 
 - `connect(&dyn TokenVault, base, proxy)` makes the client from the saved token (`SignedOut` when there is none).
   `TokenVault` is `load` and `save` (the sign-in's secret store). `TokenVault::save` is called after a renewal.
-- `Importer::new(tcg, vault, queue)`, then `.with_leaders(|code| …)` (the catalogue's card codes) and
-  `.on_progress(|&Progress| …)`. `canceller()` gives a `Canceller` that stops a run before its next event.
+- `Importer::new(tcg, vault, queue)`, then `.with_leaders(|code| â¦)` (the catalogue's card codes) and
+  `.on_progress(|&Progress| â¦)`. `canceller()` gives a `Canceller` that stops a run before its next event.
 - `listing(&store)`: the entered and past events, each marked `imported`; pages until TCG+'s total.
 - `import_one(&store, id)` creates or merges the event and saves its standings under the round they are (`Imported`
   says what happened). `refresh(&store, event_id)` does the same for a stored TCG+ event.
 - `queue_unimported(&store)`, `run(&store)`, `resume(&store)` (clears TCG+'s block, then runs), `import_all(&store)`.
   A run takes one event at a time and ends in `RunState`: `Finished`, `Cancelled`, or `Stopped(ImportReason)`. A stop
   keeps the event at the head of the queue for a resume: `Blocked`, `SignedOut`, `Network`, `NotKept`. After a
-  `SignedOut` stop, sign in again, then `replace_client(connect(…))` and `resume`. Any other failure skips the event
+  `SignedOut` stop, sign in again, then `replace_client(connect(â¦))` and `resume`. Any other failure skips the event
   and counts it.
 - A 401 renews the sign-in once (`refresh_token`), saves the new token through the vault, and retries the call.
 - `Queue` (`load`, `save`) is the app's storage of the queued ids: `encode_ids` / `decode_ids` for a text store.
 - `ImportError::reason()` gives the `ImportReason` for the screen; `ImportReason::label(tr)` gives its sentence in the
   reader's language (en, es, gl). Nothing else reaches the screen: the error's text holds TCG+'s words.
-- `Shared` is the store the importer writes to, lent for one call: `with(|store| …)` and `keep()` (the browser's copy).
+- `Shared` is the store the importer writes to, lent for one call: `with(|store| â¦)` and `keep()` (the browser's copy).
   `SharedStore` (the app's handle, clones share the database) and `RefCell<E>` implement it. The importer never holds
   the store across a network call.
 - Logs go to the `timtapper::tcg_import` target: TCG+ ids, counts, seconds and error kinds. Never names, member numbers
@@ -1457,7 +1457,7 @@ Store Treasure Cup and a 1280-player Regional the player didn't make the cut of)
 placement, every round with its table and result, the standings with tiebreakers (OMW / OOMW as TCG+ shows them), and
 the recipe's leader (`extra_deck`, `type` "Leader", a catalogue code such as `ST10-002`). The same run found two client
 bugs, fixed: calls without a browser-style User-Agent are refused by TCG+'s firewall, and the rules flags
-(`is_best_of_one`, `only_swiss` …) sit beside `event`, not inside it. At the Regional, standings' `round_no` (10) was
+(`is_best_of_one`, `only_swiss` â¦) sit beside `event`, not inside it. At the Regional, standings' `round_no` (10) was
 the Swiss rounds played, with neither flag set (the event had a top cut).
 
 **The kept list** (item 35, `src/tcg_plus/kept.rs`, `owner_kept.rs`; table `tcg_plus_listing` and `tcg_plus_listing_tab`,
@@ -1468,7 +1468,7 @@ the person scrolls within a screen of the end, an `IntersectionObserver`) reads 
 as the offset. Paging goes by the events received, not the page size (`list.rs`, `after`): a short page can't skip
 events. A kept tab is replaced whole in one transaction, so a refused page leaves it as it was. Its rows are TCG+'s
 answers, not the person's data: the backup never carries them, and sign-out clears both tables. Import all still reads
-every page first (`ListingJob`), and its progress line says "Reading your event list… (page N)".
+every page first (`ListingJob`), and its progress line says "Reading your event listâ¦ (page N)".
 
 **Checked live on 2026-12-22, paging** (the user's account, read-only, two paced GETs of `my/event` with
 `selected_tab=3&game_title_id=4&past_event_display_flg=1`): `total` 355; offset 0 gave 50 events and offset 50 gave 50
@@ -1483,6 +1483,37 @@ the table shows as "Hidden player"). Events imported before the fix get their na
 
 **Still unverified** (a running event, or a top cut the player plays, checks them): `event_result` on a running event,
 the live pairing, a top cut's rounds in `history`.
+
+### Entering and withdrawing (item 56)
+
+The only writes on the player's account (`crates/platform/tcg_plus/src/entry.rs`, the answers in `answers/`, the
+words in `crates/model/tcg_import/src/entry.rs`):
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET event/{event}/before_application_questionnaire` (read as `Verb::Look`: a 404 that names no field means no questions) | none | `items[]` (`id`, `type`: 2 checkbox, 3 text area, 4 radio, 5 number, 6 pulldown; `title`, `answer_list`, `required`, `order`, `sub_questions`), `questionnaire_summary` |
+| `GET /masterdata` (public, read before each entry) | none | `master.app_version[0].value`, sent as `app_version` |
+| `POST event/apply/{event}` | `{"questionnaire_items": [{"id", "answer", "title"}…], "pref_code_for_add_points": null, "app_version"}`; items sorted by id, several values joined by `,` | `team_status` `alternate winning` is the waiting list; `not_registered_address: true` means the address is added on TCG+'s page. A refusal is `{"error": {"validations": {field: ["CODE\|{json}"]}}}`: codes and fields (`Declined`), words by code |
+| `DELETE {id}/register` | `{"cancel_reason": 4}` | `id` is the entry's own `id` when the entered list gives one that differs from the event's, then the event's id (`withdraw_targets`); a 404 that names no field means no route for that id, so the next one is tried; none left means the TCG+ page |
+
+Rules:
+
+- Every write is sent once (`TcgPlus::write`, through the pacer). Nothing retries it, nothing renews the sign-in and sends
+  it again, and a 500, a block or a refusal is shown as it is. After an entry or a withdrawal the Upcoming tab reads the
+  entered list again.
+- A withdrawal reads the entered list first (tab 1, one page of 100); if that read fails, no DELETE is sent.
+- The entered list's `event_id` tells an entry's own id from the event's; an id that is another entry's is never used.
+- The TCG+ page for a withdrawal the app can't make (or a question it can't answer) is a link in the panel, opened in
+  the system browser. The sign-in window's `visit(url)` is not built.
+- The body follows the site's own calls (`pref_code_for_add_points`, `app_version`, and `cancel_reason` for the
+  DELETE); the brief named only `questionnaire_items`, so the other fields are a departure, kept on purpose.
+- Tests: `crates/platform/tcg_plus/tests/tcg_plus/{entry,withdraw}.rs` against the local server (the body, each outcome,
+  one send after a 500, a 403 block or a refusal, the withdrawal order); `answers` and `model/tcg_import` unit tests;
+  the owner and rendered tests in `tests/rendered_rust/` (the fake answers the POST and DELETE, never TCG+).
+- No test sends a write to the user's account.
+
+**Real entry: not yet done.** The user tries one real entry through the app; the date and the result go here when it is
+done. Until then the real-entry check of item 56 stays open.
 
 ## Leader catalogue and portraits
 
@@ -1517,8 +1548,8 @@ and writes the portraits before the list. `--dry-run` shows the plan and writes 
 `.github/workflows/official-leaders.yml` runs it every day at 05:17 UTC on GitHub's runners (`--direct`, which the tool
 refuses anywhere but a GitHub runner: a developer's machine always goes through the proxy). Its `packaging/official_pr.sh`
 opens a pull request on a branch of the day with every new portrait shown, so a person checks the faces
-(`portrait_crops.json`) before merging. The repository must allow Actions to open pull requests (Settings › Actions ›
-General › Workflow permissions), or the job's last step fails. Checked on 2026-12-22: a dry run through Tor read Bandai's
+(`portrait_crops.json`) before merging. The repository must allow Actions to open pull requests (Settings âº Actions âº
+General âº Workflow permissions), or the job's last step fails. Checked on 2026-12-22: a dry run through Tor read Bandai's
 menu and the newest sets' pages without a parse error. The card API (`optcgapi.com`) refused the Tor route from this
 machine ("cannot complete SOCKS5 connection"), so the comparison with the API has run only in the tests (fake API) and
 will first run live on GitHub's runners, which fetch directly. Fixtures are in `crates/tools/leaders/tests/golden/bandai`,

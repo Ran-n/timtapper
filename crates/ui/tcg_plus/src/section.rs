@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.874020
-+ Revised: 	2026/12/22 19:45:41.672656
++ Revised: 	2026/12/23 04:24:55.966594
 */
 
 //! Settings' Bandai TCG+ section: signed out, the sign-in (its failure in words); signed in, the account card (see
@@ -48,7 +48,7 @@ pub fn TcgPlusSection() -> Element {
             SignedOut { version }
         }
         p { class: "text note", "data-testid": "tcg-plus-privacy",
-            {appearance.tr("Only reads from TCG+; your sign-in stays on this device")}
+            {appearance.tr("Reads your events from TCG+ and enters or withdraws only when you tap Enter or Withdraw; your sign-in stays on this device")}
         }
     }
 }
