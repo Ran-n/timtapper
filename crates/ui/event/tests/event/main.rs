@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.771594
-+ Revised: 	2026/12/22 17:06:12.944240
++ Revised: 	2026/12/23 00:59:26.207898
 */
 
 //! The event screen and the leader picker rendered to HTML (dioxus-ssr), ported from the Python app's (1.5.0)
@@ -15,6 +15,7 @@ mod finished;
 mod harness;
 mod header;
 mod opponent_head;
+mod opponent_name;
 mod picker;
 mod rounds;
 mod set_list;

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:04.693701
-+ Revised: 	2026/12/21 14:27:53.207588
++ Revised: 	2026/12/23 00:59:21.347892
 */
 
 //! Why a change to an event, round or game was turned down. The texts are the Python app's `EventError` sentences
@@ -16,6 +16,9 @@ pub enum Refusal {
     /// The name is longer than [`crate::EVENT_NAME_MAX`] characters.
     #[error("event name is longer than {max} characters", max = crate::EVENT_NAME_MAX)]
     NameTooLong,
+    /// The opponent's name is longer than [`crate::OPPONENT_NAME_MAX`] characters.
+    #[error("opponent's name is longer than {max} characters", max = crate::OPPONENT_NAME_MAX)]
+    OpponentNameTooLong,
     /// The date isn't `YYYY-MM-DD`.
     #[error("date must be a date")]
     InvalidDate,

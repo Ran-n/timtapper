@@ -1,10 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:04.516085
-+ Revised: 	2026/12/15 13:51:14.979114
++ Revised: 	2026/12/23 00:59:20.522291
 */
 
 //! What the database takes: the longest event name, the most rounds, the largest count, the date format.
+
+/// The longest opponent's name, in characters.
+pub const OPPONENT_NAME_MAX: usize = 120;
 
 /// The longest event name, in characters.
 pub const EVENT_NAME_MAX: usize = 120;

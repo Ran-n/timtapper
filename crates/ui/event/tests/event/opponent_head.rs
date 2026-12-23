@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 23:40:00.000000
-+ Revised: 	2026/12/23 03:08:16.959960
++ Revised: 	2026/12/23 04:00:46.831164
 */
 
 //! The head of a round TCG+ gave a name or a table for (item 45): the name leads, the leader or its button and the
@@ -30,7 +30,7 @@ fn at(html: &str, testid: &str) -> usize {
 }
 
 /// A round TCG+ gave: won at table `table`, against `name` (none when TCG+ hid it), with the leader `leader` if picked.
-fn gathered(round_no: u32, name: Option<&str>, table: Option<&str>, leader: Option<&str>) -> ImportedRound {
+pub(crate) fn gathered(round_no: u32, name: Option<&str>, table: Option<&str>, leader: Option<&str>) -> ImportedRound {
     ImportedRound {
         round_no,
         kind: Kind::Swiss,
@@ -49,7 +49,7 @@ fn gathered(round_no: u32, name: Option<&str>, table: Option<&str>, leader: Opti
 }
 
 /// An imported event (TCG+ id 9001) holding `rounds` only.
-fn imported_with(setup: &Setup, rounds: Vec<ImportedRound>) -> i64 {
+pub(crate) fn imported_with(setup: &Setup, rounds: Vec<ImportedRound>) -> i64 {
     let mut store = setup.store.clone();
     store.upsert_leaders(&leaders()).expect("leaders");
     let event = store

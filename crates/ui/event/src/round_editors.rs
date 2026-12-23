@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.018819
-+ Revised: 	2026/12/22 19:32:25.043709
++ Revised: 	2026/12/23 02:48:30.342392
 */
 
 //! An opened round's editors (the Python app's (1.5.0) `ui/event_view.py`'s `_round_tile` controls and
@@ -10,6 +10,7 @@
 //! does nothing); a best of 1's game's choices are toggles (a tap on the picked one clears it).
 
 mod kind;
+mod opponent_name;
 mod segmented;
 mod single_game;
 
@@ -24,7 +25,7 @@ use timtapper_ui_shared::{
     use_picker,
 };
 
-use self::{kind::KindControls, single_game::SingleGame};
+use self::{kind::KindControls, opponent_name::OpponentNameField, single_game::SingleGame};
 use crate::{edits::Edits, notes::NotesField, open_rounds::open_after_delete};
 
 /// The test id of the control that adds a round: where the focus goes when a round is deleted.
@@ -42,6 +43,9 @@ pub fn RoundEditors(round: Round, edits: Edits, open: Signal<BTreeSet<u32>>) -> 
             KindControls { round: round.clone(), edits: edits.clone() }
             if !is_bye && round.best_of == 1 {
                 SingleGame { round: round.clone(), edits: edits.clone() }
+            }
+            if !is_bye {
+                OpponentNameField { round: round.clone(), edits: edits.clone() }
             }
             NotesField {
                 stored: round.notes.clone(),

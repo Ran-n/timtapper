@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:04.235792
-+ Revised: 	2026/12/05 21:44:37.212187
++ Revised: 	2026/12/23 00:59:20.259520
 */
 
 //! The checks a change passes before any storage sees it. Ported from `events/repository.py`; the checks that need
 //! the catalogue (does this leader or set exist) are the storage's.
 
-use crate::{EVENT_NAME_MAX, Kind, Refusal, Round, is_count, is_iso_date};
+use crate::{EVENT_NAME_MAX, Kind, OPPONENT_NAME_MAX, Refusal, Round, is_count, is_iso_date};
 
 /// A checked event name: trimmed, not blank, not too long.
 ///
@@ -22,6 +22,18 @@ pub fn checked_name(name: &str) -> Result<String, Refusal> {
         return Err(Refusal::NameTooLong);
     }
     Ok(name.to_owned())
+}
+
+/// A checked opponent's name: trimmed, and `None` when nothing is left of it (the name is then cleared).
+///
+/// # Errors
+/// [`Refusal::OpponentNameTooLong`] past [`crate::OPPONENT_NAME_MAX`] characters.
+pub fn checked_opponent_name(name: &str) -> Result<Option<String>, Refusal> {
+    let name = name.trim();
+    if name.chars().count() > OPPONENT_NAME_MAX {
+        return Err(Refusal::OpponentNameTooLong);
+    }
+    Ok((!name.is_empty()).then(|| name.to_owned()))
 }
 
 /// A checked date.

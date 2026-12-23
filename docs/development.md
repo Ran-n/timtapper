@@ -1036,9 +1036,14 @@ every existing icon kept its codepoint).
 
 ## Schema
 
-The database is at revision 0009 (`SCHEMA_REVISION`, `crates/platform/storage/src/store.rs`). Revision 0006 is the
+The database is at revision 0011 (`SCHEMA_REVISION`, `crates/platform/storage/src/store.rs`). Revision 0006 is the
 Python app's; a fresh install creates the 0006 schema (`schema.sql`) and upgrades it at once, so a fresh database and
 a migrated one are the same (`crates/platform/storage/tests/schema/upgrade.rs`).
+
+- **Revision 0010** (`migrate_0010.sql`, `migrate::to_0010`, run after 0009 in the same open): the `user_edit` CHECK gains
+  the match field `opponent_name` (the table is rebuilt, its deleted-marks triggers dropped and made again). A name the
+  person types or changes on a round is marked, so a TCG+ refresh keeps it. A database at 0008 or 0009 goes through each
+  revision in turn; a 0006 or 0007 one through 0008 first.
 
 - **Revision 0009** (`migrate_0009.sql`, `migrate::to_0009`, run after 0008 in the same open): the kept TCG+ list's
   two tables, `tcg_plus_listing` (tab, TCG+ id, position, the list's title, organiser and start; keys (tab, id) and
@@ -1073,9 +1078,14 @@ a migrated one are the same (`crates/platform/storage/tests/schema/upgrade.rs`).
   collapsed), joined to the member number when that name belongs to exactly one member number (`members_by_name`,
   over every event, so a filter never changes who a person is). Built on `matches()`, so a best of 3 counts once and
   byes and nameless rounds stay out. The section is not on share cards and its names are never logged.
+- **Name suggestions** (`timtapper_stats::name_suggestions`, the round editor's "Opponent's name" list): the stored names
+  (`EventStore::opponent_names`: name, member number, round count, byes out) grouped by the same `opponent_key`, the most
+  played spelling shown, the most played person first, filtered by the typed text folded like `fold_name`, at most 8. The
+  list is a datalist, so the browser filters it again by its own rules (not accent-insensitive). A name the person typed
+  is `RoundChange.opponent_name`, trimmed (blank clears, past 120 characters refused), and marked `opponent_name`.
 - **Marks**: `user_edit(entity, entity_id, field)`, one row per field the person changed on a gathered event or round
   (`event`: name, event_type, date, leader, notes, placement, players, dropped, set, finished; `match`: kind, best_of,
-  opponent, notes, `results:N`, `turn_order:N` for games N = 1 to 3). Written only when a change really changes the value; a typed event gets only its `finished` mark (the day rule must
+  opponent, opponent_name, notes, `results:N`, `turn_order:N` for games N = 1 to 3). Written only when a change really changes the value; a typed event gets only its `finished` mark (the day rule must
   leave a reopened one open), a typed round none. The triggers
   `trg_event_deleted_marks` and `trg_match_deleted_marks` remove a deleted event's or round's marks, cascades included.
   A TCG+ refresh (`merge_imported_event`) reads them and never writes them.

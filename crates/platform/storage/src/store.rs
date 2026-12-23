@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.318893
-+ Revised: 	2026/12/23 03:08:15.515010
++ Revised: 	2026/12/23 04:00:46.918192
 */
 
 //! Opening the database: a file on disk, or (on the web) bytes loaded from the browser's storage.
@@ -99,7 +99,7 @@ impl SqliteStore {
             .map_err(|e| StoreError::Incompatible(e.to_string()))?;
         match revision.as_deref() {
             Some(SCHEMA_REVISION) => Ok(Self { conn }),
-            Some(rev @ ("0006" | "0007" | "0008" | "0009")) => {
+            Some(rev @ ("0006" | "0007" | "0008" | "0009" | "0010")) => {
                 if rev == "0006" {
                     migrate::to_0007(&mut conn)?;
                 }
@@ -108,6 +108,9 @@ impl SqliteStore {
                 }
                 if rev < "0009" {
                     migrate::to_0009(&mut conn)?;
+                }
+                if rev < "0010" {
+                    migrate::to_0010(&mut conn)?;
                 }
                 migrate::to_0011(&mut conn)?;
                 Ok(Self { conn })

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:44.727970
-+ Revised: 	2026/12/22 17:46:27.624191
++ Revised: 	2026/12/23 00:59:24.083295
 */
 
 //! The rounds of an event gathered from TCG+: written when the event is created, and merged on a refresh. Only what the
@@ -89,7 +89,17 @@ struct GatheredGames<'a> {
 }
 
 /// Merges a refresh of a round the event already holds (`stored`): the kind, best of, opponent and games the person
-/// hasn't marked take the gathered values; the table and the opponent's name and number always do.
+/// hasn't marked take the gathered values; the table and the opponent's number always do, the opponent's name unless
+/// the person typed or changed it.
+/// The opponent's name a merged round holds: the person's when they typed or changed it, else TCG+'s.
+fn merged_name(stored: &Round, incoming: &ImportedRound) -> Option<String> {
+    if stored.user_set.contains(&RoundField::OpponentName) {
+        stored.opponent_name.clone()
+    } else {
+        incoming.opponent_name.clone()
+    }
+}
+
 /// The kind, best of and opponent a merged round holds: each one the person's where they marked it, else the gathered
 /// value. A bye has no opponent.
 fn merged_shape(stored: &Round, incoming: &ImportedRound) -> (Kind, u8, Option<String>) {
@@ -139,7 +149,7 @@ pub(crate) fn merge(
             best_of,
             opponent_id,
             incoming.table_no,
-            incoming.opponent_name,
+            merged_name(stored, incoming),
             incoming.opponent_member,
             id
         ],

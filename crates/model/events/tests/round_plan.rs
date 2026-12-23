@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 16:08:37.926897
-+ Revised: 	2026/12/21 14:27:54.701994
++ Revised: 	2026/12/23 00:59:22.055163
 */
 
 //! What adding or changing a round does to its opponent, kind, best-of and games.
@@ -27,6 +27,7 @@ fn plan(opponent: Option<&str>, kind: Kind, best_of: u8, games: Option<u8>) -> R
         kind,
         best_of,
         games,
+        opponent_name: None,
     }
 }
 

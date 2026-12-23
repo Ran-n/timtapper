@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.772936
-+ Revised: 	2026/12/23 03:08:15.833843
++ Revised: 	2026/12/23 04:00:46.769826
 */
 
 //! The Rust app opens what the Python app left behind. `fixtures/python-0006.db` was built by the Python app's

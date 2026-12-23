@@ -152,6 +152,10 @@ would be).
   (best of 3 to 1, or a played round to a bye) asks first.
 - Results are W/L only: the OPTCG has no draws.
 - An event holds up to 64 rounds; past that, Add round and Add a bye are greyed out.
+- An open round has an **Opponent's name** field (not on a bye): type the name you played and leave the field to save it.
+  Typing offers the names you have played before, the most played first; capitals don't matter (type "alex" for
+  "Alex Tester"). The name shows as the round's title and counts in Stats › Opponents. A name
+  Bandai TCG+ gave carries its TCG+ tag until you change it; a refresh from TCG+ then keeps your name.
 - Everything is edited in place, with no forms. Round notes show on the row. Rounds stay collapsed until you open one,
   and an open round stays open until you close it, also after you leave the event or restart the app (for your last 30
   events).

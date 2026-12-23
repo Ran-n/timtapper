@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 19:20:18.797647
-+ Revised: 	2026/12/22 19:33:19.305842
++ Revised: 	2026/12/23 00:59:23.352670
 */
 
 //! The Opponents list: the order, best of 3 counted once, byes and unfinished rounds left out, the filters, and each
@@ -101,4 +101,13 @@ fn last_played_and_the_rounds_newest_first() {
     assert_eq!(ann.rounds[0].date, "2026-03-05");
     assert_eq!(ann.rounds[0].leader, Some(leader(6)));
     assert_eq!(ann.rounds[1].event_name, "e1");
+}
+
+#[test]
+fn a_round_added_by_hand_with_a_typed_name_is_a_person_in_the_list() {
+    let mut manual = won_lost(1, 1, W);
+    manual.opponent_name = Some("Gus Typed".into());
+    let list = opponents(&[ev(1, vec![manual])], &Filters::default());
+    assert_eq!(names(&list), ["Gus Typed"]);
+    assert_eq!(list[0].record.label(), "1-0");
 }

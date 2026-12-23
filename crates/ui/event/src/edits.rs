@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.644385
-+ Revised: 	2026/12/22 17:06:10.942854
++ Revised: 	2026/12/23 00:59:25.381193
 */
 
 //! Saving the event screen's changes (the Python app's (1.5.0) `ui/event_view.py`'s `_guard`, `_save_event`,
@@ -34,6 +34,8 @@ pub enum Field<'a> {
     Page(&'a str),
     /// Round `round_no`'s notes, inside the tile whose test id is `round-{round_no}`.
     RoundNotes(u32),
+    /// Round `round_no`'s opponent's name, inside the same tile.
+    RoundOpponentName(u32),
 }
 
 impl Field<'_> {
@@ -43,6 +45,9 @@ impl Field<'_> {
             Self::Page(testid) => format!("[data-testid=\"{testid}\"]"),
             Self::RoundNotes(round_no) => {
                 format!("[data-testid=\"round-{round_no}\"] [data-testid=\"round-notes\"]")
+            }
+            Self::RoundOpponentName(round_no) => {
+                format!("[data-testid=\"round-{round_no}\"] [data-testid=\"opponent-name-input\"]")
             }
         }
     }
@@ -151,6 +156,28 @@ impl Edits {
             |store| store.update_event(self.id, change),
             Field::Page(testid),
             |event| Some(pick(event)),
+        )
+    }
+
+    /// Saves round `round_no`'s opponent's name (blank clears it) as the typed field's text. A refusal is told and the
+    /// field shows the stored name again, in place (none: blank). Whether it was saved.
+    #[must_use = "a failure is already told; the result says whether the typed text was kept"]
+    pub fn round_opponent_name(&self, round_no: u32, name: &str) -> bool {
+        let change = RoundChange {
+            opponent_name: Some(name.to_owned()),
+            ..RoundChange::default()
+        };
+        self.save_field(
+            |store| store.update_round(self.at(round_no), &change),
+            Field::RoundOpponentName(round_no),
+            |event| {
+                let stored = event
+                    .rounds
+                    .iter()
+                    .find(|r| r.round_no == round_no)
+                    .and_then(|r| r.opponent_name.clone());
+                Some(stored.unwrap_or_default())
+            },
         )
     }
 

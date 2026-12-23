@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 23:32:22.221749
-+ Revised: 	2026/12/22 23:32:22.221749
++ Revised: 	2026/12/23 00:59:25.667673
 */
 
 //! The head of a round TCG+ gave a name or a table for: the opponent's name is the round's title, beside the portrait;
@@ -13,7 +13,7 @@ use timtapper_events::{Kind, Round};
 use timtapper_i18n::fill;
 use timtapper_ui_shared::{Appearance, ColorBar, LeaderPortrait, leader_of, use_appearance, use_leaders};
 
-use crate::{edits::Edits, round_tile::LeaderToFill, tcg::TcgTag, tcg::round_gathered};
+use crate::{edits::Edits, round_tile::LeaderToFill, tcg::TcgTag, tcg::name_provenance};
 
 /// The portrait's size in the head.
 const PORTRAIT: f64 = 30.0;
@@ -77,7 +77,7 @@ pub fn NamedOpponent(round: Round, edits: Edits) -> Element {
         .map(|t| format!("· {}", fill(&appearance.tr("Table {table}"), &[("table", t)])));
     let colors = leader.as_ref().map(|l| l.colors.clone()).unwrap_or_default();
     let fill_leader = leader.is_none();
-    let provenance = round_gathered(&round);
+    let provenance = name_provenance(&round);
     rsx! {
         span { class: "leader-row named-opponent", "data-testid": "named-opponent",
             ColorBar { colors, height: PORTRAIT }

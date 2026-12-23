@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/23 03:55:02.609987
++ Revised: 	2026/12/23 04:00:46.650655
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -25,6 +25,7 @@ pub static ES: &[(&str, &str)] = &[
     ("About", "Acerca de"),
     ("Add a bye", "Añadir un bye"),
     ("Add round", "Añadir ronda"),
+    ("Add the opponent's name", "Añade el nombre del rival"),
     ("Add the store", "Añade la tienda"),
     ("All event types", "Todos los tipos de evento"),
     ("All leaders", "Todos los líderes"),
@@ -350,6 +351,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Opp", "Rival"),
     ("Opponent", "Rival"),
     ("Opponent's leader", "Líder rival"),
+    ("Opponent's name", "Nombre del rival"),
     ("Opponents", "Rivales"),
     ("Other", "Otro"),
     ("Other leader", "Otro líder"),
@@ -1015,6 +1017,10 @@ pub static ES: &[(&str, &str)] = &[
     ("not a timtapper backup", "no es una copia de timtapper"),
     ("notes must be text", "las notas tienen que ser texto"),
     ("of {players} players", "de {players} jugadores"),
+    (
+        "opponent's name is longer than {max} characters",
+        "el nombre del rival pasa de {max} caracteres",
+    ),
     ("place", "puesto"),
     (
         "placement must be a whole number from 1 to {max}",

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:46.916566
-+ Revised: 	2026/12/21 14:43:30.800844
++ Revised: 	2026/12/23 02:48:30.642686
 */
 
 //! The 0007 schema: the upgrade from the Python app's 0006 keeps every row, and each new rule refuses what it must.
@@ -13,6 +13,7 @@
 mod rules;
 mod rules_rounds;
 mod upgrade;
+mod upgrade_0010;
 
 use std::path::{Path, PathBuf};
 

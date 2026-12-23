@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:39.179544
-+ Revised: 	2026/12/22 19:47:44.935688
++ Revised: 	2026/12/23 00:59:20.915966
 */
 
 //! Which fields a change really changes: the marks a person's edit leaves on an imported event or round. A value the
@@ -59,6 +59,12 @@ impl RoundChange {
             (plan.kind != now.kind, RoundField::Kind),
             (plan.best_of != now.best_of, RoundField::BestOf),
             (plan.opponent.as_deref() != current, RoundField::Opponent),
+            (
+                plan.opponent_name
+                    .as_ref()
+                    .is_some_and(|name| name.as_deref() != now.opponent_name.as_deref()),
+                RoundField::OpponentName,
+            ),
             (self.notes.as_deref().is_some_and(|n| n != now.notes), RoundField::Notes),
         ];
         changed.into_iter().filter(|(c, _)| *c).map(|(_, f)| f).collect()

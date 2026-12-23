@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:45.877386
-+ Revised: 	2026/12/21 15:24:54.270431
++ Revised: 	2026/12/23 00:59:24.471419
 */
 
 //! Creating an event gathered from TCG+, finding it again, and merging a refresh into it: the fields and rounds the
@@ -228,5 +228,42 @@ fn a_manual_event_is_never_merged_into() {
         store.event(typed).expect("reads").name,
         "Typed by hand",
         "nothing was written"
+    );
+}
+
+#[test]
+fn a_refresh_keeps_the_opponent_name_the_person_typed_and_takes_tcg_plus_s_otherwise() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let mut store = store_in(dir.path());
+    let id = stored(&mut store, 2);
+    let typed = RoundAt {
+        event_id: id,
+        round_no: 1,
+    };
+    store
+        .update_round(
+            typed,
+            &RoundChange {
+                opponent_name: Some("My Own Spelling".into()),
+                ..RoundChange::default()
+            },
+        )
+        .expect("the person types the name");
+    let mut incoming = gathered(2);
+    incoming.rounds[0].opponent_name = Some("TCG Spelling".into());
+    incoming.rounds[0].table_no = Some("77".into());
+    incoming.rounds[1].opponent_name = Some("TCG Spelling 2".into());
+    store.merge_imported_event(id, &incoming).expect("merged");
+    let rounds = store.event(id).expect("reads").rounds;
+    assert_eq!(
+        rounds[0].opponent_name.as_deref(),
+        Some("My Own Spelling"),
+        "the typed name stays"
+    );
+    assert_eq!(rounds[0].table_no.as_deref(), Some("77"), "the table is TCG+'s");
+    assert_eq!(
+        rounds[1].opponent_name.as_deref(),
+        Some("TCG Spelling 2"),
+        "an unmarked name is TCG+'s"
     );
 }

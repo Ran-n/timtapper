@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:41.638563
-+ Revised: 	2026/12/22 23:52:44.040830
++ Revised: 	2026/12/23 02:48:30.168506
 */
 
 //! The events and the leader catalogue of the shared database, as the model's traits ask for them. Each call borrows the
@@ -11,8 +11,8 @@ use std::collections::BTreeMap;
 
 use timtapper_catalog::{Leader, LeaderRecord, LeaderStore, Upserted};
 use timtapper_events::{
-    Event, EventChange, EventSnapshot, EventStore, EventType, GameChange, ImportedEvent, LeaderRef, NewEvent, NewRound,
-    Round, RoundAt, RoundChange, StandingRow, StoreError,
+    Event, EventChange, EventSnapshot, EventStore, EventType, GameChange, ImportedEvent, LeaderRef, NameCount,
+    NewEvent, NewRound, Round, RoundAt, RoundChange, StandingRow, StoreError,
 };
 
 use super::SharedStore;
@@ -78,6 +78,10 @@ impl EventStore for SharedStore {
 
     fn names_of_type(&self, event_type: EventType, except: Option<i64>) -> Result<Vec<String>, StoreError> {
         self.store.borrow().names_of_type(event_type, except)
+    }
+
+    fn opponent_names(&self) -> Result<Vec<NameCount>, StoreError> {
+        self.store.borrow().opponent_names()
     }
 
     fn last_used_leader(&self) -> Result<Option<LeaderRef>, StoreError> {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:20:00.000000
-+ Revised: 	2026/12/22 17:46:30.667085
++ Revised: 	2026/12/23 00:59:26.039861
 */
 
 //! Where an event's or round's data came from: Bandai TCG+ (tagged "TCG+") or the person (no tag), and how long ago a
@@ -38,13 +38,11 @@ pub fn game_result(round: &Round, game_no: u8) -> Provenance {
     gathered(round.source, &round.user_set, &RoundField::Results(game_no))
 }
 
-/// Where a round's table and opponent came from. The person never changes those by hand, so the source alone decides.
+/// Where a round's opponent's name came from: TCG+ when the round is gathered and the person hasn't typed or changed
+/// the name (item 47's mark).
 #[must_use]
-pub fn round_gathered(round: &Round) -> Provenance {
-    match round.source {
-        Source::TcgPlus => Provenance::TcgPlus,
-        Source::Manual => Provenance::Own,
-    }
+pub fn name_provenance(round: &Round) -> Provenance {
+    gathered(round.source, &round.user_set, &RoundField::OpponentName)
 }
 
 /// TCG+ when the source is TCG+ and the field is not in `user_set` (the person's changes).

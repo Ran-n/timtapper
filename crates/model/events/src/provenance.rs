@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:39.811283
-+ Revised: 	2026/12/22 19:47:44.964962
++ Revised: 	2026/12/23 00:59:21.200920
 */
 
 //! Where an event or round came from (typed by hand, or gathered from Bandai TCG+), and which of an imported event's
@@ -115,6 +115,8 @@ pub enum RoundField {
     BestOf,
     /// The opponent's leader.
     Opponent,
+    /// The opponent's name: the person typed or changed it, so a refresh from TCG+ leaves it alone.
+    OpponentName,
     /// The notes.
     Notes,
     /// Game `n`'s result (`results:n`): the person changed it, so a refresh leaves that game's result alone.
@@ -128,10 +130,11 @@ const GAMES: [u8; 3] = [1, 2, 3];
 
 impl RoundField {
     /// Every field, in the order of the stored keys: the round's own fields, then each game's result and turn order.
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Kind,
         Self::BestOf,
         Self::Opponent,
+        Self::OpponentName,
         Self::Notes,
         Self::Results(1),
         Self::Results(2),
@@ -148,6 +151,7 @@ impl RoundField {
             Self::Kind => "kind".into(),
             Self::BestOf => "best_of".into(),
             Self::Opponent => "opponent".into(),
+            Self::OpponentName => "opponent_name".into(),
             Self::Notes => "notes".into(),
             Self::Results(game_no) => format!("results:{game_no}"),
             Self::TurnOrder(game_no) => format!("turn_order:{game_no}"),
@@ -161,6 +165,7 @@ impl RoundField {
             "kind" => Some(Self::Kind),
             "best_of" => Some(Self::BestOf),
             "opponent" => Some(Self::Opponent),
+            "opponent_name" => Some(Self::OpponentName),
             "notes" => Some(Self::Notes),
             _ => {
                 let (name, game) = key.split_once(':')?;

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.609677
-+ Revised: 	2026/12/22 17:46:27.863124
++ Revised: 	2026/12/23 00:59:24.265669
 */
 
 //! Adding, changing and deleting rounds and changing games, as `EventRepository.add_round`, `update_round`,
@@ -75,6 +75,13 @@ pub(crate) fn update(conn: &Connection, (at, now): (RoundAt, &Round), change: &R
     if let Some(notes) = &change.notes {
         conn.execute("UPDATE \"match\" SET notes = ?1 WHERE id = ?2", params![notes, id])
             .map_err(|e| db_error(&e))?;
+    }
+    if let Some(name) = &plan.opponent_name {
+        conn.execute(
+            "UPDATE \"match\" SET opponent_name = ?1 WHERE id = ?2",
+            params![name, id],
+        )
+        .map_err(|e| db_error(&e))?;
     }
     if let Some(games) = plan.games {
         add_games_up_to(conn, id, games)?;

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.038173
-+ Revised: 	2026/12/22 23:52:42.271442
++ Revised: 	2026/12/23 02:48:30.090150
 */
 
 //! The events model's [`EventStore`] on SQLite. Every write runs in one transaction: a refused or failed change
@@ -11,8 +11,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use timtapper_events::{
-    Event, EventChange, EventSnapshot, EventStore, EventType, GameChange, ImportedEvent, LeaderRef, NewEvent, NewRound,
-    Refusal, Round, RoundAt, RoundChange, StandingRow, StoreError,
+    Event, EventChange, EventSnapshot, EventStore, EventType, GameChange, ImportedEvent, LeaderRef, NameCount,
+    NewEvent, NewRound, Refusal, Round, RoundAt, RoundChange, StandingRow, StoreError,
 };
 
 use crate::store::db_error;
@@ -145,6 +145,27 @@ impl EventStore for SqliteStore {
             .query_map(params![event_type.key(), except], |r| r.get(0))
             .map_err(|e| db_error(&e))?;
         names.collect::<Result<_, _>>().map_err(|e| db_error(&e))
+    }
+
+    fn opponent_names(&self) -> Result<Vec<NameCount>, StoreError> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT opponent_name, opponent_member, count(*) FROM \"match\"
+                 WHERE kind <> 'bye' AND trim(opponent_name) <> ''
+                 GROUP BY opponent_name, opponent_member ORDER BY count(*) DESC, opponent_name",
+            )
+            .map_err(|e| db_error(&e))?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok(NameCount {
+                    name: r.get(0)?,
+                    member: r.get(1)?,
+                    count: r.get(2)?,
+                })
+            })
+            .map_err(|e| db_error(&e))?;
+        rows.collect::<Result<_, _>>().map_err(|e| db_error(&e))
     }
 
     fn last_used_leader(&self) -> Result<Option<LeaderRef>, StoreError> {

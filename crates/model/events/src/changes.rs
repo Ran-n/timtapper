@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:04.142854
-+ Revised: 	2026/12/22 19:47:44.843538
++ Revised: 	2026/12/23 00:59:20.114324
 */
 
 //! Changes to events, rounds and games, as the screens ask for them (`events/repository.py`'s `create`, `update`,
@@ -75,6 +75,8 @@ pub struct NewRound {
 pub struct RoundChange {
     /// The opponent's card code.
     pub opponent: Option<Option<String>>,
+    /// The opponent's name, trimmed; blank clears it (see [`crate::checked_opponent_name`]).
+    pub opponent_name: Option<String>,
     /// 1 or 3.
     pub best_of: Option<u8>,
     /// Swiss, top cut or bye.

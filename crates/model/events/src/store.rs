@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.870429
-+ Revised: 	2026/12/22 23:52:38.076262
++ Revised: 	2026/12/23 02:48:29.983476
 */
 
 //! What the app asks of the storage that keeps its events. The platform layer implements it with `SQLite`.
@@ -9,8 +9,8 @@
 use std::collections::BTreeMap;
 
 use crate::{
-    Event, EventChange, EventSnapshot, EventType, GameChange, ImportedEvent, LeaderRef, NewEvent, NewRound, Refusal,
-    Round, RoundAt, RoundChange, StandingRow,
+    Event, EventChange, EventSnapshot, EventType, GameChange, ImportedEvent, LeaderRef, NameCount, NewEvent, NewRound,
+    Refusal, Round, RoundAt, RoundChange, StandingRow,
 };
 
 /// Why the storage could not answer.
@@ -119,6 +119,13 @@ pub trait EventStore {
     /// # Errors
     /// [`StoreError::Database`].
     fn names_of_type(&self, event_type: EventType, except: Option<i64>) -> Result<Vec<String>, StoreError>;
+
+    /// Every spelling of an opponent's name that a round (no byes) holds, with the member number it comes with and how many
+    /// rounds hold it: what the round editor's suggestions are made from.
+    ///
+    /// # Errors
+    /// [`StoreError::Database`] when the read fails.
+    fn opponent_names(&self) -> Result<Vec<NameCount>, StoreError>;
 
     /// The stores events were held at, the most used first (ties by name), for the suggestions while one is typed.
     ///

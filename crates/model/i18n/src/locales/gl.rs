@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/23 03:55:02.647961
++ Revised: 	2026/12/23 04:00:46.681927
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -25,6 +25,7 @@ pub static GL: &[(&str, &str)] = &[
     ("About", "Acerca de"),
     ("Add a bye", "Engadir un bye"),
     ("Add round", "Engadir rolda"),
+    ("Add the opponent's name", "Engade o nome do rival"),
     ("Add the store", "Engade a tenda"),
     ("All event types", "Todos os tipos de evento"),
     ("All leaders", "Todos os líderes"),
@@ -350,6 +351,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Opp", "Rival"),
     ("Opponent", "Rival"),
     ("Opponent's leader", "Líder rival"),
+    ("Opponent's name", "Nome do rival"),
     ("Opponents", "Rivais"),
     ("Other", "Outro"),
     ("Other leader", "Outro líder"),
@@ -1015,6 +1017,10 @@ pub static GL: &[(&str, &str)] = &[
     ("not a timtapper backup", "non é unha copia de timtapper"),
     ("notes must be text", "as notas teñen que ser texto"),
     ("of {players} players", "de {players} xogadores"),
+    (
+        "opponent's name is longer than {max} characters",
+        "o nome do rival pasa de {max} caracteres",
+    ),
     ("place", "posto"),
     (
         "placement must be a whole number from 1 to {max}",

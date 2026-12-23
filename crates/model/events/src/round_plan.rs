@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:04.839309
-+ Revised: 	2026/12/21 14:27:53.610866
++ Revised: 	2026/12/23 00:59:21.559537
 */
 
 //! What adding or changing a round does to its opponent, kind, best-of and games (`add_round` and `update_round`
 //! in `events/repository.py`).
 
-use crate::checks::check_best_of;
+use crate::checks::{check_best_of, checked_opponent_name};
 use crate::{Kind, NewRound, Refusal, Round, RoundChange, Source};
 
 /// What a new round becomes: its opponent, kind, best-of and how many empty games it gets (a bye: none).
@@ -21,6 +21,8 @@ pub struct RoundPlan {
     pub best_of: u8,
     /// `Some(n)`: games 1 to `n` exist afterwards and no others (a bye: 0); `None`: the games stay as they are.
     pub games: Option<u8>,
+    /// The opponent's name the change sets (`Some(None)` clears it); `None` leaves it as it is.
+    pub opponent_name: Option<Option<String>>,
 }
 
 /// The plan for a new round.
@@ -37,6 +39,7 @@ pub fn plan_new_round(new: &NewRound) -> Result<RoundPlan, Refusal> {
             kind: Kind::Bye,
             best_of: 1,
             games: Some(0),
+            opponent_name: None,
         });
     }
     let opponent = new.opponent.clone().ok_or(Refusal::OpponentRequired)?;
@@ -46,6 +49,7 @@ pub fn plan_new_round(new: &NewRound) -> Result<RoundPlan, Refusal> {
         kind: new.kind,
         best_of,
         games: Some(best_of),
+        opponent_name: None,
     })
 }
 
@@ -60,11 +64,12 @@ pub fn plan_new_round(new: &NewRound) -> Result<RoundPlan, Refusal> {
 /// [`Refusal::InvalidBestOf`], [`Refusal::ByeHasNoOpponent`], [`Refusal::OpponentRequired`] or
 /// [`Refusal::NotedGamesWouldBeDropped`].
 pub fn plan_round_change(round: &Round, change: &RoundChange) -> Result<RoundPlan, Refusal> {
-    let plan = change_plan(round, change)?;
+    let mut plan = change_plan(round, change)?;
     let drops_noted = plan.games.is_some_and(|kept| round.noted_beyond(kept));
     if drops_noted && !change.drop_noted {
         return Err(Refusal::NotedGamesWouldBeDropped);
     }
+    plan.opponent_name = change.opponent_name.as_deref().map(checked_opponent_name).transpose()?;
     Ok(plan)
 }
 
@@ -86,6 +91,7 @@ fn change_plan(round: &Round, change: &RoundChange) -> Result<RoundPlan, Refusal
             kind,
             best_of: 1,
             games: Some(0),
+            opponent_name: None,
         });
     }
     let opponent = match opponent {
@@ -110,5 +116,6 @@ fn change_plan(round: &Round, change: &RoundChange) -> Result<RoundPlan, Refusal
         kind,
         best_of: games.unwrap_or(round.best_of),
         games,
+        opponent_name: None,
     })
 }
