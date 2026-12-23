@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 12:00:00.000000
-+ Revised: 	2026/12/23 05:53:54.035515
++ Revised: 	2026/12/23 08:58:59.713332
 */
 
 //! The page's half of Android's back button: the JavaScript the app installs in the `WebView`, which the activity calls
 //! synchronously (`window.timtapperBack()`). Only this module knows that script's shape; `back.rs` owns the Rust side
-//! that answers its messages (`back`, `overlay`, `hint`).
+//! that answers its messages (`back`, `overlay`, `hint`); each branch returns its name, which the activity logs.
 
 use timtapper_ui_shared::js_string;
 
@@ -24,8 +24,8 @@ fn close_first() -> String {
     format!(
         r"
     const list = document.querySelector('.dropdown-scrim');
-    if (list) {{ list.click(); return 'handled'; }}
-    if (document.querySelector({overlays})) {{ dioxus.send('overlay'); return 'handled'; }}
+    if (list) {{ list.click(); return 'dropdown'; }}
+    if (document.querySelector({overlays})) {{ dioxus.send('overlay'); return 'overlay'; }}
 ",
         overlays = js_string(OVERLAYS)
     )
@@ -43,7 +43,7 @@ pub(super) fn bridge(from: &BackFrom, id: u64) -> String {
 window.timtapperPageBack = () => {{
 {close}
     dioxus.send('back');
-    return 'handled';
+    return 'page';
 }};
 window.timtapperPageBackId = {id};
 await new Promise(() => {{}});
@@ -58,7 +58,7 @@ window.timtapperBack = () => {{
     if (now - (window.timtapperLastBack || 0) < {EXIT_WINDOW_MS}) {{ window.timtapperLastBack = 0; return 'exit'; }}
     window.timtapperLastBack = now;
     dioxus.send('hint');
-    return 'handled';
+    return 'hint';
 }};
 await new Promise(() => {{}});
 "

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 21:22:13.812061
-Revised: 2026/12/23 06:23:01.610921
+Revised: 2026/12/23 08:58:59.742260
 
 The Bandai TCG+ rendered flows' shared parts (TODO 46): the fake's fixtures, the driven app pointed at it and signed
 in or out, the list and the import helpers, the live notices' helpers and the Android permission's. The flows are in
@@ -63,7 +63,13 @@ def sign_out(app):
 
 def open_list(app):
     app.go("/tcg-plus")
-    app.page.wait_for_selector("[data-testid=tcg-plus-events]")
+    # the screen opens on the tab last shown, and on Upcoming while nothing is played: the list is "Your events"
+    app.page.locator("[data-testid=tcg-plus-tab-mine]").click()
+    try:
+        app.page.wait_for_selector("[data-testid=tcg-plus-events]")
+    except PlaywrightTimeoutError as error:  # the page says what it showed instead of the list
+        body = app.page.inner_text("body")[:500]
+        raise AssertionError(f"the TCG+ list never showed; the page says {body!r}") from error
     return app.page.locator("[data-testid=tcg-plus-row]")
 
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 18:53:23.029028
-+ Revised: 	2026/12/23 00:19:42.773499
++ Revised: 	2026/12/23 08:58:59.687789
 */
 
 /* The Bandai TCG+ screens: the list of imported and not-yet-imported events and the run's progress. */
@@ -143,3 +143,18 @@
     grid-column: 1 / -1;
     justify-content: flex-end;
 }
+
+/* The Upcoming tab's choices (store, radius) and the entry form (From TCG+'s "Enter" panel, item 56). Radio and
+   checkbox groups keep their own look; only their labels and the free text get the app's colours. */
+.upcoming-choices { display: flex; flex-direction: column; margin-bottom: 12px; }
+.upcoming-radius { display: flex; flex-wrap: wrap; align-items: center; margin-top: 10px; font-size: 13px; color: var(--fg-muted); }
+.upcoming-radius > button { min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--outline);
+    background: var(--surface); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; }
+.upcoming-radius > button[aria-pressed="true"] { background: var(--primary-container); }
+.upcoming-radius > * + * { margin-left: 8px; }
+.tcg-entry-panel { margin-top: 12px; }
+.tcg-entry-question { border: 0; margin: 0 0 12px; padding: 0; min-width: 0; }
+.tcg-entry-question legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.tcg-entry-choice { display: flex; align-items: center; min-height: 40px; color: var(--fg); }
+.tcg-entry-text { width: 100%; min-height: 96px; box-sizing: border-box; padding: 8px; font: inherit; color: var(--fg);
+    background: var(--surface); border: 1px solid var(--outline); border-radius: 8px; }

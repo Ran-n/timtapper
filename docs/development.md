@@ -1433,7 +1433,7 @@ checks it.
 - **Live check** (`src/tcg_plus/live.rs`): the owner refreshes the event (the importer's `refresh`), then reports, once
   each, the end (the stored placement, which is set only when the event is over) or the round paired since the last
   check (`pairing`, a round with its result in is not news). The last state told is kept per event in
-  `tcg_plus_live:<event id>` (`r<round>` or `ended`). The follower (`crates/ui/tcg_plus/src/follow.rs`, `LiveFollower`,
+  `tcg_plus_live:<event id>` (`r<round>` or `ended`). The follower (`crates/ui/tcg_plus/src/follow.rs`, `use_live_follower`,
   mounted once in the workspace root, so it runs on every screen) runs every check. Its decisions (what is read and
   when, what is posted) are `driver.rs` (`Follower::step` returns the wait; the clock, the port and the screen's side
   come in as values), tested in `driver/*_tests.rs` with a fake clock and port. Its pure timing is

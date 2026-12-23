@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.888813
-Revised: 2026/12/23 02:16:46.742169
+Revised: 2026/12/23 08:58:59.768093
 
 The event screen, tapped and typed as a person does (posted input), checked on screen and in the database: the
 cases of the Python app's tests/rendered/test_rendered_event.py and tests/ui/test_event_view.py. The demo's newest
@@ -509,5 +509,5 @@ def test_the_set_shows_its_stage_after_a_structure_deck(shown):
     type_into(shown, "date", "2026-12-18")
     choose(shown, "set", "OP18")
     shown.settle()
-    assert shown.event(newest)["set_code"] == "OP18"
+    assert shown.event(newest)["set"] == "OP18"
     assert "OP18.1" in shown.page.locator("[data-testid=set]").inner_text()
