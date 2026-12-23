@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/23 19:37:34.537520
++ Revised: 	2026/12/23 19:58:15.529038
 -->
 
 # Development guide
@@ -938,7 +938,8 @@ The upgrade tests start from the last Python release's own files, kept outside t
 (`test-installer.py --over …-setup.exe`), its x86_64 APK (`TIMTAPPER_PYTHON_APK`) and its web zip
 (`TIMTAPPER_PYTHON_WEB`), by default the main checkout's `dist/timtapper-1.5.0-*`. The web one
 (`packaging/tests/test_web_upgrade.py`) drives the Python site through Flutter's accessibility tree, loads Pyodide and
-CanvasKit from their CDNs through Tor (`socks5h://127.0.0.1:9050`, which must run) and reaches no other host; a
+CanvasKit from their CDNs through Tor (`socks5h://127.0.0.1:9050`, which must run) and reaches no other host (its own proxy refuses
+the rest: Playwright's headless shell ignores a proxy script and connects directly); a
 timeout waiting for the Python site is usually Tor being slow, so run it again. The start time, Android upgrade,
 styled exe and web release tests read the current version's files in `dist/` and `target/web-site`, so after a bump
 they fail until those are built (Android and the site here, Windows by the tag's CI): run them before the draft
