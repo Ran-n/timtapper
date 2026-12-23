@@ -2,7 +2,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/10 21:15:03.448620
-#+ Revised: 	2026/12/22 19:35:48.775103
+#+ Revised: 	2026/12/23 21:42:34.133529
 # ------------------------------------------------------------------------------
 
 # The checks every CI job runs (.github/workflows/ci.yml, .gitlab-ci.yml), and the same ones to run locally before
@@ -114,8 +114,9 @@ rust_checks() {
 # the release APKs, unsigned: build.py signs with the upload key unless TIMTAPPER_KEYSTORE says otherwise, so this makes
 # a throwaway key for the run, in a folder removed at the end (the upload key never reaches CI)
 android_build() {
+    # `keys` stays global: the trap runs once the function has returned, when a local one is gone
     [[ -n "${ANDROID_NDK_LATEST_HOME:-}" ]] || die "no Android NDK: the runner sets ANDROID_NDK_LATEST_HOME"
-    local keys password
+    local password
     keys="$(mktemp -d)"
     trap 'rm -rf "$keys"' EXIT
     password="$(uv run python -c 'import secrets; print(secrets.token_hex(16))')"

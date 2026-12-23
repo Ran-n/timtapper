@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:25.587195
-Revised: 2026/12/21 17:09:43.268626
+Revised: 2026/12/23 21:42:49.345931
 
 packaging/android/build.py, activity.py and launcher_icon.py: version codes, file names, checksums, the manifest's
 FileProvider and the launcher icon, without building anything.
@@ -448,3 +448,24 @@ def test_a_bundle_gets_its_release_name_only_once_signed(monkeypatch, tmp_path):
     monkeypatch.setattr(signing.subprocess, "run", jarsigner)
     signing.sign_bundle(unsigned, out, key)
     assert out.read_bytes() == b"bundle signed" and unsigned.read_bytes() == b"bundle"
+
+
+def test_off_windows_cargo_links_with_the_ndks_own_clang(tmp_path: Path) -> None:
+    folder = tmp_path / "toolchains" / "llvm" / "prebuilt" / "linux-x86_64" / "bin"
+    folder.mkdir(parents=True)
+    assert build.unix_linkers(tmp_path) == {
+        "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER": str(folder / "aarch64-linux-android28-clang"),
+        "CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER": str(folder / "armv7a-linux-androideabi28-clang"),
+        "CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER": str(folder / "x86_64-linux-android28-clang"),
+    }
+
+
+def test_an_ndk_without_a_toolchain_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit, match="no linker"):
+        build.unix_linkers(tmp_path)
+
+
+def test_the_unix_linkers_are_for_the_api_level_the_windows_wrappers_use() -> None:
+    for wrapper in Path(build.__file__).parent.glob("link-*.cmd"):
+        target = wrapper.stem.removeprefix("link-").replace("armv7-", "armv7a-")
+        assert f'ndk_link.py" {target}{build.LINK_API} ' in wrapper.read_text(encoding="utf-8")

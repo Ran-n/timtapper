@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:05.296947
-Revised: 2026/12/20 12:27:08.699280
+Revised: 2026/12/23 21:42:49.277970
 
 Build every Android release artifact in one command: an APK per ABI, the universal APK and the AAB, each signed
 with the upload key, scanned for build-machine paths, and given a BLAKE3 checksum and a release signature.
@@ -52,6 +52,7 @@ TRIPLES = {
     "armeabi-v7a": "armv7-linux-androideabi",
     "x86_64": "x86_64-linux-android",
 }
+LINK_API = 28  # the API level the libraries are linked for, as in the link-*.cmd wrappers
 # the ABIs' as Flutter's --split-per-abi adds them, the universal APK above them all
 OFFSET = {"armeabi-v7a": 1000, "arm64-v8a": 2000, "x86_64": 4000, "universal": 5000}
 ABI_ROOM = 10_000
@@ -105,7 +106,24 @@ def ndk() -> Path:
 
 
 def build_env() -> dict[str, str]:
-    return release_env.release_env({**os.environ, "ANDROID_HOME": str(sdk()), "ANDROID_NDK_HOME": str(ndk())})
+    env = {**os.environ, "ANDROID_HOME": str(sdk()), "ANDROID_NDK_HOME": str(ndk())}
+    if os.name != "nt":
+        env.update(unix_linkers(ndk()))
+    return release_env.release_env(env)
+
+
+def unix_linkers(ndk_root: Path) -> dict[str, str]:
+    """Cargo's settings that name the NDK's own linkers, for a build off Windows: `.cargo/config.toml` names wrappers
+    that only Windows runs."""
+    found = sorted((ndk_root / "toolchains" / "llvm" / "prebuilt").glob("*/bin"))
+    if not found:
+        raise SystemExit(f"{ndk_root}: no toolchains/llvm/prebuilt/<host>/bin, so no linker")
+    return {
+        f"CARGO_TARGET_{triple.upper().replace('-', '_')}_LINKER": str(
+            found[0] / f"{triple.replace('armv7-', 'armv7a-')}{LINK_API}-clang"
+        )
+        for triple in TRIPLES.values()
+    }
 
 
 def build_libraries(env: dict[str, str]) -> None:
@@ -147,12 +165,18 @@ def set_version(code: int, version: str) -> None:
     gradle.write_text(text, encoding="utf-8")
 
 
+def gradlew() -> list[str]:
+    """The project's Gradle wrapper; off Windows through `sh`: dx writes it without the execute permission."""
+    if os.name == "nt":
+        return [str(GRADLE_PROJECT / "gradlew.bat")]
+    return ["sh", str(GRADLE_PROJECT / "gradlew")]
+
+
 def gradle(task: str, env: dict[str, str]) -> Path:
     """Runs `task` and returns the unsigned artifact it made."""
     outputs = GRADLE_PROJECT / "app" / "build" / "outputs"
     shutil.rmtree(outputs, ignore_errors=True)
-    gradlew = GRADLE_PROJECT / ("gradlew.bat" if os.name == "nt" else "gradlew")
-    subprocess.run([str(gradlew), task, "--quiet"], cwd=GRADLE_PROJECT, check=True, env=env)
+    subprocess.run([*gradlew(), task, "--quiet"], cwd=GRADLE_PROJECT, check=True, env=env)
     pattern = "bundle/release/*.aab" if task == "bundleRelease" else "apk/release/*.apk"
     found = sorted(outputs.glob(pattern))
     if len(found) != 1:
@@ -192,9 +216,9 @@ def main(argv: list[str]) -> None:
 
 def stop_gradle(env: dict[str, str]) -> None:
     """Stops the Gradle daemon, if the project was made (a build that failed before dx has no project to stop)."""
-    gradlew = GRADLE_PROJECT / ("gradlew.bat" if os.name == "nt" else "gradlew")
-    if gradlew.exists():
-        subprocess.run([str(gradlew), "--stop", "--quiet"], cwd=GRADLE_PROJECT, check=False, env=env)
+    command = gradlew()
+    if Path(command[-1]).exists():
+        subprocess.run([*command, "--stop", "--quiet"], cwd=GRADLE_PROJECT, check=False, env=env)
 
 
 if __name__ == "__main__":

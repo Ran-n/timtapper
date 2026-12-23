@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/23 21:29:17.225678
++ Revised: 	2026/12/23 21:42:49.420801
 -->
 
 # Changelog
@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Fixed
+
+- CI: GitHub's Android build links with the NDK's own compiler (the project's linker wrappers run on Windows only) and starts Gradle on Linux. Nothing changes for you.
 
 ## [2.7.0] — 2026-12-23
 
