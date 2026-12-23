@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/23 01:41:25.159188
++ Revised: 	2026/12/23 03:42:17.146730
 -->
 
 # Development guide
@@ -1378,7 +1378,9 @@ checks it.
   each, the end (the stored placement, which is set only when the event is over) or the round paired since the last
   check (`pairing`, a round with its result in is not news). The last state told is kept per event in
   `tcg_plus_live:<event id>` (`r<round>` or `ended`). The follower (`crates/ui/tcg_plus/src/follow.rs`, `LiveFollower`,
-  mounted once in the workspace root, so it runs on every screen) owns every check. Its pure timing is
+  mounted once in the workspace root, so it runs on every screen) runs every check. Its decisions (what is read and
+  when, what is posted) are `driver.rs` (`Follower::step` returns the wait; the clock, the port and the screen's side
+  come in as values), tested in `driver/*_tests.rs` with a fake clock and port. Its pure timing is
   `schedule.rs` (`Schedule`, `next_wait`, `running_today`): the entered read every `ENTERED_EVERY` (15 minutes), each
   running stored event every `LIVE_EVERY` (3 minutes) until its end is told, with the wait set by the earliest due
   check (floor 5 s, ceiling `LIVE_EVERY`); signed out, it calls nothing and looks again every minute. The entered read

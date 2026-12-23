@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/20 02:24:00.559188
-+ Revised: 	2026/12/20 02:24:00.559188
++ Revised: 	2026/12/23 03:42:16.759898
 */
 
 //! The event screen when the store can't read the event: the real read path (a database file that a second connection
@@ -65,7 +65,8 @@ fn Watched(id: i64) -> Element {
         actions: Rc::new(Quiet),
     });
     let menu = use_signal(|| false);
-    rsx! { EventPage { id, on_back: Callback::new(|()| {}), menu } }
+    let merged = use_signal(|| None::<i64>);
+    rsx! { EventPage { id, on_back: Callback::new(|()| {}), menu, merged } }
 }
 
 #[derive(Clone, PartialEq)]

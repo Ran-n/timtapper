@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 02:00:25.229046
-+ Revised: 	2026/12/23 02:35:11.134068
++ Revised: 	2026/12/23 03:42:16.895883
 */
 
 //! The event menu's "Merge with an event I added by hand…" (item 49): an imported event's menu lists the hand-made events
@@ -35,7 +35,7 @@ fn candidates_of(services: &Services, imported_id: i64) -> Vec<Event> {
 
 /// The panel under the event's top bar: the hand-made candidates and what the person picks.
 #[component]
-pub fn MergeCopyPanel(imported_id: i64, on_done: Callback<()>) -> Element {
+pub fn MergeCopyPanel(imported_id: i64, on_done: Callback<i64>) -> Element {
     if port().is_none() {
         return rsx! {};
     }
@@ -57,7 +57,7 @@ pub fn MergeCopyPanel(imported_id: i64, on_done: Callback<()>) -> Element {
 
 /// One candidate: its name, day, leader and rounds, with Merge and Not the same.
 #[component]
-fn MergeOption(imported_id: i64, option: Event, on_done: Callback<()>) -> Element {
+fn MergeOption(imported_id: i64, option: Event, on_done: Callback<i64>) -> Element {
     let Some(port) = port() else {
         return rsx! {};
     };
@@ -79,8 +79,8 @@ fn MergeOption(imported_id: i64, option: Event, on_done: Callback<()>) -> Elemen
                 Ok(id) => {
                     services.refresh();
                     notifier.info(fill(&appearance.tr("Merged into {title}"), &[("title", &title)]));
-                    on_done.call(());
                     tracing::info!(id, "TCG+ copy merged from the event menu");
+                    on_done.call(id);
                 }
                 Err(reason) => notifier.error(appearance.with_tr(|tr| reason.label(tr))),
             }
@@ -105,6 +105,37 @@ fn MergeOption(imported_id: i64, option: Event, on_done: Callback<()>) -> Elemen
             button { class: "tonal-button", "data-testid": "merge-copy-not-same", onclick: not_same,
                 {appearance.tr("Not the same")}
             }
+        }
+    }
+}
+
+/// The Undo of an event-menu merge, shown inline on the screen the merge landed on until the person leaves it. It does
+/// what From TCG+'s Undo does: both events are put back as they were. `on_undone` runs once they are back.
+#[component]
+pub fn UndoCopyMerge(on_undone: Callback<()>) -> Element {
+    let Some(port) = port() else {
+        return rsx! {};
+    };
+    let appearance = use_appearance();
+    let services = use_services();
+    let notifier = use_notifier();
+    let undo = move |_| {
+        let port = Rc::clone(&port);
+        let services = services.clone();
+        spawn_forever(async move {
+            match port.undo_link().await {
+                Ok(()) => {
+                    services.refresh();
+                    tracing::info!("TCG+ copy merge undone from the event screen");
+                    on_undone.call(());
+                }
+                Err(reason) => notifier.error(appearance.with_tr(|tr| reason.label(tr))),
+            }
+        });
+    };
+    rsx! {
+        button { class: "tonal-button", "data-testid": "event-undo-merge", onclick: undo,
+            {appearance.tr("Undo merge")}
         }
     }
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/23 02:35:08.788316
++ Revised: 	2026/12/23 03:42:16.615218
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -1101,6 +1101,7 @@ pub static GL: &[(&str, &str)] = &[
         "went_first must be true, false or None",
         "a quenda ten que ser si, non ou descoñecida",
     ),
+    ("{count} to check", "{count} por revisar"),
     ("{done} of {total}", "{done} de {total}"),
     (
         "{done} of {total} imported · {skipped} skipped",

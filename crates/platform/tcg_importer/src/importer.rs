@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:07:09.566500
-+ Revised: 	2026/12/23 02:35:09.104434
++ Revised: 	2026/12/23 03:42:16.658466
 */
 
 //! The importer's core: one event's import or refresh with its standings, and the types the run and the listing share.
@@ -71,6 +71,8 @@ pub struct Progress {
     pub current: Option<i64>,
     /// Where the run is.
     pub state: RunState,
+    /// The events set aside to be checked and not yet answered (the check list's length).
+    pub checking: usize,
 }
 
 /// Cancels the run in progress from anywhere (another task, a button): a run checks it before each event.
@@ -133,6 +135,7 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
             skipped: 0,
             current: None,
             state: RunState::Idle,
+            checking: check.len(),
         };
         Self {
             tcg,
@@ -187,7 +190,7 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
         (self.on_progress)(&self.progress);
     }
 
-    /// The TCG+ ids set aside to be checked, in order (see [`possible_twins`]).
+    /// The TCG+ ids set aside to be checked, in order (see [`crate::possible_twins`]).
     #[must_use]
     pub fn checking(&self) -> &[i64] {
         &self.check
@@ -201,6 +204,8 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
         if self.check.contains(&tcg_id) {
             self.check.retain(|id| *id != tcg_id);
             self.keep_check()?;
+            self.recount();
+            self.notify();
         }
         Ok(())
     }
@@ -210,9 +215,10 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
         self.queue.save_check(&self.check).map_err(ImportError::Keep)
     }
 
-    /// Counts the batch: the events done and skipped, and those still queued.
+    /// Counts the batch: the events done and skipped, and those still queued; and the events set aside to be checked.
     pub(crate) fn recount(&mut self) {
         self.progress.total = self.progress.done + self.progress.skipped + self.ids.len();
+        self.progress.checking = self.check.len();
     }
 
     /// Imports event `id` (created, or merged into the one stored) with its standings. Unlike [`Importer::import_asking`]

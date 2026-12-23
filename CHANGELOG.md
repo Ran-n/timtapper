@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/23 03:25:51.171552
++ Revised: 	2026/12/23 03:42:16.507055
 -->
 
 # Changelog
@@ -16,6 +16,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 - On an event day, your TCG+ events are imported and followed by themselves, with notices for each pairing and your finish, from any screen (Timtapper open; on Android, while the app runs).
 - Merge an imported event into the one you added by hand from its ⋮ menu; events that may be the same are tagged "Possible duplicate" (Not the same keeps them apart), and Import all sets aside the ones you may already have under "Check these".
+- Import all says how many events it set aside to check ("· N to check" on its progress line), and a merge from an event's menu can be undone right there: **Undo merge** shows at the top of the hand-made event's screen until you leave it.
 - Importing a TCG+ event you already added by hand asks whether to merge them: **Merge** makes one event with everything from both (what you filled in stays yours, and TCG+'s result wins where they differ), **Keep both** imports it as a new event, and **Undo merge** puts the hand-made event back as it was.
 - Events can be finished: **Finish event** closes an event to new rounds (no Add round or Add bye) and shows a
   "Finished" tag on the event and its list card; **Reopen** undoes it. Past events finish by themselves when the app

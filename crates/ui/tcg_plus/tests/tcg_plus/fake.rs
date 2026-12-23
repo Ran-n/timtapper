@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:21.052891
-+ Revised: 	2026/12/23 02:35:10.983151
++ Revised: 	2026/12/23 03:42:16.961737
 */
 
 //! A scripted TCG+ port and the page that shows the screens with it, rendered to HTML (dioxus-ssr).
@@ -17,7 +17,7 @@ use timtapper_ui_shared::{
 };
 use timtapper_ui_tcg_plus::{
     Account, ImportAnswer, ListingView, LiveNotices, LiveUpdate, RememberEmail, RunView, TcgPlusEntry, TcgPlusPort,
-    TcgPlusScreen, TcgPlusSection, TcgRow,
+    TcgPlusScreen, TcgPlusSection, TcgRow, UndoCopyMerge,
 };
 
 /// What the scripted port answers.
@@ -187,6 +187,8 @@ pub enum Show {
     Screen,
     /// The Events top bar's entry button.
     Entry,
+    /// The inline Undo of an event-menu merge.
+    Undo,
 }
 
 /// The page under test: the scene's port, then what `show` names.
@@ -209,6 +211,7 @@ fn Page(scene: Scene, show: Show) -> Element {
     match show {
         Show::Section => rsx! { TcgPlusSection {} },
         Show::Entry => rsx! { TcgPlusEntry { on_open: Callback::new(|()| {}) } },
+        Show::Undo => rsx! { UndoCopyMerge { on_undone: Callback::new(|()| {}) } },
         Show::Screen => rsx! { TcgPlusScreen { on_back: Callback::new(|()| {}), on_open: Callback::new(|_: i64| {}) } },
     }
 }
