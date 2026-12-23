@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 21:22:20.113906
-Revised: 2026/12/23 04:25:05.637696
+Revised: 2026/12/23 08:26:18.389880
 
 The answers of the local fake of Bandai TCG+ (fake_tcg_plus.py): the client crate's anonymised fixtures (fake names such
 as "Player A", fixed past dates), in the shapes TCG+ sends them, with the rules flags beside `event`. The routes a call
@@ -22,7 +22,7 @@ EVENTS = {
     1001: ("Store Tournament", "2026-12-20 10:00:00", "Store A"),
     1002: ("Regionals", "2026-12-13 14:00:00", "Store B"),
 }
-ENTERED = {2001: ("Team Event", "2026-12-28 09:30:00", "Store C")}
+ENTERED = {2001: ("ONE PIECE CARD GAME Regional Madrid December 2026", "2026-12-28 09:30:00", "Store C")}
 
 
 def fixture(name: str) -> str:
@@ -127,3 +127,31 @@ def default_answer(path: str, query: dict) -> dict | None:
         if match:
             return answer(int(match.group(1)) if match.groups() else 0, query)
     return None
+
+
+def past_listing(total: int, query: dict) -> dict:
+    """One page of `total` past events (fake titles, fixed past dates), cut by the call's `limit` and `offset` the way
+    TCG+ pages them: a list longer than one page is read page by page as the person scrolls."""
+    limit = int(query.get("limit", ["20"])[0])
+    offset = int(query.get("offset", ["0"])[0])
+    template = fixture_json("my_event_history.json")["success"]["events"][0]
+    events = [
+        {
+            **template,
+            "id": 3000 + n,
+            "event_series_title": f"Past event {n + 1}",
+            "start_datetime": f"2026-10-{n % 28 + 1:02d} 10:00:00",
+        }
+        for n in range(offset, min(total, offset + limit))
+    ]
+    return {"success": {"events": events, "total": total}}
+
+
+def long_history(total: int):
+    """The `my/event` answer for `total` past events: the history tab is paged, the other tabs answer as usual."""
+
+    def answer(query: dict) -> dict:
+        tab = int(query.get("selected_tab", ["1"])[0])
+        return past_listing(total, query) if tab == 3 else my_events(tab)
+
+    return answer

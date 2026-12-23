@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 21:22:13.812061
-Revised: 2026/12/22 18:35:55.179422
+Revised: 2026/12/23 06:28:23.900627
 
 The Bandai TCG+ rendered flows' shared parts (TODO 46): the fake's fixtures, the driven app pointed at it and signed
 in or out, the list and the import helpers, the live notices' helpers and the Android permission's. The flows are in
@@ -25,7 +25,8 @@ BASE_LOGGED = re.compile(r"driven build: TCG\+ is at this address.*?base=(\S+)")
 # the fake's events: 2001 entered (a team event, not played), 1001 and 1002 played (past)
 ENTERED, PLAYED, BLOCKED = 2001, 1001, 1002
 # a listed row shows its title (never its id): the fake's titles of those events, from fake_tcg_plus.EVENTS
-TITLES = {ENTERED: "Team Event", PLAYED: "Store Tournament", BLOCKED: "Regionals"}
+# a row shows its short name: "Store Tournament" has no words left once its type goes, so the store stands for it
+TITLES = {ENTERED: "Madrid", PLAYED: "Store A", BLOCKED: "Regionals"}
 
 
 def check(app, name, tmp_path):
@@ -37,6 +38,14 @@ def check(app, name, tmp_path):
 def only_windows(app):
     if app.name == "web":
         pytest.skip("the web build has no TCG+")
+
+
+def sign_out(app):
+    """Signs out: "Sign out" asks inline first, and the confirmation keeps the imported events."""
+    app.tap("tcg-plus-sign-out")
+    app.page.wait_for_selector("[data-testid=tcg-plus-sign-out-confirm]")
+    app.tap("tcg-plus-sign-out-confirm")
+    app.page.wait_for_selector("[data-testid=tcg-plus-sign-in]")
 
 
 def sign_in(app):

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:00:00.000000
-Revised: 2026/12/23 04:25:05.607875
+Revised: 2026/12/23 08:26:18.054856
 
 A local fake of Bandai TCG+'s player API for the driven builds' rendered tests. It serves anonymised answers (the client
 crate's fixtures: fake names such as "Player A", fake member numbers, fixed past dates), in the shapes TCG+ sends them,
@@ -17,6 +17,7 @@ Usage in a test: `with fake_tcg_plus() as tcg:` gives `tcg.base` (`http://127.0.
 import json
 import re
 import threading
+from collections.abc import Callable
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
@@ -34,7 +35,7 @@ class TcgPlusFake:
 
     def __init__(self) -> None:
         self.base = ""
-        self.overrides: dict[str, dict] = {}
+        self.overrides: dict[str, Callable[[dict], dict] | dict] = {}
         self.blocks: dict[str, int] = {}
         self.starts: dict[int, str] = {}
         self.pairings: dict[int, dict] = {}
@@ -47,8 +48,13 @@ class TcgPlusFake:
         self._lock = threading.Lock()
         self._server: ThreadingHTTPServer | None = None
 
-    def answer_with(self, path: str, body: dict) -> None:
+    def answer_with(self, path: str, body: dict | Callable[[dict], dict]) -> None:
+        """The path answers `body`; a callable is given the call's query and answers with its body (paged lists)."""
         self.overrides[path] = body
+
+    def _override(self, path: str, query: dict) -> dict | None:
+        body = self.overrides.get(path)
+        return body(query) if callable(body) else body
 
     def start_on(self, event_id: int, start: str) -> None:
         """The event `event_id` starts at `start` (`YYYY-MM-DD HH:MM:SS`), whatever its fixture says."""
@@ -128,7 +134,7 @@ class TcgPlusFake:
             # no round being played (or none set for this event): the same "not played" answer a finished event gives
             live = self.pairings.get(int(pairing.group(1)))
             return (200, json.dumps(live, ensure_ascii=False)) if live else (400, fixture("match_not_found.json"))
-        body = self.overrides.get(path) or default_answer(path, query)
+        body = self._override(path, query) or default_answer(path, query)
         if body is None:
             self.problems.append(f"{path}: a path the fake doesn't know")
             return 404, json.dumps({"error": {"code": "not_found"}})

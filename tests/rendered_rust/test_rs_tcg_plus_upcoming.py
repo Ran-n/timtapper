@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/23 06:00:00.000000
-Revised: 2026/12/23 06:00:00.000000
+Revised: 2026/12/23 06:28:23.786776
 The Upcoming tab of From TCG+ (item 55), rendered against the local fake of TCG+ (fake_tcg_plus.py), never the real
 site: the tab opens with the events the public search lists (no sign-in for the search), the radius buttons save their
 choice, and the tab opened last is the tab shown again. Written for the end-of-run rendered round; not run yet.
@@ -11,7 +11,6 @@ choice, and the tab opened last is the tab shown again. Written for the end-of-r
 import pytest
 from playwright.sync_api import expect
 from tcg_plus_support import PLAYED, check, import_row, open_list, sign_in
-
 
 pytestmark = pytest.mark.snapshot
 

@@ -2,12 +2,12 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:10:00.000000
-Revised: 2026/12/23 00:33:33.412658
+Revised: 2026/12/23 06:28:23.635546
 
-Bandai TCG+ as rendered (TODO 46), against a local fake of TCG+ (fake_tcg_plus.py), never the real site: Settings
-signed out and in, From TCG+ (imported or not), one event imported with its TCG+ tags, rounds and standings, a run
-stopped by a block and resumed, a user's edit that drops its tag and survives a refresh, and a sign-out that keeps the
-events. The web build has no TCG+ at all. The live notices are in test_rs_tcg_plus_live.py.
+Bandai TCG+ as rendered (TODO 46), against a local fake of TCG+ (fake_tcg_plus.py), never the real site: the From
+TCG+ list (imported or not, the kept list offline), one event imported with its TCG+ tags, rounds and standings, a run
+stopped by a block and resumed, and a user's edit that drops its tag and survives a refresh. The account and the
+sign-out are in test_rs_tcg_plus_account.py; the live notices in test_rs_tcg_plus_live.py.
 """
 
 import pytest
@@ -15,6 +15,7 @@ from playwright.sync_api import expect
 from tcg_plus_support import (
     BLOCKED,
     PLAYED,
+    TITLES,
     check,
     import_row,
     open_list,
@@ -25,25 +26,6 @@ from tcg_plus_support import (
 )
 
 pytestmark = pytest.mark.snapshot
-
-
-@pytest.mark.parametrize(
-    ("mode", "width", "lang", "label"),
-    [
-        ("dark", 0, "en", "dark"),
-        ("light", 0, "en", "light"),
-        ("dark", 360, "es", "dark-narrow-es"),
-        ("light", 360, "es", "light-narrow-es"),
-    ],
-)
-def test_settings_section_signed_out_and_signed_in(tcg, mode, width, lang, label, tmp_path):
-    tcg.show("/settings", mode=mode, width=width, lang=lang)
-    sign_in_button = tcg.page.locator("[data-testid=tcg-plus-sign-in]")
-    sign_in_button.wait_for(state="visible")
-    sign_in_button.scroll_into_view_if_needed()  # the section, not the page's top, is what the capture shows
-    check(tcg, f"tcg-plus-settings-out-{label}", tmp_path)
-    sign_in(tcg)
-    check(tcg, f"tcg-plus-settings-in-{label}", tmp_path)
 
 
 def test_from_tcg_plus_lists_the_events_and_marks_the_imported_one(tcg, tmp_path):
@@ -67,7 +49,7 @@ def test_importing_one_event_gives_its_rounds_tags_and_standings(tcg, tmp_path):
     row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-open]").click()
     tcg.wait_state(lambda s: s["screen"].startswith("/event/"))
     event = tcg.event(stored_id(tcg))
-    assert event["name"] == "Store Tournament", event
+    assert event["name"] == TITLES[PLAYED], event
     assert tcg.page.locator("[data-testid=tcg-tag]").count() > 0
     assert tcg.page.locator("[data-testid=leader-to-fill]").count() > 0
     tcg.page.locator("[data-testid=standings-toggle]").click()
@@ -144,35 +126,9 @@ def test_a_users_edit_drops_its_tag_and_survives_a_refresh(tcg, fake, tmp_path):
     check(tcg, "tcg-plus-edited-dark", tmp_path)
 
 
-def test_sign_out_keeps_the_imported_events(tcg, tmp_path):
-    tcg.show("/settings")
-    sign_in(tcg)
-    open_list(tcg)
-    import_row(tcg, PLAYED)
-    row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-open]").click()
-    tcg.wait_state(lambda s: s["screen"].startswith("/event/"))
-    event_id = stored_id(tcg)
-    tcg.go("/settings")
-    tcg.tap("tcg-plus-sign-out")  # asks inline first; the confirmation keeps the imported events
-    tcg.page.wait_for_selector("[data-testid=tcg-plus-sign-out-confirm]")
-    tcg.tap("tcg-plus-sign-out-confirm")
-    tcg.page.wait_for_selector("[data-testid=tcg-plus-sign-in]")
-    assert tcg.event(event_id)["name"]
-    check(tcg, "tcg-plus-signed-out-kept-dark", tmp_path)
-
-
-def test_the_web_build_has_no_tcg_plus(shown):
-    if shown.name != "web":
-        pytest.skip("only the web build hides TCG+")
-    shown.show("/settings")
-    assert shown.page.locator("[data-testid=tcg-plus-sign-in]").count() == 0
-    assert shown.page.locator("[data-testid=tcg-plus-privacy]").count() == 0
-    shown.show("/events")
-    assert shown.page.locator("[data-testid=tcg-plus-entry]").count() == 0
-
-
-def test_the_standings_table_shows_the_players_names(tcg, tmp_path):
-    tcg.show("/settings")
+@pytest.mark.parametrize("mode", ["dark", "light"])
+def test_the_standings_table_shows_the_players_names(tcg, mode, tmp_path):
+    tcg.show("/settings", mode=mode)
     sign_in(tcg)
     open_list(tcg)
     import_row(tcg, PLAYED)
@@ -184,34 +140,7 @@ def test_the_standings_table_shows_the_players_names(tcg, tmp_path):
     # one-player rows arrive with an empty team name: each row must still say who it is (or that it is hidden)
     assert names and all(name.strip() for name in names), names
     assert "Player A" in names, names
-    check(tcg, "tcg-plus-standings-names-dark", tmp_path)
-
-
-def test_the_remember_switch_is_off_until_turned_on(tcg, tmp_path):
-    tcg.show("/settings")
-    sign_in(tcg)
-    switch = tcg.page.locator("[data-testid=tcg-plus-remember-email] input")
-    expect(switch).not_to_be_checked()
-    check(tcg, "tcg-plus-remember-off-dark", tmp_path)
-    tcg.tap("tcg-plus-remember-email")
-    expect(switch).to_be_checked()
-    check(tcg, "tcg-plus-remember-on-dark", tmp_path)
-
-
-def test_the_events_top_bar_shows_the_initial_button_and_the_name_on_the_list(tcg, tmp_path):
-    tcg.show("/events")
-    entry = tcg.page.locator("[data-testid=tcg-plus-entry]")
-    assert entry.count() == 0, "signed out: no entry in the top bar"
-    tcg.go("/settings")
-    sign_in(tcg)
-    tcg.go("/events")
-    entry.wait_for(state="visible")
-    assert entry.get_attribute("aria-label") == "From TCG+ · Player A", entry.get_attribute("aria-label")
-    check(tcg, "tcg-plus-entry-initial-dark", tmp_path)
-    entry.click()
-    tcg.wait_state(lambda s: s["screen"].startswith("/tcg-plus"))
-    assert tcg.page.locator("[data-testid=tcg-plus-who-bar]").inner_text() == "Player A"
-    check(tcg, "tcg-plus-screen-name-dark", tmp_path)
+    check(tcg, f"tcg-plus-standings-names-{mode}", tmp_path)
 
 
 def test_the_kept_list_shows_offline_with_its_time_and_a_refused_refresh_keeps_it(tcg, fake, tmp_path):

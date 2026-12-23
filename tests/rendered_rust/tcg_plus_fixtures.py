@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 import pytest
 from fake_tcg_plus import fake_tcg_plus
-from tcg_plus_support import BASE_LOGGED, CONFIG, LOCAL_HOSTS, only_windows
+from tcg_plus_support import BASE_LOGGED, CONFIG, LOCAL_HOSTS, only_windows, sign_out
 
 
 @pytest.fixture
@@ -37,14 +37,14 @@ def tcg(shown, fake):
     shown.restart()
     shown.show("/settings")
     if shown.page.locator("[data-testid=tcg-plus-sign-out]").count():
-        shown.tap("tcg-plus-sign-out")
+        sign_out(shown)
     yield shown
     # the sign-in is kept by the platform (the vault), which the driver's reset doesn't touch: signed out here, or the
     # next test's screens (the updates' banner and Settings, which run after these) would show a signed-in account
     try:
         shown.go("/settings")
         if shown.page.locator("[data-testid=tcg-plus-sign-out]").count():
-            shown.tap("tcg-plus-sign-out")
+            sign_out(shown)
     finally:
         shown.unreach_fake(port)
     # every TCG+ client the app built was at this machine's address (the app logs each one's base)
