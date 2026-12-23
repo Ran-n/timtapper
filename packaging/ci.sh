@@ -2,11 +2,11 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/10 21:15:03.448620
-#+ Revised: 	2026/12/23 21:42:34.133529
+#+ Revised: 	2026/12/23 23:21:06.820429
 # ------------------------------------------------------------------------------
 
-# The checks every CI job runs (.github/workflows/ci.yml, .gitlab-ci.yml), and the same ones to run locally before
-# pushing (docs/development.md, "CI"):
+# The checks to run before every push to main, which GitHub also runs for version tags and pull requests
+# (.github/workflows/ci.yml; docs/development.md, "CI"):
 #   bash packaging/ci.sh            every job that runs on this OS: python everywhere, rust on Windows
 #   bash packaging/ci.sh python     the Python tooling: a locked install, format, lint, then the default test run
 #                                   (the markers that drive a built app stay out, pyproject.toml's addopts)

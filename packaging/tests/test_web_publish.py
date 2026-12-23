@@ -2,10 +2,10 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/10 21:24:55.356270
-Revised: 2026/12/20 02:44:18.460822
+Revised: 2026/12/23 23:21:06.899239
 
 packaging/web/publish.py: each remote's `pages` branch gets its host's site as one commit, prepared for the host
-(GitHub's domain, GitLab's Pages job), and a site of another version is refused before anything is pushed. Pushed to
+(GitHub's domain), and a site of another version is refused before anything is pushed. Pushed to
 local bare repositories, never a forge.
 """
 
@@ -36,7 +36,7 @@ def built_site(folder: Path, version: str) -> Path:
 
 @pytest.fixture
 def repo(tmp_path, monkeypatch) -> Path:
-    """A working repository whose `github`, `gitlab` and `codeberg` remotes are bare repositories. Its commits get a
+    """A working repository whose `github` and `codeberg` remotes are bare repositories. Its commits get a
     test identity: a CI runner has no git user."""
     for who in ("AUTHOR", "COMMITTER"):
         monkeypatch.setenv(f"GIT_{who}_NAME", "timtapper tests")
@@ -44,7 +44,7 @@ def repo(tmp_path, monkeypatch) -> Path:
     work = tmp_path / "work"
     work.mkdir()
     git(work, "init", "-q")
-    for name in ("github", "gitlab", "codeberg"):
+    for name in ("github", "codeberg"):
         bare = tmp_path / f"{name}.git"
         git(tmp_path, "init", "-q", "--bare", str(bare))
         git(work, "remote", "add", name, str(bare))
@@ -59,16 +59,13 @@ def test_each_host_gets_its_site_prepared_for_it_as_one_commit(repo, tmp_path):
     root_site, site = built_site(tmp_path / "root", "2.0.0"), built_site(tmp_path / "site", "2.0.0")
     hosts = {
         "github": publish.PagesHost(root_site, domain="timtapper.breren.com"),
-        "gitlab": publish.PagesHost(site, ci_job=True),
         "codeberg": publish.PagesHost(site),
     }
     publish.publish("2.0.0", hosts, repo)
     assert pages_files(tmp_path, "github") == ["CNAME", "index.html", "sw.js"]
     assert git(tmp_path / "github.git", "show", "pages:CNAME") == "timtapper.breren.com"
-    assert pages_files(tmp_path, "gitlab") == [".gitlab-ci.yml", "index.html", "sw.js"]
-    assert "pages: true" in git(tmp_path / "gitlab.git", "show", "pages:.gitlab-ci.yml")
     assert pages_files(tmp_path, "codeberg") == ["index.html", "sw.js"]
-    for remote in ("github", "gitlab", "codeberg"):
+    for remote in ("github", "codeberg"):
         assert git(tmp_path / f"{remote}.git", "log", "--format=%s", "pages") == "[B] web 2.0.0"
 
 
@@ -87,11 +84,12 @@ def test_a_missing_site_says_to_build_it(tmp_path):
         publish.site_version(tmp_path / "nothing")
 
 
-def test_the_hosts_are_github_at_the_domain_root_and_the_others_under_timtapper():
+def test_the_hosts_are_github_at_the_domain_root_and_codeberg_under_timtapper():
     assert publish.PAGES_HOSTS["github"].site == publish.ROOT_SITE
     assert publish.PAGES_HOSTS["github"].domain == "timtapper.breren.com"
-    assert publish.PAGES_HOSTS["gitlab"].site == publish.PAGES_HOSTS["codeberg"].site == publish.SITE
-    assert publish.PAGES_HOSTS["gitlab"].ci_job and not publish.PAGES_HOSTS["codeberg"].ci_job
+    assert publish.PAGES_HOSTS["codeberg"].site == publish.SITE
+    assert publish.PAGES_HOSTS["codeberg"].domain is None
+    assert set(publish.PAGES_HOSTS) == {"github", "codeberg"}  # GitLab Pages needs a pipeline: none runs there
 
 
 def test_the_command_reports_a_refusal_and_fails(monkeypatch, tmp_path):

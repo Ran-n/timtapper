@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/23 21:16:49.886470
++ Revised: 	2026/12/23 23:21:06.567099
 -->
 
 # TODO
@@ -175,10 +175,8 @@ signed from the plain `~/.release-keys/timtapper-release-signing.key` (the user'
 - **Key custody:** both key files are still plain in `~/.release-keys`, with a copy in a hand-over folder outside the repo, waiting for the user to save them in KeePass; then the signing key is GPG-encrypted to the
   CONTRIBUTORS fingerprint, the BLAKE3 round trip checked, and both plain files and the hand-over copies shredded
   (`shred -u -z -n 3`). Nothing is deleted before the user says both are saved.
-- **GitLab CI:** slimmed on 2026-12-14 to the Linux `check` job (the free minutes ran out, `ci_quota_exceeded`);
-  GitLab releases are made by hand (`docs/development.md`, "Releases").
-- **GitLab Pages:** `packaging/web/publish.py` pushes each release's site to the `pages` branch; a monthly pipeline
-  schedule (the 1st, 06:00 UTC) deploys it, so GitLab's copy of the site can lag the other hosts by up to a month.
+- **GitLab:** no pipeline since 2026-12-23 (the free minutes kept running out); its releases are made by hand
+  (`docs/development.md`, "Releases") and its copy of the site no longer updates.
 GitHub's `ci` and `release` workflows passed on the trial branch and drafted the 2.0.0 release from its tag (the
 build attestation failed twice on Sigstore's transparency log, a 500, and passed on the third run).
 

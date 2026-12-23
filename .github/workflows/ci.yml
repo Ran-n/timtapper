@@ -1,15 +1,18 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.045403
-#+ Revised: 	2026/12/22 19:35:50.191594
+#+ Revised: 	2026/12/23 23:21:06.327901
 # ------------------------------------------------------------------------------
 
 name: ci
 
+# A push to main runs packaging/ci.sh on the maintainer's PC first; GitHub checks version tags, pull requests, and any
+# branch started by hand: gh workflow run ci.yml --ref <branch>
 on:
   push:
-    branches: [main]
+    tags: ["v*"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read  # checks only read the code

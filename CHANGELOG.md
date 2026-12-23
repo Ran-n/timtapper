@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/23 22:29:55.586534
++ Revised: 	2026/12/23 23:21:06.406942
 -->
 
 # Changelog
@@ -11,6 +11,14 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Changed
+
+- CI: the checks run on the PC before each push; GitHub runs them, and the Android build, only for version tags, pull requests and by hand. Nothing changes for you.
+
+### Removed
+
+- The GitLab copy of the web version (ran-n.gitlab.io/timtapper) no longer updates. If you use it, export a backup there and import it at timtapper.breren.com.
 
 ### Fixed
 

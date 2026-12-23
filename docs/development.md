@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/23 19:58:15.529038
++ Revised: 	2026/12/23 23:26:30.683829
 -->
 
 # Development guide
@@ -534,7 +534,7 @@ here were CRLF on disk, unnoticed by `git status`, and four stylesheets got othe
 
 **The web release** (`packaging/web/build.py`): dx's web build with the size profile `web-release` (`opt-level =
 "z"`) and no debug symbols, the asset paths Dioxus keeps in the wasm scrubbed (`release_env.scrub`) before anything is
-compressed, brotli and gzip copies beside every file that compresses (GitLab Pages and Codeberg Pages serve them;
+compressed, brotli and gzip copies beside every file that compresses (Codeberg Pages serves them;
 GitHub Pages compresses by itself), and a service worker (`packaging/web/sw.js`, registered by `register.js` once the
 first screen is drawn) that keeps the build for repeat and offline visits. A new release's worker installs on a visit
 and takes over on the next one, which reloads once. It sits where the Python site's did, with the same cache prefix and
@@ -659,25 +659,14 @@ gh release edit vX.Y.Z --draft=false --latest
 # 6. GitLab, from the same files: 24, each of the eight with its .b3 and .minisig
 uv run python packaging/release_notes.py vX.Y.Z dist/notes.md
 (cd dist && glab release create vX.Y.Z --name "Timtapper X.Y.Z" --notes-file notes.md timtapper-X.Y.Z-* timtapper-X.Y.Z.aab*)
-# 7. the site, on the three Pages hosts
+# 7. the site, on its Pages hosts
 uv run python packaging/web/publish.py X.Y.Z
-# 8. only if GitLab's pages pipeline failed with ci_quota_exceeded: publish it through GitHub now (else daily)
-gh workflow run gitlab-pages.yml
 ```
 
-GitLab runs no release job, and its Linux check runs on merge requests only (GitHub runs it on every push): its free
-compute minutes (400 a month on GitLab's own runners, reset on the 1st; GitHub's runners are free without limit for
-a public repository) ran out on 2026-12-14 with the Windows jobs it had, an hour per push, and again on 2026-12-20.
-Used up, they also stop GitLab Pages, whose job GitLab drops with `ci_quota_exceeded`. Only then, GitHub publishes
-it: the `gitlab-pages` workflow (daily at 07:17 UTC, or `gh workflow run gitlab-pages.yml`) asks
-`packaging/web/gitlab_fallback.py` whether the newest `pages` pipeline died that way, starts a new one with
-`PAGES_ON=github` through a pipeline trigger token, and runs it on a GitLab runner of its own (pinned
-`gitlab-runner` with its checksum, `run-single`, one job). That pipeline's only job, `pages-github` in the `pages`
-branch's CI file (`GITLAB_CI` in `publish.py`), is tagged `github`, which only that runner has, so GitLab's runners
-never take it. A runner of your own uses none of GitLab's minutes. GitHub secrets: `GITLAB_RUNNER_TOKEN` (the
-project runner "github-actions fallback for gitlab pages", tag `github`, untagged jobs off: GitLab › Settings ›
-CI/CD › Runners) and `GITLAB_PAGES_TRIGGER` (GitLab › Settings › CI/CD › Pipeline trigger tokens); a token that
-leaks only lets someone run this project's tagged jobs or start a `pages` pipeline, and both are revoked there. Codeberg
+GitLab runs nothing: the checks run on the PC before every push to `main`, and on GitHub for version tags, pull requests
+and by hand (`gh workflow run ci.yml --ref <branch>`). GitLab's free compute minutes (400 a month for the whole account)
+ran out twice in December 2026, and GitLab Pages needs them, so the copy of the site at ran-n.gitlab.io/timtapper stays
+online as it was and no longer updates. Codeberg
 mirrors the code and serves the site from its `pages` branch, which `packaging/web/publish.py` pushes with each
 release; it has no CI (its runners stop at 10 minutes) and no releases since 1.5.0, so the README doesn't send anyone
 there for a download.
@@ -947,10 +936,11 @@ release is published. Before a version bump every group above passes; `uv run ru
 tidy and holds them to the same limits as the Rust code (`clippy.toml`): complexity 10, four arguments, 25
 statements, three nested blocks (`[tool.ruff.lint]` in `pyproject.toml`; tests may take more fixtures).
 
-**CI.** Every push to `main` and every pull or merge request runs the checks in `packaging/ci.sh`: `bash packaging/ci.sh python`
-(the tooling's lint and tests, GitHub's `check` job and GitLab) and `bash packaging/ci.sh rust` (GitHub's `rust` job:
+**CI.** The checks are in `packaging/ci.sh`. Run it on the PC before every push to `main`; GitHub runs it for version tags
+and pull requests, and by hand (`gh workflow run ci.yml --ref <branch>`): `bash packaging/ci.sh python` (the tooling's
+lint and tests, GitHub's `check` job) and `bash packaging/ci.sh rust` (GitHub's `rust` job:
 format, clippy on Windows, Android and the web, rustdoc with warnings as errors, `cargo audit`, and every test under the
-coverage gate). The workflows (`.github/workflows/ci.yml`, `.gitlab-ci.yml`) only install the tools and call the script.
+coverage gate). The workflow (`.github/workflows/ci.yml`) only installs the tools and calls the script.
 GitHub's `android` job (Ubuntu) runs `bash packaging/ci.sh android-build`: the release APK for every ABI, unsigned, signed
 with a throwaway key made in the job (never the upload key), then `bash packaging/ci.sh android-check` on an API 34 x86_64
 emulator (reactivecircus/android-emulator-runner): it installs the x86_64 APK and fails unless the first screen is drawn
