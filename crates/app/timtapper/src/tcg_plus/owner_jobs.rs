@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 16:42:25.830395
-+ Revised: 	2026/12/22 16:56:32.013541
++ Revised: 	2026/12/23 02:35:08.146991
 */
 
 //! The owner's background jobs: the player's listing read one page at a time (its screens wait for the answer, and an
 //! "Import all" queues from it), and the import-all run's steps. Each unit of work here is one paced call or less, so
 //! the owner takes the commands waiting between them.
 
-use timtapper_tcg_importer::{ImportError, Listing, ListingJob, finish_listing};
+use timtapper_tcg_importer::{ImportError, Listing, ListingJob, finish_listing, possible_twins};
 use timtapper_tcg_plus::EventSummary;
 use timtapper_ui_tcg_plus::TcgRow;
 
@@ -98,7 +98,8 @@ impl Owner {
     fn read_rows(&self, events: Vec<EventSummary>) -> Result<(Vec<Listing>, Vec<TcgRow>), ImportError> {
         let listing = finish_listing(&self.store, events)?;
         let stored = rows::stored_ids(&self.store).map_err(ImportError::Store)?;
-        let rows = rows::rows(&listing, &stored);
+        let checking = self.importer.as_ref().map_or(&[][..], |importer| importer.checking());
+        let rows = rows::rows(&listing, &stored, checking);
         Ok((listing, rows))
     }
 
@@ -120,7 +121,12 @@ impl Owner {
 
     /// Queues the unimported events of a complete listing, and starts the run when none is going on.
     fn queue_listing(&mut self, listing: &[Listing]) {
-        match self.importer().and_then(|importer| importer.queue_listed(listing)) {
+        let store = self.store.clone();
+        let queued = self.importer().and_then(|importer| {
+            let twins = possible_twins(&store, listing)?;
+            importer.queue_listed(listing, &twins)
+        });
+        match queued {
             Ok(_) => {
                 if !self.running {
                     self.start_run();

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.232856
-+ Revised: 	2026/12/23 00:51:40.795683
++ Revised: 	2026/12/23 02:35:07.697556
 */
 
 //! The one owner of the TCG+ client, the importer and the jobs: every command the screens send is handled here, on one
@@ -57,6 +57,8 @@ pub enum Command {
     UndoLink(Reply<()>),
     /// The entered events that start today, as rows (the live follower imports and follows them).
     Entered(Reply<Vec<TcgRow>>),
+    /// A TCG+ copy merged into a hand-made event (item 49's menu): the hand-made event's id.
+    MergeCopy(i64, i64, Reply<i64>),
     /// A stored TCG+ event refreshed.
     Refresh(i64, Reply<()>),
     /// The unimported events are queued (after a listing) and run in the background.
@@ -248,7 +250,11 @@ impl Owner {
 
     async fn import_one(&mut self, id: i64) -> Result<timtapper_tcg_importer::ImportAnswer, ImportError> {
         let store = self.store.clone();
-        self.importer()?.import_asking(&store, id).await
+        let answer = self.importer()?.import_asking(&store, id).await?;
+        if matches!(answer, timtapper_tcg_importer::ImportAnswer::Stored(_)) {
+            self.importer()?.check_done(id)?;
+        }
+        Ok(answer)
     }
 
     async fn refresh(&mut self, event_id: i64) -> Result<(), ImportError> {

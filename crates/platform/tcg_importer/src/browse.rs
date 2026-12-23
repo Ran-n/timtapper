@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 16:42:26.800266
-+ Revised: 	2026/12/22 16:56:32.075930
++ Revised: 	2026/12/23 02:35:09.059766
 */
 
 //! The importer's listing: the player's events read through a [`ListingJob`] (one page at a time, so an import can run
@@ -54,36 +54,63 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
         }
     }
 
-    /// Queues every TCG+ event not yet stored (behind what is queued already) and keeps the queue. Returns how many were
+    /// Queues every TCG+ event not yet stored (behind what is queued already) and keeps the queue. An event that may
+    /// already be stored by hand (see [`possible_twins`]) is set aside in the check list instead. Returns how many were
     /// queued.
     ///
     /// # Errors
     /// [`ImportError`] as for [`Importer::listing`], or [`ImportError::Keep`] when the queue can't be saved.
     pub async fn queue_unimported<S: Shared>(&mut self, store: &S) -> Result<usize, ImportError> {
         let listed = self.listing(store).await?;
-        self.queue_listed(&listed)
+        let twins = possible_twins(store, &listed)?;
+        self.queue_listed(&listed, &twins)
     }
 
-    /// Queues the listed events not yet stored, behind the queue, and keeps it. When the queue was empty, the batch's
-    /// counts start again. Returns how many were queued.
+    /// Queues the listed events not yet stored, behind the queue, and keeps it; the ones in `twins` are set aside to be
+    /// checked instead. When the queue was empty, the batch's counts start again. Returns how many were queued.
     ///
     /// # Errors
-    /// [`ImportError::Keep`] when the queue can't be saved.
-    pub fn queue_listed(&mut self, listed: &[Listing]) -> Result<usize, ImportError> {
+    /// [`ImportError::Keep`] when the queue or the check list can't be saved.
+    pub fn queue_listed(&mut self, listed: &[Listing], twins: &[i64]) -> Result<usize, ImportError> {
         let fresh: Vec<i64> = listed
             .iter()
-            .filter(|event| !event.imported && !self.ids.contains(&event.id))
+            .filter(|event| !event.imported && !self.ids.contains(&event.id) && !self.check.contains(&event.id))
             .map(|event| event.id)
             .collect();
+        let (set_aside, queued): (Vec<i64>, Vec<i64>) = fresh.into_iter().partition(|id| twins.contains(id));
         if self.ids.is_empty() {
             self.progress.done = 0;
             self.progress.skipped = 0;
         }
-        self.ids.extend(&fresh);
+        self.ids.extend(&queued);
+        self.check.extend(&set_aside);
         self.keep_queue()?;
+        self.keep_check()?;
         self.recount();
         self.notify();
-        tracing::info!(target: LOG, queued = fresh.len(), listed = listed.len(), "TCG+ events queued");
-        Ok(fresh.len())
+        tracing::info!(target: LOG, queued = queued.len(), set_aside = set_aside.len(), listed = listed.len(), "TCG+ events queued");
+        Ok(queued.len())
     }
+}
+
+/// The listed events that may already be stored by hand: an event of their day the person added by hand. They are set
+/// aside to be checked (item 49), not imported, so Import all can't make a second copy of them.
+///
+/// # Errors
+/// [`ImportError::Store`] when the store can't be read.
+pub fn possible_twins<S: Shared>(store: &S, listed: &[Listing]) -> Result<Vec<i64>, ImportError> {
+    let mut twins = Vec::new();
+    for event in listed.iter().filter(|event| !event.imported) {
+        let Some(day) = event
+            .start
+            .as_deref()
+            .map(|start| start.chars().take(10).collect::<String>())
+        else {
+            continue;
+        };
+        if !store.with(|s| s.candidates_for(&day))?.is_empty() {
+            twins.push(event.id);
+        }
+    }
+    Ok(twins)
 }

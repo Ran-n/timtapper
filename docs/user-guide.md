@@ -89,6 +89,14 @@ it never enters a result on TCG+. On Windows and Android only; the web version d
   sign-in fills in your e-mail (your password is never kept). Off, the e-mail is forgotten at once.
 - **Import one:** Events › "From TCG+" lists your events, newest first. "Import" stores one with its rounds, results,
   placing and the final standings. "Open" goes to an imported event.
+- **Possible duplicates:** an event imported from TCG+ and an event you added by hand on the same day may be the same
+  event made twice (from before the merge existed). Both cards then show a small "Possible duplicate" tag. Open the
+  imported event's ⋮ menu and pick **Merge with an event I added by hand…**: the hand-made events of that day are listed
+  with **Merge** and **Not the same**. Merge makes them one event as described below and Undo (From TCG+) brings both
+  back; **Not the same** keeps the two apart, remembers it, and removes the tag. The tag also goes once they are merged.
+- **Import all and events you may already have:** an event of a day on which you have a hand-made event is not
+  imported by Import all. It is listed under **Check these** at the top of From TCG+; import it there to get the
+  merge question, as above.
 - **Merge with an event you added by hand:** if you already added the event by hand on the same day, "Import" asks
   "You already added this event by hand. Merge them?" with each such event's name, date, leader and rounds, and what
   a merge changes (a round whose result differs, a round that is added). **Merge** makes the hand-made event the TCG+

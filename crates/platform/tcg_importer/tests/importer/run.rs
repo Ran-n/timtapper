@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:17.851016
-+ Revised: 	2026/12/22 16:56:31.785437
++ Revised: 	2026/12/23 02:35:10.608457
 */
 
 //! The "import all" run: the queue, a stop at a block or a refusal that keeps the event for a resume, a renewed
@@ -30,7 +30,7 @@ async fn a_block_stops_the_run_at_its_event_and_a_resume_finishes_the_queue() {
     let (base, _) = serve(routes).await;
     let vault = Vault::default();
     let store = store();
-    let queue = MemQueue(Rc::new(RefCell::new(vec![1001, 1002, 1003])));
+    let queue = MemQueue(Rc::new(RefCell::new(vec![1001, 1002, 1003])), Rc::default());
     let mut importer = importer(tcg(&base), &vault, queue.clone());
     importer.run(&store).await;
     assert_eq!(importer.progress().state, RunState::Stopped(ImportReason::Blocked));
@@ -60,7 +60,7 @@ async fn a_signed_out_call_renews_the_sign_in_once_and_the_new_token_is_saved() 
     let vault = Vault::default();
     *vault.0.borrow_mut() = Some(crate::TOKEN.into());
     let store = store();
-    let queue = MemQueue(Rc::new(RefCell::new(vec![1001])));
+    let queue = MemQueue(Rc::new(RefCell::new(vec![1001])), Rc::default());
     let mut importer = importer(tcg(&base), &vault, queue.clone());
     importer.run(&store).await;
     assert_eq!(importer.progress().state, RunState::Finished);
@@ -85,7 +85,7 @@ async fn a_refused_renewal_stops_the_run_as_signed_out_and_keeps_the_queue() {
     let (base, _) = serve(routes).await;
     let vault = Vault::default();
     let store = store();
-    let queue = MemQueue(Rc::new(RefCell::new(vec![1001, 1002])));
+    let queue = MemQueue(Rc::new(RefCell::new(vec![1001, 1002])), Rc::default());
     let mut importer = importer(tcg(&base), &vault, queue.clone());
     importer.run(&store).await;
     assert_eq!(importer.progress().state, RunState::Stopped(ImportReason::SignedOut));
@@ -98,7 +98,7 @@ async fn an_unreachable_tcg_plus_stops_the_run_at_once() {
     let vault = Vault::default();
     *vault.0.borrow_mut() = Some(crate::TOKEN.into());
     let store = store();
-    let queue = MemQueue(Rc::new(RefCell::new(vec![1001])));
+    let queue = MemQueue(Rc::new(RefCell::new(vec![1001])), Rc::default());
     let mut importer = importer(tcg("http://127.0.0.1:1"), &vault, queue.clone());
     importer.run(&store).await;
     assert_eq!(importer.progress().state, RunState::Stopped(ImportReason::Network));
@@ -110,7 +110,7 @@ async fn a_cancel_stops_before_the_next_event_and_keeps_the_rest_queued() {
     let (base, _) = serve(routes_for(&[1001, 1002, 1003])).await;
     let vault = Vault::default();
     let store = store();
-    let queue = MemQueue(Rc::new(RefCell::new(vec![1001, 1002, 1003])));
+    let queue = MemQueue(Rc::new(RefCell::new(vec![1001, 1002, 1003])), Rc::default());
     let importer = importer(tcg(&base), &vault, queue.clone());
     let cancel = importer.canceller();
     let mut importer = importer.on_progress(move |p: &Progress| {
@@ -132,7 +132,7 @@ async fn an_event_that_cannot_be_read_is_skipped_and_the_run_goes_on() {
     let (base, _) = serve(routes).await;
     let vault = Vault::default();
     let store = store();
-    let queue = MemQueue(Rc::new(RefCell::new(vec![1001, 1002])));
+    let queue = MemQueue(Rc::new(RefCell::new(vec![1001, 1002])), Rc::default());
     let mut importer = importer(tcg(&base), &vault, queue.clone());
     importer.run(&store).await;
     assert_eq!(importer.progress().state, RunState::Finished);
@@ -186,7 +186,7 @@ async fn a_sign_in_that_will_not_renew_can_be_replaced_and_the_run_resumes() {
     let vault = Vault::default();
     *vault.0.borrow_mut() = Some(crate::TOKEN.into());
     let store = store();
-    let queue = MemQueue(Rc::new(RefCell::new(vec![1001])));
+    let queue = MemQueue(Rc::new(RefCell::new(vec![1001])), Rc::default());
     let mut importer = importer(tcg(&dead), &vault, queue.clone());
     importer.run(&store).await;
     assert_eq!(importer.progress().state, RunState::Stopped(ImportReason::SignedOut));
@@ -202,7 +202,7 @@ async fn a_run_taken_one_step_at_a_time_reports_each_event_and_then_the_end() {
     let (base, _) = serve(routes_for(&[1001, 1002])).await;
     let vault = Vault::default();
     let store = store();
-    let queue = MemQueue(Rc::new(RefCell::new(vec![1001, 1002])));
+    let queue = MemQueue(Rc::new(RefCell::new(vec![1001, 1002])), Rc::default());
     let mut importer = importer(tcg(&base), &vault, queue.clone());
     importer.begin_run();
     assert_eq!(importer.progress().state, RunState::Running);
@@ -232,7 +232,7 @@ async fn a_cancel_between_steps_ends_the_run_before_its_next_event() {
     let (base, _) = serve(routes_for(&[1001, 1002])).await;
     let vault = Vault::default();
     let store = store();
-    let queue = MemQueue(Rc::new(RefCell::new(vec![1001, 1002])));
+    let queue = MemQueue(Rc::new(RefCell::new(vec![1001, 1002])), Rc::default());
     let mut importer = importer(tcg(&base), &vault, queue.clone());
     importer.begin_run();
     assert_eq!(importer.run_step(&store).await, None);

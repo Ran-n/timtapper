@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/23 01:51:03.673427
++ Revised: 	2026/12/23 02:35:08.700342
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -67,6 +67,7 @@ pub static ES: &[(&str, &str)] = &[
         "Buscar actualizaciones automáticamente",
     ),
     ("Check now", "Comprobar ahora"),
+    ("Check these", "Revisar estos"),
     ("Checking for updates…", "Buscando actualizaciones…"),
     ("Classic", "Clásico"),
     ("Clear filters", "Quitar filtros"),
@@ -188,6 +189,10 @@ pub static ES: &[(&str, &str)] = &[
         "Importación cancelada en {done} de {total}. Reanuda para continuar.",
     ),
     (
+        "Import one to see whether it is an event you already added by hand.",
+        "Importa uno para ver si es un evento que ya añadiste a mano.",
+    ),
+    (
         "Import your events from Bandai TCG+",
         "Importa tus eventos de Bandai TCG+",
     ),
@@ -196,6 +201,10 @@ pub static ES: &[(&str, &str)] = &[
     ("Importing…", "Importando…"),
     ("In progress", "En curso"),
     ("Installing Timtapper {version}…", "Instalando Timtapper {version}…"),
+    (
+        "Keep Timtapper open during an event for live notices: on Android, events are followed only while the app runs.",
+        "Mantén Timtapper abierto durante un evento para las notificaciones en directo: en Android, los eventos se siguen solo mientras la app está en marcha.",
+    ),
     ("Keep both", "Mantener ambos"),
     ("L", "D"),
     ("Language", "Idioma"),
@@ -238,9 +247,16 @@ pub static ES: &[(&str, &str)] = &[
         "Material Icons: Apache License 2.0",
         "Iconos Material: licencia Apache 2.0",
     ),
-    ("Member number {member}", "Número de socio {member}"),
     ("Member {member}", "Socio {member}"),
     ("Merge", "Unir"),
+    (
+        "Merge with an event I added by hand",
+        "Unir con un evento que añadí a mano",
+    ),
+    (
+        "Merge with an event I added by hand…",
+        "Unir con un evento que añadí a mano…",
+    ),
     ("Merged into {title}", "Unido con {title}"),
     ("MiB", "MiB"),
     ("Mode", "Modo"),
@@ -255,6 +271,10 @@ pub static ES: &[(&str, &str)] = &[
     ("National", "Nacional"),
     ("National #{n}", "Nacional #{n}"),
     ("New event", "Nuevo evento"),
+    (
+        "No event you added by hand is on the same day.",
+        "No hay ningún evento que añadieras a mano ese mismo día.",
+    ),
     ("No events match", "Ningún evento coincide"),
     ("No events yet", "Aún no hay eventos"),
     ("No games logged yet", "Aún no hay partidas registradas"),
@@ -290,6 +310,7 @@ pub static ES: &[(&str, &str)] = &[
         "Not saved: type a whole number from 1 up, or leave the field empty",
         "No se guardó: escribe un número entero desde 1, o deja el campo vacío",
     ),
+    ("Not the same", "No es el mismo"),
     ("Notes", "Notas"),
     (
         "Notifications are off in the system settings: allow them for Timtapper to see live notices outside the app.",
@@ -331,6 +352,7 @@ pub static ES: &[(&str, &str)] = &[
         "Poppins font: SIL Open Font License 1.1",
         "Fuente Poppins: SIL Open Font License 1.1",
     ),
+    ("Possible duplicate", "Posible duplicado"),
     ("Press back again to exit", "Pulsa atrás otra vez para salir"),
     ("Purple", "Morado"),
     ("Read the licence", "Leer la licencia"),

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:21.052891
-+ Revised: 	2026/12/23 01:51:03.850003
++ Revised: 	2026/12/23 02:35:10.983151
 */
 
 //! A scripted TCG+ port and the page that shows the screens with it, rendered to HTML (dioxus-ssr).
@@ -137,6 +137,10 @@ impl TcgPlusPort for Scripted {
 
     fn entered_today(&self) -> LocalFuture<Result<Vec<TcgRow>, ImportReason>> {
         Box::pin(async { Ok(Vec::new()) })
+    }
+
+    fn merge_copy(&self, _imported_id: i64, event_id: i64) -> LocalFuture<Result<i64, ImportReason>> {
+        Box::pin(async move { Ok(event_id) })
     }
 
     fn refresh(&self, _event_id: i64) -> LocalFuture<Result<(), ImportReason>> {

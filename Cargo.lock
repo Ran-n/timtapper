@@ -6261,6 +6261,7 @@ dependencies = [
  "timtapper-stats",
  "timtapper-storage",
  "timtapper-ui-shared",
+ "timtapper-ui-tcg-plus",
  "tracing",
 ]
 
@@ -6277,6 +6278,7 @@ dependencies = [
  "timtapper-prefs",
  "timtapper-stats",
  "timtapper-storage",
+ "timtapper-tcg-import",
  "timtapper-ui-shared",
  "tracing",
 ]

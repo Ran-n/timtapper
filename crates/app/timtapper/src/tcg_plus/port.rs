@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.462459
-+ Revised: 	2026/12/23 01:51:02.080207
++ Revised: 	2026/12/23 02:35:08.483475
 */
 
 //! The app's [`TcgPlusPort`]: the sign-in (its window, then the secret store), and every other request sent to the owner
@@ -233,6 +233,10 @@ impl TcgPlusPort for AppTcgPlus {
 
     fn entered_today(&self) -> LocalFuture<Result<Vec<TcgRow>, ImportReason>> {
         self.ask(Command::Entered)
+    }
+
+    fn merge_copy(&self, imported_id: i64, event_id: i64) -> LocalFuture<Result<i64, ImportReason>> {
+        self.ask(|reply| Command::MergeCopy(imported_id, event_id, reply))
     }
 
     fn refresh(&self, event_id: i64) -> LocalFuture<Result<(), ImportReason>> {

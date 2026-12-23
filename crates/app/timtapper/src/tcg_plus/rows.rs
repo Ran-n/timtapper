@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.688524
-+ Revised: 	2026/12/22 17:46:53.136710
++ Revised: 	2026/12/23 02:35:08.627599
 */
 
 //! The rows of TCG+'s listing as the screen shows them, and the stored events' TCG+ ids (one read of the store).
@@ -28,7 +28,7 @@ pub fn stored_ids(store: &SharedStore) -> Result<BTreeMap<i64, i64>, StoreError>
 
 /// One listed event as its row: the name (or a placeholder), the store, the day, and whether it starts today.
 #[must_use]
-pub fn row(listed: &Listing, stored: &BTreeMap<i64, i64>, today: &str) -> TcgRow {
+pub fn row(listed: &Listing, stored: &BTreeMap<i64, i64>, today: &str, checking: &[i64]) -> TcgRow {
     let date = listed
         .start
         .as_deref()
@@ -40,6 +40,7 @@ pub fn row(listed: &Listing, stored: &BTreeMap<i64, i64>, today: &str) -> TcgRow
         today: date.as_deref() == Some(today),
         date,
         stored: stored.get(&listed.id).copied(),
+        check: checking.contains(&listed.id),
     }
 }
 
@@ -50,11 +51,14 @@ pub fn title_of(listed: &Listing) -> String {
         .unwrap_or_else(|| format!("TCG+ event {}", listed.id))
 }
 
-/// The rows of a listing, read against today's day.
+/// The rows of a listing, read against today's day; the events set aside to be checked are marked.
 #[must_use]
-pub fn rows(listed: &[Listing], stored: &BTreeMap<i64, i64>) -> Vec<TcgRow> {
+pub fn rows(listed: &[Listing], stored: &BTreeMap<i64, i64>, checking: &[i64]) -> Vec<TcgRow> {
     let today = today_local();
-    listed.iter().map(|event| row(event, stored, &today)).collect()
+    listed
+        .iter()
+        .map(|event| row(event, stored, &today, checking))
+        .collect()
 }
 
 /// The stored event `id`, read from the store (the importer's own writes are visible to it).

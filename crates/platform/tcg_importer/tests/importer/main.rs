@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:17.788959
-+ Revised: 	2026/12/22 23:52:53.204650
++ Revised: 	2026/12/23 02:35:10.564339
 */
 
 //! The importer against a local fake of TCG+ (anonymised fixtures from the client crate) and a real in-memory store.
@@ -170,9 +170,9 @@ impl TokenVault for Vault {
     }
 }
 
-/// The queue kept in memory, shared so a test can read it.
+/// The queue kept in memory, shared so a test can read it (the queue and its check list).
 #[derive(Clone, Default)]
-pub struct MemQueue(pub Rc<RefCell<Vec<i64>>>);
+pub struct MemQueue(pub Rc<RefCell<Vec<i64>>>, pub Rc<RefCell<Vec<i64>>>);
 
 impl Queue for MemQueue {
     fn load(&self) -> Vec<i64> {
@@ -181,6 +181,15 @@ impl Queue for MemQueue {
 
     fn save(&self, ids: &[i64]) -> Result<(), String> {
         *self.0.borrow_mut() = ids.to_vec();
+        Ok(())
+    }
+
+    fn load_check(&self) -> Vec<i64> {
+        self.1.borrow().clone()
+    }
+
+    fn save_check(&self, ids: &[i64]) -> Result<(), String> {
+        *self.1.borrow_mut() = ids.to_vec();
         Ok(())
     }
 }
@@ -194,6 +203,14 @@ impl Queue for RefusingQueue {
     }
 
     fn save(&self, _ids: &[i64]) -> Result<(), String> {
+        Err("the disk is full".into())
+    }
+
+    fn load_check(&self) -> Vec<i64> {
+        Vec::new()
+    }
+
+    fn save_check(&self, _ids: &[i64]) -> Result<(), String> {
         Err("the disk is full".into())
     }
 }

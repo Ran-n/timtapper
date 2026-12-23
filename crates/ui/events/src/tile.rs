@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.781116
-+ Revised: 	2026/12/22 19:47:45.901821
++ Revised: 	2026/12/23 02:35:10.751199
 */
 
 //! One event in the list (the Python app's (1.5.0) `ui/events_view.py`'s `event_tile`): its type and record on the
@@ -19,9 +19,18 @@ use timtapper_ui_shared::{
 /// A space a line never breaks at, so "#3 of 32" is never split.
 const NO_BREAK_SPACE: &str = "\u{a0}";
 
+/// Whether an event has a possible duplicate (item 49): the card of either half shows the tag.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Twin {
+    /// No possible duplicate.
+    None,
+    /// One half of a possible duplicate (the other is an event of the same day, one imported, one typed).
+    Possible,
+}
+
 /// One event's tile.
 #[component]
-pub fn EventTile(event: Event) -> Element {
+pub fn EventTile(event: Event, twin: Twin) -> Element {
     let appearance = use_appearance();
     let leaders = use_leaders();
     let leader = event.leader.as_ref().map(|r| leader_of(r, &leaders));
@@ -44,6 +53,9 @@ pub fn EventTile(event: Event) -> Element {
                 }
                 if event.source == Source::TcgPlus {
                     span { class: "tcg-tag", "data-testid": "event-tcg-mark", title: tr("Gathered from Bandai TCG+"), "TCG+" }
+                }
+                if twin == Twin::Possible {
+                    span { class: "state-tag", "data-testid": "possible-duplicate", {tr("Possible duplicate")} }
                 }
                 RecordBadges { record: event.record() }
             }

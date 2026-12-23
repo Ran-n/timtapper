@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:07:09.604929
-+ Revised: 	2026/12/23 00:51:47.501165
++ Revised: 	2026/12/23 02:35:09.145959
 */
 
 //! Bandai TCG+ events, gathered by the read-only client and stored: the player's list (marked where already stored),
@@ -27,7 +27,7 @@ mod token;
 pub(crate) const LOG: &str = "timtapper::tcg_import";
 
 pub use ask::{ImportAnswer, MergeCandidate, MergeChoice};
-pub use browse::finish_listing;
+pub use browse::{finish_listing, possible_twins};
 pub use error::ImportError;
 pub use gather::gather;
 pub use importer::{Canceller, Imported, Importer, Progress, RunState};

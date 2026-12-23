@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:07:09.566500
-+ Revised: 	2026/12/22 23:52:51.354694
++ Revised: 	2026/12/23 02:35:09.104434
 */
 
 //! The importer's core: one event's import or refresh with its standings, and the types the run and the listing share.
@@ -112,6 +112,8 @@ pub struct Importer<V: TokenVault, Q: Queue> {
     pub(crate) run_started: i64,
     /// The event gathered for a question the person hasn't answered (see [`Importer::import_asking`]).
     pub(crate) pending: Option<Pending>,
+    /// The TCG+ ids set aside for a check: they may already be stored by hand (item 49).
+    pub(crate) check: Vec<i64>,
 }
 
 /// The stamp the answers are kept under: UTC, `YYYY-MM-DD HH:MM:SS`.
@@ -124,6 +126,7 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
     #[must_use]
     pub fn new(tcg: TcgPlus, vault: V, queue: Q) -> Self {
         let ids = queue.load();
+        let check = queue.load_check();
         let progress = Progress {
             total: ids.len(),
             done: 0,
@@ -143,6 +146,7 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
             progress,
             run_started: 0,
             pending: None,
+            check,
         }
     }
 
@@ -181,6 +185,29 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
 
     pub(crate) fn notify(&self) {
         (self.on_progress)(&self.progress);
+    }
+
+    /// The TCG+ ids set aside to be checked, in order (see [`possible_twins`]).
+    #[must_use]
+    pub fn checking(&self) -> &[i64] {
+        &self.check
+    }
+
+    /// Takes event `tcg_id` off the check list (it was imported, merged or kept), and keeps the list.
+    ///
+    /// # Errors
+    /// [`ImportError::Keep`] when the list can't be saved.
+    pub fn check_done(&mut self, tcg_id: i64) -> Result<(), ImportError> {
+        if self.check.contains(&tcg_id) {
+            self.check.retain(|id| *id != tcg_id);
+            self.keep_check()?;
+        }
+        Ok(())
+    }
+
+    /// Saves the check list; a failure is an error the caller reports.
+    pub(crate) fn keep_check(&self) -> Result<(), ImportError> {
+        self.queue.save_check(&self.check).map_err(ImportError::Keep)
     }
 
     /// Counts the batch: the events done and skipped, and those still queued.

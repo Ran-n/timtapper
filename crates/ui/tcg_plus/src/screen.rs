@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.722788
-+ Revised: 	2026/12/22 16:56:31.905209
++ Revised: 	2026/12/23 02:35:10.935356
 */
 
 //! Events › "From TCG+": the player's TCG+ events, as the listing gives them, each imported or not; "Import all" as a
@@ -205,14 +205,26 @@ fn EventList(rows: Vec<TcgRow>, ui: Ui, on_open: Callback<i64>) -> Element {
     };
     let appearance = use_appearance();
     let expired = *port.expired().read();
+    let (checking, others): (Vec<TcgRow>, Vec<TcgRow>) = rows.into_iter().partition(|row| row.check);
     rsx! {
         if expired {
             p { class: "text error", role: "alert",
                 {appearance.tr("Your TCG+ sign-in has expired. Sign in again to keep importing.")}
             }
         }
+        if !checking.is_empty() {
+            section { class: "tcg-check", "data-testid": "tcg-plus-check",
+                h2 { {appearance.tr("Check these")} }
+                p { class: "caption", {appearance.tr("Import one to see whether it is an event you already added by hand.")} }
+                ul { class: "tcg-events",
+                    for row in checking {
+                        EventRow { key: "{row.tcg_id}", row, ui, on_open }
+                    }
+                }
+            }
+        }
         ul { class: "tcg-events", "data-testid": "tcg-plus-events",
-            for row in rows {
+            for row in others {
                 EventRow { key: "{row.tcg_id}", row, ui, on_open }
             }
         }

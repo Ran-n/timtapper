@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.172109
-+ Revised: 	2026/12/23 01:51:03.733780
++ Revised: 	2026/12/23 02:35:10.853943
 */
 
 //! The Bandai TCG+ screens (TODO 46, step 8): the Settings section, Events › "From TCG+" (the list and the import
@@ -15,6 +15,7 @@ mod front_override;
 mod labels;
 mod live;
 mod merge;
+mod merge_copy;
 mod port;
 mod remember;
 mod rows;
@@ -30,6 +31,7 @@ pub use follow::{Following, LiveFollower};
 pub use front_override::set_front;
 pub use labels::{live_text, progress_line};
 pub use live::{LIVE_EVERY, LiveWatch};
+pub use merge_copy::MergeCopyPanel;
 pub use port::{
     Account, ImportAnswer, LiveNotices, LiveUpdate, MergeOption, MergeQuestion, PairedWith, PreviewLine, RememberEmail,
     RunPhase, RunView, TcgPlusPort, TcgRow, port,
