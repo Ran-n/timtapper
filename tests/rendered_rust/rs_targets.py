@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.832787
-Revised: 2026/12/23 16:28:36.583433
+Revised: 2026/12/23 17:14:37.693864
 
 The Rust app on each platform it ships to, behind one interface, so every rendered case runs on all of them:
 
@@ -161,6 +161,17 @@ class Target:
         width = client_width(window_width)
         self.page.set_viewport_size({"width": width, "height": CLIENT_HEIGHT})
         self.page.wait_for_function("width => window.innerWidth === width", arg=width)
+
+    def leave_field(self, field) -> None:
+        """Leaves the focused `field` and puts it in the middle of the page, for a picture: with a field focused,
+        Android moves the page by its keyboard's room, a different amount on each run."""
+        self.page.evaluate("() => document.activeElement && document.activeElement.blur()")
+        self.wait_no_keyboard()
+        field.evaluate("field => field.scrollIntoView({block: 'center'})")
+        self.settle()
+
+    def wait_no_keyboard(self) -> None:
+        """Until the on-screen keyboard is gone (none here)."""
 
     def settle(self) -> None:
         """Stylesheets and fonts loaded, pictures decoded and two frames drawn."""

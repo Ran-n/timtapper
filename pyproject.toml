@@ -34,7 +34,7 @@ markers = [
     "snapshot: compares rendered output against a checked-in baseline",
     "regression: pins a fixed bug; the docstring or a comment says what used to go wrong",
     "rust_windows: drives the Rust app's driven Windows build (tests/rendered_rust/) — kept out of the default run",
-    "rust_web: drives the Rust app's driven web build in headless Edge — kept out of the default run",
+    "rust_web: drives the Rust app's driven web build in headless Chromium — kept out of the default run",
     "rust_android: drives the Rust app's driven APK on an Android emulator — kept out of the default run",
     "desktop_real: real mouse and keyboard on a shown Rust app window (Windows) — opt-in, never in a default run",
     "windows_admin: installs for all users and updates that copy; a person answers Windows' questions — opt-in",

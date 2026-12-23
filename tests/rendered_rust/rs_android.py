@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.750907
-Revised: 2026/12/23 15:22:18.177147
+Revised: 2026/12/23 17:14:37.474636
 
 The driven APK (`com.breren.timtapper.driven`) on an Android emulator, driven through its WebView's developer tools
 socket, forwarded by adb. tests/rendered_rust/android_phone.py boots the emulator headless when none runs; everything
@@ -59,6 +59,7 @@ class AndroidTarget(Target):
         self.relay = None
         self.browser = None
         self.width = 0  # the display's width in dp, once sized
+        self.app_px = APP_AREA  # the page's size now, in device pixels
         try:
             # Wi-Fi and mobile data off for the run (Phone.close puts them back): the driven app asks no site, and a
             # request that did would fail here rather than reach the internet
@@ -97,7 +98,8 @@ class AndroidTarget(Target):
         if width != self.width:
             self.phone.size_app(width if window_width else APP_AREA[0] / self.phone.scale, self._height())
             self.width = width
-        self._wait_for_layout(app_px=(NARROW * self.phone.scale if window_width else APP_AREA[0], APP_AREA[1]))
+        self.app_px = (NARROW * self.phone.scale if window_width else APP_AREA[0], APP_AREA[1])
+        self._wait_for_layout(self.app_px)
 
     def _wait_for_layout(self, app_px: tuple[float, float]) -> None:
         """Until the WebView is the size its baselines were drawn at, in device pixels, exactly. Chromium lays the page
@@ -189,6 +191,14 @@ class AndroidTarget(Target):
         for pushed in self.pushed:
             self.phone.shell("rm", "-f", pushed, check=False)
         self.pushed.clear()
+
+    def wait_no_keyboard(self) -> None:
+        deadline = time.monotonic() + 20
+        while self.phone.keyboard_up():
+            if time.monotonic() > deadline:
+                raise DriverError("the keyboard stayed up after its field was left")
+            time.sleep(0.2)
+        self._wait_for_layout(self.app_px)
 
     def press_back(self) -> None:
         self.phone.keys("back")

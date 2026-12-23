@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/23 08:00:00.000000
-Revised: 2026/12/23 15:00:29.846764
+Revised: 2026/12/23 17:14:38.090026
 
 Entering and withdrawing (item 56), rendered against the local fake of TCG+ (fake_tcg_plus.py), never the real site: the
 questions open under an Upcoming row, the answers are sent once and TCG+'s answer shows in words, and a withdrawal asks
@@ -37,7 +37,9 @@ def test_enter_answers_the_questions_and_says_youre_in(tcg, fake, tmp_path, mode
     tcg.page.locator("[data-testid=tcg-plus-enter-open]").first.click()
     expect(tcg.page.locator("[data-testid=tcg-plus-entry-question]").first).to_be_visible()
     tcg.page.get_by_label("Friend", exact=True).check()
-    tcg.page.locator("[data-testid=tcg-plus-entry-text]").fill("Fake answer")
+    answer = tcg.page.locator("[data-testid=tcg-plus-entry-text]")
+    answer.fill("Fake answer")
+    tcg.leave_field(answer)
     check(tcg, f"tcg-plus-entry-questions-{label}", tmp_path)
     tcg.page.locator("[data-testid=tcg-plus-enter]").click()
     expect(tcg.page.locator("[data-testid=tcg-plus-entry-result]")).to_have_text("You're in.")
