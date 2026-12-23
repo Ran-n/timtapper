@@ -14,6 +14,8 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
+- From TCG+ shows upcoming events around your stores (the next four weeks, within a chosen radius).
+
 - On an event day, your TCG+ events are imported and followed by themselves, with notices for each pairing and your finish, from any screen (Timtapper open; on Android, while the app runs).
 - Merge an imported event into the one you added by hand from its ⋮ menu; events that may be the same are tagged "Possible duplicate" (Not the same keeps them apart), and Import all sets aside the ones you may already have under "Check these".
 - Importing a TCG+ event you already added by hand asks whether to merge them: **Merge** makes one event with everything from both (what you filled in stays yours, and TCG+'s result wins where they differ), **Keep both** imports it as a new event, and **Undo merge** puts the hand-made event back as it was.

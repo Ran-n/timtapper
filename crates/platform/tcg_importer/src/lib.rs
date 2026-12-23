@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:07:09.604929
-+ Revised: 	2026/12/23 02:35:09.145959
++ Revised: 	2026/12/23 03:55:02.725860
 */
 
 //! Bandai TCG+ events, gathered by the read-only client and stored: the player's list (marked where already stored),
@@ -19,6 +19,7 @@ mod list;
 mod queue;
 mod run;
 mod save;
+mod search;
 mod shared;
 mod today;
 mod token;
@@ -33,6 +34,7 @@ pub use gather::gather;
 pub use importer::{Canceller, Imported, Importer, Progress, RunState};
 pub use list::{Cursor, Listing, ListingJob, PageRead};
 pub use queue::{Queue, decode_ids, encode_ids};
+pub use search::Found;
 pub use shared::Shared;
 pub use timtapper_tcg_import::ImportReason;
 pub use token::{TokenVault, connect};

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.172109
-+ Revised: 	2026/12/23 03:06:42.833636
++ Revised: 	2026/12/23 03:55:02.762890
 */
 
 //! The Bandai TCG+ screens (TODO 46, step 8): the Settings section, Events › "From TCG+" (the list and the import
@@ -23,6 +23,9 @@ mod rows;
 mod schedule;
 mod screen;
 mod section;
+mod tabs;
+mod upcoming;
+mod upcoming_tab;
 
 use dioxus::prelude::*;
 
@@ -39,6 +42,8 @@ pub use port::{
 };
 pub use screen::TcgPlusScreen;
 pub use section::TcgPlusSection;
+pub use tabs::{MINE, UPCOMING};
+pub use upcoming::{Centre, Price, RADII, UpcomingRow, UpcomingState, UpcomingView};
 
 /// The screens' stylesheet; the shell loads it up front.
 pub const TCG_PLUS_CSS: Asset = asset!("/assets/tcg_plus.css");

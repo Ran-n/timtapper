@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 23:40:00.000000
-+ Revised: 	2026/12/22 23:40:00.000000
++ Revised: 	2026/12/23 03:08:16.959960
 */
 
 //! The head of a round TCG+ gave a name or a table for (item 45): the name leads, the leader or its button and the
@@ -62,6 +62,7 @@ fn imported_with(setup: &Setup, rounds: Vec<ImportedRound>) -> i64 {
             leader: None,
             notes: String::new(),
             store: String::new(),
+            place: None,
             placement: None,
             players: Some(32),
             dropped: false,

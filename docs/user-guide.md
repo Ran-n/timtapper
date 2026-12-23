@@ -87,6 +87,11 @@ it never enters a result on TCG+. On Windows and Android only; the web version d
   so. Use your Bandai Namco ID e-mail and password instead.
 - **Remember my e-mail on this device:** off by default, in Settings › Bandai TCG+ once you are signed in. On, the next
   sign-in fills in your e-mail (your password is never kept). Off, the e-mail is forgotten at once.
+- **Upcoming:** From TCG+ has two tabs, "Your events" and "Upcoming". Upcoming lists the One Piece events of the next four
+  weeks near the store you play at most (the search centres on the stores of your imported events). "Search around"
+  chooses another of those stores, and the radius (5, 10, 25 or 50 km; 25 by default) is one tap. Each row shows the
+  date and time, the store, the fee, the places (when TCG+ shows them) and whether entry is open, a lottery, full,
+  opens later, or you are entered already. Nothing is entered from this tab.
 - **Your list:** Events › "From TCG+" shows the list you last saw at once, even offline, with "Updated" and the time.
   It then refreshes behind it: new events come to the top. Older past events load as you scroll to the end, or with
   "Load older events"; "That's all" means there are no more.

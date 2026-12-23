@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 21:25:55.751938
-+ Revised: 	2026/12/21 16:42:16.568507
++ Revised: 	2026/12/23 03:08:16.641557
 */
 
 //! Bandai TCG+ for a signed-in player, read only: their events, their rounds, the standings, the final results, the
@@ -25,8 +25,9 @@ mod time;
 mod transport;
 
 pub use answers::{
-    EventDetail, EventPage, EventRules, EventSummary, EventTab, HistoryRound, Opponent, Page, Pairing, Placing, Player,
-    Profile, RegisteredDeck, ResultPlayer, Standing, Standings,
+    EventDetail, EventListPage, EventPage, EventRules, EventSearch, EventSummary, EventTab, Fee, HistoryRound,
+    ListedEvent, Opponent, Page, Pairing, Place, Placing, Player, Profile, RegisteredDeck, ResultPlayer, Standing,
+    Standings,
 };
 pub use client::{API_BASE, DEFAULT_PAUSE, TcgPlus};
 pub use error::TcgPlusError;

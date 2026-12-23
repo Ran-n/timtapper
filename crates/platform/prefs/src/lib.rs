@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.240194
-+ Revised: 	2026/12/23 02:35:08.948259
++ Revised: 	2026/12/23 03:55:02.686639
 */
 
 //! Small remembered values (the leader check's state now; every setting later): text by key, kept in
@@ -97,6 +97,13 @@ pub const TCG_PLUS_LIVE_NOTICES: &str = "tcg_plus_live_notices";
 /// The key whether the TCG+ sign-in remembers the e-mail the person typed, to fill it in next time (`"true"` or
 /// `"false"`; off when unset). The e-mail itself is kept in the secret store, never here.
 pub const TCG_PLUS_REMEMBER_EMAIL: &str = "tcg_plus_remember_email";
+/// The key of the store the Upcoming search is centred on (its name as the import stores it; the most played store
+/// when unset or no longer played at).
+pub const TCG_PLUS_UPCOMING_STORE: &str = "tcg_plus_upcoming_store";
+/// The key of the Upcoming search's radius in kilometres (5, 10, 25 or 50; 25 when unset or another number).
+pub const TCG_PLUS_UPCOMING_KM: &str = "tcg_plus_upcoming_km";
+/// The key of the From TCG+ tab last open (`mine` or `upcoming`; `mine` when unset).
+pub const TCG_PLUS_TAB: &str = "tcg_plus_tab";
 /// The prefix of the key each TCG+ event's live state is kept under (`tcg_plus_live:<event id>`): `r<round>` for the
 /// last round told, `ended` once the end was told.
 pub const TCG_PLUS_LIVE_PREFIX: &str = "tcg_plus_live:";

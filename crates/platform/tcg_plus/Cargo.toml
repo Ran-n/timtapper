@@ -45,6 +45,7 @@ web-sys = { workspace = true, features = ["Window"] }
 
 [dev-dependencies]
 timtapper-tcg-plus = { path = ".", features = ["plain-http-tests"] }
+tracing-subscriber.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 tokio = { version = "1", features = ["rt", "macros", "net", "io-util"] }

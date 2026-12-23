@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:01:11.978633
-+ Revised: 	2026/12/22 20:51:14.960802
++ Revised: 	2026/12/23 03:08:14.699313
 */
 
 //! The event: its name, type, date, store, players, placement, whether the player dropped, and the leader, mapped
@@ -121,6 +121,7 @@ pub fn map_event(
         leader: leader_of(input, known_leader),
         notes: String::new(),
         store: non_blank(input.organizer.as_deref()).unwrap_or_default(),
+        place: input.place,
         placement: placement_of(input, players),
         players,
         dropped: dropped_of(input, input.rounds.len()),

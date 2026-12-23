@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:21.052891
-+ Revised: 	2026/12/23 02:35:10.983151
++ Revised: 	2026/12/23 03:55:02.876904
 */
 
 //! A scripted TCG+ port and the page that shows the screens with it, rendered to HTML (dioxus-ssr).
@@ -16,8 +16,8 @@ use timtapper_ui_shared::{
     test_support::{Harness, Setup},
 };
 use timtapper_ui_tcg_plus::{
-    Account, ImportAnswer, ListingView, LiveNotices, LiveUpdate, RememberEmail, RunView, TcgPlusEntry, TcgPlusPort,
-    TcgPlusScreen, TcgPlusSection, TcgRow,
+    Account, ImportAnswer, ListingView, LiveNotices, LiveUpdate, MINE, RememberEmail, RunView, TcgPlusEntry,
+    TcgPlusPort, TcgPlusScreen, TcgPlusSection, TcgRow, UpcomingView,
 };
 
 /// What the scripted port answers.
@@ -126,6 +126,20 @@ impl TcgPlusPort for Scripted {
     fn older_listing(&self) -> LocalFuture<Result<ListingView, ImportReason>> {
         self.listing()
     }
+
+    fn upcoming(&self) -> LocalFuture<Result<UpcomingView, ImportReason>> {
+        Box::pin(async { Ok(UpcomingView::default()) })
+    }
+
+    fn choose_upcoming_store(&self, _store: String) {}
+
+    fn choose_upcoming_km(&self, _km: u32) {}
+
+    fn saved_tab(&self) -> String {
+        MINE.to_owned()
+    }
+
+    fn save_tab(&self, _tab: &str) {}
 
     fn import_one(&self, _tcg_id: i64) -> LocalFuture<Result<ImportAnswer, ImportReason>> {
         Box::pin(async { Ok(ImportAnswer::Stored(1)) })

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.429634
-+ Revised: 	2026/12/23 02:35:10.897834
++ Revised: 	2026/12/23 03:55:02.799538
 */
 
 //! What the TCG+ screens ask of the app: the sign-in, the listing, the import run and the live refresh. The app does
@@ -14,6 +14,8 @@ use dioxus::prelude::*;
 use timtapper_i18n::Lang;
 use timtapper_tcg_import::ImportReason;
 use timtapper_ui_shared::LocalFuture;
+
+use crate::upcoming::UpcomingView;
 
 /// The player's TCG+ account as shown: the name and member number (kept on the device for offline use).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -226,6 +228,17 @@ pub trait TcgPlusPort {
     fn refresh_listing(&self) -> LocalFuture<Result<ListingView, ImportReason>>;
     /// Loads the next page of older past events into the kept list.
     fn older_listing(&self) -> LocalFuture<Result<ListingView, ImportReason>>;
+    /// The Upcoming tab: the stores to search around, the radius and the events TCG+ lists near the one chosen. No
+    /// sign-in is needed for TCG+'s public search, but the stores come from the person's own events.
+    fn upcoming(&self) -> LocalFuture<Result<UpcomingView, ImportReason>>;
+    /// Saves the store the Upcoming search is centred on (its name, as the import stores it).
+    fn choose_upcoming_store(&self, store: String);
+    /// Saves the Upcoming search's radius in kilometres.
+    fn choose_upcoming_km(&self, km: u32);
+    /// The tab of From TCG+ last open (`tabs::MINE` or `tabs::UPCOMING`; `MINE` when none was saved).
+    fn saved_tab(&self) -> String;
+    /// Saves the tab open now, so the screen opens on it again.
+    fn save_tab(&self, tab: &str);
     /// Imports one event (or refreshes it, when stored). When a hand-made event of its day may be it, the answer is the
     /// question instead, and nothing is stored until [`Self::link`] or [`Self::keep_both`].
     fn import_one(&self, tcg_id: i64) -> LocalFuture<Result<ImportAnswer, ImportReason>>;

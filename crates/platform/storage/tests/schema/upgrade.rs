@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:47.570699
-+ Revised: 	2026/12/23 00:09:29.535159
++ Revised: 	2026/12/23 03:08:15.923127
 */
 
 //! The upgrades from 0006 and 0007 to 0009 (through 0008): every row of every table survives with its values, the new columns take
@@ -45,7 +45,7 @@ fn every_row_of_the_python_fixtures_survives_the_upgrade_unchanged() {
         let revision: String = conn
             .query_row("SELECT version_num FROM alembic_version", [], |r| r.get(0))
             .expect("revision");
-        assert_eq!(revision, "0009");
+        assert_eq!(revision, "0011");
         let mut stmt = conn.prepare("PRAGMA foreign_key_check").expect("prepare");
         let dangling = stmt.query([]).expect("query").next().expect("row").is_some();
         assert!(!dangling, "no reference is left dangling");

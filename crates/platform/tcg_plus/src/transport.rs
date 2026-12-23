@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:49:40.637568
-+ Revised: 	2026/12/21 13:49:40.637568
++ Revised: 	2026/12/23 03:08:16.728490
 */
 
 //! One GET to TCG+: the call through the pacer, the headers, the answer read and its refusals told apart.
@@ -16,23 +16,91 @@ use crate::{
 };
 use timtapper_bounded_body::{BodyError, read_capped};
 
+impl Verb<'_> {
+    /// The verb's name, for the log (never the body).
+    pub(crate) const fn name(self) -> &'static str {
+        match self {
+            Self::Get => "GET",
+            Self::Delete(_) => "DELETE",
+            Self::Post(_) => "POST",
+        }
+    }
+}
+
 /// The query of a call: name and value pairs, in the order they are sent. Values are never logged.
 pub(crate) type Query<'a> = &'a [(&'a str, String)];
+
+/// One call's path (on the base) and its query.
+#[derive(Clone, Copy)]
+pub(crate) struct Call<'a> {
+    /// The path, from the base.
+    pub(crate) path: &'a str,
+    /// The query, in order.
+    pub(crate) query: Query<'a>,
+}
+
+/// Whether a call carries the player's session token. A public call (the event search) carries none, and a 401 on it
+/// is never read as an expired sign-in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Auth {
+    /// The signed-in player's call: `X-Authentication` with the session token.
+    Session,
+    /// A call TCG+ answers to anyone (no `X-Authentication`).
+    Public,
+}
+
+/// The HTTP verb of a call, with the JSON body a write sends.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Verb<'a> {
+    /// A read.
+    Get,
+    /// A withdrawal, sent once (never retried).
+    #[expect(dead_code, reason = "used by item 56: entering and withdrawing")]
+    Delete(&'a Value),
+    /// An entry, sent once (never retried).
+    #[expect(dead_code, reason = "used by item 56: entering and withdrawing")]
+    Post(&'a Value),
+}
 
 impl TcgPlus {
     /// The `success` part of TCG+'s answer to `GET path?query`, through the pacer.
     pub(crate) async fn get(&self, path: &str, query: Query<'_>) -> Result<Value, TcgPlusError> {
-        self.pacer.turn(self.send(path, query)).await
+        self.pacer
+            .turn(self.send(Auth::Session, Verb::Get, Call { path, query }))
+            .await
     }
 
-    async fn send(&self, path: &str, query: Query<'_>) -> Result<Value, TcgPlusError> {
+    /// The `success` part of TCG+'s answer to a call without the session token (`GET path?query`), through the pacer.
+    pub(crate) async fn get_public(&self, path: &str, query: Query<'_>) -> Result<Value, TcgPlusError> {
+        self.pacer
+            .turn(self.send(Auth::Public, Verb::Get, Call { path, query }))
+            .await
+    }
+
+    /// A write (`verb` is a DELETE or a POST) on the session, through the pacer. It is sent once: a failure is returned
+    /// as it is, and the caller reads the account again rather than sending the write twice.
+    #[expect(dead_code, reason = "used by item 56: entering and withdrawing")]
+    pub(crate) async fn write(&self, verb: Verb<'_>, path: &str, query: Query<'_>) -> Result<Value, TcgPlusError> {
+        self.pacer
+            .turn(self.send(Auth::Session, verb, Call { path, query }))
+            .await
+    }
+
+    async fn send(&self, auth: Auth, verb: Verb<'_>, call: Call<'_>) -> Result<Value, TcgPlusError> {
+        let (path, query) = (call.path, call.query);
         let url = self.url(path, query)?;
         let started = time::mark();
-        tracing::debug!(target: LOG, path, "TCG+ call");
-        let response = self
-            .http
-            .get(url)
-            .header("X-Authentication", self.token())
+        tracing::debug!(target: LOG, path, verb = verb.name(), "TCG+ call");
+        let request = match verb {
+            Verb::Get => self.http.get(url),
+            Verb::Delete(body) => self.http.delete(url).json(body),
+            Verb::Post(body) => self.http.post(url).json(body),
+        };
+        let request = match auth {
+            Auth::Session => request.header("X-Authentication", self.token()),
+            Auth::Public => request,
+        };
+        let response = request
             .header("X-Accept-Version", "v1")
             .timeout(TIMEOUT)
             .send()
@@ -44,6 +112,10 @@ impl TcgPlus {
             BodyError::Read(_) => TcgPlusError::Network(e.to_string()),
         });
         let answer = bytes.and_then(|bytes| answer_of(status, &bytes));
+        let answer = match (auth, answer) {
+            (Auth::Public, Err(TcgPlusError::SignedOut)) => Err(TcgPlusError::Refused(format!("HTTP {status}"))),
+            (_, answer) => answer,
+        };
         let millis = time::millis_since(started);
         match &answer {
             Ok(_) => tracing::debug!(target: LOG, path, %status, millis, "TCG+ answered"),

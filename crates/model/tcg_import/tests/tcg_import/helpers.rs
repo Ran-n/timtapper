@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:16.501986
-+ Revised: 	2026/12/22 17:17:31.260411
++ Revised: 	2026/12/23 03:08:14.742134
 */
 
 //! Builders for the answers the mapping reads (no real names or numbers: every name is made up).
@@ -15,6 +15,7 @@ pub fn running(id: i64) -> TcgEvent {
         refreshed_at: "2026-12-21 12:00:00".into(),
         series_title: Some("Regionals".into()),
         organizer: Some("Store A".into()),
+        place: None,
         start: Some("2026-12-13 10:00:00".into()),
         applicants: Some(57),
         games: Some(Games::One),

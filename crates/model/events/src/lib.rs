@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.756448
-+ Revised: 	2026/12/22 23:52:37.747094
++ Revised: 	2026/12/23 03:08:14.408646
 */
 
 //! timtapper's events domain: an event holds rounds, a round holds games, and a round's result and an event's
@@ -33,7 +33,7 @@ pub use checks::{
 pub use event::{Event, EventType, LeaderRef, STAND_IN_CODE};
 pub use fold::fold;
 pub use game::{Game, GameResult};
-pub use imported::{ImportedEvent, ImportedRound};
+pub use imported::{ImportedEvent, ImportedRound, Place};
 pub use limits::{COUNT_MAX, EVENT_NAME_MAX, ROUNDS_MAX, is_count, is_iso_date};
 pub use naming::{numbered, suggest_name};
 pub use projection::{MAX_SWISS_ROUNDS, Projection};

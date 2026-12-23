@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 21:25:56.096273
-+ Revised: 	2026/12/21 13:49:43.877948
++ Revised: 	2026/12/23 03:08:16.829428
 */
 
 //! The read-only TCG+ client against a local server answering as TCG+'s API does (shapes from its website's script,
@@ -9,6 +9,7 @@
 //! read, each way a call fails, and the pacer. No test touches the network.
 
 mod errors;
+mod event_search;
 mod events;
 mod history;
 mod pacer;
