@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.750907
-Revised: 2026/12/23 17:14:37.474636
+Revised: 2026/12/23 20:20:02.020182
 
 The driven APK (`com.breren.timtapper.driven`) on an Android emulator, driven through its WebView's developer tools
 socket, forwarded by adb. tests/rendered_rust/android_phone.py boots the emulator headless when none runs; everything
@@ -30,6 +30,7 @@ ACTIVITY = f"{PACKAGE}/dev.dioxus.main.MainActivity"  # dx's activity, whatever 
 # the app's area between the system bars, in pixels, that the baselines were drawn at: left to the emulator, its
 # height moved by 8 px from one boot to the next (the bars' heights differ)
 APP_AREA = (1080, 2210)
+LAUNCH_TIMEOUT = 15  # seconds for a launched app to have a process
 
 
 NARROW = 360  # dp, the narrowest phones
@@ -69,15 +70,20 @@ class AndroidTarget(Target):
             self.phone.run("logcat", "-b", "crash", "-c")  # only this run's crashes are reported in quit()
             self.phone.install(APK)
             self.phone.clear(PACKAGE)
-            self._start(playwright)
+            self._start(playwright, again=True)
         except Exception:
             self.quit()
             raise
 
-    def _start(self, playwright) -> None:
-        """The app started, its WebView's developer tools forwarded and relayed, and Playwright on its page."""
+    def _start(self, playwright, again: bool = False) -> None:
+        """The app started, its WebView's developer tools forwarded and relayed, and Playwright on its page. `again`: a
+        launch that gets no process is tried once more. Only for the run's first start: a case that opens the app again
+        must see such a launch fail."""
         self.page_lost = None
         self.phone.shell("am", "start", "-n", ACTIVITY)  # no -W: the readiness waits below are the driver's own
+        if again and not self._came_up():
+            _log.warning("the app's process never came up: started once more")
+            self.phone.shell("am", "start", "-n", ACTIVITY)
         socket_name = devtools_socket(self.phone, PACKAGE)
         self.port = free_port()
         self.phone.run("forward", f"tcp:{self.port}", f"localabstract:{socket_name}")
@@ -86,6 +92,17 @@ class AndroidTarget(Target):
         self.browser = connect(playwright, self.relay.port)
         self.page = page_of(self.browser, self.port)
         self.wait_ready()
+
+    def _came_up(self) -> bool:
+        """Whether the app has a process within LAUNCH_TIMEOUT. On 2026-12-23 Android dropped the launch that followed
+        the install and `pm clear` before giving it a process, and the whole run failed on it. An app that crashes had
+        a process, and quit() reports it."""
+        deadline = time.monotonic() + LAUNCH_TIMEOUT
+        while time.monotonic() < deadline:
+            if self.phone.shell("pidof", PACKAGE, check=False).strip():
+                return True
+            time.sleep(0.5)
+        return False
 
     def resize(self, window_width: int) -> None:
         """The phone's own width, or a 360 dp phone's for a narrow case: the display itself is resized, as a real

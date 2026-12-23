@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/23 19:58:15.904496
++ Revised: 	2026/12/23 20:20:02.113333
 -->
 
 # Changelog
@@ -38,6 +38,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - The web build's tests and the logo drawing use Playwright's own Chromium instead of the installed Edge, whose start crashed Windows 10 (blue screen 0x1A). Nothing changes for you.
 - The web build's start-up test reads the time from the page's own clock; it could add up to half a second of its own. Nothing changes for you.
 - The test of moving from the old Python site blocks every host but that site's CDNs again (they go through Tor), and opens the page anew as a returning visitor does. Nothing changes for you.
+- The Android screen tests launch the app again when Android drops the run's first launch, and give a swiped-away app the second Android needs before opening it again. Nothing changes for you.
 - The live follower's timing (the entered read every 15 minutes, each running event every 3) is decided in one place and tested with a fake clock. Nothing changes for you.
 
 ### Fixed
