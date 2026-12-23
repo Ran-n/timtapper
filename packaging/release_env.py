@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:26:24.464277
-Revised: 2026/12/10 22:55:29.251590
+Revised: 2026/12/23 22:29:55.298873
 
 Keeps build-machine paths out of release artifacts.
 
@@ -124,6 +124,11 @@ class Finding:
         return f"{self.where}: holds {self.needle!r}"
 
 
+# GitHub's account on its Linux machines: nobody's name, and a word Android's own class names hold. Its home folder is
+# still looked for
+HOSTED_ACCOUNT = "runner"
+
+
 def needles(home: Path | None = None, user: str | None = None) -> dict[str, list[bytes]]:
     """What betrays the builder, each as it may be stored: the user name (the home folder's own name, the account's
     folder; Windows' display name can be shorter and too common a string to look for) and the home folder (both
@@ -131,7 +136,8 @@ def needles(home: Path | None = None, user: str | None = None) -> dict[str, list
     home = home or Path.home()
     user = user or home.name
     forms: dict[str, list[bytes]] = {}
-    for needle in {user, *slash_forms(home)}:
+    names = set() if user == HOSTED_ACCOUNT else {user}
+    for needle in {*names, *slash_forms(home)}:
         lower = needle.lower()
         forms[needle] = [lower.encode("utf-8"), lower.encode("utf-16-le")]
     return forms

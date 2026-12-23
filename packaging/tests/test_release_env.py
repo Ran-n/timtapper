@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:26:24.557882
-Revised: 2026/12/10 23:13:38.636239
+Revised: 2026/12/23 22:29:55.453150
 
 packaging/release_env.py: the remap flags a release build gets, and the scan that keeps the builder's name out of
 every artifact.
@@ -146,3 +146,10 @@ def test_check_names_every_finding(tmp_path, monkeypatch):
 def test_the_built_artifacts_pass():
     """The real release artifacts (the folder TIMTAPPER_RELEASE_ARTIFACTS names, e.g. dist/) name nobody."""
     assert release_env.scan(Path(os.environ["TIMTAPPER_RELEASE_ARTIFACTS"])) == []
+
+
+def test_githubs_shared_account_is_looked_for_only_as_a_home_folder() -> None:
+    forms = release_env.needles(Path("/home/runner"))
+    assert "runner" not in forms, "Android's own class names hold the word"
+    assert any(form.endswith("runner") for form in forms), "the home folder still betrays the machine"
+    assert "someone" in release_env.needles(Path("/home/someone")), "a person's name is always looked for"

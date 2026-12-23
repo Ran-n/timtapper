@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/23 22:06:16.053001
++ Revised: 	2026/12/23 22:29:55.586534
 -->
 
 # Changelog
@@ -14,7 +14,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Fixed
 
-- CI: GitHub's Android build links with the NDK's own compiler (the project's linker wrappers run on Windows only) and finds Gradle and the signing tools on Linux. Nothing changes for you.
+- CI: GitHub's Android build links with the NDK's own compiler (the project's linker wrappers run on Windows only) and finds Gradle and the signing tools on Linux, and its check for the builder's name passes over GitHub's own account. Nothing changes for you.
 
 ## [2.7.0] — 2026-12-23
 
