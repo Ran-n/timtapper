@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/22 23:40:08.002639
++ Revised: 	2026/12/23 02:16:46.628939
 -->
 
 # User guide
@@ -64,6 +64,9 @@ title, "Last updated from TCG+ 2 h ago" says when the event was last gathered.
   the newest main booster by then, by English release date (extra boosters, starters and promo packs join the format
   before them). The name follows a type change until you rename it, and a new event you leave without changing
   anything is discarded.
+- **Stages**: an event on or after a structure deck's release shows its set with the stage, as in OP18.1 (the structure
+  decks ST, counted by release day; extra boosters and promo packs don't count). It follows the date, so changing the date
+  changes the stage.
 - **Changing the date** moves the set with it, unless you picked the set yourself or left it "Not noted". The date
   can't be blank and its year runs from 2000 to 2100: anything else brings the saved one back, with a message.
 - **Placement and players** take whole numbers (placement no higher than the players); anything else is refused with
@@ -182,7 +185,9 @@ clears the search, so filling round after round needs no clearing; a search you 
   member number. A tap opens their rounds in place (their leader, the event, the result), and a tap on a round opens its
   event. Names stay on this device: they are not on share cards.
 - Filter by your leader (each shown with its portrait; tap its field for the leader picker, "All leaders" first),
-  event type and set (each a list in the app's colours).
+  event type and set (each a list in the app's colours). A set that structure decks came out during lists its stages under
+  it: OP18.1 is the stage after the structure decks of OP18 (ST37 and ST38, out on 2026-12-18), OP18.2 the next. OP18
+  picks every stage of OP18; OP18.1 only that stage.
 
 ## Simulator
 

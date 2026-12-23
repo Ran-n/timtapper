@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:26.993127
-+ Revised: 	2026/12/21 14:27:56.062794
++ Revised: 	2026/12/23 02:16:37.889809
 */
 
 //! Event filters: leader, type, set and the name search.
@@ -11,6 +11,10 @@ use timtapper_events::{Event, EventType};
 use timtapper_stats::{Filters, filter_events, summarize};
 
 use crate::builders::{L, W, ev, leader, of_type, won_lost};
+
+fn no_stage(_: &Event) -> Option<u32> {
+    None
+}
 
 fn named(id: i64, name: &str) -> Event {
     Event {
@@ -58,7 +62,10 @@ fn filtering_keeps_the_order() {
         query: "locals".into(),
         ..Filters::default()
     };
-    let names: Vec<&str> = filter_events(&evs, &f).iter().map(|e| e.name.as_str()).collect();
+    let names: Vec<&str> = filter_events(&evs, &f, no_stage)
+        .iter()
+        .map(|e| e.name.as_str())
+        .collect();
     assert_eq!(names, ["Locals A", "Locals B"]);
 }
 
@@ -85,7 +92,7 @@ fn filters_by_set() {
         set_code: Some("OP16".into()),
         ..Filters::default()
     };
-    assert_eq!(filter_events(&evs, &f), [&a]);
+    assert_eq!(filter_events(&evs, &f, no_stage), [&a]);
     assert!(f.active());
 }
 
@@ -108,11 +115,11 @@ proptest! {
     fn filtering_is_an_ordered_subset_that_all_match(names in prop::collection::vec(".{0,12}", 0..12), q in ".{0,4}") {
         let evs: Vec<Event> = names.iter().zip(1..).map(|(n, id)| named(id, n)).collect();
         let f = Filters { query: q, ..Filters::default() };
-        let out = filter_events(&evs, &f);
+        let out = filter_events(&evs, &f, no_stage);
         prop_assert!(out.iter().all(|e| f.matches(e)));
         let expected: Vec<&Event> = evs.iter().filter(|e| f.matches(e)).collect();
         prop_assert_eq!(out, expected);
-        prop_assert_eq!(filter_events(&evs, &Filters::default()).len(), evs.len());
+        prop_assert_eq!(filter_events(&evs, &Filters::default(), no_stage).len(), evs.len());
     }
 
     #[test]
@@ -132,7 +139,7 @@ proptest! {
             event_type: kind.map(of_type),
             ..Filters::default()
         };
-        let kept: Vec<Event> = filter_events(&events, &f).into_iter().cloned().collect();
+        let kept: Vec<Event> = filter_events(&events, &f, no_stage).into_iter().cloned().collect();
         prop_assert_eq!(summarize(&events, &f), summarize(&kept, &Filters::default()));
     }
 }
@@ -144,9 +151,10 @@ fn the_log_names_what_is_picked_but_never_the_search_text() {
         event_type: EventType::from_key("locals"),
         query: "Sunday at Ana's".into(),
         set_code: None,
+        stage: None,
     };
-    assert_eq!(picked.for_log(), "leader=OP01-001 type=locals set=- search=yes");
-    assert_eq!(Filters::default().for_log(), "leader=- type=- set=- search=no");
+    assert_eq!(picked.for_log(), "leader=OP01-001 type=locals set=- stage=- search=yes");
+    assert_eq!(Filters::default().for_log(), "leader=- type=- set=- stage=- search=no");
 }
 
 #[test]
@@ -160,4 +168,38 @@ fn the_name_search_ignores_accents_and_the_dot_of_a_capital_i() {
     assert!(query("sabado").matches(&named(1, "Sábado")), "an acute");
     assert!(query("nguyen").matches(&named(1, "Nguyễn Open")), "a Vietnamese vowel");
     assert!(!query("dvorok").matches(&named(1, "Dvořák Cup")));
+}
+
+#[test]
+fn a_set_without_a_stage_keeps_every_stage_and_a_stage_keeps_only_its_own() {
+    let main = Event {
+        set_code: Some("OP18".into()),
+        ..ev(1, vec![])
+    };
+    let first = Event {
+        set_code: Some("OP18".into()),
+        ..ev(2, vec![])
+    };
+    let evs = [main.clone(), first.clone()];
+    let stage_of = |e: &Event| Some(u32::from(e.id == 2));
+    let whole = Filters {
+        set_code: Some("OP18".into()),
+        ..Filters::default()
+    };
+    assert_eq!(
+        filter_events(&evs, &whole, stage_of),
+        [&main, &first],
+        "OP18 is the whole set"
+    );
+    let one = Filters {
+        stage: Some(1),
+        ..whole.clone()
+    };
+    assert_eq!(filter_events(&evs, &one, stage_of), [&first], "OP18.1 is stage 1 only");
+    assert!(one.active());
+    let two = Filters {
+        stage: Some(2),
+        ..whole
+    };
+    assert!(filter_events(&evs, &two, stage_of).is_empty());
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.920703
-+ Revised: 	2026/12/23 02:35:10.717715
++ Revised: 	2026/12/23 04:33:36.209857
 */
 
 //! The events behind a search field whose filter button opens the leader, type and set dropdowns in place (the Python
@@ -14,11 +14,12 @@ use dioxus::prelude::*;
 use timtapper_events::Event;
 use timtapper_events::EventStore;
 use timtapper_i18n::fill;
-use timtapper_stats::{Filters, filter_events};
+use timtapper_stats::Filters;
 use timtapper_tcg_import::{decode_pairs, is_duplicate_half, possible_duplicates};
 use timtapper_ui_shared::{
-    EmptyState, FilterDropdowns, FilterScope, IconView, Reporter, SavedText, SettingsStore, icons, remember_filters,
-    remember_setting, remembered_filters, use_appearance, use_saved_text, use_services, verbatim,
+    EmptyState, FilterDropdowns, FilterScope, IconView, Reporter, SavedText, SettingsStore, icons, narrowed_events,
+    remember_filters, remember_setting, remembered_filters, use_appearance, use_release_dates, use_saved_text,
+    use_services, verbatim,
 };
 
 use crate::tile::{EventTile, Twin};
@@ -32,7 +33,8 @@ pub fn EventList(events: Vec<Event>) -> Element {
     let open = use_signal(|| services.settings.get(timtapper_prefs::EVENTS_FILTERS_OPEN).as_deref() == Some("true"));
     let apply = use_apply(filters);
     let current = filters();
-    let shown: Vec<Event> = filter_events(&events, &current).into_iter().cloned().collect();
+    let releases = use_release_dates();
+    let shown: Vec<Event> = narrowed_events(&events, &current, &releases);
     rsx! {
         SearchRow { filters, open, apply }
         if open() || picked(&current) {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.784322
-+ Revised: 	2026/12/23 00:18:01.419591
++ Revised: 	2026/12/23 02:16:43.096935
 */
 
 //! What every screen shares, as the Python app's (1.5.0) `ui/theme.py` and the Python app's (1.5.0) `ui/widgets.py`:
@@ -60,14 +60,14 @@ pub use errors::{
     store_error_sentence,
 };
 pub use facts::{AppFacts, Build, use_app_facts};
-pub use filters::{FilterDropdowns, FilterScope, remember_filters, remembered_filters};
+pub use filters::{FilterDropdowns, FilterScope, event_stage, narrowed_events, remember_filters, remembered_filters};
 pub use fonts::font_faces;
 pub use icon::IconView;
 pub use icons::Icon;
 pub use in_flight::{Claim, InFlight};
 pub use js_literal::{js_string, set_field_script, show_text_in_field};
 pub use leader_picker::{LeaderPickerSheet, MAX_RESULTS, PickRequest, PickScope, Picker, use_picker};
-pub use leaders::{leader_of, provide_leaders, use_leaders};
+pub use leaders::{leader_of, provide_leaders, use_leaders, use_release_dates};
 pub use legible::{INK_AIM, Inks, MIN_BOUNDARY_CONTRAST, MIN_TEXT_CONTRAST};
 pub use notifier::{Notice, NoticeKind, Notices, Notifier, use_notifier};
 pub use overlay::{Action, KeyAction, focus_into, focus_test_id, handle_key, key_action, restore_focus};

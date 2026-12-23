@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/23 01:41:25.159188
++ Revised: 	2026/12/23 04:33:35.973145
 -->
 
 # Development guide
@@ -1293,6 +1293,11 @@ plain types, so the model depends on no client: the importer converts the client
   (58 distinct series titles, read once and not kept): every pattern above is in them; the titles themselves are not
   in the repository. A rename happens at the event's next refresh, where its name is still TCG+'s (a name the person
   typed is kept). At most 120 characters.
+- **Stage** (`crates/model/catalog/src/stage.rs`): the event's set with its stage, OP18.1 after OP18's structure decks. `stage_on(day, set, releases)`
+  counts the distinct release days of the prefixes in `STAGE_PREFIXES` (`ST` only, so EB and PRB don't count, by decision) that
+  fall after the set's release, on or before the day, and before the next main set's release. It is derived, never stored, so a
+  corrected release date fixes every event. No ST date known or no set date: no stage (plain code). `Filters::stage` narrows
+  with it; `filter_events` takes the stage of each event, so the stats functions take events already narrowed by it.
 - **Set**: the set its day falls in, from the catalogue's sets and release dates (`set_on`, as for a hand-made event;
   `map_event`'s third input). A day before every set has none. The start-up backfill (`src/tcg_plus/sets.rs`) fills the
   imported events with no set and no `set` mark (`EventStore::fill_set_code`: no mark is left); a set the person set or

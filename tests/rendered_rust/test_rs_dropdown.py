@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/22 19:49:22.909416
-Revised: 2026/12/23 00:18:07.295672
+Revised: 2026/12/23 02:16:46.708747
 
 The app's own dropdowns (dropdown.rs), tapped and typed as a person does: the list opens in the app, a pick or
 an outside tap closes it, the keys move and pick, and no screen draws a native select. The leader filter opens the
@@ -88,3 +88,11 @@ def test_the_leader_filter_opens_the_picker_with_your_leaders_and_all_leaders(sh
     shown.page.locator("[data-testid=all-leaders]").click()
     shown.settle()
     assert shown.page.locator("[data-testid=leader-picker]").count() == 0
+
+
+def test_the_set_filter_lists_each_set_and_its_stages(shown):
+    # the demo's events are OP16, whose first structure deck (ST31 to ST36, 2026-07-31) makes OP16.1
+    open_filters(shown)
+    field(shown, "filter-set").click()
+    expect(shown.page.locator('[data-testid="filter-set-option-OP16"]')).to_have_count(1)
+    expect(shown.page.locator('[data-testid="filter-set-option-OP16.1"]')).to_have_count(1)
