@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.722788
-+ Revised: 	2026/12/22 16:56:31.905209
++ Revised: 	2026/12/23 00:20:56.020845
 */
 
 //! Events › "From TCG+": the player's TCG+ events, as the listing gives them, each imported or not; "Import all" as a
@@ -13,32 +13,59 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use dioxus::prelude::*;
+use timtapper_i18n::fill;
 use timtapper_tcg_import::ImportReason;
 use timtapper_ui_shared::{BackBar, use_appearance, use_notifier, use_services};
 
 use crate::labels::progress_line;
-use crate::port::{RunPhase, RunView, TcgPlusPort, TcgRow, port};
+use crate::older::OlderRow;
+use crate::port::{ListingView, RunPhase, RunView, TcgPlusPort, port};
 use crate::rows::{EventRow, RowState, Ui};
 
 /// The listing as the screen holds it.
 #[derive(Clone, PartialEq)]
 pub enum Load {
-    /// Being read from TCG+ for the first time (nothing to show yet).
+    /// Being read from TCG+ for the first time (nothing kept to show yet).
     Loading,
-    /// Read again: the rows read last time stay on screen until the new ones come.
-    Refreshing(Vec<TcgRow>),
-    /// Read: the events (none when the player has none).
-    Ready(Vec<TcgRow>),
-    /// TCG+ refused or couldn't answer.
+    /// The kept list on screen while the first page is read again.
+    Refreshing(ListingView),
+    /// Read: the kept list as it now stands (empty when the player has no events).
+    Ready(ListingView),
+    /// The refresh was refused: the kept list stays on screen, and the reason says why.
+    Kept(ListingView, ImportReason),
+    /// TCG+ refused or couldn't answer, and nothing is kept.
     Failed(ImportReason),
 }
 
 impl Load {
-    /// The rows on screen now, when there are some (a read that's under way keeps them).
-    fn rows(&self) -> Option<Vec<TcgRow>> {
+    /// The list on screen now, when there is one (a read that's under way keeps it).
+    pub fn view(&self) -> Option<&ListingView> {
         match self {
-            Self::Refreshing(rows) | Self::Ready(rows) => Some(rows.clone()),
+            Self::Refreshing(view) | Self::Ready(view) | Self::Kept(view, _) => Some(view),
             Self::Loading | Self::Failed(_) => None,
+        }
+    }
+
+    /// The same, for a change to the rows (an import marks its row stored).
+    pub fn view_mut(&mut self) -> Option<&mut ListingView> {
+        match self {
+            Self::Refreshing(view) | Self::Ready(view) | Self::Kept(view, _) => Some(view),
+            Self::Loading | Self::Failed(_) => None,
+        }
+    }
+}
+
+/// What the screen shows once the refresh answered: the new list, or, when it was refused, the kept one (when there is
+/// one) with the reason, so the list stays on screen.
+fn refreshed(answer: Result<ListingView, ImportReason>, kept: Option<ListingView>) -> Load {
+    match (answer, kept) {
+        (Ok(view), _) => Load::Ready(view),
+        (Err(reason), kept) => {
+            tracing::warn!(?reason, "TCG+ listing not refreshed");
+            match kept {
+                Some(view) => Load::Kept(view, reason),
+                None => Load::Failed(reason),
+            }
         }
     }
 }
@@ -59,6 +86,7 @@ pub fn TcgPlusScreen(on_back: Callback<()>, on_open: Callback<i64>) -> Element {
         states: use_signal(BTreeMap::<i64, RowState>::new),
         notifier: use_notifier(),
         appearance,
+        older: use_signal(|| false),
     };
     rsx! {
         // the same top bar as the other screens opened from a tab: the way back and the title, staying on top
@@ -78,8 +106,8 @@ pub fn TcgPlusScreen(on_back: Callback<()>, on_open: Callback<i64>) -> Element {
     }
 }
 
-/// The listing, read when the screen opens and again whenever `reload` changes. An effect, not `use_future`: that
-/// one doesn't follow the signals its closure reads, so a reload never reached it. A reload keeps the rows on screen.
+/// The kept list, shown at once, then the first page of each tab read behind it. An effect, not `use_future`: that one
+/// doesn't follow the signals its closure reads, so a reload never reached it. A failed refresh keeps the list.
 fn use_listing(port: Rc<dyn TcgPlusPort>, reload: Signal<u64>) -> Signal<Load> {
     let mut load = use_signal(|| Load::Loading);
     use_effect(move || {
@@ -89,19 +117,20 @@ fn use_listing(port: Rc<dyn TcgPlusPort>, reload: Signal<u64>) -> Signal<Load> {
             if !port.signed_in() {
                 return;
             }
-            let kept = load.peek().rows();
-            load.set(match kept {
-                Some(rows) => Load::Refreshing(rows),
+            let kept = port.listing().await;
+            let kept = match kept {
+                Ok(kept) => kept,
+                Err(reason) => {
+                    tracing::warn!(?reason, "TCG+ kept list not read");
+                    return load.set(Load::Failed(reason));
+                }
+            };
+            let kept = (!kept.rows.is_empty()).then_some(kept);
+            load.set(match &kept {
+                Some(view) => Load::Refreshing(view.clone()),
                 None => Load::Loading,
             });
-            let answer = port.listing().await;
-            load.set(match answer {
-                Ok(rows) => Load::Ready(rows),
-                Err(reason) => {
-                    tracing::warn!(?reason, "TCG+ listing not read");
-                    Load::Failed(reason)
-                }
-            });
+            load.set(refreshed(port.refresh_listing().await, kept));
         });
     });
     load
@@ -165,10 +194,25 @@ fn Events(ui: Ui, on_open: Callback<i64>) -> Element {
         Load::Loading => rsx! {
             p { class: "text", role: "status", "data-testid": "tcg-plus-loading", {appearance.tr("Loading your events…")} }
         },
-        Load::Refreshing(rows) => rsx! {
+        Load::Refreshing(view) => rsx! {
             p { class: "text", role: "status", "data-testid": "tcg-plus-updating", {appearance.tr("Updating…")} }
-            EventList { rows, ui, on_open }
+            Listed { view, ui, on_open }
         },
+        Load::Ready(view) if view.rows.is_empty() => rsx! {
+            p { class: "text", "data-testid": "tcg-plus-empty", {appearance.tr("You have no events on TCG+ yet.")} }
+        },
+        Load::Ready(view) => rsx! {
+            Listed { view, ui, on_open }
+        },
+        Load::Kept(view, reason) => {
+            let why = appearance.with_tr(|tr| reason.label(tr));
+            rsx! {
+                p { class: "text error", role: "alert", "data-testid": "tcg-plus-error",
+                    {appearance.tr("Could not read your events from TCG+.")} " " "{why}"
+                }
+                Listed { view, ui, on_open }
+            }
+        }
         Load::Failed(ImportReason::SignedOut) => rsx! {
             p { class: "text error", role: "alert", "data-testid": "tcg-plus-expired",
                 {appearance.tr("Your TCG+ sign-in has expired. Sign in again to keep importing.")}
@@ -188,34 +232,37 @@ fn Events(ui: Ui, on_open: Callback<i64>) -> Element {
                 }
             }
         }
-        Load::Ready(rows) if rows.is_empty() => rsx! {
-            p { class: "text", "data-testid": "tcg-plus-empty", {appearance.tr("You have no events on TCG+ yet.")} }
-        },
-        Load::Ready(rows) => rsx! {
-            EventList { rows, ui, on_open }
-        },
     }
 }
 
-/// The events read: a note when the sign-in expired, then the rows.
+/// The kept list's rows, the time it was read, and the line that loads older events (or says that's all).
 #[component]
-fn EventList(rows: Vec<TcgRow>, ui: Ui, on_open: Callback<i64>) -> Element {
+fn Listed(view: ListingView, ui: Ui, on_open: Callback<i64>) -> Element {
     let Some(port) = port() else {
         return rsx! {};
     };
     let appearance = use_appearance();
     let expired = *port.expired().read();
+    let updated = view
+        .updated
+        .clone()
+        .map(|at| appearance.with_tr(|tr| fill(&tr("Updated {time}"), &[("time", &at)])));
+    let (more, rows) = (view.more, view.rows);
     rsx! {
         if expired {
             p { class: "text error", role: "alert",
                 {appearance.tr("Your TCG+ sign-in has expired. Sign in again to keep importing.")}
             }
         }
+        if let Some(line) = updated {
+            p { class: "text", "data-testid": "tcg-plus-updated", "{line}" }
+        }
         ul { class: "tcg-events", "data-testid": "tcg-plus-events",
             for row in rows {
                 EventRow { key: "{row.tcg_id}", row, ui, on_open }
             }
         }
+        OlderRow { ui, more }
     }
 }
 

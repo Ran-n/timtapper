@@ -21,11 +21,13 @@ use timtapper_tcg_import::ImportReason;
 use timtapper_tcg_importer::{ImportError, Importer, connect};
 use timtapper_tcg_plus::TcgPlus;
 use timtapper_ui_shared::SettingsStore;
-use timtapper_ui_tcg_plus::{Account, ImportAnswer as ScreenAnswer, LiveUpdate, RunPhase, RunView, TcgRow};
+use timtapper_ui_tcg_plus::{
+    Account, ImportAnswer as ScreenAnswer, ListingView, LiveUpdate, RunPhase, RunView, TcgRow,
+};
 
 use super::link::Link;
 use super::live;
-use super::owner_jobs::{Listed, Purpose};
+use super::owner_jobs::Listed;
 use super::owner_merge;
 use super::owner_report::{cache_account, known_leader, report};
 use super::queue::PrefsQueue;
@@ -45,8 +47,12 @@ pub enum Command {
     SignedOut,
     /// The player's TCG+ profile, fetched and cached.
     Account(Reply<Account>),
-    /// The player's events. Asked again while it is being read, the same read answers both.
-    Listing(Reply<Vec<TcgRow>>),
+    /// The kept list, at once (no call).
+    Listing(Reply<ListingView>),
+    /// The first page of each tab read and merged into the kept list.
+    RefreshListing(Reply<ListingView>),
+    /// The next page of older past events, kept.
+    OlderListing(Reply<ListingView>),
     /// One event imported (or refreshed when stored), or the question asked when a hand-made event may be it.
     ImportOne(i64, Reply<ScreenAnswer>),
     /// A TCG+ event merged into the hand-made event with this id: the event's id.
@@ -134,12 +140,20 @@ impl Owner {
     pub(super) async fn handle(&mut self, command: Command) {
         match command {
             Command::Reconnect => self.drop_client(),
-            Command::SignedOut => self.signed_out(),
+            Command::SignedOut => self.signed_out().await,
             Command::Account(reply) => {
                 let result = self.account().await;
                 answer(reply, self.settle(result));
             }
-            Command::Listing(reply) => self.listing_or_new().waiters.push(reply),
+            Command::Listing(reply) => answer(reply, self.settle(self.kept_view())),
+            Command::RefreshListing(reply) => {
+                let result = self.refresh_kept().await;
+                answer(reply, self.settle(result));
+            }
+            Command::OlderListing(reply) => {
+                let result = self.older_kept().await;
+                answer(reply, self.settle(result));
+            }
             Command::ImportOne(id, reply) => {
                 self.link.reporter.importing(Some(id));
                 let result = self.import_one(id).await.map(owner_merge::screen_answer);
@@ -150,7 +164,9 @@ impl Owner {
                 let result = self.refresh(id).await;
                 answer(reply, self.settle(result));
             }
-            Command::RunAll => self.listing_or_new().purpose = Purpose::Queue,
+            Command::RunAll => {
+                self.listing_or_new();
+            }
             Command::Resume => self.resume(),
             Command::Live(id, reply) => {
                 let result = self.live(id).await;
@@ -167,13 +183,12 @@ impl Owner {
     }
 
     /// The sign-in was forgotten: the queue, the cached account and any listing go too (the importer's queue is in its
-    /// memory until dropped, so the client goes with them). The listing's waiters are answered as signed out.
-    fn signed_out(&mut self) {
+    /// memory until dropped, so the client goes with them).
+    async fn signed_out(&mut self) {
         self.drop_client();
-        if let Some(listed) = self.listing.take() {
-            for waiter in listed.waiters {
-                answer(waiter, Err(ImportReason::SignedOut));
-            }
+        self.listing = None;
+        if let Err(why) = self.forget_kept().await {
+            tracing::error!(?why, "the TCG+ kept list was not forgotten");
         }
         for key in [
             timtapper_prefs::TCG_PLUS_QUEUE,

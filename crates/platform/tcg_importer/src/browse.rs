@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 16:42:26.800266
-+ Revised: 	2026/12/22 16:56:32.075930
++ Revised: 	2026/12/23 00:09:29.747367
 */
 
 //! The importer's listing: the player's events read through a [`ListingJob`] (one page at a time, so an import can run
@@ -13,7 +13,7 @@ use crate::{
     LOG,
     error::ImportError,
     importer::Importer,
-    list::{Listing, ListingJob, imported_ids, listing},
+    list::{Cursor, Listing, ListingJob, PageRead, imported_ids, listing, read_page},
     queue::Queue,
     shared::Shared,
     token::TokenVault,
@@ -49,6 +49,21 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
             Err(TcgPlusError::SignedOut) => {
                 self.renew().await?;
                 job.step(&self.tcg).await.map_err(ImportError::from)
+            }
+            other => other.map_err(ImportError::from),
+        }
+    }
+
+    /// Reads one page at `cursor` (the kept list's refresh and its older pages). A sign-in TCG+ says has expired is
+    /// renewed once, and the page is asked again.
+    ///
+    /// # Errors
+    /// [`ImportError`] when the page is refused.
+    pub async fn page_of(&mut self, cursor: Cursor) -> Result<PageRead, ImportError> {
+        match read_page(&self.tcg, cursor).await {
+            Err(TcgPlusError::SignedOut) => {
+                self.renew().await?;
+                read_page(&self.tcg, cursor).await.map_err(ImportError::from)
             }
             other => other.map_err(ImportError::from),
         }

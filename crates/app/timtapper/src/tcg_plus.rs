@@ -8,11 +8,15 @@
 //! settings, the owner task that runs the client and the importer, and the port the screens use. `start` wires them.
 
 mod email;
+mod kept;
 mod link;
 mod live;
 mod owner;
 mod owner_follow;
 mod owner_jobs;
+mod owner_kept;
+#[cfg(test)]
+mod owner_kept_tests;
 mod owner_merge;
 mod owner_report;
 #[cfg(test)]

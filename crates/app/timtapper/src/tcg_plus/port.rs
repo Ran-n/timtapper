@@ -16,7 +16,7 @@ use timtapper_platform_notify as notify;
 use timtapper_tcg_import::ImportReason;
 use timtapper_ui_shared::{LocalFuture, SettingsStore};
 use timtapper_ui_tcg_plus::{
-    Account, ImportAnswer, LiveNotices, LiveUpdate, RememberEmail, RunView, TcgPlusPort, TcgRow,
+    Account, ImportAnswer, ListingView, LiveNotices, LiveUpdate, RememberEmail, RunView, TcgPlusPort, TcgRow,
 };
 
 use super::email::RememberedEmail;
@@ -211,8 +211,16 @@ impl TcgPlusPort for AppTcgPlus {
         self.ask(Command::Account)
     }
 
-    fn listing(&self) -> LocalFuture<Result<Vec<TcgRow>, ImportReason>> {
+    fn listing(&self) -> LocalFuture<Result<ListingView, ImportReason>> {
         self.ask(Command::Listing)
+    }
+
+    fn refresh_listing(&self) -> LocalFuture<Result<ListingView, ImportReason>> {
+        self.ask(Command::RefreshListing)
+    }
+
+    fn older_listing(&self) -> LocalFuture<Result<ListingView, ImportReason>> {
+        self.ask(Command::OlderListing)
     }
 
     fn import_one(&self, tcg_id: i64) -> LocalFuture<Result<ImportAnswer, ImportReason>> {

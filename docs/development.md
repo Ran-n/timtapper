@@ -1036,9 +1036,14 @@ every existing icon kept its codepoint).
 
 ## Schema
 
-The database is at revision 0008 (`SCHEMA_REVISION`, `crates/platform/storage/src/store.rs`). Revision 0006 is the
+The database is at revision 0009 (`SCHEMA_REVISION`, `crates/platform/storage/src/store.rs`). Revision 0006 is the
 Python app's; a fresh install creates the 0006 schema (`schema.sql`) and upgrades it at once, so a fresh database and
 a migrated one are the same (`crates/platform/storage/tests/schema/upgrade.rs`).
+
+- **Revision 0009** (`migrate_0009.sql`, `migrate::to_0009`, run after 0008 in the same open): the kept TCG+ list's
+  two tables, `tcg_plus_listing` (tab, TCG+ id, position, the list's title, organiser and start; keys (tab, id) and
+  (tab, position)) and `tcg_plus_listing_tab` (tab, TCG+'s total, the read time). A cache of TCG+'s answers, not user
+  data: no backup carries it, and sign-out clears it (`listing_cache.rs`, `shared/kept.rs`).
 
 - **Revision 0008** (`migrate_0008.sql`, `migrate::to_0008`, run after 0007 in the same open): `event.finished`
   (0 or 1, default 0), set to 1 for every event dated before the local day of the upgrade (`to_0008` gets `today`); the
@@ -1419,6 +1424,21 @@ the recipe's leader (`extra_deck`, `type` "Leader", a catalogue code such as `ST
 bugs, fixed: calls without a browser-style User-Agent are refused by TCG+'s firewall, and the rules flags
 (`is_best_of_one`, `only_swiss` …) sit beside `event`, not inside it. At the Regional, standings' `round_no` (10) was
 the Swiss rounds played, with neither flag set (the event had a top cut).
+
+**The kept list** (item 35, `src/tcg_plus/kept.rs`, `owner_kept.rs`; table `tcg_plus_listing` and `tcg_plus_listing_tab`,
+revision 0009): the From TCG+ list shows the last list kept on this device at once (no call), then the first page of
+each tab (`selected_tab` 1 entered, 3 past, `limit` 50) is read behind it and merged: the fresh page first, then kept
+events the page doesn't list, unless TCG+ has no more (then the page is the whole tab). "Load older events" (also when
+the person scrolls within a screen of the end, an `IntersectionObserver`) reads one more past page at the kept count
+as the offset. Paging goes by the events received, not the page size (`list.rs`, `after`): a short page can't skip
+events. A kept tab is replaced whole in one transaction, so a refused page leaves it as it was. Its rows are TCG+'s
+answers, not the person's data: the backup never carries them, and sign-out clears both tables. Import all still reads
+every page first (`ListingJob`), and its progress line says "Reading your event list… (page N)".
+
+**Checked live on 2026-12-22, paging** (the user's account, read-only, two paced GETs of `my/event` with
+`selected_tab=3&game_title_id=4&past_event_display_flg=1`): `total` 355; offset 0 gave 50 events and offset 50 gave 50
+more, none in both (a page is as large as asked here). A short page wasn't seen, so the events-received rule is kept on
+purpose.
 
 **Checked live on 2026-12-22** (one standings read of a 23-player event, shape only): a one-player row has an empty
 `display_name` (a team's row carries its name there), and the player sits under `users[0]` (`player_name`,

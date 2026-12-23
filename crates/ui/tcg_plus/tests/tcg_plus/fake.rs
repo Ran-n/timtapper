@@ -16,8 +16,8 @@ use timtapper_ui_shared::{
     test_support::{Harness, Setup},
 };
 use timtapper_ui_tcg_plus::{
-    Account, ImportAnswer, LiveNotices, LiveUpdate, RememberEmail, RunView, TcgPlusEntry, TcgPlusPort, TcgPlusScreen,
-    TcgPlusSection, TcgRow,
+    Account, ImportAnswer, ListingView, LiveNotices, LiveUpdate, RememberEmail, RunView, TcgPlusEntry, TcgPlusPort,
+    TcgPlusScreen, TcgPlusSection, TcgRow,
 };
 
 /// What the scripted port answers.
@@ -114,9 +114,17 @@ impl TcgPlusPort for Scripted {
         Box::pin(async move { answer })
     }
 
-    fn listing(&self) -> LocalFuture<Result<Vec<TcgRow>, ImportReason>> {
-        let answer = self.scene.listing.clone();
+    fn listing(&self) -> LocalFuture<Result<ListingView, ImportReason>> {
+        let answer = self.scene.listing.clone().map(scene_view);
         Box::pin(async move { answer })
+    }
+
+    fn refresh_listing(&self) -> LocalFuture<Result<ListingView, ImportReason>> {
+        self.listing()
+    }
+
+    fn older_listing(&self) -> LocalFuture<Result<ListingView, ImportReason>> {
+        self.listing()
     }
 
     fn import_one(&self, _tcg_id: i64) -> LocalFuture<Result<ImportAnswer, ImportReason>> {
@@ -212,4 +220,13 @@ pub fn page(scene: Scene, show: Show, setup: Setup) -> String {
         },
         (scene, show, setup),
     )
+}
+
+/// The scene's rows as the kept list shows them: the whole list, read now, with nothing older to load.
+fn scene_view(rows: Vec<TcgRow>) -> ListingView {
+    ListingView {
+        rows,
+        updated: Some("2026-12-22 18:04".to_owned()),
+        more: false,
+    }
 }

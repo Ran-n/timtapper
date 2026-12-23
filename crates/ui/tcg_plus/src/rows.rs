@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.533016
-+ Revised: 	2026/12/22 23:52:55.427254
++ Revised: 	2026/12/23 01:51:03.800000
 */
 
 //! One TCG+ event on the "From TCG+" list: its date, name, store and state, and the actions that apply to it (Import,
@@ -44,6 +44,8 @@ pub struct Ui {
     pub notifier: Notifier,
     /// The theme's language (the labels and the notices' words).
     pub appearance: Appearance,
+    /// Whether a page of older events is being read.
+    pub older: Signal<bool>,
 }
 
 /// One TCG+ event row. `on_open` opens the stored event by its id.
@@ -178,9 +180,7 @@ fn settle_import(answer: Result<ImportAnswer, ImportReason>, tcg_id: i64, ui: Ui
 /// screen has been left or the row is no longer listed).
 pub(crate) fn mark_stored(mut load: Signal<Load>, tcg_id: i64, event_id: i64) -> Option<String> {
     let mut current = load.try_write().ok()?;
-    let (Load::Ready(rows) | Load::Refreshing(rows)) = &mut *current else {
-        return None;
-    };
+    let rows = &mut current.view_mut()?.rows;
     let row = rows.iter_mut().find(|row| row.tcg_id == tcg_id)?;
     row.stored = Some(event_id);
     Some(row.title.clone())
@@ -191,10 +191,10 @@ pub(crate) fn clear_stored(mut load: Signal<Load>, tcg_id: i64) {
     let Ok(mut current) = load.try_write() else {
         return;
     };
-    let (Load::Ready(rows) | Load::Refreshing(rows)) = &mut *current else {
+    let Some(view) = current.view_mut() else {
         return;
     };
-    if let Some(row) = rows.iter_mut().find(|row| row.tcg_id == tcg_id) {
+    if let Some(row) = view.rows.iter_mut().find(|row| row.tcg_id == tcg_id) {
         row.stored = None;
     }
 }
