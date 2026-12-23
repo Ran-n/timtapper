@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/23 06:04:59.545435
++ Revised: 	2026/12/23 07:35:03.960101
 -->
 
 # TODO
@@ -338,6 +338,11 @@ hand. The app must not read Bandai's page itself: it is a web page, whose redesi
    portrait with the default crop.
 3. A daily GitHub Actions job runs it and opens a pull request with the portraits shown, so a person checks the faces
    (`portrait_crops.json`) before they go out. From a developer's machine it still runs only through the proxy.
+
+**Status (2026-12-23):** the tool, the fixtures and the workflow are in, and a dry run through Tor read Bandai's pages.
+Decided: GitHub's runner may fetch Bandai directly (it isn't the user's IP), and "Allow GitHub Actions to create and
+approve pull requests" is on (set through the API). Left: run the workflow by hand once after the 2.7.0 push and see
+its pull request (or its "nothing new" end).
 
 ### Done when
 - [ ] Tests read saved copies of the pages (a starter deck, a booster, one with no leader, a broken one).
