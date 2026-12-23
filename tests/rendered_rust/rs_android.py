@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.750907
-Revised: 2026/12/22 09:31:20.120988
+Revised: 2026/12/23 06:23:01.271568
 
 The driven APK (`com.breren.timtapper.driven`) on an Android emulator, driven through its WebView's developer tools
 socket, forwarded by adb. tests/rendered_rust/android_phone.py boots the emulator headless when none runs; everything
@@ -166,10 +166,22 @@ class AndroidTarget(Target):
         label.scroll_into_view_if_needed()
         words = label.inner_text().splitlines()[-1].strip()  # the words, not the icon
         self.phone.tap_on_screen(words, exact=True)
-        if self.phone.wait_on_screen(name, timeout=5) is None:
+        if self.phone.wait_on_screen(name, timeout=20) is None:  # the picker lists a fresh file slowly
             self.phone.tap_on_screen("Show roots")
             self.phone.tap_on_screen("Downloads")
         self.phone.tap_on_screen(name)
+        # a tap the picker was still loading ignores: it is sent once more while the picker stays open
+        if not self._picker_closed():
+            self.phone.tap_on_screen(name)
+
+    def _picker_closed(self) -> bool:
+        """Whether the file picker's activity has gone within a few seconds (the app's own page is in front)."""
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            if "documentsui" not in self.phone.top_activity():
+                return True
+            time.sleep(0.5)
+        return False
 
     def _remove_pushed(self) -> None:
         """Deletes the files pick_file pushed to the phone's Downloads, then forgets them."""

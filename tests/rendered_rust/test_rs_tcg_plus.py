@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:10:00.000000
-Revised: 2026/12/23 00:33:33.412658
+Revised: 2026/12/23 06:23:01.526413
 
 Bandai TCG+ as rendered (TODO 46), against a local fake of TCG+ (fake_tcg_plus.py), never the real site: Settings
 signed out and in, From TCG+ (imported or not), one event imported with its TCG+ tags, rounds and standings, a run
@@ -67,7 +67,7 @@ def test_importing_one_event_gives_its_rounds_tags_and_standings(tcg, tmp_path):
     row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-open]").click()
     tcg.wait_state(lambda s: s["screen"].startswith("/event/"))
     event = tcg.event(stored_id(tcg))
-    assert event["name"] == "Store Tournament", event
+    assert event["name"] == "Store A", event  # the short name (item 53)
     assert tcg.page.locator("[data-testid=tcg-tag]").count() > 0
     assert tcg.page.locator("[data-testid=leader-to-fill]").count() > 0
     tcg.page.locator("[data-testid=standings-toggle]").click()

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/22 19:49:22.909416
-Revised: 2026/12/23 02:16:46.708747
+Revised: 2026/12/23 06:23:01.397596
 
 The app's own dropdowns (dropdown.rs), tapped and typed as a person does: the list opens in the app, a pick or
 an outside tap closes it, the keys move and pick, and no screen draws a native select. The leader filter opens the
@@ -68,7 +68,8 @@ def test_typing_a_letter_jumps_to_the_option_that_starts_with_it(shown):
     field(shown, "filter-type").focus()
     shown.page.keyboard.type("l")
     shown.settle()
-    assert field(shown, "filter-type").inner_text().strip().startswith("Locals")
+    # the field's text is its label, then the value: the typed letter picks the option, so the value ends the text
+    assert field(shown, "filter-type").inner_text().strip().endswith("Locals")
 
 
 @pytest.mark.parametrize("mode", ["light", "dark"])
@@ -76,7 +77,8 @@ def test_an_open_list_matches_the_app(shown, mode, tmp_path):
     shown.show("/events", mode=mode)
     shown.tap("event-filter-toggle")
     field(shown, "filter-type").click()
-    shown.page.wait_for_selector("[data-testid=filter-type-list]:not([hidden])")
+    # the list is named by its id (dropdown.rs: `{testid}-list`), it carries no data-testid
+    shown.page.wait_for_selector("#filter-type-list:not([hidden])")
     matches_baseline(shown.name, f"dropdown-open-{mode}", shown.capture(), out=tmp_path)
 
 
