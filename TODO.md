@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/23 07:57:50.783808
++ Revised: 	2026/12/23 21:16:49.886470
 -->
 
 # TODO
@@ -14,17 +14,17 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 |:-----:|:-------:|
 | **7** | **2** |
 
-Next item number: 59
+Next item number: 61
 
 ## Index
 
-- [24. Make the Android rendered tests reliably green](#24-make-the-android-rendered-tests-reliably-green)
 - [25. Rust build: Windows, updater and CI](#25-rust-build-windows-updater-and-ci)
 - [27. Register the app with Google's Android developer verification](#27-register-the-app-with-googles-android-developer-verification)
 - [28. Build the Android app in CI](#28-build-the-android-app-in-ci)
 - [30. New leaders added by a daily job](#30-new-leaders-added-by-a-daily-job)
 - [31. Check the TCG+ live follow-up at a real event](#31-check-the-tcg-live-follow-up-at-a-real-event)
-- [57. One rendered round for everything this run changed](#57-one-rendered-round-for-everything-this-run-changed)
+- [59. A Google Play bundle without the updater](#59-a-google-play-bundle-without-the-updater)
+- [60. Reopening right after a swipe-away](#60-reopening-right-after-a-swipe-away)
 
 ## Adding an item
 
@@ -87,40 +87,6 @@ Next item number: 59
 
 ---
 
-## 24. Make the Android rendered tests reliably green
-
-**Why:** 2.6.0 was released on 2026-12-22 with the Android rendered suite not fully green (the user chose to release:
-Windows and web all green, 334 passed; Rust tests and clippy clean). Two fresh-boot runs of `-m rust_android` on the
-released code each passed 188 and failed 2, different tests each time:
-- `test_the_first_followed_running_event_asks_for_the_permission[android]`: `assert 0 == 1` on `permission_asks`;
-- `test_androids_back_key_closes_a_question_or_the_picker_and_stays[android-leader-picker]`: the sheet stays open
-  after back, and the app log shows no back handling;
-- `test_a_refused_download_says_why_and_where_to_get_it[android-light]` (`banner-refused-light`, 73 px on the "+") and
-  `test_screen_matches_baseline_and_reads_clearly[android-events-light]` (73 px, on the event-list thumbnails);
-- once, earlier: a tag count of 15 against 14.
-- on GitHub's runner, once (2.6.0's first release run): `packaging/tests/test_web_release.py::test_a_repeat_visit_is_no_slower_than_the_first`
-  timed out after 30 s waiting for the service worker to control the page (`controlled`); locally it passes in 0.2 s.
-  Find what delays the worker there (its install caches the whole build) and wait on the worker's own `activated`
-  state, not a fixed 30 s.
-What was already found and fixed is in `docs/development.md` (the Android driver paragraph: WebView size rounding,
-`-gpu swiftshader_indirect`, waiting for the page target, animation waits, hover only under `@media (hover: hover)`).
-Software rendering reduced the pixel differences between boots but did not remove them.
-**Goal:** two runs of `-m rust_android`, each after a fresh emulator boot, pass with 0 failures.
-
-### Implementation
-1. Permission test: log when the app asks (Kotlin `LiveNotifier.kt` and `crates/ui/tcg_plus/src/live.rs`) and when
-   the test reads `permission_asks`; find whether the ask is never made or the count is read too early; fix the cause.
-2. Back key: check whether the key reaches the WebView while the sheet is opening (`adb shell input keyevent 4`
-   against the activity's back callback); wait for the app to report the sheet open, not for animations.
-3. The 73 px differences: diff the images of failing runs against the baseline; if they are anti-aliasing at
-   fractional pixels, put the "+" and the thumbnails on whole device pixels in the CSS, or mask only those spots with a
-   written reason. Never raise the global tolerance.
-4. `tests/rendered_rust/android_phone.py` is 428 lines: split adb and screen capture into their own modules.
-
-### Done when
-- [ ] Two fresh-boot Android runs with 0 failures, and the Windows and web runs still green.
-
----
 
 ## 25. Rust build: Windows, updater and CI
 
@@ -352,50 +318,73 @@ assumption above is confirmed or fixed.
 ### Done when
 - [ ] A live event was followed to its end and every unverified item is checked or fixed.
 
-## 57. One rendered round for everything this run changed
+---
+## 59. A Google Play bundle without the updater
 
-**Why:** the items done in the "do all todos" run of 2026-12-22 were built without running the rendered suites (one
-round at the end, the user's rule: tests once at the end). Some rendered tests were not written either. From the merge
-of items 34, 43, 36 and 53:
-- 36 (set from the date): no rendered test;
-- 53 (short names): no rendered test;
-- 34 (import feedback): only some of its rendered cases were written;
-- 43 (standings names): its rendered test covers only the dark theme.
+**Why:** Timtapper is to go on Google Play. The `.aab` that `packaging/android/build.py` makes today packs the same
+native library and the same manifest as the APKs: the in-app updater and `REQUEST_INSTALL_PACKAGES`. Play forbids apps
+that update themselves outside Play (https://support.google.com/googleplay/android-developer/answer/9888379), so that
+bundle must not be uploaded as it is.
+**Goal:** the `.aab` never looks for an update and doesn't ask for that permission; the APKs keep both.
 
-- 48 (merge question on import): no rendered case; the harness needs a helper that seeds a hand-made event;
-- 52 (today's events followed by themselves): no rendered case in `test_rs_tcg_plus_live.py`, no owner-level
-  fake-clock test of the follower loop (only its `Schedule` is unit-tested), and the Android Settings sentence about
-  the follower is missing (`docs/user-guide.md` and the Settings note);
-- 45 (opponent's name leads the round): no rendered case with a long fake name (add one to the fake TCG+ fixtures);
-- 51 (themed dropdowns): new baselines `dropdown-open-light` / `-dark` to look at; the popover is unchecked on
-  WebView2, Android WebView and Edge;
-- 33 (account card): baselines `tcg-plus-settings-*` and `events-*` to redraw and look at;
-- 35 (kept list): no scroll-to-end rendered case (the fake needs more than 50 past events).
-- 49 (merge duplicates): no rendered case for the event-menu merge, the "Possible duplicate" tag or the "Check these"
-  group (same seeding helper as 48);
-- 55 (upcoming events): `test_rs_tcg_plus_upcoming.py` written, not run; no owner test against the fake TCG+ for the
-  Upcoming command; the wasm check of the web build (needs the NDK clang, see `docs/development.md`).
-- 47 (opponent's name by hand): no rendered case for the field and its suggestions on the three targets; the
-  browser's own datalist filter is not accent-insensitive ("alvarez" may hide "Álvarez"), check how it looks.
-- 56 (enter and withdraw): `test_rs_tcg_plus_entry.py` written, not run (it assumes event id 2001 is an open row:
-  check); no owner tests against the fake TCG+ for the write commands; no "Waiting list" chip (the kept list stores no
-  team status); the first real entry is the user's own check (item 31's event).
-- 37 (format stages): `test_the_set_shows_its_stage_after_a_structure_deck` (assumes OP18 is in the set list) and
-  `test_the_set_filter_lists_each_set_and_its_stages` (uses the demo's OP16 / OP16.1) written, not run; the demo's OP16
-  events after 2026-07-31 now show OP16.1 (look at the baselines that show them).
-- 58 (count and Undo): check that the move to the hand-made event after a menu merge doesn't flash "That event no
-  longer exists"; the Undo click has no automated test (add it to the rendered event cases).
+### Behaviour
+- Play's build: no update banner, no update check, and Settings › Updates says that Google Play updates the app.
+- The APKs: unchanged.
 
-Every later item merged in this run adds its own gaps here.
-**Goal:** every rendered case the merged items list exists and passes on Windows, web and Android, in light and dark,
-with every changed baseline redrawn and looked at.
+### Out of scope
+- The Play listing and the first upload.
 
 ### Implementation
-1. Write the missing rendered tests listed in Why (and those later items add here), following each item's Tests
-   section (in git history: `git log -S "## <n>. " -- TODO.md`).
-2. Build the driven builds (`tests/rendered_rust/build_driven.py`) and run `-m "rust_windows or rust_web or
-   rust_android"`. Redraw the baselines that changed on purpose and look at each picture before accepting it.
-3. Rerun only the failures until green; then one full run.
+1. `packaging/android/build.py`: build the native libraries of the bundle with `TIMTAPPER_RELEASE_TARGET=android-aab`,
+   apart from the APKs' ones, and pack the bundle from those.
+2. `packaging/android/activity.py`: leave `REQUEST_INSTALL_PACKAGES` (`PERMISSION`) out of the bundle's manifest.
+3. `crates/app/timtapper/src/app.rs` (where `TIMTAPPER_RELEASE_TARGET` is read) and the updater: that target has no
+   updater, as the web build has none.
+
+### Tests
+- `packaging/tests`: the bundle's merged manifest has no `REQUEST_INSTALL_PACKAGES`; the APKs' has it.
+- The updater's tests: the `android-aab` target makes no request and shows no banner.
+
+### Docs
+- `docs/development.md` ("Releases"): the two builds and why. Changelog: "The Google Play bundle has no in-app updater."
 
 ### Done when
-- [ ] Every listed rendered case exists; the three targets are green; every redrawn baseline was looked at.
+- [ ] `bundletool dump manifest` on the `.aab` shows no install permission, and its app makes no update request.
+
+---
+
+## 60. Reopening right after a swipe-away
+
+**Why:** on Android, swiping Timtapper away in Recents and opening it again within about a second leaves it on its start
+screen for good. Opening it once more, or swiping it away again, clears it. No data is lost. Measured on 2026-12-23 on
+the API 34 emulator, five tries each: frozen 5 times at 0.1 s, 4 at 0.3 s, 3 at 0.6 s, 2 at 0.9 s, none at 1.3 s. 2.6.0
+closes the same way.
+**Goal:** opened again at any moment after a swipe-away, the app starts normally.
+
+### What happens
+- `MainActivity.onDestroy` ends the process inside the callback, so Android never hears that the activity is destroyed.
+  One second after the removal it logs `Destroy timeout of remove-task, attempt to kill Task{...}` and kills the app by
+  name: by then that is the new launch (`start not valid, killing pid=..., killedByAm=true`).
+- Up to about 0.4 s after the removal the old process is still alive, and Android puts the new activity into it; the
+  app's main starts a second time there and aborts (SIGABRT).
+
+### Tried
+- `super.onDestroy()` with tao's teardown (`destroy()`, `onActivityDestroy()`) taken out of the generated
+  `WryActivity.kt`, and the kill posted to the main looper, so that Android is told first. Six tries each: none frozen
+  at 0.9 s, 2 at 0.6 s, still all at 0 to 0.3 s, by the second cause. Not kept: it needs the second half too.
+
+### Implementation
+1. `packaging/android/MainActivity.kt`, `packaging/android/activity.py`: the change above, plus an activity that finds
+   its process already used starts the app in a new process instead of creating tao again.
+2. Check it on the oldest and the newest Android supported too: each version treats a removed task in its own way.
+
+### Tests
+- `tests/rendered_rust/test_rs_android_system.py`: the Recents case opens the app again at once, at several delays;
+  then `REMOVED_TASK_TIMEOUT` goes.
+
+### Docs
+- `docs/user-guide.md` if it says anything about closing the app; `CHANGELOG.md` when committing.
+
+### Done when
+- [ ] 20 or more tries from 0 to 1.3 s each get a running app, with an empty crash log
+- [ ] The app destroyed without being swiped away still reopens on its tab
