@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/23 02:42:53.667708
++ Revised: 	2026/12/23 03:12:05.968748
 -->
 
 # TODO
@@ -14,7 +14,7 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 |:-----:|:-------:|
 | **13** | **2** |
 
-Next item number: 58
+Next item number: 59
 
 ## Index
 
@@ -27,10 +27,10 @@ Next item number: 58
 - [31. Check the TCG+ live follow-up at a real event](#31-check-the-tcg-live-follow-up-at-a-real-event)
 - [37. Format stages: OP18.1 after a structure deck](#37-format-stages-op181-after-a-structure-deck)
 - [47. An opponent's name on rounds you add by hand](#47-an-opponents-name-on-rounds-you-add-by-hand)
-- [49. Merge duplicates already made, and Import all asks about likely ones](#49-merge-duplicates-already-made-and-import-all-asks-about-likely-ones)
 - [55. Upcoming TCG+ events near your stores](#55-upcoming-tcg-events-near-your-stores)
 - [56. Enter and withdraw TCG+ events from Timtapper](#56-enter-and-withdraw-tcg-events-from-timtapper)
 - [57. One rendered round for everything this run changed](#57-one-rendered-round-for-everything-this-run-changed)
+- [58. Finish the duplicate merge and the live follower's loose ends](#58-finish-the-duplicate-merge-and-the-live-followers-loose-ends)
 
 ## Adding an item
 
@@ -494,54 +494,6 @@ played. Imported rounds keep TCG+'s name, and the person can correct it.
 - [ ] An edited imported name survives a refresh.
 - [ ] Tests green on three targets.
 
-## 49. Merge duplicates already made, and Import all asks about likely ones
-
-**Why:** after item 48. The person already has duplicate pairs from 2.6.0 (one hand-made, one imported, same event),
-and Import all (`Importer::queue_unimported`, `crates/platform/tcg_importer/src/importer.rs`) would make new ones
-silently, since it runs without the person watching.
-**Status:** the storage core is in (`merge_into_manual`, with an undo snapshot of both events, tested); the event-menu
-merge, the tag, "Check these", the Import all change, their tests and docs are still to do.
-**Goal:** an imported event can be merged into its hand-made twin from the event's menu, and Import all sets aside
-the events that may already exist instead of copying them.
-
-### Behaviour
-- **Merge from the event:** an imported event's menu (the event screen's ⋮) gets **Merge with an event I added by
-  hand…**. It lists the same-day hand-made events (item 48's ranking) inline. Picking one runs item 48's link with the
-  imported event's stored data, then deletes the imported copy, in one transaction. The hand-made event keeps its id.
-  The same preview and Undo as item 48 (Undo brings back both events as they were).
-- **On the Events list**, an imported event and a hand-made event on the same day show a small "Possible duplicate"
-  tag on both cards. Tapping the tag opens the imported one's merge. The tag goes when they are merged, or with
-  "Not the same" in the merge list, which remembers the pair (a settings entry of the two ids).
-- **Import all:** an event with a same-day hand-made candidate is not imported. It is left in a "Check these" group at
-  the top of From TCG+, each with item 48's question. The run's progress line counts them ("3 to check").
-- Every string in en, es and gl.
-
-### Implementation
-1. Storage: `merge_into_manual(imported_id, manual_id)`, built on item 48's `link_imported_event` from the stored
-   imported event, plus the delete, in one transaction. The snapshot for Undo covers both events.
-2. `crates/ui/event`: the menu entry and the inline list. `crates/ui/events`: the tag (a same-day pair query, ignoring
-   remembered "not the same" pairs).
-3. Importer: `queue_unimported` keeps candidates' ids in a separate `to_check` list (saved like the queue), and
-   `RunView` gains the count. From TCG+ shows the group.
-4. Strings sorted by key; `metadata -m` on every edited file.
-
-### Tests
-- Storage: merge an existing pair (one event left, with the hand-made id, rounds converted, the copy deleted); Undo
-  brings both back.
-- Tag: shown for a same-day pair, not after "Not the same", not after a merge.
-- Import all: a candidate goes to `to_check`, not into the store; the count shows.
-- Rendered: the menu merge, the tag, the "Check these" group; three targets.
-
-### Docs
-- `docs/user-guide.md`: merging duplicates and the Import all check.
-- `CHANGELOG.md`: "Merge an imported event into the one you added by hand; Import all sets aside events you may
-  already have".
-
-### Done when
-- [ ] A 2.6.0 duplicate pair can be merged into one event from either card.
-- [ ] Import all creates no duplicates of same-day hand-made events; they wait in "Check these".
-- [ ] Tests green on three targets.
-
 ## 55. Upcoming TCG+ events near your stores
 
 **Why:** the user, 2026-12-22: "in fact, you should allow users to register to events, like another app does".
@@ -693,6 +645,8 @@ of items 34, 43, 36 and 53:
   WebView2, Android WebView and Edge;
 - 33 (account card): baselines `tcg-plus-settings-*` and `events-*` to redraw and look at;
 - 35 (kept list): no scroll-to-end rendered case (the fake needs more than 50 past events).
+- 49 (merge duplicates): no rendered case for the event-menu merge, the "Possible duplicate" tag or the "Check these"
+  group (same seeding helper as 48);
 
 Every later item merged in this run adds its own gaps here.
 **Goal:** every rendered case the merged items list exists and passes on Windows, web and Android, in light and dark,
@@ -707,3 +661,43 @@ with every changed baseline redrawn and looked at.
 
 ### Done when
 - [ ] Every listed rendered case exists; the three targets are green; every redrawn baseline was looked at.
+
+## 58. Finish the duplicate merge and the live follower's loose ends
+
+**Why:** items 49 and 52 landed with three gaps. Import all's progress line doesn't say how many events it set aside
+("3 to check"), so the person doesn't know the "Check these" group at the top of From TCG+ grew. A merge made from an
+event's ⋮ menu can only be undone from From TCG+, not from the event screen where it was made. The live follower's
+loop (`crates/ui/tcg_plus/src/follow.rs`, `LiveFollower`) has no test of its timing in action: only its pure
+`Schedule` is unit-tested, because the loop runs inside the Dioxus runtime.
+**Goal:** the run's line counts the set-aside events, Undo is offered where the merge was made, and the follower loop
+is tested with a fake clock.
+
+### Behaviour
+- Import all's progress line ends with "· N to check" (en/es/gl, plural-correct) when N > 0, and keeps it on its final
+  line.
+- After "Merge" in the event's ⋮ menu, the event screen shows an inline "Undo merge" until the person leaves the screen,
+  doing what From TCG+'s Undo does (both events back as they were).
+- The follower: imports today's entered events at start-up and every 15 minutes, follows a running event every 3
+  minutes, stops following an event once it is finished.
+
+### Implementation
+1. `crates/app/timtapper/src/tcg_plus/owner_jobs.rs` + `crates/ui/tcg_plus/src/labels.rs` (`progress_line`): carry the
+   check-list count in `RunView` and show it.
+2. `crates/ui/event` menu merge: keep the undo snapshot's handle on the screen and show the inline Undo (same port call
+   as From TCG+'s `undo_link`).
+3. Move the follower's decisions (what to read, when) out of the component into a plain driver that takes a clock and
+   the port, so the component only runs it; test the driver with a fake clock and a fake port.
+4. i18n en/es/gl sorted; `metadata -m` on edited files.
+
+### Tests
+- `labels` unit: the line with 0, 1 and 3 to check, in en/es/gl.
+- `ui/event` SSR: Undo shows after a menu merge and calls `undo_link`.
+- Follower driver: start-up import, the 15-minute and 3-minute cadences, stop at finished, a refused read logged and
+  retried at the next tick.
+
+### Docs
+- `docs/user-guide.md` (Import all, merge): the count and the Undo. Changelog: "Import all says how many events it set
+  aside to check, and a merge from an event's menu can be undone right there".
+
+### Done when
+- [ ] The count, the Undo and the driver tests are in and green; en/es/gl complete.
