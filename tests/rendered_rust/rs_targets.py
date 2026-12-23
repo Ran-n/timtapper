@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.832787
-Revised: 2026/12/21 21:22:28.718451
+Revised: 2026/12/23 02:12:50.227456
 
 The Rust app on each platform it ships to, behind one interface, so every rendered case runs on all of them:
 
@@ -24,6 +24,7 @@ from datetime import datetime
 from pathlib import Path
 
 from PIL import Image
+from playwright.sync_api import Error as PlaywrightError
 
 ROOT = Path(__file__).resolve().parents[2]
 DX_OUT = ROOT / "target" / "dx" / "timtapper" / "debug"
@@ -74,6 +75,7 @@ class Target:
 
     name = ""
     page = None
+    page_lost: str | None = None  # why the page closed under the driver; set once, then every call fails at once
 
     # ---- the driver ---------------------------------------------------------------
     def wait_ready(self) -> None:
@@ -93,7 +95,18 @@ class Target:
         raise DriverError(f"{self.name}: the app's driver never started ({last})")
 
     def call(self, cmd: str, **args):
-        reply = self.page.evaluate("c => window.timtapperDriver(c)", {"cmd": cmd, **args})
+        if self.page_lost is not None:  # fail at once: the page is gone and every later call would fail the same way
+            raise DriverError(f"{cmd}: {self.page_lost}")
+        try:
+            reply = self.page.evaluate("c => window.timtapperDriver(c)", {"cmd": cmd, **args})
+        except PlaywrightError as error:
+            if "has been closed" not in str(error):
+                raise
+            self.page_lost = (
+                f"the WebView's page closed under the driver ({error}); the app is no longer running on the phone "
+                "or its WebView was torn down; the cases after this one cannot run"
+            )
+            raise DriverError(f"{cmd}: {self.page_lost}") from error
         if not reply["ok"]:
             raise DriverError(f"{cmd}: {reply['error']}")
         return reply["result"]
