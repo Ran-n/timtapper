@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/23 00:50:35.970147
++ Revised: 	2026/12/23 01:41:25.159188
 -->
 
 # Development guide
@@ -1215,6 +1215,10 @@ on API 33+ only when the person turns live notices on; the API 24 minimum is kep
 The Windows toast test (`crates/platform/notify/tests/windows_toast.rs`) returns early when `GITHUB_ACTIONS` is
 set: GitHub's Windows runners run jobs as a service with no user desktop, where every toast is refused with "Element
 not found" (2.6.0's first release run). It runs on every developer machine.
+
+A Windows app id that no toast has registered yet answers "Element not found" to the notifier's setting check, while its first
+toast is accepted: `toast.rs` (`check_setting`) lets that through and leaves the verdict to `Show`. Only a refusal, or
+notifications switched off, fails before the toast.
 
 **Remembered e-mail.** Settings › Bandai TCG+ (signed in) has "Remember my e-mail on this device", off by default,
 kept in the setting `tcg_plus_remember_email`. The app's `RememberedEmail` (`crates/app/timtapper/src/tcg_plus/email.rs`)

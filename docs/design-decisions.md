@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:39:20.184435
-+ Revised: 	2026/12/10 22:02:01.748828
++ Revised: 	2026/12/23 01:41:25.131967
 -->
 
 # Design decisions
@@ -78,3 +78,11 @@ its own TODO item. These are the decisions it needed:
 - **Share cards never cut text with "…".** The Python cards ellipsize as a last resort; the Rust cards shrink, wrap
   and grow instead, as the project spec says.
 
+
+## 2026-12-23: a Windows app id is registered by its first toast
+
+- **The notifier's setting check does not gate a new app id.** Windows answers `Element not found` to
+  `ToastNotifier.Setting` for an app id it has no record of, and the record is made when a toast is accepted: `Show`
+  succeeds at once after the Start-menu shortcut is written, with or without a wait. Treating that answer as a refusal
+  made the first toast fail every time, for the test and the real app alike. The check now passes that one answer on to
+  `Show`, which still reports a real refusal; a setting of "off" still fails before the toast.

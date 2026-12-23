@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:43:41.963345
-+ Revised: 	2026/12/21 17:09:44.128433
++ Revised: 	2026/12/23 01:42:05.950124
 */
 
 //! Windows: a toast through `WinRT`, under the app id that the Start-menu shortcut carries (`shortcut.rs`).
 
 use windows::Data::Xml::Dom::XmlDocument;
 use windows::UI::Notifications::{NotificationSetting, ToastNotification, ToastNotificationManager, ToastNotifier};
-use windows::core::HSTRING;
+use windows::core::{HRESULT, HSTRING};
 
 use crate::NotifyError;
 use crate::policy::{Access, Identity};
@@ -54,19 +54,32 @@ pub fn clear(identity: Identity) -> Result<(), NotifyError> {
 
 /// Fails when Windows has the app's toasts off, so the caller reports it instead of a toast that never shows.
 fn ensure_enabled(notifier: &ToastNotifier) -> Result<(), NotifyError> {
-    let setting = notifier.Setting().map_err(|error| fail(&error))?;
-    if setting == NotificationSetting::Enabled {
-        Ok(())
-    } else {
-        Err(NotifyError::Failed(format!(
+    check_setting(notifier.Setting())
+}
+
+/// The decision on the platform's answer about the app's notifications. `NOT_REGISTERED_YET` means Windows has no
+/// record of the app id until its first toast is accepted (`Show` registers it), so that is not a refusal: `Show`
+/// decides, and a refused toast is reported there. Any other error, or a setting other than enabled, fails.
+fn check_setting(outcome: Result<NotificationSetting, windows::core::Error>) -> Result<(), NotifyError> {
+    match outcome {
+        Ok(NotificationSetting::Enabled) => Ok(()),
+        Ok(setting) => Err(NotifyError::Failed(format!(
             "Windows has notifications off for the app ({setting:?})"
-        )))
+        ))),
+        Err(error) if error.code() == NOT_REGISTERED_YET => {
+            tracing::debug!("the app id is not registered yet; its first toast registers it");
+            Ok(())
+        }
+        Err(error) => Err(fail(&error)),
     }
 }
 
 fn fail(error: &windows::core::Error) -> NotifyError {
     NotifyError::Failed(error.message())
 }
+
+/// The COM status Windows gives for an app id it has no record of ("Element not found"), before its first toast.
+const NOT_REGISTERED_YET: HRESULT = HRESULT(0x8007_0490_u32.cast_signed());
 
 /// The toast's XML: one visual with the title and the body, each escaped.
 #[must_use]
@@ -97,7 +110,28 @@ pub fn escape(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{escape, toast_xml};
+    use windows::UI::Notifications::NotificationSetting;
+
+    use windows::core::{Error, HRESULT};
+
+    use super::{NOT_REGISTERED_YET, check_setting, escape, toast_xml};
+    use crate::NotifyError;
+
+    #[test]
+    fn an_app_id_not_yet_registered_is_not_refused() {
+        assert!(check_setting(Ok(NotificationSetting::Enabled)).is_ok());
+        assert!(check_setting(Err(Error::from_hresult(NOT_REGISTERED_YET))).is_ok());
+    }
+
+    #[test]
+    fn notifications_switched_off_or_another_failure_are_refused() {
+        assert!(matches!(
+            check_setting(Ok(NotificationSetting::DisabledForApplication)),
+            Err(NotifyError::Failed(_))
+        ));
+        let refused = Error::from_hresult(HRESULT(0x8000_4005_u32.cast_signed()));
+        assert!(matches!(check_setting(Err(refused)), Err(NotifyError::Failed(_))));
+    }
 
     #[test]
     fn markup_characters_in_a_name_are_escaped() {
