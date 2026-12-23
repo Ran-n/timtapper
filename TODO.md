@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/23 01:00:50.625417
++ Revised: 	2026/12/23 01:57:35.588291
 -->
 
 # TODO
@@ -12,7 +12,7 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **16** | **2** |
+| **14** | **2** |
 
 Next item number: 58
 
@@ -28,9 +28,7 @@ Next item number: 58
 - [35. From TCG+ opens at once: the list is kept, shown page by page and refreshed behind it](#35-from-tcg-opens-at-once-the-list-is-kept-shown-page-by-page-and-refreshed-behind-it)
 - [37. Format stages: OP18.1 after a structure deck](#37-format-stages-op181-after-a-structure-deck)
 - [47. An opponent's name on rounds you add by hand](#47-an-opponents-name-on-rounds-you-add-by-hand)
-- [48. Importing a TCG+ event you already added by hand asks to merge them](#48-importing-a-tcg-event-you-already-added-by-hand-asks-to-merge-them)
 - [49. Merge duplicates already made, and Import all asks about likely ones](#49-merge-duplicates-already-made-and-import-all-asks-about-likely-ones)
-- [52. Today's TCG+ events are imported and followed by themselves](#52-todays-tcg-events-are-imported-and-followed-by-themselves)
 - [55. Upcoming TCG+ events near your stores](#55-upcoming-tcg-events-near-your-stores)
 - [56. Enter and withdraw TCG+ events from Timtapper](#56-enter-and-withdraw-tcg-events-from-timtapper)
 - [57. One rendered round for everything this run changed](#57-one-rendered-round-for-everything-this-run-changed)
@@ -570,106 +568,13 @@ played. Imported rounds keep TCG+'s name, and the person can correct it.
 - [ ] An edited imported name survives a refresh.
 - [ ] Tests green on three targets.
 
-## 48. Importing a TCG+ event you already added by hand asks to merge them
-
-**Why:** the user, 2026-12-22: "when i add an event from tcg+ that i already added by hand you didnt notice and just added
-it beside it. there should be a way you can add it". The importer looks events up only by their TCG+ id
-(`EventStore::event_by_tcg_plus_id`, `crates/model/events/src/store.rs`). A hand-made event has none, so
-`import_one` (`crates/platform/tcg_importer/src/importer.rs`) always calls `create_imported_event`, and the person ends
-up with two copies of one event, which counts every round twice in Stats. `merge_imported_event` refuses a manual
-event (`Refusal::NotFromTcgPlus`). Its round rule also keeps hand-made rounds and drops TCG+'s rounds with the same
-numbers (`docs/development.md`, "Store writes": "a known, rare limit"), so linking alone wouldn't bring in TCG+'s
-table, names and results.
-**Goal:** importing a TCG+ event that is probably already there by hand asks, in the user's words (same day): "you
-already added this event by hand, do you want to merge them?" **Merge** makes them one event with everything from both.
-**Keep both** stays possible.
-
-### Behaviour
-- **Likely matches:** hand-made events (no TCG+ id) on the same date as the TCG+ event. More than one on that day:
-  list them, best first. Rank by the name or notes containing the TCG+ series title or store (folded,
-  `crates/model/events/src/fold.rs`), then by round count closest to TCG+'s. None that day: import as today, no
-  question.
-- **The question** opens inline under the row on From TCG+ (no dialog, the app's inline pattern):
-  - "You already added this event by hand. Merge them?", then each candidate's name, date, leader and rounds count;
-  - **Merge** (the primary button) per candidate, **Keep both** and **Cancel**;
-  - a preview line per round that will change, e.g. "Round 3: yours says L, TCG+ says W; TCG+'s result will be used".
-- **Merge:** the hand-made event becomes the imported one. It keeps its id, so share images, filters and the
-  remembered open event still point at it. It gets the TCG+ id, and is then merged like an imported event:
-  - **event fields:** what the person filled stays theirs (it counts as a user edit, so a refresh never overwrites
-    it); fields they left empty take TCG+'s values (placement, players, store per item 42, set per item 36);
-  - **rounds** are matched by number:
-    - a hand-made round gets TCG+'s table, name and member number;
-    - it takes TCG+'s result where it has none;
-    - where both have a result and they differ, TCG+'s wins (the official one, as the preview said);
-    - the person's leader, dice, turn order and notes stay and count as user edits;
-    - the round becomes a TCG+ round, so the tags (item 41) show on TCG+'s values;
-  - TCG+ rounds the event lacks are added;
-  - hand-made rounds TCG+ doesn't have (an extra round typed by mistake, or a top cut TCG+ hasn't published) stay,
-    marked as the person's.
-- **Keep both:** imports as today (two events, on the person's own choice).
-- **Undo:** after a merge, a notice "Merged into <event>" with **Undo** for the notifier's time restores the hand-made event
-  as it was (a snapshot taken before the link) and drops the TCG+ id. Item 49's merge isn't a way back: Undo is.
-- Every string in en, es and gl.
-
-### Out of scope
-- Events already duplicated, and Import all (item 49).
-
-### Implementation
-1. `crates/model/events/src/store.rs`: `fn candidates_for(&self, date: &str) -> Result<Vec<Event>, StoreError>`
-   (hand-made events on that date) and `fn link_imported_event(&mut self, id: i64, incoming: &ImportedEvent) ->
-   Result<Event, StoreError>`. In storage (`crates/platform/storage/src/write_imported.rs`, a new
-   `link_imported.rs`), the link runs in one transaction:
-   - set `tcg_plus_event_id` and `source`;
-   - mark every event field the person filled as a user edit;
-   - convert matching rounds as above, with marks for the person's fields;
-   - write TCG+'s values where allowed;
-   - add the missing rounds.
-2. Ranking the candidates: a pure function in `crates/model/tcg_import` (`rank_candidates(&ImportedEvent, &[Event])`),
-   unit-tested.
-3. `crates/platform/tcg_importer/src/importer.rs`: `import_one` first maps the event, then asks the store for
-   candidates. With any, it answers `Imported::NeedsChoice { candidates, preview }` instead of creating. New calls:
-   `link(store, tcg_id, event_id)` and `import_new(store, tcg_id)`. Reuse the gathered event from the first call (keep
-   it in the importer for the choice, so no TCG+ call is repeated).
-4. The preview: a pure diff (`crates/model/tcg_import`, `link_preview(&Event, &ImportedEvent) -> Vec<Change>`), one
-   entry per round whose result differs or which is added.
-5. App wiring (`crates/app/timtapper/src/tcg_plus/owner.rs`, `port.rs`) and UI (`crates/ui/tcg_plus/src/rows.rs`: the
-   inline question; the Undo notice through the notifier). Undo keeps the snapshot (`Event` before the link) in memory
-   until the notice closes and restores it through the store (`restore_event_snapshot`, a new store call in one
-   transaction).
-6. Strings in en, es and gl, sorted by key. `metadata -m` on every edited file; clippy, fmt and wasm check clean.
-
-### Tests
-- Ranking: same-day only; the name and store match ranks first; ties by round count.
-- Preview: differing results, added rounds, nothing to show.
-- Storage link:
-  - fields kept and marked;
-  - empty fields filled;
-  - rounds converted with marks;
-  - TCG+'s result wins a conflict;
-  - extra hand-made rounds kept;
-  - the id unchanged;
-  - a later refresh writes nothing the person had.
-- Undo restores the exact snapshot (equal `Event`, no TCG+ id).
-- Importer: a candidate makes `NeedsChoice` with no store write; `link` and `import_new` make no extra TCG+ calls.
-- Rendered (`test_rs_tcg_plus.py`): import an event that matches a hand-made one, see the question and preview, Merge,
-  see one event with tags, then Undo; Keep both; three targets, light and dark.
-
-### Docs
-- `docs/user-guide.md` (Bandai TCG+): merging with a hand-made event, what is kept, TCG+'s result winning, Undo.
-- `docs/development.md` "Store writes": the link and its rules (replacing the "known, rare limit" note for linked
-  events).
-- `CHANGELOG.md`: "Importing a TCG+ event you already added by hand asks whether to merge it into that one instead of making a copy".
-
-### Done when
-- [ ] Importing a TCG+ event with a same-day hand-made one asks "Merge them?", previews, and merges into one event.
-- [ ] Stats count the merged event once; Undo restores the hand-made one exactly.
-- [ ] Tests green on three targets.
-
 ## 49. Merge duplicates already made, and Import all asks about likely ones
 
 **Why:** after item 48. The person already has duplicate pairs from 2.6.0 (one hand-made, one imported, same event),
 and Import all (`Importer::queue_unimported`, `crates/platform/tcg_importer/src/importer.rs`) would make new ones
 silently, since it runs without the person watching.
+**Status:** the storage core is in (`merge_into_manual`, with an undo snapshot of both events, tested); the event-menu
+merge, the tag, "Check these", the Import all change, their tests and docs are still to do.
 **Goal:** an imported event can be merged into its hand-made twin from the event's menu, and Import all sets aside
 the events that may already exist instead of copying them.
 
@@ -709,83 +614,6 @@ the events that may already exist instead of copying them.
 ### Done when
 - [ ] A 2.6.0 duplicate pair can be merged into one event from either card.
 - [ ] Import all creates no duplicates of same-day hand-made events; they wait in "Check these".
-- [ ] Tests green on three targets.
-
-## 52. Today's TCG+ events are imported and followed by themselves
-
-**Why:** the user, 2026-12-22: "also, what about live events, not only past ones, what do we do there?". In 2.6.0 the
-live follow-up runs only when the person has imported the event by hand (From TCG+ › Import) **and** keeps that
-event's screen open. `LiveWatch` (`crates/ui/tcg_plus/src/live.rs`) is mounted by the event screen and checks every
-`LIVE_EVERY` (3 min) only while `running_today`. On an event day, the person has to remember to import and to leave
-the screen open, or they get no pairing or end notices. The user's first ask for the TCG+ link was that "events
-automatically being able to be added". Do this after items 34 (urgent calls aren't stuck behind a run) and 41 (dice
-don't freeze results), which a live event needs. Item 31 (checking at a real event) is best done with this in place.
-**Goal:** on an event day, with Timtapper open anywhere (any screen, or in the background on Windows), the person's
-entered TCG+ events for today are imported by themselves and followed every three minutes until they end. Pairings
-and the end come as notices, as today.
-
-### Behaviour
-- **Finding today's events:** while signed in, at start-up and then every 15 minutes, the app reads TCG+'s entered
-  events (tab 1, `EventTab::Entered`, one page, which is the first call of the listing). Any event whose start is today
-  (local day) and isn't stored is imported. One that may duplicate a hand-made event is not imported but asked about,
-  with a notice "Your TCG+ event today may already be here: merge?" (item 48's question).
-- **Following:** every stored TCG+ event running today is checked every `LIVE_EVERY` by an app-level watcher, whatever
-  screen is open. The event screen's `LiveWatch` stops checking itself. It shows the same state, so there is never a
-  second check of the same event.
-- **Notices:** as today (paired with table and opponent; ended with your finish), in the app, and as system
-  notifications with live notices on when the app isn't in front. Each round's notice is posted once, even after a
-  restart (remember the last round announced per event in settings).
-- **Ends:** when TCG+ has the final results (item 40 finishes the event), following stops.
-- **Android:** the watcher runs while the app process lives. When Android stops the app in the background, notices
-  stop until the app is opened again. Say so in Settings › Bandai TCG+ ("Keep Timtapper open during an event for live
-  notices"). A foreground service isn't part of this item (it needs a persistent notification and a permission; a
-  later idea if the user wants it).
-- **Windows:** the app minimised or behind other windows keeps following.
-- **Pacing:** every call goes through the owner and its pacer, as the urgent lane (item 34). A 15-minute check makes
-  one call; each followed event makes its usual refresh calls.
-- **Signed out or expired:** nothing runs. An expiry shows the usual "sign in again" line once.
-
-### Out of scope
-- A foreground service for Android.
-- Entering results on TCG+ (Timtapper only reads).
-
-### Implementation
-1. `crates/app/timtapper/src/tcg_plus/live.rs`: an app-level `LiveFollower` started with the owner (`setup.rs`). It
-   holds a timer for the 15-minute entered-events check and one per followed event, every `LIVE_EVERY`. It is built
-   from the existing `watch`/`post` logic moved out of `crates/ui/tcg_plus/src/live.rs`.
-2. `crates/platform/tcg_importer`: `entered_today(tcg, today) -> Vec<EventSummary>` (one page of tab 1, filtered by
-   local day).
-3. Auto-import through the owner's `ImportOne` with item 48's candidate check. A candidate posts the merge question as
-   a notice whose action opens From TCG+ at that row.
-4. `crates/ui/tcg_plus/src/live.rs`: the event screen reads the follower's state (last check time, "Following live")
-   instead of running its own timer.
-5. Persist the last announced round per event (settings key `tcg_plus_announced`, a small JSON map pruned to the last
-   10 events).
-6. Strings: "Following live", the Android sentence, the merge notice; in en, es and gl, sorted by key.
-7. `metadata -m` on every edited file; clippy, fmt and wasm check clean.
-
-### Tests
-- Owner/follower tests with the fake TCG+ and a fake clock:
-  - an entered event today is imported at start-up;
-  - one tomorrow isn't;
-  - a stored running event is checked every three minutes with no event screen open;
-  - the check stops when it finishes;
-  - a round is announced once across a restart;
-  - a same-day hand-made candidate gives the merge notice, not an import.
-- The event screen shows "Following live" and starts no timer of its own (no extra calls).
-- Rendered (`test_rs_tcg_plus_live.py`): with the app on the Stats tab, the fake pairs round 1 and the notice appears;
-  Windows, web (no system notice), Android.
-
-### Docs
-- `docs/user-guide.md` (Bandai TCG+): today's events are imported and followed by themselves; keep the app open on
-  Android.
-- `docs/development.md`: the follower, its timers and its calls.
-- `CHANGELOG.md`: "On an event day, your TCG+ events are imported and followed by themselves, with notices for each
-  pairing and your finish, from any screen".
-
-### Done when
-- [ ] With the app open on any screen, an entered event today is imported and its pairings are announced.
-- [ ] No duplicate checks; notices once each; follows stop at the end.
 - [ ] Tests green on three targets.
 
 ## 55. Upcoming TCG+ events near your stores
@@ -929,6 +757,16 @@ of items 34, 43, 36 and 53:
 - 53 (short names): no rendered test;
 - 34 (import feedback): only some of its rendered cases were written;
 - 43 (standings names): its rendered test covers only the dark theme.
+
+- 48 (merge question on import): no rendered case; the harness needs a helper that seeds a hand-made event;
+- 52 (today's events followed by themselves): no rendered case in `test_rs_tcg_plus_live.py`, no owner-level
+  fake-clock test of the follower loop (only its `Schedule` is unit-tested), and the Android Settings sentence about
+  the follower is missing (`docs/user-guide.md` and the Settings note);
+- 45 (opponent's name leads the round): no rendered case with a long fake name (add one to the fake TCG+ fixtures);
+- 51 (themed dropdowns): new baselines `dropdown-open-light` / `-dark` to look at; the popover is unchecked on
+  WebView2, Android WebView and Edge;
+- 33 (account card): baselines `tcg-plus-settings-*` and `events-*` to redraw and look at;
+- 35 (kept list): no scroll-to-end rendered case (the fake needs more than 50 past events).
 
 Every later item merged in this run adds its own gaps here.
 **Goal:** every rendered case the merged items list exists and passes on Windows, web and Android, in light and dark,
