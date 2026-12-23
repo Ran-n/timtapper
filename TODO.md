@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/23 03:59:18.716695
++ Revised: 	2026/12/23 04:40:02.811181
 -->
 
 # TODO
@@ -12,7 +12,7 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **12** | **2** |
+| **11** | **2** |
 
 Next item number: 59
 
@@ -26,7 +26,6 @@ Next item number: 59
 - [30. New leaders added by a daily job](#30-new-leaders-added-by-a-daily-job)
 - [31. Check the TCG+ live follow-up at a real event](#31-check-the-tcg-live-follow-up-at-a-real-event)
 - [37. Format stages: OP18.1 after a structure deck](#37-format-stages-op181-after-a-structure-deck)
-- [47. An opponent's name on rounds you add by hand](#47-an-opponents-name-on-rounds-you-add-by-hand)
 - [56. Enter and withdraw TCG+ events from Timtapper](#56-enter-and-withdraw-tcg-events-from-timtapper)
 - [57. One rendered round for everything this run changed](#57-one-rendered-round-for-everything-this-run-changed)
 - [58. Finish the duplicate merge and the live follower's loose ends](#58-finish-the-duplicate-merge-and-the-live-followers-loose-ends)
@@ -451,48 +450,6 @@ filters can pick one stage or the whole set.
 - [ ] The filters pick a stage or the whole set, and old saved filters still work.
 - [ ] Tests green on all three targets.
 
-## 47. An opponent's name on rounds you add by hand
-
-**Why:** after item 46. Only imported rounds have an opponent's name (`opponent_name`, set by the import). A round added
-by hand has none, so the Opponents stats would show only TCG+ events. The round editor
-(`RoundEditors` in `crates/ui/event/src/round_tile.rs`) has no field for it.
-**Goal:** any round can carry the opponent's name, typed in the round's editor with suggestions from people you've
-played. Imported rounds keep TCG+'s name, and the person can correct it.
-
-### Behaviour
-- **The round editor** gets an "Opponent's name" text field (optional, at most 120 characters, edited inline like the
-  notes). Suggestions while typing come from names already stored, most played first, folded the same way as item 46,
-  so "alex" offers "Alex Tester".
-- **Imported rounds:** the field shows TCG+'s name with its TCG+ tag (item 41). Editing it is a user edit
-  (`RoundField::OpponentName`, new) that a refresh never overwrites. The member number stays TCG+'s and isn't shown in
-  the editor.
-- **The round head** (item 45's layout) shows a typed name the same way as an imported one.
-- **Backups** already carry `opponent_name`; check that a hand-typed name round-trips.
-- Every string in en, es and gl.
-
-### Implementation
-1. `crates/model/events`: `RoundChange.opponent_name`; `RoundField::OpponentName` (`"opponent_name"`). Storage
-   `write_round.rs` writes it and marks it on imported rounds. `write_imported_rounds.rs` skips a marked name.
-2. `crates/ui/event`: the field in the round editor, using the text-edit pattern of the notes (`edits/text*`), plus a
-   suggestions query (`distinct opponent_name ... order by count desc limit 8`).
-3. Item 45's head reads `opponent_name` whatever the round's source.
-4. Strings ("Opponent's name") sorted by key; `metadata -m` on every edited file.
-
-### Tests
-- Storage: a typed name saves; on an imported round it marks the field and survives a refresh.
-- UI: the field, suggestions order and folding, the head shows a typed name.
-- Backup round trip of a typed name.
-- Rendered: the editor with the field and the suggestions, three targets.
-
-### Docs
-- `docs/user-guide.md` (Rounds): the opponent's name field and that it feeds Stats › Opponents.
-- `CHANGELOG.md`: "Rounds you add by hand can carry the opponent's name, with suggestions".
-
-### Done when
-- [ ] A hand-made round with a name shows in Stats › Opponents.
-- [ ] An edited imported name survives a refresh.
-- [ ] Tests green on three targets.
-
 ## 56. Enter and withdraw TCG+ events from Timtapper
 
 **Why:** the user, 2026-12-22: "in fact, you should allow users to register to events, like another app does". After
@@ -588,6 +545,8 @@ of items 34, 43, 36 and 53:
   group (same seeding helper as 48);
 - 55 (upcoming events): `test_rs_tcg_plus_upcoming.py` written, not run; no owner test against the fake TCG+ for the
   Upcoming command; the wasm check of the web build (needs the NDK clang, see `docs/development.md`).
+- 47 (opponent's name by hand): no rendered case for the field and its suggestions on the three targets; the
+  browser's own datalist filter is not accent-insensitive ("alvarez" may hide "Álvarez"), check how it looks.
 
 Every later item merged in this run adds its own gaps here.
 **Goal:** every rendered case the merged items list exists and passes on Windows, web and Android, in light and dark,
