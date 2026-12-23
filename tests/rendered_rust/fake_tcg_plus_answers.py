@@ -115,7 +115,10 @@ ROUTES = (
     (r"/api/user/ranking/event_result/(\d+)", lambda event_id, query: fixture_json("event_result.json")),
     (r"/api/user/event/deck/(\d+)", lambda event_id, query: fixture_json("deck_none.json")),
     # the entry (item 56): the questions before it, and the public master data its app version comes from
-    (r"/api/user/event/(\d+)/before_application_questionnaire", lambda event_id, query: fixture_json("questionnaire.json")),
+    (
+        r"/api/user/event/(\d+)/before_application_questionnaire",
+        lambda event_id, query: fixture_json("questionnaire.json"),
+    ),
     ("/masterdata", lambda event_id, query: fixture_json("masterdata.json")),
 )
 

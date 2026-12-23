@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/23 08:00:00.000000
-Revised: 2026/12/23 08:00:00.000000
+Revised: 2026/12/23 08:27:44.119920
 
 Entering and withdrawing (item 56), rendered against the local fake of TCG+ (fake_tcg_plus.py), never the real site: the
 questions open under an Upcoming row, the answers are sent once and TCG+'s answer shows in words, and a withdrawal asks
@@ -15,8 +15,6 @@ import json
 import pytest
 from playwright.sync_api import expect
 from tcg_plus_support import PLAYED, check, import_row, open_list, sign_in
-from tcg_plus_fixtures import fake, tcg  # noqa: F401 (the TCG+ flows' fixtures)
-
 
 pytestmark = pytest.mark.snapshot
 
@@ -43,14 +41,14 @@ def test_enter_answers_the_questions_and_says_youre_in(tcg, fake, tmp_path, mode
     check(tcg, f"tcg-plus-entry-questions-{label}", tmp_path)
     tcg.page.locator("[data-testid=tcg-plus-enter]").click()
     expect(tcg.page.locator("[data-testid=tcg-plus-entry-result]")).to_have_text("You're in.")
-    (path, body), = sent_writes(fake, "POST")
+    ((path, body),) = sent_writes(fake, "POST")
     assert path.startswith("/api/user/event/apply/"), path
     items = json.loads(body)["questionnaire_items"]
     assert [item["answer"] for item in items] == ["Friend", "Fake answer"], items
 
 
 def test_a_full_event_says_the_waiting_list(tcg, fake, tmp_path):
-    fake.answer_write("POST", "*", 200, json.dumps({"success": {"team_status": "alternate winning"}}))
+    fake.answer_write("POST", "*", status=200, body=json.dumps({"success": {"team_status": "alternate winning"}}))
     open_upcoming(tcg)
     tcg.page.locator("[data-testid=tcg-plus-enter-open]").first.click()
     expect(tcg.page.locator("[data-testid=tcg-plus-entry-question]").first).to_be_visible()
@@ -60,7 +58,7 @@ def test_a_full_event_says_the_waiting_list(tcg, fake, tmp_path):
 
 
 def test_withdraw_asks_first_and_then_says_withdrawn(tcg, fake, tmp_path):
-    fake.answer_write("DELETE", "*", 200, json.dumps({"success": {}}))
+    fake.answer_write("DELETE", "*", status=200, body=json.dumps({"success": {}}))
     open_upcoming(tcg)
     tcg.page.locator("[data-testid=tcg-plus-withdraw]").first.click()
     expect(tcg.page.locator("[data-testid=tcg-plus-withdraw-confirm]")).to_be_visible()

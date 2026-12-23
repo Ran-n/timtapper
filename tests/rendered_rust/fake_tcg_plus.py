@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:00:00.000000
-Revised: 2026/12/23 08:26:18.054856
+Revised: 2026/12/23 08:27:44.090981
 
 A local fake of Bandai TCG+'s player API for the driven builds' rendered tests. It serves anonymised answers (the client
 crate's fixtures: fake names such as "Player A", fake member numbers, fixed past dates), in the shapes TCG+ sends them,
@@ -82,13 +82,16 @@ class TcgPlusFake:
         """The next `times` calls to `path` get TCG+'s firewall page (a plain 403), then answers return."""
         self.blocks[path] = times
 
-    def answer_write(self, method: str, path: str, status: int, body: str) -> None:
+    def answer_write(self, method: str, path: str, *, status: int, body: str) -> None:
         """The next answer to `method` `path` (an entry or a withdrawal), whatever the fake would otherwise say."""
         # path "*" answers every path of that method
         self.write_answers[(method, path)] = (status, body)
 
-    def reply(self, target: str, user_agent: str, token: str, method: str = "GET", body: str = "") -> tuple[int, str]:
+    def reply(self, method: str, target: str, *, headers, body: str = "") -> tuple[int, str]:
+        """The fake's answer to a call: `headers` carry the browser-style User-Agent and the session token."""
         url = urlsplit(target)
+        user_agent = headers.get("User-Agent", "")
+        token = headers.get("X-Authentication", "")
         with self._lock:
             self.calls.append(url.path)
             if method != "GET":
@@ -164,13 +167,7 @@ class TcgPlusFake:
                 return self.rfile.read(length).decode("utf-8") if length else ""
 
             def _send(self, method: str, request_body: str) -> None:
-                status, text = fake.reply(
-                    self.path,
-                    self.headers.get("User-Agent", ""),
-                    self.headers.get("X-Authentication", ""),
-                    method,
-                    request_body,
-                )
+                status, text = fake.reply(method, self.path, headers=self.headers, body=request_body)
                 body = text.encode("utf-8")
                 kind = "text/html" if text.startswith("<") else "application/json"
                 self.send_response(status)
