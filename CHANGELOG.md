@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/23 01:41:25.104140
++ Revised: 	2026/12/23 03:25:51.171552
 -->
 
 # Changelog
@@ -28,6 +28,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Changed
 
 - Imported rounds lead with the opponent's name; the table is a small detail under it, and the separate line at the bottom of the round is gone.
+- The live follower's timing (the entered read every 15 minutes, each running event every 3) is decided in one place and tested with a fake clock. Nothing changes for you.
 
 ### Fixed
 

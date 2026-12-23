@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.172109
-+ Revised: 	2026/12/23 03:06:42.833636
++ Revised: 	2026/12/23 03:25:38.554367
 */
 
 //! The Bandai TCG+ screens (TODO 46, step 8): the Settings section, Events › "From TCG+" (the list and the import
@@ -9,6 +9,7 @@
 //! [`TcgPlusPort`]; without one (the web) nothing shows.
 
 mod account;
+mod driver;
 mod entry;
 mod follow;
 mod front_override;
