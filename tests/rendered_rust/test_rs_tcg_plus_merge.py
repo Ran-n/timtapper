@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/23 09:00:00.000000
-Revised: 2026/12/23 08:26:42.186812
+Revised: 2026/12/23 08:27:58.557592
 
 The duplicate-event flows of Bandai TCG+ as rendered (TODO 48, 49, 57): an import that matches an event the person
 added by hand asks first (the question, the preview, Merge, Keep both, Cancel); a merge from an event's menu; the
@@ -134,6 +134,9 @@ def test_import_all_sets_a_same_day_match_aside_under_check_these(tcg, fake, tmp
     check_group.wait_for(state="visible")
     tcg.page.wait_for_selector("[data-testid=tcg-plus-cancel]", state="detached")
     assert TITLES[PLAYED] in check_group.inner_text(), check_group.inner_text()
+    # the run's line says how many it set aside, on its final line
+    progress = tcg.page.locator("[data-testid=tcg-plus-progress]").inner_text()
+    assert progress.rstrip().endswith("1 to check"), progress
     # the candidate is not in the store: the other two events were imported, on top of the demos and the one by hand
     assert events_count(tcg) == DEMO_EVENTS + 1 + 2, events_count(tcg)
     check(tcg, "tcg-plus-check-these-dark", tmp_path)
