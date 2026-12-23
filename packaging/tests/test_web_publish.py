@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/10 21:24:55.356270
-Revised: 2026/12/23 23:21:06.899239
+Revised: 2026/12/23 23:29:32.420260
 
 packaging/web/publish.py: each remote's `pages` branch gets its host's site as one commit, prepared for the host
 (GitHub's domain), and a site of another version is refused before anything is pushed. Pushed to
@@ -36,7 +36,7 @@ def built_site(folder: Path, version: str) -> Path:
 
 @pytest.fixture
 def repo(tmp_path, monkeypatch) -> Path:
-    """A working repository whose `github` and `codeberg` remotes are bare repositories. Its commits get a
+    """A working repository whose `github` and `mirror` remotes are bare repositories. Its commits get a
     test identity: a CI runner has no git user."""
     for who in ("AUTHOR", "COMMITTER"):
         monkeypatch.setenv(f"GIT_{who}_NAME", "timtapper tests")
@@ -44,7 +44,7 @@ def repo(tmp_path, monkeypatch) -> Path:
     work = tmp_path / "work"
     work.mkdir()
     git(work, "init", "-q")
-    for name in ("github", "codeberg"):
+    for name in ("github", "mirror"):
         bare = tmp_path / f"{name}.git"
         git(tmp_path, "init", "-q", "--bare", str(bare))
         git(work, "remote", "add", name, str(bare))
@@ -59,24 +59,24 @@ def test_each_host_gets_its_site_prepared_for_it_as_one_commit(repo, tmp_path):
     root_site, site = built_site(tmp_path / "root", "2.0.0"), built_site(tmp_path / "site", "2.0.0")
     hosts = {
         "github": publish.PagesHost(root_site, domain="timtapper.breren.com"),
-        "codeberg": publish.PagesHost(site),
+        "mirror": publish.PagesHost(site),
     }
     publish.publish("2.0.0", hosts, repo)
     assert pages_files(tmp_path, "github") == ["CNAME", "index.html", "sw.js"]
     assert git(tmp_path / "github.git", "show", "pages:CNAME") == "timtapper.breren.com"
-    assert pages_files(tmp_path, "codeberg") == ["index.html", "sw.js"]
-    for remote in ("github", "codeberg"):
+    assert pages_files(tmp_path, "mirror") == ["index.html", "sw.js"]
+    for remote in ("github", "mirror"):
         assert git(tmp_path / f"{remote}.git", "log", "--format=%s", "pages") == "[B] web 2.0.0"
 
 
 def test_a_site_of_another_version_is_refused_before_anything_is_pushed(repo, tmp_path):
     hosts = {
-        "codeberg": publish.PagesHost(built_site(tmp_path / "site", "2.0.0")),
+        "mirror": publish.PagesHost(built_site(tmp_path / "site", "2.0.0")),
         "github": publish.PagesHost(built_site(tmp_path / "root", "1.9.9"), domain="timtapper.breren.com"),
     }
     with pytest.raises(publish.PublishError, match="is version 1.9.9, not 2.0.0"):
         publish.publish("2.0.0", hosts, repo)
-    assert git(tmp_path / "codeberg.git", "branch", "--list") == ""
+    assert git(tmp_path / "mirror.git", "branch", "--list") == ""
 
 
 def test_a_missing_site_says_to_build_it(tmp_path):
@@ -84,17 +84,15 @@ def test_a_missing_site_says_to_build_it(tmp_path):
         publish.site_version(tmp_path / "nothing")
 
 
-def test_the_hosts_are_github_at_the_domain_root_and_codeberg_under_timtapper():
+def test_the_only_host_is_github_at_the_domain_root():
     assert publish.PAGES_HOSTS["github"].site == publish.ROOT_SITE
     assert publish.PAGES_HOSTS["github"].domain == "timtapper.breren.com"
-    assert publish.PAGES_HOSTS["codeberg"].site == publish.SITE
-    assert publish.PAGES_HOSTS["codeberg"].domain is None
-    assert set(publish.PAGES_HOSTS) == {"github", "codeberg"}  # GitLab Pages needs a pipeline: none runs there
+    assert set(publish.PAGES_HOSTS) == {"github"}  # GitLab Pages needs a pipeline: none runs there
 
 
 def test_the_command_reports_a_refusal_and_fails(monkeypatch, tmp_path):
-    monkeypatch.setitem(publish.PAGES_HOSTS, "codeberg", publish.PagesHost(tmp_path / "nothing"))
+    monkeypatch.setitem(publish.PAGES_HOSTS, "github", publish.PagesHost(tmp_path / "nothing"))
     git = []
     monkeypatch.setattr(publish, "_git", lambda cwd, *args: git.append(args) or "")  # this runs in the real repository
-    assert publish.main(["2.0.0", "--remote", "codeberg"]) == 1
+    assert publish.main(["2.0.0", "--remote", "github"]) == 1
     assert not any(args[0] == "push" for args in git)

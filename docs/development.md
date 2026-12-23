@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/23 23:26:30.683829
++ Revised: 	2026/12/23 23:29:32.260039
 -->
 
 # Development guide
@@ -16,11 +16,10 @@ Building, testing and releasing Timtapper on every platform. New here? Get the c
 
 ## Get the code
 
-| Forge    | HTTPS                                        | SSH                                    |
-|----------|----------------------------------------------|----------------------------------------|
-| GitHub   | `https://github.com/Ran-n/timtapper.git`     | `git@github.com:Ran-n/timtapper.git`   |
-| GitLab   | `https://gitlab.com/Ran-n/timtapper.git`     | `git@gitlab.com:Ran-n/timtapper.git`   |
-| Codeberg | `https://codeberg.org/ran-n/timtapper.git`   | `git@codeberg.org:ran-n/timtapper.git` |
+| Forge  | HTTPS                                    | SSH                                  |
+|--------|------------------------------------------|--------------------------------------|
+| GitHub | `https://github.com/Ran-n/timtapper.git` | `git@github.com:Ran-n/timtapper.git` |
+| GitLab | `https://gitlab.com/Ran-n/timtapper.git` | `git@gitlab.com:Ran-n/timtapper.git` |
 
 Up to 1.5.0 the app was written in Python with Flet; that tree is in the history (tag `v1.5.0`), and
 [design-decisions.md](design-decisions.md) says why it was rewritten.
@@ -534,8 +533,8 @@ here were CRLF on disk, unnoticed by `git status`, and four stylesheets got othe
 
 **The web release** (`packaging/web/build.py`): dx's web build with the size profile `web-release` (`opt-level =
 "z"`) and no debug symbols, the asset paths Dioxus keeps in the wasm scrubbed (`release_env.scrub`) before anything is
-compressed, brotli and gzip copies beside every file that compresses (Codeberg Pages serves them;
-GitHub Pages compresses by itself), and a service worker (`packaging/web/sw.js`, registered by `register.js` once the
+compressed, brotli and gzip copies beside every file that compresses (for a host that serves
+them; GitHub Pages compresses by itself), and a service worker (`packaging/web/sw.js`, registered by `register.js` once the
 first screen is drawn) that keeps the build for repeat and offline visits. A new release's worker installs on a visit
 and takes over on the next one, which reloads once. It sits where the Python site's did, with the same cache prefix and
 "activate" message, and drops the Python app's own cache, so Python visitors move over like to any new build; the data
@@ -639,8 +638,7 @@ and drafts the release `Timtapper X.Y.Z` with that section as its text. The rele
 never go to CI, so the maintainer does the rest, from the tag's checkout, in this order (`X.Y.Z` is the version):
 
 ```sh
-# 1. the site to publish, under both bases; neither touches dist/, where a local zip would replace the attested one
-uv run python packaging/web/build.py --site-only
+# 1. the site to publish; it doesn't touch dist/, where a local zip would replace the attested one
 uv run python packaging/web/build.py --root
 # 2. CI's Windows and web files, checked, then signed
 gh release download vX.Y.Z --dir dist -p "timtapper-X.Y.Z-web.zip*" -p "timtapper-X.Y.Z-windows-*"
@@ -666,10 +664,8 @@ uv run python packaging/web/publish.py X.Y.Z
 GitLab runs nothing: the checks run on the PC before every push to `main`, and on GitHub for version tags, pull requests
 and by hand (`gh workflow run ci.yml --ref <branch>`). GitLab's free compute minutes (400 a month for the whole account)
 ran out twice in December 2026, and GitLab Pages needs them, so the copy of the site at ran-n.gitlab.io/timtapper stays
-online as it was and no longer updates. Codeberg
-mirrors the code and serves the site from its `pages` branch, which `packaging/web/publish.py` pushes with each
-release; it has no CI (its runners stop at 10 minutes) and no releases since 1.5.0, so the README doesn't send anyone
-there for a download.
+online as it was and no longer updates. Codeberg was dropped on 2026-12-23: its copy of the code and the site stays there
+as it was, and nothing is pushed to it.
 
 If Play Protect blocks a release as harmful (2.2.0's APK showed "Harmful app blocked" on 2026-12-14, same key, file
 and permissions as 2.1.0; 2.5.1's universal APK did on 2026-12-21, opened from the phone's Downloads, with only "Got
@@ -981,8 +977,8 @@ python packaging/screenshots.py
 
 Writes `assets/screenshots/<screen>.svg` from the reviewed Android baselines (`tests/rendered_rust/baselines/android/`,
 listed in the script's `SHOTS`): each SVG holds the light and the dark capture, scaled to 540 px wide and reduced to
-256 colours, and shows the one the reader's colour scheme asks for, on GitHub, GitLab and Codeberg alike (a
-`<picture>` would show only the light one on the last two). Run it after updating those baselines:
+256 colours, and shows the one the reader's colour scheme asks for, on GitHub and GitLab alike (a `<picture>`
+would show only the light one on GitLab). Run it after updating those baselines:
 `packaging/tests/test_screenshots.py` fails while an SVG shows other pixels than its baselines. The SVGs are marked `-diff`
 in `.gitattributes`.
 

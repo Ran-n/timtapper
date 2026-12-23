@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 08:35:23.251793
-#+ Revised: 	2026/12/20 02:24:02.060778
+#+ Revised: 	2026/12/23 23:29:32.211182
 # ------------------------------------------------------------------------------
 
 # dx's settings for every target. The Android id and the Windows data folder are the Python (Flet) app's, so an
@@ -12,7 +12,7 @@ asset_dir = "assets"
 
 [web.app]
 title = "timtapper"
-# GitHub Pages and Codeberg Pages serve the site under /timtapper, as the Python web build
+# the release zip's site sits under /timtapper, as the Python web build's did
 base_path = "timtapper"
 
 [bundle]

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/23 23:21:06.742822
++ Revised: 	2026/12/23 23:29:32.302642
 -->
 
 # User guide
@@ -297,10 +297,9 @@ once, so the banner offers the version that can open it.
 
 ## In the browser
 
-The same app runs in any modern browser at [timtapper.breren.com](https://timtapper.breren.com/) (mirror:
-[ran-n.codeberg.page/timtapper](https://ran-n.codeberg.page/timtapper/)), iPhones included. The old copy at
-ran-n.gitlab.io/timtapper no longer updates: if your events are there, export a backup and import it here. Nothing is sent anywhere:
-the app runs in the page itself.
+The same app runs in any modern browser at [timtapper.breren.com](https://timtapper.breren.com/), iPhones
+included. Nothing is sent anywhere: the app runs in the page itself. The old copies at ran-n.codeberg.page/timtapper and
+ran-n.gitlab.io/timtapper no longer update: if your events are there, export a backup and import it here.
 
 - **Your data stays in that browser.** Events are saved to the browser's storage after every change and come back on
   the next visit. Clearing the site's data, or a private window, deletes them: export a backup now and then. If the
@@ -369,6 +368,6 @@ it never holds what you typed, nor your account name.
 
 ## Help
 
-Report a problem or ask a question on [GitHub](https://github.com/Ran-n/timtapper/issues),
-[GitLab](https://gitlab.com/Ran-n/timtapper/-/issues) or [Codeberg](https://codeberg.org/ran-n/timtapper/issues);
+Report a problem or ask a question on [GitHub](https://github.com/Ran-n/timtapper/issues) or
+[GitLab](https://gitlab.com/Ran-n/timtapper/-/issues);
 [CONTRIBUTING.md](../CONTRIBUTING.md#reporting-bugs) says what to include. **Settings › About** links there too.

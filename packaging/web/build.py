@@ -2,12 +2,12 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:36:35.614171
-Revised: 2026/12/20 17:15:21.426613
+Revised: 2026/12/23 23:29:32.496734
 
 Build the web release: `dx build` for the web with the release environment (packaging/release_env.py), the asset
 paths Dioxus keeps scrubbed, the app's icon for the tab and the home screen, a service worker that keeps the build
-for repeat and offline visits (sw.js, register.js), brotli and gzip copies beside every file that compresses (GitLab
-Pages and Codeberg Pages serve them), and `timtapper-<version>-web.zip` with its `.b3` and `.minisig`, checked to
+for repeat and offline visits (sw.js, register.js), brotli and gzip copies beside every file that compresses (for
+a host that serves them), and `timtapper-<version>-web.zip` with its `.b3` and `.minisig`, checked to
 name nobody.
 
 The site lives under /timtapper/ (Dioxus.toml's base_path), as the Python web build did, and its worker sits where
@@ -54,7 +54,7 @@ OUTPUT = ROOT / "target" / "dx" / "timtapper" / "release" / "web"
 SITE = ROOT / "target" / "web-site"
 HERE = Path(__file__).resolve().parent
 BASE = "/timtapper/"
-# where each base's site is staged: the release zip's (and GitLab's and Codeberg's), and GitHub's at the domain root
+# where each base's site is staged: the release zip's, and GitHub's at the domain root
 SITES = {BASE: SITE, "/": ROOT / "target" / "web-site-root"}
 PAGES = {"index.html", "404.html"}  # the page, which the worker keeps as "./"
 # the page hidden until shared.css is in (it shows the body), so its unstyled first frame is never seen; shown after

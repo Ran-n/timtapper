@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/23 23:21:06.567099
++ Revised: 	2026/12/23 23:29:32.170974
 -->
 
 # TODO
@@ -127,8 +127,7 @@ and CI builds, tests and drafts every release.
   minutes don't cover a release; GitLab releases are made by hand from the signed GitHub files): fail when the tag and the workspace version differ; clippy
   on three targets, tests, the coverage gate (`packaging/rust_coverage.py lines`); build each target; pinned `b3sum`
   and `b3sum --check`; the installer test; build attestation; a draft release `Timtapper X.Y.Z` with that version's
-  CHANGELOG section, failing on a missing section or a wrong file count. No Codeberg CI
-  (`.forgejo/workflows/ci.yml` is gone: Codeberg's runners stop at 10 minutes).
+  CHANGELOG section, failing on a missing section or a wrong file count.
 - No build-machine path in any artifact: release builds pass `--remap-path-prefix` for the workspace, `CARGO_HOME`,
   `RUSTUP_HOME` and the home folder, and `release_env.scrub` overwrites the asset source paths Dioxus keeps
   (`packaging/release_env.py`, `docs/development.md` "No build-machine path in a release").

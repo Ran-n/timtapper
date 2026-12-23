@@ -2,10 +2,10 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/08 04:00:27.645376
-Revised: 2026/12/10 21:15:21.130002
+Revised: 2026/12/23 23:29:32.378506
 
 Every local link, image and anchor in the project's Markdown (the root `*.md` files and `docs/`) resolves: the file
-exists, and an anchor names a heading of it as GitHub, GitLab and Codeberg make anchors from headings.
+exists, and an anchor names a heading of it as GitHub and GitLab make anchors from headings.
 """
 
 import re

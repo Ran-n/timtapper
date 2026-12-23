@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/23 23:21:06.406942
++ Revised: 	2026/12/23 23:29:32.058080
 -->
 
 # Changelog
@@ -19,6 +19,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Removed
 
 - The GitLab copy of the web version (ran-n.gitlab.io/timtapper) no longer updates. If you use it, export a backup there and import it at timtapper.breren.com.
+- Codeberg: the project no longer publishes there, so the links to it are gone. What is there stays online without updates (the web app at 2.6.0). If you use the web app at ran-n.codeberg.page, export a backup there and import it at timtapper.breren.com.
 
 ### Fixed
 

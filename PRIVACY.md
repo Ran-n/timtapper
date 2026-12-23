@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 11:08:24.982110
-+ Revised: 	2026/12/23 23:21:06.489343
++ Revised: 	2026/12/23 23:29:32.096760
 -->
 
 # Privacy policy
@@ -75,9 +75,9 @@ out" clears them, and the imported events stay until you delete them.
 TCG+'s questions and the entry (or the withdrawal of your entry), each sent once, with the event's id. A failed one is
 shown, never sent again. Nothing else is written to your account, and no answer or token is logged.
 
-The web version is itself downloaded from **GitHub Pages** (timtapper.breren.com), **Codeberg Pages**
-(ran-n.codeberg.page) or, for the old copy that no longer updates, **GitLab Pages** (ran-n.gitlab.io); after that it runs entirely in your browser and sends
-nothing back. Everything it runs comes from that same site; the only other sites it asks are the card-data ones
+The web version is itself downloaded from **GitHub Pages** (timtapper.breren.com) or, for the old copies that
+no longer update, **Codeberg Pages** (ran-n.codeberg.page) or **GitLab Pages** (ran-n.gitlab.io); after that it runs
+entirely in your browser and sends nothing back. Everything it runs comes from that same site; the only other sites it asks are the card-data ones
 listed above.
 
 These sites see the request itself, as any web server does (for example your IP address). Their own privacy policies

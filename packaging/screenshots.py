@@ -2,12 +2,12 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/08 01:41:14.172733
-Revised: 2026/12/20 17:19:17.866869
+Revised: 2026/12/23 23:29:32.339575
 
 The README's screenshots: one SVG per screen in `assets/screenshots/`, embedding the light and the dark capture of the
 reviewed Android baselines (`tests/rendered_rust/baselines/android/`) and showing the one the reader's colour scheme
-asks for (`@media (prefers-color-scheme: dark)`). A plain `<img>` of it follows the scheme on GitHub, GitLab and
-Codeberg alike, where `<picture>` doesn't (GitLab and Codeberg strip it). The captures are scaled down and reduced to
+asks for (`@media (prefers-color-scheme: dark)`). A plain `<img>` of it follows the scheme on GitHub and
+GitLab alike, where `<picture>` doesn't (GitLab strips it). The captures are scaled down and reduced to
 a palette, so the README stays light; the same input always writes the same bytes, so
 `packaging/tests/test_screenshots.py` fails while an SVG is older than its baselines.
 

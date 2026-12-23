@@ -2,16 +2,15 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/10 21:24:55.321738
-Revised: 2026/12/23 23:21:06.976253
+Revised: 2026/12/23 23:29:32.545403
 
-Publish the built web release to the two Pages hosts: each remote's `pages` branch gets the site as its single
+Publish the built web release to its Pages hosts: each remote's `pages` branch gets the site as its single
 commit (a build output, so no history), prepared for its host.
 
 - github: the copy built for the domain root (`build.py --root`, target/web-site-root), with a CNAME file naming
   timtapper.breren.com; served at https://timtapper.breren.com/.
-- codeberg: the release's site (target/web-site, under /timtapper/) as it is; served at https://ran-n.codeberg.page/timtapper/.
 
-Both sites must be built from the same version, the one given. Publish after the release, from its tag.
+The site must be built from the version given. Publish after the release, from its tag.
 
 Usage: python packaging/web/publish.py X.Y.Z [--remote NAME ...]
 """
@@ -27,7 +26,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SITE = ROOT / "target" / "web-site"
 ROOT_SITE = ROOT / "target" / "web-site-root"
 PAGES_BRANCH = "pages"
 VERSION_META = re.compile(r'<meta name="timtapper-version" content="([^"]+)">')
@@ -46,7 +44,6 @@ class PagesHost:
 
 PAGES_HOSTS = {
     "github": PagesHost(ROOT_SITE, domain="timtapper.breren.com"),
-    "codeberg": PagesHost(SITE),
 }
 
 

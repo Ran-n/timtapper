@@ -2,12 +2,12 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/10 21:25:38.669288
-Revised: 2026/12/23 19:57:04.326675
+Revised: 2026/12/23 23:29:32.458813
 
 A visitor of the Python web app (1.5.0, its release zip) meets the Rust release, in headless Chromium: the Python site
 makes an event and is set to Nord, Dark and Español through its own screens; then the Rust site is published in its
 place, the browser's update check installs the Rust worker, and the next visit opens the Rust app with that event
-listed and in those settings. Both layouts the hosts serve: under /timtapper/ (GitLab, Codeberg; target/web-site) and
+listed and in those settings. Both layouts: under /timtapper/ (the release zip's; target/web-site) and
 at the domain root (GitHub; the Python site rebased as its publish step did, target/web-site-root).
 
 The Python site loads Pyodide from cdn.jsdelivr.net and CanvasKit and its fonts from gstatic.com; the browser reaches

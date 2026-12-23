@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.910831
-+ Revised: 	2026/12/21 12:56:24.215216
++ Revised: 	2026/12/23 23:29:32.133263
 -->
 
 <div align="center">
@@ -237,8 +237,8 @@ portraits are small crops of the official card art, which belongs to its owners.
 
 <details><summary><b>How do I report a problem?</b></summary>
 
-Open an issue on [GitHub](https://github.com/Ran-n/timtapper/issues), [GitLab](https://gitlab.com/Ran-n/timtapper/-/issues)
-or [Codeberg](https://codeberg.org/ran-n/timtapper/issues); [CONTRIBUTING.md](CONTRIBUTING.md#reporting-bugs) says
+Open an issue on [GitHub](https://github.com/Ran-n/timtapper/issues) or
+[GitLab](https://gitlab.com/Ran-n/timtapper/-/issues); [CONTRIBUTING.md](CONTRIBUTING.md#reporting-bugs) says
 what to include. **Settings › About** has a link too.
 </details>
 
