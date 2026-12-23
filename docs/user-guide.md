@@ -89,6 +89,14 @@ it never enters a result on TCG+. On Windows and Android only; the web version d
   sign-in fills in your e-mail (your password is never kept). Off, the e-mail is forgotten at once.
 - **Import one:** Events › "From TCG+" lists your events, newest first. "Import" stores one with its rounds, results,
   placing and the final standings. "Open" goes to an imported event.
+- **Merge with an event you added by hand:** if you already added the event by hand on the same day, "Import" asks
+  "You already added this event by hand. Merge them?" with each such event's name, date, leader and rounds, and what
+  a merge changes (a round whose result differs, a round that is added). **Merge** makes the hand-made event the TCG+
+  one: it keeps its id, so its share images and filters still point at it. What you filled in stays yours (its
+  notes, leader, opponent, dice and turn order, and anything you typed on a round); the rest takes TCG+'s values. A
+  result TCG+ gives wins over yours where they differ. Rounds you added by hand that TCG+ doesn't have stay. **Keep
+  both** imports it as a new event beside yours. After a merge, **Undo merge** puts the hand-made event back as it was
+  (it stays until you leave the From TCG+ screen).
   TCG+ doesn't say which set an event was played in, so Timtapper gives it the set its date falls in, as it does for an
   event you enter by hand. Change it on the event like any other field; a set you change is kept on every refresh, and
   events imported before this version get their set the first time the app opens.
@@ -96,9 +104,14 @@ it never enters a result on TCG+. On Windows and Android only; the web version d
   time with a pause, and shows its progress. "Cancel" stops it before the next event, "Resume" carries on. A stop says
   why in words: TCG+ blocked the calls, the sign-in expired (sign in again, then Resume), TCG+ couldn't be reached, or
   the device couldn't keep the progress. Nothing is imported until you press Import all.
-- **Refresh:** a running event (its day is today) offers Refresh. While you have an imported event that starts today
-  open, Timtapper also refreshes it every three minutes and says in a notice when a round is paired and when the event
-  has ended. With live notices on (Settings › Bandai TCG+), the same news also comes as a system notification when you're in
+- **Today's events by themselves:** while you are signed in, Timtapper reads your entered TCG+ events at start-up and
+  every 15 minutes. An event starting today is imported without you doing anything, from any screen; if a hand-made
+  event of that day may be it, Timtapper doesn't import it but says "Your TCG+ event today may already be here: merge?"
+  (answer it under Events › "From TCG+"). Keep Timtapper open during an event: on Android, the checks and notices stop
+  while the app is in the background, and start again when you open it.
+- **Refresh:** a running event (its day is today) offers Refresh. Every running event of today is refreshed every three
+  minutes, whatever screen is open, and Timtapper says in a notice when a round is paired and when the event has ended;
+  the event screen shows "Following live" while it is followed. With live notices on (Settings › Bandai TCG+), the same news also comes as a system notification when you're in
   another app (never twice while you're looking at Timtapper): a Windows toast, or an Android notification (tap it to
   open the app). On Android 13 and later, the first running event you follow (or turning the live notices on) asks for
   permission to show notifications; if the permission is refused, or notifications are off for Timtapper in the

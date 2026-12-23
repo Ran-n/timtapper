@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.533016
-+ Revised: 	2026/12/22 16:56:31.868972
++ Revised: 	2026/12/22 23:52:55.427254
 */
 
 //! One TCG+ event on the "From TCG+" list: its date, name, store and state, and the actions that apply to it (Import,
@@ -15,7 +15,8 @@ use dioxus::{core::spawn_forever, prelude::*};
 use timtapper_tcg_import::ImportReason;
 use timtapper_ui_shared::{Appearance, Notifier, Services, use_appearance, use_services};
 
-use crate::port::{RunPhase, TcgPlusPort, TcgRow, port};
+use crate::merge::{MergeAsk, UndoMerge};
+use crate::port::{ImportAnswer, MergeQuestion, RunPhase, TcgPlusPort, TcgRow, port};
 use crate::screen::Load;
 
 /// Where one row's import is, while it has no answer yet or has been refused.
@@ -25,6 +26,10 @@ pub enum RowState {
     Pending,
     /// Refused, for this reason.
     Failed(ImportReason),
+    /// The person is asked whether a hand-made event is this one.
+    Asking(MergeQuestion),
+    /// Merged into the hand-made event with this id: Undo is offered until the screen is left.
+    Merged(i64),
 }
 
 /// What the rows share: the listing's rows (an import updates its row in place), the rows' import states, where a
@@ -52,15 +57,17 @@ pub fn EventRow(row: TcgRow, ui: Ui, on_open: Callback<i64>) -> Element {
     let importing = *port.importing().read();
     let running = port.run_view().read().phase == RunPhase::Running;
     let state = match (row.stored, ui.states.read().get(&row.tcg_id).cloned()) {
-        (Some(_), _) => appearance.tr("Imported"),
+        (Some(_), _) | (None, Some(RowState::Merged(_))) => appearance.tr("Imported"),
         // waiting while an import-all run finishes its event, when this row is not the one being imported
         (None, Some(RowState::Pending)) if running && importing != Some(row.tcg_id) => {
             appearance.tr("Waiting for the current event…")
         }
         (None, Some(RowState::Pending)) => appearance.tr("Importing…"),
+        (None, Some(RowState::Asking(_))) => appearance.tr("Waiting for your answer"),
         (None, Some(RowState::Failed(reason))) => appearance.with_tr(|tr| reason.label(tr)),
         (None, None) => appearance.tr("Not imported"),
     };
+    let tcg_id = row.tcg_id;
     let date = row.date.clone().unwrap_or_default();
     let store = row.store.clone().unwrap_or_default();
     rsx! {
@@ -74,6 +81,9 @@ pub fn EventRow(row: TcgRow, ui: Ui, on_open: Callback<i64>) -> Element {
                 span { class: "tag", {appearance.tr("Today")} }
             }
             span { class: "state", "data-testid": "tcg-plus-state", "{state}" }
+            if let Some(RowState::Asking(question)) = ui.states.read().get(&tcg_id).cloned() {
+                MergeAsk { question, ui }
+            }
             RowActions { row, ui, on_open }
         }
     }
@@ -106,6 +116,9 @@ fn RowActions(row: TcgRow, ui: Ui, on_open: Callback<i64>) -> Element {
                     }
                 },
             }
+            if matches!(ui.states.read().get(&row.tcg_id), Some(RowState::Merged(_))) {
+                UndoMerge { tcg_id: row.tcg_id, ui }
+            }
             if row.today && stored.is_some() {
                 button { class: "tonal-button", "data-testid": "tcg-plus-refresh", onclick: refresh,
                     {appearance.tr("Refresh")}
@@ -135,10 +148,15 @@ fn import_action(port: Rc<dyn TcgPlusPort>, tcg_id: i64, ui: Ui, services: Servi
 
 /// Shows an import's answer on its row: a stored event turns to "Imported" with Open, in place (the list is not read
 /// again), with a notice and the Events tab refreshed; a refusal stays on the row in words.
-fn settle_import(answer: Result<i64, ImportReason>, tcg_id: i64, ui: Ui, services: &Services) {
+fn settle_import(answer: Result<ImportAnswer, ImportReason>, tcg_id: i64, ui: Ui, services: &Services) {
     let mut states = ui.states;
     match answer {
-        Ok(event_id) => {
+        Ok(ImportAnswer::Ask(question)) => {
+            if let Ok(mut states) = states.try_write() {
+                states.insert(tcg_id, RowState::Asking(question));
+            }
+        }
+        Ok(ImportAnswer::Stored(event_id)) => {
             if let Ok(mut states) = states.try_write() {
                 states.remove(&tcg_id);
             }
@@ -158,7 +176,7 @@ fn settle_import(answer: Result<i64, ImportReason>, tcg_id: i64, ui: Ui, service
 
 /// Marks the row `tcg_id` stored as `event_id` in the listing the screen holds, and returns its title (none when the
 /// screen has been left or the row is no longer listed).
-fn mark_stored(mut load: Signal<Load>, tcg_id: i64, event_id: i64) -> Option<String> {
+pub(crate) fn mark_stored(mut load: Signal<Load>, tcg_id: i64, event_id: i64) -> Option<String> {
     let mut current = load.try_write().ok()?;
     let (Load::Ready(rows) | Load::Refreshing(rows)) = &mut *current else {
         return None;
@@ -166,6 +184,19 @@ fn mark_stored(mut load: Signal<Load>, tcg_id: i64, event_id: i64) -> Option<Str
     let row = rows.iter_mut().find(|row| row.tcg_id == tcg_id)?;
     row.stored = Some(event_id);
     Some(row.title.clone())
+}
+
+/// Marks the row `tcg_id` not stored again (after an undo): it is listed as it was before the merge.
+pub(crate) fn clear_stored(mut load: Signal<Load>, tcg_id: i64) {
+    let Ok(mut current) = load.try_write() else {
+        return;
+    };
+    let (Load::Ready(rows) | Load::Refreshing(rows)) = &mut *current else {
+        return;
+    };
+    if let Some(row) = rows.iter_mut().find(|row| row.tcg_id == tcg_id) {
+        row.stored = None;
+    }
 }
 
 /// "Refresh" for a stored event: the port refreshes it, and the Events tab is refreshed when it lands.

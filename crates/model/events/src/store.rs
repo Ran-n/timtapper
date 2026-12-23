@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.870429
-+ Revised: 	2026/12/22 20:51:14.818421
++ Revised: 	2026/12/22 23:52:38.076262
 */
 
 //! What the app asks of the storage that keeps its events. The platform layer implements it with `SQLite`.
@@ -9,8 +9,8 @@
 use std::collections::BTreeMap;
 
 use crate::{
-    Event, EventChange, EventType, GameChange, ImportedEvent, LeaderRef, NewEvent, NewRound, Refusal, Round, RoundAt,
-    RoundChange, StandingRow,
+    Event, EventChange, EventSnapshot, EventType, GameChange, ImportedEvent, LeaderRef, NewEvent, NewRound, Refusal,
+    Round, RoundAt, RoundChange, StandingRow,
 };
 
 /// Why the storage could not answer.
@@ -154,6 +154,44 @@ pub trait EventStore {
     /// [`Refusal::NotFromTcgPlus`] for a manual event, [`Refusal::EventNotFound`], or the refusals of
     /// [`EventStore::create_imported_event`] for the values written.
     fn merge_imported_event(&mut self, id: i64, incoming: &ImportedEvent) -> Result<Event, StoreError>;
+
+    /// The hand-made events (no TCG+ id) dated `date` (`YYYY-MM-DD`): the ones a TCG+ event of that day may be.
+    ///
+    /// # Errors
+    /// [`StoreError::Database`].
+    fn candidates_for(&self, date: &str) -> Result<Vec<Event>, StoreError>;
+
+    /// Links the hand-made event `id` to the TCG+ event `incoming` (item 48's merge): the event takes TCG+'s id and
+    /// source, the fields and round parts the person filled stay theirs (marked), TCG+'s values fill the rest, a
+    /// hand-made round takes TCG+'s table, names and results (where it has none, or where TCG+'s differ), and TCG+'s
+    /// rounds it lacks are added. Its hand-made rounds TCG+ doesn't have stay. One transaction. Returns the event.
+    ///
+    /// # Errors
+    /// [`Refusal::EventNotFound`]; [`Refusal::AlreadyImported`] when the event is from TCG+ already or `incoming`'s id is
+    /// stored under another event; the refusals of [`EventStore::create_imported_event`] for the values written.
+    fn link_imported_event(&mut self, id: i64, incoming: &ImportedEvent) -> Result<Event, StoreError>;
+
+    /// Merges the TCG+ event `imported_id` into the hand-made event `manual_id` (item 49): the imported copy's values
+    /// are linked into the hand-made event as [`EventStore::link_imported_event`] does, its standings move over where
+    /// the hand-made event has none, and the copy is deleted. One transaction. Returns the hand-made event.
+    ///
+    /// # Errors
+    /// [`Refusal::EventNotFound`]; [`Refusal::NotFromTcgPlus`] when `imported_id` is not from TCG+; the refusals of
+    /// [`EventStore::link_imported_event`].
+    fn merge_into_manual(&mut self, imported_id: i64, manual_id: i64) -> Result<Event, StoreError>;
+
+    /// Everything event `id` holds as it stands now (for an undo).
+    ///
+    /// # Errors
+    /// [`Refusal::EventNotFound`], or [`StoreError::Database`].
+    fn snapshot(&self, id: i64) -> Result<EventSnapshot, StoreError>;
+
+    /// Puts the snapshots back as they were, each event under its own id: every event named is replaced (deleted, then
+    /// written again with its rounds, games, marks and standings). One transaction.
+    ///
+    /// # Errors
+    /// [`StoreError::Database`] when a write fails; nothing is changed then.
+    fn restore(&mut self, snapshots: &[EventSnapshot]) -> Result<(), StoreError>;
 
     /// Replaces the standings saved for round `round_no` of event `event_id` with `rows`.
     ///

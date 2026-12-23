@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.756448
-+ Revised: 	2026/12/21 15:50:27.309355
++ Revised: 	2026/12/22 23:52:37.747094
 */
 
 //! timtapper's events domain: an event holds rounds, a round holds games, and a round's result and an event's
@@ -22,6 +22,7 @@ mod record;
 mod refusal;
 mod round;
 mod round_plan;
+mod snapshot;
 mod standing_row;
 mod store;
 
@@ -41,5 +42,6 @@ pub use record::Record;
 pub use refusal::Refusal;
 pub use round::{Kind, Round};
 pub use round_plan::{RoundPlan, plan_new_round, plan_round_change};
+pub use snapshot::EventSnapshot;
 pub use standing_row::StandingRow;
 pub use store::{EventStore, StoreError};

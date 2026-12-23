@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.859612
-+ Revised: 	2026/12/21 16:10:29.417345
++ Revised: 	2026/12/23 00:51:54.613168
 */
 
 //! The shell every screen sits in (the Python app's (1.5.0) `ui/app.py`): it provides the appearance, notices and the
@@ -27,6 +27,7 @@ use timtapper_ui_shared::{
     AppTheme, Appearance, ConfirmDialog, Confirmer, Draft, LeaderPickerSheet, Mode, Notices, Notifier, Picker,
     SHARED_CSS, Showcase, ShowcaseView, font_faces, js_string, provide_leaders, use_appearance,
 };
+use timtapper_ui_tcg_plus::LiveFollower;
 
 pub use back::Trail;
 pub use routes::{Route, Tab};
@@ -73,6 +74,7 @@ pub fn Workspace(opening: Opening) -> Element {
         }
         ChangeWatch {}
         Notices {}
+        LiveFollower {}
         ConfirmDialog {}
         LeaderPickerSheet {}
         ShowcaseView {}

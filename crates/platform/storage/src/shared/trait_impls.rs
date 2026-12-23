@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:41.638563
-+ Revised: 	2026/12/22 20:51:15.130538
++ Revised: 	2026/12/22 23:52:44.040830
 */
 
 //! The events and the leader catalogue of the shared database, as the model's traits ask for them. Each call borrows the
@@ -11,8 +11,8 @@ use std::collections::BTreeMap;
 
 use timtapper_catalog::{Leader, LeaderRecord, LeaderStore, Upserted};
 use timtapper_events::{
-    Event, EventChange, EventStore, EventType, GameChange, ImportedEvent, LeaderRef, NewEvent, NewRound, Round,
-    RoundAt, RoundChange, StandingRow, StoreError,
+    Event, EventChange, EventSnapshot, EventStore, EventType, GameChange, ImportedEvent, LeaderRef, NewEvent, NewRound,
+    Round, RoundAt, RoundChange, StandingRow, StoreError,
 };
 
 use super::SharedStore;
@@ -96,6 +96,29 @@ impl EventStore for SharedStore {
     fn merge_imported_event(&mut self, id: i64, incoming: &ImportedEvent) -> Result<Event, StoreError> {
         self.check(Write::ImportEvent)?;
         self.store.borrow_mut().merge_imported_event(id, incoming)
+    }
+
+    fn candidates_for(&self, date: &str) -> Result<Vec<Event>, StoreError> {
+        self.store.borrow().candidates_for(date)
+    }
+
+    fn link_imported_event(&mut self, id: i64, incoming: &ImportedEvent) -> Result<Event, StoreError> {
+        self.check(Write::ImportEvent)?;
+        self.store.borrow_mut().link_imported_event(id, incoming)
+    }
+
+    fn merge_into_manual(&mut self, imported_id: i64, manual_id: i64) -> Result<Event, StoreError> {
+        self.check(Write::ImportEvent)?;
+        self.store.borrow_mut().merge_into_manual(imported_id, manual_id)
+    }
+
+    fn snapshot(&self, id: i64) -> Result<EventSnapshot, StoreError> {
+        self.store.borrow().snapshot(id)
+    }
+
+    fn restore(&mut self, snapshots: &[EventSnapshot]) -> Result<(), StoreError> {
+        self.check(Write::ImportEvent)?;
+        self.store.borrow_mut().restore(snapshots)
     }
 
     fn replace_standings(&mut self, event_id: i64, round_no: u32, rows: &[StandingRow]) -> Result<(), StoreError> {

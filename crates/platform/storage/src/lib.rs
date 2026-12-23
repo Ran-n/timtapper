@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.127310
-+ Revised: 	2026/12/22 17:17:31.330332
++ Revised: 	2026/12/22 23:52:43.549974
 */
 
 //! timtapper's SQLite storage. [`SqliteStore`] opens the Python app's database file in place (schema at Alembic
@@ -20,6 +20,7 @@ mod migrate;
 mod probes;
 mod read;
 mod shared;
+mod snapshot;
 mod standings;
 mod store;
 mod user_edit;
@@ -27,6 +28,7 @@ mod write_event;
 mod write_imported;
 mod write_imported_rounds;
 mod write_leaders;
+mod write_link;
 mod write_round;
 
 pub use import::ImportError;

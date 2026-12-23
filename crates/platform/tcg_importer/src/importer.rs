@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:07:09.566500
-+ Revised: 	2026/12/22 17:17:31.379985
++ Revised: 	2026/12/22 23:52:51.354694
 */
 
 //! The importer's core: one event's import or refresh with its standings, and the types the run and the listing share.
@@ -12,17 +12,17 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
-use timtapper_clock::{now_iso_utc, now_unix};
-use timtapper_events::{Refusal, StandingRow, StoreError};
-use timtapper_tcg_import::{ImportReason, Mapped, TcgEvent, map_event, standings_of};
+use timtapper_clock::now_iso_utc;
+use timtapper_events::{Refusal, StoreError};
+use timtapper_tcg_import::ImportReason;
 use timtapper_tcg_plus::{TcgPlus, TcgPlusError};
 
 use crate::{
     LOG,
+    ask::{Pending, store_pending},
     error::ImportError,
     gather::gather,
     queue::Queue,
-    save::{Saved, save},
     shared::Shared,
     token::TokenVault,
 };
@@ -110,21 +110,13 @@ pub struct Importer<V: TokenVault, Q: Queue> {
     pub(crate) progress: Progress,
     /// When the current run began (for its log line).
     pub(crate) run_started: i64,
+    /// The event gathered for a question the person hasn't answered (see [`Importer::import_asking`]).
+    pub(crate) pending: Option<Pending>,
 }
 
 /// The stamp the answers are kept under: UTC, `YYYY-MM-DD HH:MM:SS`.
 fn stamp() -> String {
     now_iso_utc().replace('T', " ").chars().take(19).collect()
-}
-
-/// The store write for a mapped event: the event, then its standings as the round they are.
-fn write(
-    store: &mut dyn timtapper_events::EventStore,
-    gathered: &TcgEvent,
-    mapped: &Mapped,
-) -> Result<Saved, StoreError> {
-    let rows: Vec<StandingRow> = standings_of(&gathered.standings);
-    save(store, &mapped.event, &rows, gathered.swiss_rounds)
 }
 
 impl<V: TokenVault, Q: Queue> Importer<V, Q> {
@@ -150,6 +142,7 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
             cancel: Canceller(Arc::new(AtomicBool::new(false))),
             progress,
             run_started: 0,
+            pending: None,
         }
     }
 
@@ -195,34 +188,14 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
         self.progress.total = self.progress.done + self.progress.skipped + self.ids.len();
     }
 
-    /// Imports event `id` (created, or merged into the one stored) with its standings.
+    /// Imports event `id` (created, or merged into the one stored) with its standings. Unlike [`Importer::import_asking`]
+    /// it never asks: it is the run's import and a refresh.
     ///
     /// # Errors
     /// [`ImportError`]: TCG+ refused or couldn't answer, the event has no day, or the store refused it.
     pub async fn import_one<S: Shared>(&mut self, store: &S, id: i64) -> Result<Imported, ImportError> {
-        let started = now_unix();
-        let gathered = self.gather_refreshing(id).await?;
-        let mapped = map_event(&gathered, &*self.known_leader, &*self.set_on_day)?;
-        let saved = store.with(|s| write(s, &gathered, &mapped))?;
-        store.keep().await.map_err(ImportError::Store)?;
-        let rounds = mapped.event.rounds.len();
-        tracing::info!(
-            target: LOG,
-            id,
-            created = saved.created,
-            rounds,
-            skipped_rounds = mapped.skipped_rounds,
-            contradicted_rounds = mapped.contradicted_rounds,
-            seconds = now_unix() - started,
-            "TCG+ event stored"
-        );
-        Ok(Imported {
-            event_id: saved.event_id,
-            created: saved.created,
-            rounds,
-            skipped_rounds: mapped.skipped_rounds,
-            contradicted_rounds: mapped.contradicted_rounds,
-        })
+        let pending = self.gather_pending(id).await?;
+        store_pending(store, &pending).await
     }
 
     /// Refreshes the TCG+ event stored as `event_id`.
@@ -248,7 +221,7 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
     }
 
     /// Imports `id`, renewing the sign-in once when TCG+ says it has expired.
-    pub(crate) async fn gather_refreshing(&mut self, id: i64) -> Result<TcgEvent, ImportError> {
+    pub(crate) async fn gather_refreshing(&mut self, id: i64) -> Result<timtapper_tcg_import::TcgEvent, ImportError> {
         match gather(&self.tcg, id, stamp()).await {
             Err(TcgPlusError::SignedOut) => {
                 self.renew().await?;

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:42.966682
-+ Revised: 	2026/12/22 17:46:27.242558
++ Revised: 	2026/12/22 23:52:45.003426
 */
 
 //! The marks a person's change leaves on an event or round that came from Bandai TCG+ (`user_edit`): one row per field
@@ -48,7 +48,7 @@ pub(crate) fn mark_round(
 }
 
 /// Records one mark; a mark already there is kept.
-fn mark(conn: &Connection, entity: &str, id: i64, field: &str) -> Result<(), StoreError> {
+pub(crate) fn mark(conn: &Connection, entity: &str, id: i64, field: &str) -> Result<(), StoreError> {
     conn.execute(
         "INSERT INTO user_edit (entity, entity_id, field) VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING",
         params![entity, id, field],

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:38.152186
-+ Revised: 	2026/12/22 19:47:44.903766
++ Revised: 	2026/12/22 23:52:37.184353
 */
 
 //! An event as gathered from Bandai TCG+, ready for storage: what the importer's mapping (not in this crate) produces.
@@ -10,7 +10,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::{EventChange, EventField, EventType, Game, Kind};
+use crate::{Event, EventChange, EventField, EventType, Game, Kind, Round};
 
 /// A round gathered from TCG+.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -104,6 +104,48 @@ impl EventChange {
             EventField::Dropped => self.dropped = None,
             EventField::SetCode => self.set_code = None,
             EventField::Finished => self.finished = None,
+        }
+    }
+}
+
+impl Event {
+    /// The event as TCG+ gathers it, for a link or a merge into a hand-made event (its values as they stand, the
+    /// person's edits included). `None` for a hand-made event, which has no TCG+ id.
+    #[must_use]
+    pub fn to_imported(&self) -> Option<ImportedEvent> {
+        let tcg_plus_event_id = self.tcg_plus_event_id?;
+        Some(ImportedEvent {
+            tcg_plus_event_id,
+            refreshed_at: self.refreshed_at.clone().unwrap_or_default(),
+            name: self.name.clone(),
+            event_type: self.event_type,
+            date: self.date.clone(),
+            leader: self.leader.as_ref().map(|leader| leader.code.clone()),
+            notes: self.notes.clone(),
+            store: self.store.clone(),
+            placement: self.placement,
+            players: self.players,
+            dropped: self.dropped,
+            finished: self.finished,
+            set_code: self.set_code.clone(),
+            rounds: self.rounds.iter().map(Round::to_imported).collect(),
+        })
+    }
+}
+
+impl Round {
+    /// The round as TCG+ gathers it (see [`Event::to_imported`]).
+    #[must_use]
+    pub fn to_imported(&self) -> ImportedRound {
+        ImportedRound {
+            round_no: self.round_no,
+            kind: self.kind,
+            opponent: self.opponent.as_ref().map(|leader| leader.code.clone()),
+            best_of: self.best_of,
+            games: self.games.clone(),
+            table_no: self.table_no.clone(),
+            opponent_name: self.opponent_name.clone(),
+            opponent_member: self.opponent_member.clone(),
         }
     }
 }

@@ -1290,6 +1290,19 @@ TCG+ has a round with the same number, so that TCG+ round is not imported (a kno
 gathered ones takes the next number after the last (`MAX(round_no) + 1`), so a gap in TCG+'s numbers is kept and
 nothing collides.
 
+**Linking a hand-made event** (item 48, `link_imported_event`; item 49, `merge_into_manual`): one transaction in
+`crates/platform/storage/src/write_link.rs`. The event's filled fields (name, type, date, and each optional field the
+person set) and the round parts they filled (opponent, notes, a result TCG+ doesn't give, turn order and dice) are
+marked in `user_edit` first, then TCG+'s values are written with `EventChange::from_import` and the usual round merge,
+so a later refresh finds nothing it may not write. The event takes TCG+'s id and source; the rounds become TCG+'s.
+Candidates are the hand-made events of the same day (`candidates_for`), ranked in `crates/model/tcg_import/src/link.rs`
+(`rank_candidates`, `link_changes`). The importer (`crates/platform/tcg_importer/src/ask.rs`) answers an import with
+`ImportAnswer::Ask` when a candidate exists and stores nothing; the mapped event waits in `Importer::pending` so the
+answer (`link`, `import_new`) makes no TCG+ call. An event already stored under its id is refreshed, never asked about.
+The undo is a snapshot (`EventStore::snapshot`, `restore`: the event with its rounds, games, marks and standings,
+written back under its own id), kept by the owner (`owner_merge.rs`) until the next link. Import all still creates
+(item 49 changes that).
+
 **Importer** (`timtapper-tcg-importer`): the calls are the client's (paced, one at a time). Optional parts (the final
 results, the registered deck, its recipe) that TCG+ refuses are left out and logged by kind; a block, an expired
 sign-in or no network stops the import, as does any other failure of a call the event needs. The player's history
@@ -1346,9 +1359,15 @@ checks it.
 - **Live check** (`src/tcg_plus/live.rs`): the owner refreshes the event (the importer's `refresh`), then reports, once
   each, the end (the stored placement, which is set only when the event is over) or the round paired since the last
   check (`pairing`, a round with its result in is not news). The last state told is kept per event in
-  `tcg_plus_live:<event id>` (`r<round>` or `ended`). `LiveWatch` (in the event route) calls it at once and every
-  `LIVE_EVERY` (3 minutes) while the event is stored, starts today and has a TCG+ id; the notices are in-app
-  (`Notifier`), and `tcg_plus_live_notices` turns them off (the checks go on, the notices don't).
+  `tcg_plus_live:<event id>` (`r<round>` or `ended`). The follower (`crates/ui/tcg_plus/src/follow.rs`, `LiveFollower`,
+  mounted once in the workspace root, so it runs on every screen) owns every check. Its pure timing is
+  `schedule.rs` (`Schedule`, `next_wait`, `running_today`): the entered read every `ENTERED_EVERY` (15 minutes), each
+  running stored event every `LIVE_EVERY` (3 minutes) until its end is told, with the wait set by the earliest due
+  check (floor 5 s, ceiling `LIVE_EVERY`); signed out, it calls nothing and looks again every minute. The entered read
+  is `Importer::entered_first_page` (tab 1, first page, through the owner's `Command::Entered`, rows as the list shows
+  them); a today's event not stored is imported with `import_one` (an `ImportAnswer::Ask` is noted once per session).
+  The event screen's `LiveWatch` only shows "Following live", read from the follower's `Following` signal. The notices
+  are in-app (`Notifier`), and `tcg_plus_live_notices` turns them off (the checks go on, the notices don't).
 - **Sign-in** (`AppTcgPlus::sign_in`): the session's `sign_in` with the window's title and `SignInError::text` for the
   failure; the token is kept in the vault, then `Reconnect`, then the account is read and cached (`tcg_plus_name`,
   `tcg_plus_member`) so it shows offline.

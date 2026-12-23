@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/23 00:24:51.074076
++ Revised: 	2026/12/23 01:51:03.673427
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -163,6 +163,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Finished", "Terminado"),
     ("Flagship #{n}", "Flagship #{n}"),
     ("Flagship Battle", "Flagship Battle"),
+    ("Following live", "Siguiendo en directo"),
     ("From TCG+", "Desde TCG+"),
     ("From TCG+ · {name}", "De TCG+ · {name}"),
     ("Game {n}", "Partida {n}"),
@@ -191,9 +192,11 @@ pub static ES: &[(&str, &str)] = &[
         "Importa tus eventos de Bandai TCG+",
     ),
     ("Imported", "Importado"),
+    ("Imported: {title}", "Importado: {title}"),
     ("Importing…", "Importando…"),
     ("In progress", "En curso"),
     ("Installing Timtapper {version}…", "Instalando Timtapper {version}…"),
+    ("Keep both", "Mantener ambos"),
     ("L", "D"),
     ("Language", "Idioma"),
     ("Last played", "Última partida"),
@@ -235,7 +238,10 @@ pub static ES: &[(&str, &str)] = &[
         "Material Icons: Apache License 2.0",
         "Iconos Material: licencia Apache 2.0",
     ),
+    ("Member number {member}", "Número de socio {member}"),
     ("Member {member}", "Socio {member}"),
+    ("Merge", "Unir"),
+    ("Merged into {title}", "Unido con {title}"),
     ("MiB", "MiB"),
     ("Mode", "Modo"),
     ("More losses", "Más derrotas"),
@@ -366,6 +372,10 @@ pub static ES: &[(&str, &str)] = &[
         "Round {n}: the games this change drops hold results or turn orders, which will be removed.",
         "Ronda {n}: las partidas que este cambio quita tienen resultados o turnos anotados, que se eliminarán.",
     ),
+    (
+        "Round {round} is added from TCG+",
+        "La ronda {round} se añade desde TCG+",
+    ),
     ("Round {round} is paired", "La ronda {round} está emparejada"),
     (
         "Round {round} is paired: a bye",
@@ -393,7 +403,12 @@ pub static ES: &[(&str, &str)] = &[
         "Round {round}, {name}, table {table}",
         "Ronda {round}, {name}, mesa {table}",
     ),
+    (
+        "Round {round}: yours says {yours}, TCG+ says {theirs}; TCG+'s result will be used",
+        "Ronda {round}: la tuya dice {yours}, TCG+ dice {theirs}; se usará el resultado de TCG+",
+    ),
     ("Rounds", "Rondas"),
+    ("Rounds: {count}", "Rondas: {count}"),
     (
         "Rust libraries the app is built with",
         "Bibliotecas de Rust con las que está hecha la app",
@@ -624,6 +639,7 @@ pub static ES: &[(&str, &str)] = &[
         "Type how many players there are to see where each record finishes.",
         "Escribe cuántos jugadores hay para ver dónde acaba cada récord.",
     ),
+    ("Undo merge", "Deshacer la unión"),
     ("Unknown leader", "Líder desconocido"),
     ("Update and restart", "Actualizar y reiniciar"),
     ("Update leaders", "Actualizar líderes"),
@@ -634,6 +650,7 @@ pub static ES: &[(&str, &str)] = &[
     ("W", "V"),
     ("W-L", "V-D"),
     ("Waiting for the current event…", "Esperando al evento actual…"),
+    ("Waiting for your answer", "Esperando tu respuesta"),
     ("Went 1st", "Fui 1º"),
     ("Went 2nd", "Fui 2º"),
     ("Who chose the turn", "Quién eligió el turno"),
@@ -657,6 +674,10 @@ pub static ES: &[(&str, &str)] = &[
     ("Worst still possible: #{n}", "Peor puesto aún posible: #{n}"),
     ("Yellow", "Amarillo"),
     ("You", "Tú"),
+    (
+        "You already added this event by hand. Merge them?",
+        "Ya añadiste este evento a mano. ¿Lo unimos?",
+    ),
     ("You chose turn", "Elegiste el turno"),
     (
         "You didn't play this event on TCG+, so it can't be imported.",
@@ -664,6 +685,10 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("You have no events on TCG+ yet.", "Todavía no tienes eventos en TCG+."),
     ("You need {record} from here", "Necesitas {record} desde aquí"),
+    (
+        "Your TCG+ event today may already be here: merge?",
+        "Tu evento de TCG+ de hoy quizá ya esté aquí: ¿lo unimos?",
+    ),
     (
         "Your TCG+ sign-in has expired. Sign in again to keep importing.",
         "Tu inicio de sesión de TCG+ ha caducado. Inicia sesión de nuevo para seguir importando.",

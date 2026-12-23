@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/23 00:24:52.080393
++ Revised: 	2026/12/23 01:51:03.703605
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -163,6 +163,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Finished", "Rematado"),
     ("Flagship #{n}", "Flagship #{n}"),
     ("Flagship Battle", "Flagship Battle"),
+    ("Following live", "Seguindo en directo"),
     ("From TCG+", "Desde TCG+"),
     ("From TCG+ · {name}", "De TCG+ · {name}"),
     ("Game {n}", "Partida {n}"),
@@ -191,9 +192,11 @@ pub static GL: &[(&str, &str)] = &[
         "Importa os teus eventos de Bandai TCG+",
     ),
     ("Imported", "Importado"),
+    ("Imported: {title}", "Importado: {title}"),
     ("Importing…", "Importando…"),
     ("In progress", "En curso"),
     ("Installing Timtapper {version}…", "Instalando Timtapper {version}…"),
+    ("Keep both", "Manter ambos"),
     ("L", "D"),
     ("Language", "Idioma"),
     ("Last played", "Última partida"),
@@ -235,7 +238,10 @@ pub static GL: &[(&str, &str)] = &[
         "Material Icons: Apache License 2.0",
         "Iconas Material: licenza Apache 2.0",
     ),
+    ("Member number {member}", "Número de socio {member}"),
     ("Member {member}", "Socio {member}"),
+    ("Merge", "Unir"),
+    ("Merged into {title}", "Unido con {title}"),
     ("MiB", "MiB"),
     ("Mode", "Modo"),
     ("More losses", "Máis derrotas"),
@@ -366,6 +372,10 @@ pub static GL: &[(&str, &str)] = &[
         "Round {n}: the games this change drops hold results or turn orders, which will be removed.",
         "Rolda {n}: as partidas que este cambio quita teñen resultados ou quendas anotadas, que se eliminarán.",
     ),
+    (
+        "Round {round} is added from TCG+",
+        "A rolda {round} engádese desde TCG+",
+    ),
     ("Round {round} is paired", "A ronda {round} está emparellada"),
     (
         "Round {round} is paired: a bye",
@@ -387,13 +397,18 @@ pub static GL: &[(&str, &str)] = &[
         "Round {round} is paired: vs. {name}",
         "A ronda {round} está emparellada: vs. {name}",
     ),
-    ("Round {round}, table {table}", "Ronda {round}, mesa {table}"),
-    ("Round {round}, {name}", "Ronda {round}, {name}"),
+    ("Round {round}, table {table}", "Rolda {round}, mesa {table}"),
+    ("Round {round}, {name}", "Rolda {round}, {name}"),
     (
         "Round {round}, {name}, table {table}",
-        "Ronda {round}, {name}, mesa {table}",
+        "Rolda {round}, {name}, mesa {table}",
+    ),
+    (
+        "Round {round}: yours says {yours}, TCG+ says {theirs}; TCG+'s result will be used",
+        "Rolda {round}: a túa di {yours}, TCG+ di {theirs}; usarase o resultado de TCG+",
     ),
     ("Rounds", "Roldas"),
+    ("Rounds: {count}", "Roldas: {count}"),
     (
         "Rust libraries the app is built with",
         "Bibliotecas de Rust coas que está feita a app",
@@ -624,6 +639,7 @@ pub static GL: &[(&str, &str)] = &[
         "Type how many players there are to see where each record finishes.",
         "Escribe cantos xogadores hai para ver onde remata cada récord.",
     ),
+    ("Undo merge", "Desfacer a unión"),
     ("Unknown leader", "Líder descoñecido"),
     ("Update and restart", "Actualizar e reiniciar"),
     ("Update leaders", "Actualizar líderes"),
@@ -634,6 +650,7 @@ pub static GL: &[(&str, &str)] = &[
     ("W", "V"),
     ("W-L", "V-D"),
     ("Waiting for the current event…", "Agardando polo evento actual…"),
+    ("Waiting for your answer", "Agardando a túa resposta"),
     ("Went 1st", "Fun 1º"),
     ("Went 2nd", "Fun 2º"),
     ("Who chose the turn", "Quen escolleu a quenda"),
@@ -657,6 +674,10 @@ pub static GL: &[(&str, &str)] = &[
     ("Worst still possible: #{n}", "Peor posto aínda posible: #{n}"),
     ("Yellow", "Amarelo"),
     ("You", "Ti"),
+    (
+        "You already added this event by hand. Merge them?",
+        "Xa engadiches este evento a man. Unímolos?",
+    ),
     ("You chose turn", "Escolliches a quenda"),
     (
         "You didn't play this event on TCG+, so it can't be imported.",
@@ -664,6 +685,10 @@ pub static GL: &[(&str, &str)] = &[
     ),
     ("You have no events on TCG+ yet.", "Aínda non tes eventos en TCG+."),
     ("You need {record} from here", "Necesitas {record} desde aquí"),
+    (
+        "Your TCG+ event today may already be here: merge?",
+        "O teu evento de TCG+ de hoxe quizais xa estea aquí: unímolo?",
+    ),
     (
         "Your TCG+ sign-in has expired. Sign in again to keep importing.",
         "O teu inicio de sesión de TCG+ caducou. Inicia sesión de novo para seguir importando.",
