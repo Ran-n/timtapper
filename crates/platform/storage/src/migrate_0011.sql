@@ -1,13 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 04:00:00.000000
-+ Revised: 	2026/12/23 04:00:00.000000
++ Revised: 	2026/12/23 04:34:30.576207
 */
 
 -- Schema revision 0011, run by `migrate::to_0011` in one transaction.
---
--- Note: this revision was numbered 0011 while item 47's 0010 was not yet in main. If 0010 lands first, the chain
--- becomes 0010 -> 0011 (rename the file's number and `to_0011`'s upgrade from 0010 in `migrate.rs`).
 --
 -- The place of each store, as TCG+ gives it (the Upcoming search's centre, item 55). One row per store name, the name
 -- being the organiser's text as the import stores it in `event.store`. Coordinates are TCG+'s own (latitude and

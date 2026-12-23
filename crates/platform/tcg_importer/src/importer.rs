@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:07:09.566500
-+ Revised: 	2026/12/23 02:35:09.104434
++ Revised: 	2026/12/23 04:34:31.369027
 */
 
 //! The importer's core: one event's import or refresh with its standings, and the types the run and the listing share.
@@ -187,7 +187,7 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
         (self.on_progress)(&self.progress);
     }
 
-    /// The TCG+ ids set aside to be checked, in order (see [`possible_twins`]).
+    /// The TCG+ ids set aside to be checked, in order (see [`crate::possible_twins`]).
     #[must_use]
     pub fn checking(&self) -> &[i64] {
         &self.check

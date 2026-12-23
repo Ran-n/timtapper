@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 05:30:00.000000
-+ Revised: 	2026/12/23 05:30:00.000000
++ Revised: 	2026/12/23 04:34:19.515816
 */
 
 //! The public event search (item 55): the query the website sends, the listed events read from an anonymised answer
@@ -11,7 +11,7 @@
 use std::{
     collections::HashMap,
     io,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, OnceLock},
 };
 
 use timtapper_tcg_plus::{EventSearch, Page};
@@ -149,20 +149,30 @@ impl io::Write for Sink {
     }
 }
 
+/// The whole binary's log, captured by one global subscriber installed on first use. A scoped (`set_default`)
+/// subscriber raced the other tests' threads: a call site they registered first could keep its cached "nobody
+/// listens" answer, so the failed call's line was sometimes missing. A global one always listens, on every thread.
+fn binary_log() -> &'static Sink {
+    static SINK: OnceLock<Sink> = OnceLock::new();
+    SINK.get_or_init(|| {
+        let sink = Sink::default();
+        let subscriber = tracing_subscriber::fmt()
+            .with_max_level(tracing::Level::DEBUG)
+            .with_ansi(false)
+            .with_writer({
+                let sink = sink.clone();
+                move || sink.clone()
+            })
+            .finish();
+        tracing::subscriber::set_global_default(subscriber).expect("the only global subscriber of this binary");
+        tracing::callsite::rebuild_interest_cache();
+        sink
+    })
+}
+
 #[tokio::test(flavor = "current_thread")]
 async fn the_query_is_never_logged_not_even_when_the_call_fails() {
-    let sink = Sink::default();
-    let subscriber = tracing_subscriber::fmt()
-        .with_max_level(tracing::Level::DEBUG)
-        .with_ansi(false)
-        .with_writer({
-            let sink = sink.clone();
-            move || sink.clone()
-        })
-        .finish();
-    let _guard = tracing::subscriber::set_default(subscriber);
-    // other tests in this binary may have cached "no subscriber" for these call sites: count them again
-    tracing::callsite::rebuild_interest_cache();
+    let sink = binary_log();
     // a distinctive place, so any leak of the query shows
     let far = EventSearch {
         lat: 41.4242,
@@ -173,7 +183,8 @@ async fn the_query_is_never_logged_not_even_when_the_call_fails() {
     let _ = client(&base).search_events(&far, Page { limit: 50, offset: 0 }).await;
     let logged = String::from_utf8(sink.0.lock().expect("not poisoned").clone()).expect("utf-8");
     assert!(logged.contains("TCG+"), "the failed call is logged: {logged}");
-    // the log's own timestamps carry today's date, so the query's dates are checked by their parameter names
+    // the whole binary's log is checked: no test's call may log a query; the log's own timestamps carry today's date,
+    // so the query's dates are checked by their parameter names
     for secret in [
         "41.4242",
         "2.1717",
