@@ -1,18 +1,19 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.331749
-+ Revised: 	2026/12/23 00:51:51.037972
++ Revised: 	2026/12/23 05:53:53.814746
 */
 
 //! The event screen's live mark: while the event is followed (the root's follower checks it, see `follow.rs`), the
-//! screen shows "Following live". The screen never checks by itself, so there is never a second check of one event.
+//! screen shows "Following live". The screen never checks by itself: opening it only wakes the root's follower (`Wake`),
+//! which then runs the event's due check, so there is never a second check of one event.
 
 use std::time::Duration;
 
 use dioxus::prelude::*;
 use timtapper_ui_shared::use_appearance;
 
-use crate::follow::Following;
+use crate::follow::{Following, Wake};
 use crate::port::port;
 
 /// The pause between two live checks of a running event (the follower's).
@@ -24,6 +25,12 @@ pub fn LiveWatch(id: i64) -> Element {
     let Some(_port) = port() else {
         return rsx! {};
     };
+    // the screen opened: the follower checks its events now, not when its wait ends (up to `LIVE_EVERY`)
+    use_hook(|| {
+        if let Some(Wake(follower)) = try_consume_context::<Wake>() {
+            follower.send(());
+        }
+    });
     let appearance = use_appearance();
     let following = try_consume_context::<Following>().is_some_and(|following| following.0.read().contains(&id));
     if !following {

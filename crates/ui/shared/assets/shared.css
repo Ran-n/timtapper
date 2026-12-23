@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.741561
-+ Revised: 	2026/12/23 00:17:59.482531
++ Revised: 	2026/12/23 06:23:01.176448
 */
 
 /*
@@ -342,7 +342,9 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 .buttons > * { margin: 5px; }
 .update-banner .buttons > * { margin: 0; }
 .update-banner .buttons > * + * { margin-left: 4px; }
-.field > :not(.field-label) ~ :not(.field-label) { margin-left: 8px; }
+/* the dropdown's scrim is a field's child too, but a fixed layer over the screen: it keeps no margin (an 8 px one left
+   a strip at the screen's left edge that an outside tap missed, so the list stayed open) */
+.field > :not(.field-label):not(.dropdown-scrim) ~ :not(.field-label):not(.dropdown-scrim) { margin-left: 8px; }
 .dialog-actions > * + * { margin-left: 8px; }
 .menu-item > :first-child { margin-right: 12px; }
 .sheet > * + * { margin-top: 10px; }

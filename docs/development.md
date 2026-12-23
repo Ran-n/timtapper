@@ -783,9 +783,12 @@ keys and the accessibility lookup), with `Phone` mixing the last two in. A dark-
 navigation bar out of `dumpsys window` for a moment; the first read after it failed the whole Android session (193
 errors), so `Phone._settled_bars` reads again until the bars show (`_bars_in`). The leader picker's back test waits for
 the page's back bridge (`window.timtapperBack`) before it presses, and the activity logs the page's answer to each press
-under `timtapper.back` in logcat. The permission test waits for the ask as a state (`wait_for_ask`): the live watch is a
-task of its own that starts after the event screen shows, so the count read straight after `open_event` came too early
-(0 against 1). The New event "+" differed in one discrete state on about half the runs of the banner and filter screens
+under `timtapper.back` in logcat. The permission test waits for the ask as a state (`wait_for_ask`). It was never asked
+at all on the event screen's open: the follower slept up to `LIVE_EVERY` (three minutes) and the screen never woke it.
+Now `LiveWatch` sends the follower a `Wake` (`crates/ui/tcg_plus/src/follow.rs`, provided at the workspace root by
+`use_live_follower`, since a context a sibling provides is not visible to the router's screens), so the check and the ask
+come at once. The back bridge is one owner per press: the event page installs `window.timtapperPageBack` while mounted
+and the tabs' `window.timtapperBack` defers to it (`crates/ui/workspace/src/back/script.rs`). The New event "+" differed in one discrete state on about half the runs of the banner and filter screens
 (72 or 73 px: its right bar one device pixel longer, the rest of the page the same); its cause is not found yet. A
 failure now prints the page's layout with the diff (`LAYOUT_NOTE` in `tests/rendered_rust/rs_checks.py`: scroll, zoom,
 the button's and its icon's boxes). Web: the repeat-visit test's server listened with socketserver's backlog of 5, and a

@@ -13,6 +13,7 @@
 use std::rc::Rc;
 
 use dioxus::prelude::*;
+use futures_util::{StreamExt, future::select};
 use timtapper_clock::{now_unix, today_local};
 use timtapper_events::EventStore;
 use timtapper_ui_shared::{Appearance, LocalFuture, Notifier, Services, use_appearance, use_notifier, use_services};
@@ -49,12 +50,14 @@ impl Clock for SystemClock {
     }
 }
 
-/// Starts the follower at the app's root; renders nothing. Without a port (the web) it does nothing.
-#[component]
-pub fn LiveFollower() -> Element {
-    let Some(port) = port() else {
-        return rsx! {};
-    };
+/// The follower's wake: sent when an event screen opens, so its step runs at once instead of when its wait ends.
+#[derive(Clone, Copy)]
+pub struct Wake(pub Coroutine<()>);
+
+/// Starts the follower and provides `Following` and `Wake` to the whole app. Call it once, in the root component, not
+/// in a sibling of the router: a context a sibling provides is not visible to the screens. Without a port (the web)
+/// the loop does nothing.
+pub fn use_live_follower() {
     let following = use_context_provider(|| Following(Signal::new(Vec::new()))).0;
     let host = Host {
         notifier: use_notifier(),
@@ -62,22 +65,25 @@ pub fn LiveFollower() -> Element {
         services: use_services(),
         following,
     };
+    let port = port();
     // runs once, at the root: the follower outlives every screen
-    use_effect(move || {
-        let (port, host) = (Rc::clone(&port), host.clone());
-        spawn(async move {
-            follow(port, host).await;
-        });
+    let wake = use_coroutine(move |woken: UnboundedReceiver<()>| {
+        let (port, host) = (port.clone(), host.clone());
+        async move {
+            if let Some(port) = port {
+                follow(port, host, woken).await;
+            }
+        }
     });
-    rsx! {}
+    use_context_provider(|| Wake(wake));
 }
 
-/// The follower's loop: one step of work, then the wait the step asks for.
-async fn follow(port: Rc<dyn TcgPlusPort>, host: Host) {
+/// The follower's loop: one step of work, then the wait the step asks for, cut short by a wake (an event screen opened).
+async fn follow(port: Rc<dyn TcgPlusPort>, host: Host, mut woken: UnboundedReceiver<()>) {
     let mut follower = Follower::new(Rc::clone(&port), host, SystemClock);
     loop {
         let wait = follower.step().await;
-        port.wait(wait).await;
+        select(port.wait(wait), woken.next()).await;
     }
 }
 
