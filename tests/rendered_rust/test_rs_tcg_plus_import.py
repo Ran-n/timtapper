@@ -35,7 +35,7 @@ LONG_NAME = "Fake Opponent With A Deliberately Long Display Name"
 PAST_EVENTS = 50
 
 
-def test_a_listing_refused_for_the_runs_stop_points_at_the_run(tcg, fake, tmp_path):
+def test_a_listing_refused_while_the_run_is_stopped_keeps_the_rows_and_says_why(tcg, fake, tmp_path):
     tcg.show("/settings")
     sign_in(tcg)
     open_list(tcg)
@@ -43,12 +43,13 @@ def test_a_listing_refused_for_the_runs_stop_points_at_the_run(tcg, fake, tmp_pa
     fake.block(f"/api/user/event/{BLOCKED}", times=1)
     tcg.tap("tcg-plus-import-all")
     tcg.page.wait_for_selector("[data-testid=tcg-plus-resume]")
-    # the listing is refused for the same reason the run stopped: the line points up at the run's bar, not a blank
+    # the listing is refused for the same reason the run stopped: the kept rows stay on screen and the line says why
     fake.block("/api/user/my/event", times=1)
     tcg.go("/tcg-plus")
-    tcg.page.wait_for_selector("[data-testid=tcg-plus-see-above]")
+    tcg.page.wait_for_selector("[data-testid=tcg-plus-error]")
+    assert tcg.page.locator("[data-testid=tcg-plus-row]").count() == 3, "the kept rows are not blanked"
     assert tcg.page.locator("[data-testid=tcg-plus-resume]").count() == 1, "the run's bar still offers Resume"
-    check(tcg, "tcg-plus-see-above-dark", tmp_path)
+    check(tcg, "tcg-plus-refused-while-stopped-dark", tmp_path)
 
 
 def test_an_imported_event_keeps_its_set_and_the_events_filter_offers_it(tcg, tmp_path):
@@ -63,9 +64,9 @@ def test_an_imported_event_keeps_its_set_and_the_events_filter_offers_it(tcg, tm
     tcg.tap("event-filter-toggle")
     tcg.page.wait_for_selector("[data-testid=filter-dropdowns]")
     tcg.page.locator("[data-testid=filter-set]").click()
-    options = tcg.page.locator("[data-testid^=set-filter-option-]").all()
+    options = tcg.page.locator("[data-testid^=filter-set-option-]").all()
     values = [option.get_attribute("data-testid") for option in options]
-    assert f"set-filter-option-{set_code}" in values, values
+    assert f"filter-set-option-{set_code}" in values, values
     check(tcg, "events-set-filter-dark", tmp_path)
 
 

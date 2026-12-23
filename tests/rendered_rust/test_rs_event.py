@@ -509,5 +509,5 @@ def test_the_set_shows_its_stage_after_a_structure_deck(shown):
     type_into(shown, "date", "2026-12-18")
     choose(shown, "set", "OP18")
     shown.settle()
-    assert shown.event(newest)["set_code"] == "OP18"
+    assert shown.event(newest)["set"] == "OP18"
     assert "OP18.1" in shown.page.locator("[data-testid=set]").inner_text()
