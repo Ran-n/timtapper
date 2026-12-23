@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.969564
-Revised: 2026/12/23 00:18:09.001747
+Revised: 2026/12/23 01:41:00.225199
 
 The shell and the tabs, tapped as a person does: the navigation, Settings' look (theme swatches, mode, language),
 the events list's search, filters and new event, the logo's cheer and About's logo full screen, the leader picker's
@@ -256,13 +256,18 @@ def test_a_tap_on_the_logo_makes_the_champion_cheer_where_he_stands(shown):
     )
 
 
+CHEER_ENDS = """() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(
+    [...document.querySelectorAll('.top-bar .champion *')].flatMap(e => e.getAnimations())
+        .map(a => a.effect.getComputedTiming().endTime)))))"""
+
+
 def test_the_cheer_ends_and_he_stands_as_drawn(shown):
+    """The cheer's animations are read two frames after the class is set: they end and leave the list on their own
+    (no fill), so a read straight after the click raced the cheer's start and its end on a slow phone."""
     shown.show("/events")
     shown.page.locator(".top-bar [data-testid=logo]").click()
-    ends = shown.page.evaluate(
-        "[...document.querySelectorAll('.top-bar .champion *')].flatMap(e => e.getAnimations())"
-        ".map(a => a.effect.getComputedTiming().endTime)"
-    )
+    expect(shown.page.locator(".top-bar [data-testid=logo] .champion")).to_have_class(re.compile("cheer-"))
+    ends = shown.page.evaluate(CHEER_ENDS)
     assert ends and all(end < 2000 for end in ends), f"every part stops within 2 s: {ends}"
     shown.page.evaluate("document.getAnimations().forEach(a => a.finish())")
     left = shown.page.evaluate(

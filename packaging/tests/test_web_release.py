@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:39:45.657496
-Revised: 2026/12/20 17:15:21.229251
+Revised: 2026/12/22 18:35:55.071299
 
 The web release as a visitor meets it, in headless Edge against the built site (target/web-site, from
 packaging/web/build.py): a first visit at 18 Mbit/s is ready no slower than the Rust slice's 1.47 s (medians of
@@ -25,6 +25,7 @@ import time
 from pathlib import Path
 
 import pytest
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "rendered_rust"))
@@ -45,6 +46,15 @@ MBIT_18 = 18_000_000 / 8  # bytes a second
 SLICE_FIRST_VISIT = 1.47  # seconds, docs/development.md's start-up table
 SLICE_REPEAT_VISIT = 1.34
 READY = "[data-testid=nav-events]"
+# the worker's install copies the whole build into its cache; a bound for a slow runner, never a fixed pause
+WORKER_TIMEOUT = 120_000  # ms
+# listen backlog of the test's server: a worker's install opens a burst of connections at once, and socketserver's
+# default of 5 let some wait for a SYN retry (1 s, then 3 s), so an install on a loaded runner took over 30 s
+LISTEN_BACKLOG = 128
+
+
+class _Httpd(http.server.ThreadingHTTPServer):
+    request_queue_size = LISTEN_BACKLOG
 
 
 class PagesServer:
@@ -53,7 +63,7 @@ class PagesServer:
 
     def __init__(self, site: Path) -> None:
         self.site = site
-        self.httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _handler(self))
+        self.httpd = _Httpd(("127.0.0.1", 0), _handler(self))
         self.url = f"http://127.0.0.1:{self.httpd.server_address[1]}{PREFIX}"
         self.thread = threading.Thread(target=self.httpd.serve_forever, name="pages", daemon=True)
         self.thread.start()
@@ -198,9 +208,25 @@ def test_a_repeat_visit_is_no_slower_than_the_first(browser, server):
     assert median <= SLICE_REPEAT_VISIT, times
 
 
+# the worker's own state, for a failure: a worker whose install failed is "redundant", and one never installed is absent
+WORKER_STATE = """async () => {
+  const registration = await navigator.serviceWorker.getRegistration();
+  if (!registration) return 'no registration';
+  const state = (worker) => (worker ? worker.state : null);
+  return { installing: state(registration.installing), waiting: state(registration.waiting),
+    active: state(registration.active), controlled: navigator.serviceWorker.controller !== null };
+}"""
+
+
 def controlled(page) -> None:
-    """Until the build's worker controls the page (it registers once the first screen is drawn)."""
-    page.wait_for_function("navigator.serviceWorker && navigator.serviceWorker.controller !== null", timeout=30_000)
+    """Until the build's worker controls the page (it registers once the first screen is drawn). The wait is for that
+    state, up to WORKER_TIMEOUT; a timeout says the worker's states (an install that failed shows as "redundant")."""
+    try:
+        page.wait_for_function(
+            "navigator.serviceWorker && navigator.serviceWorker.controller !== null", timeout=WORKER_TIMEOUT
+        )
+    except PlaywrightTimeoutError as error:
+        raise AssertionError(f"the worker never controlled the page: {page.evaluate(WORKER_STATE)}") from error
 
 
 def test_after_one_visit_the_app_opens_offline(browser, server):

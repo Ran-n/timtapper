@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.692021
-Revised: 2026/12/23 00:18:06.894360
+Revised: 2026/12/23 01:41:00.092458
 
 What every rendered screen is checked for: its look against a reviewed baseline, and readable text.
 
@@ -40,6 +40,23 @@ def changed_pixels(actual: Image.Image, expected: Image.Image) -> tuple[int, Ima
     return worst.histogram()[255], worst
 
 
+# The layout a capture was taken at: the Android baselines differed by 72 or 73 px on the New event "+" in a discrete
+# state, and a failure says which layout (scroll, zoom, the button's and its icon's boxes) its capture had.
+LAYOUT_NOTE = """() => {
+  const fab = document.querySelector('[data-testid=new-event]');
+  const icon = fab && fab.querySelector('.icon');
+  const box = (el) => {
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return [r.left, r.top, r.width, r.height];
+  };
+  return JSON.stringify({
+    scroll: [window.scrollX, window.scrollY], zoom: window.visualViewport && visualViewport.scale,
+    dpr: window.devicePixelRatio, size: [window.innerWidth, window.innerHeight], fab: box(fab), icon: box(icon),
+  });
+}"""
+
+
 def matches_baseline(target: str, name: str, actual: Image.Image, *, out: Path) -> None:
     """Asserts `actual` is the baseline `name` of `target` (or writes it, when updating)."""
     path = BASELINES / target / f"{name}.png"
@@ -58,6 +75,14 @@ def matches_baseline(target: str, name: str, actual: Image.Image, *, out: Path) 
         actual.save(out / f"{name}-actual.png")
         mask.save(out / f"{name}-diff.png")
         raise AssertionError(f"{name}: {changed} pixels changed (see {out})")
+
+
+def matches_app_baseline(app, name: str, out: Path) -> None:
+    """`matches_baseline` for a driven app's capture; a failure also says the layout the capture was taken at."""
+    try:
+        matches_baseline(app.name, name, app.capture(), out=out)
+    except AssertionError as error:
+        raise AssertionError(f"{error}; layout {app.page.evaluate(LAYOUT_NOTE)}") from error
 
 
 # Every visible text's colour against what is painted behind it (the nearest opaque background, the colours'

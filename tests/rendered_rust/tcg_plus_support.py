@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 21:22:13.812061
-Revised: 2026/12/21 21:22:29.980630
+Revised: 2026/12/22 18:35:55.179422
 
 The Bandai TCG+ rendered flows' shared parts (TODO 46): the fake's fixtures, the driven app pointed at it and signed
 in or out, the list and the import helpers, the live notices' helpers and the Android permission's. The flows are in
@@ -17,7 +17,7 @@ import pytest
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from rs_android import PACKAGE
-from rs_checks import low_contrast, matches_baseline
+from rs_checks import low_contrast, matches_app_baseline
 
 CONFIG = "tcg_plus_driven.txt"
 LOCAL_HOSTS = ("127.0.0.1", "localhost")
@@ -30,7 +30,7 @@ TITLES = {ENTERED: "Team Event", PLAYED: "Store Tournament", BLOCKED: "Regionals
 
 def check(app, name, tmp_path):
     problems = low_contrast(app.page)
-    matches_baseline(app.name, name, app.capture(), out=tmp_path)
+    matches_app_baseline(app, name, tmp_path)
     assert not problems, f"{name}: text below 4.5:1: {problems}"
 
 
