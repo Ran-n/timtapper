@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/23 01:41:25.159188
++ Revised: 	2026/12/23 05:21:04.146496
 -->
 
 # Development guide
@@ -757,7 +757,7 @@ The Windows baselines are drawn at 96 DPI: WebView2 lays the page out at its mon
 emulate, so the driver moves its cloaked window to a monitor at 100 % when it starts on a scaled one, and logs an error
 when there is none (`crates/app/timtapper/src/driver/window.rs`). The emulator's system bars
 differ by 8 px from one boot to the next, and the page takes the space between them (2202 or 2210 px), so the Android
-driver sizes the display until that space is the 1080 Ã 2210 px the baselines were drawn at (`APP_AREA` in
+driver sizes the display until that space is the 1080 × 2210 px the baselines were drawn at (`APP_AREA` in
 `tests/rendered_rust/rs_android.py`, through `Phone.size_app`; `Phone.close` puts the size back). The status bar's height follows the camera cutout, which the emulator scales with the display's width (136 px at 1080 px, 119 px at 945 px). After `wm size` the cutout's inset in `dumpsys window displays` changes at once, but the status bar's own frame is animated over one to six seconds and passes through other heights meanwhile (measured 2026-12-22). Two readings half a second apart that agreed on the old height sized the display from it: the page came out 17 px off (2193 px for 2210) when reproduced, the same mechanism as the 19 px captures on some boots. `Phone._settled_bars` therefore waits until the status bar's frame has reached the cutout's inset (60 s at most, then it fails), and `bars_at` reads only the bars at the display's current width (`tests/rendered_rust/android_display.py`, with `cutout_top`; the settle is `Phone._settled_bars` in `tests/rendered_rust/android_phone.py`). The WebView's page is the display minus those bars, and its device size is not the display's: Chromium lays the page out in
 whole dp and rounds that back up to device pixels. Measured on the 420 dpi test phone (2.625 px per dp) over 40 display
 heights and two widths, the WebView is `ceil(ceil(px / 2.625) * 2.625)` px: 1080 px wide gives 1082, 945 px stays 945, and
