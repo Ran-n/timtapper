@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/23 01:57:35.588291
++ Revised: 	2026/12/23 02:42:53.667708
 -->
 
 # TODO
@@ -12,7 +12,7 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **14** | **2** |
+| **13** | **2** |
 
 Next item number: 58
 
@@ -25,7 +25,6 @@ Next item number: 58
 - [28. Build the Android app in CI](#28-build-the-android-app-in-ci)
 - [30. New leaders added by a daily job](#30-new-leaders-added-by-a-daily-job)
 - [31. Check the TCG+ live follow-up at a real event](#31-check-the-tcg-live-follow-up-at-a-real-event)
-- [35. From TCG+ opens at once: the list is kept, shown page by page and refreshed behind it](#35-from-tcg-opens-at-once-the-list-is-kept-shown-page-by-page-and-refreshed-behind-it)
 - [37. Format stages: OP18.1 after a structure deck](#37-format-stages-op181-after-a-structure-deck)
 - [47. An opponent's name on rounds you add by hand](#47-an-opponents-name-on-rounds-you-add-by-hand)
 - [49. Merge duplicates already made, and Import all asks about likely ones](#49-merge-duplicates-already-made-and-import-all-asks-about-likely-ones)
@@ -381,79 +380,6 @@ assumption above is confirmed or fixed.
 
 ### Done when
 - [ ] A live event was followed to its end and every unverified item is checked or fixed.
-
-## 35. From TCG+ opens at once: the list is kept, shown page by page and refreshed behind it
-
-**Why:** same report as item 34 ("you didnt do pagination did you"). The list is paged on TCG+'s side
-(`crates/platform/tcg_importer/src/list.rs`: 50 per page, `PAGE`, up to `MAX_PAGES`), but the screen shows nothing
-until every page of both tabs is read (`all_events`). It is also not kept: each visit reads it all again
-(`use_listing` in `crates/ui/tcg_plus/src/screen.rs`, `Owner::listing`). For the user's 354 past events that is about
-nine paced calls, at least 20 s with the 2 s pause plus TCG+'s own time, on every open. One more risk: if TCG+ answers
-fewer than 50 per page while the total says there are more, the offsets jump by 50 and events are silently skipped.
-This hasn't been checked live.
-After item 34 (which keeps imports from waiting behind the list).
-**Goal:** From TCG+ shows the last-known list at once, newest first, refreshes it behind the scenes with a small
-"Updating…" line, and loads older pages only when the person scrolls to them.
-
-### Behaviour
-- **Opening:** the last list kept on this device shows immediately (offline too), with "Updated <time>". A refresh
-  starts at once and reads only the first page of each tab (entered, then the newest 50 past events). New events
-  appear at the top, and changed ones (title, date) update in place.
-- **Imported marks** come from the local store on every open (no network), so a just-imported event is marked even
-  before any refresh.
-- **Older events:** the list ends with "Load older events". It loads the next page of past events, and also loads by
-  itself when the person scrolls within one screen of the end. It shows "That's all" when TCG+'s total is reached.
-- **Import all** still covers every event: it reads the remaining pages itself before it queues them, and its progress
-  line says "Reading your event list… (page 3)" while it does.
-- **First visit ever** (nothing kept): the first page shows as soon as it arrives, not after all pages.
-- **Refresh fails** (offline, blocked, signed out): the kept list stays, and the line says why in words (the existing
-  `ImportReason` labels). Nothing is cleared.
-- **Sign out** forgets the kept list along with the account.
-- **Short pages:** paging goes by the events actually received (the next offset is the current offset plus the events
-  received, not plus 50), so a page smaller than asked can't skip events.
-
-### Out of scope
-- Showing per-event details (rounds, standings) in the list: only what the list calls already return.
-- Item 34's call ordering.
-
-### Implementation
-1. Check the live paging once, on the user's own account, read-only and paced as before (direct connection, which the
-   user allowed for TCG+): ask `my/event?selected_tab=3&limit=50&offset=0` and check how many events come back against
-   `total`. Record it in `docs/development.md` ("Importing TCG+ events", "Checked live").
-2. `crates/platform/tcg_importer/src/list.rs`: `tab_events` advances by the events received. Add `first_page(tcg)` and
-   `next_page(tcg, cursor)`, with `Cursor { tab, offset, total }`, beside `all_events`, which `queue_unimported` keeps
-   using.
-3. The kept list: a table `tcg_plus_listing` (id, series title, organiser, start, position, kept_at) in the storage
-   crate with a migration (`crates/platform/storage`, next revision after 0007). It is a cache of TCG+'s list, so the
-   rows are replaced whole on each refresh. No user data, and not in backups: say so in the backup docs.
-   Alternatively keep it as JSON in the settings store under `tcg_plus_listing`, if the storage crate's rules forbid
-   cache tables. Check `docs/development.md` "Storage" first and pick the one it allows.
-4. `crates/app/timtapper/src/tcg_plus/owner.rs` and `port.rs`: `listing()` answers the kept list at once, then a
-   `ListingRefreshed` update (the screen's signal) when the first page arrives; `more()` reads the next page.
-5. `crates/ui/tcg_plus/src/screen.rs`: show the kept list, the "Updated …" / "Updating…" line, the end row ("Load
-   older events" / "That's all") and the automatic load near the end (an `IntersectionObserver`-style check through
-   `document::eval`, or the existing scroll handling in the events list; reuse whichever the events list uses).
-6. Strings in en, es and gl, sorted by key; `metadata -m` on every edited file, `-c` on new ones.
-
-### Tests
-- `list.rs` unit: a page of 20 when 50 was asked continues at offset 20 (no skipped events); paging stops at `total`
-  and at an empty page.
-- Storage: the migration and the replace-whole refresh; sign-out clears it; backups don't include it.
-- Owner tests: an open answers the kept list without any call; the refresh makes one page call per tab; `more()` makes
-  one.
-- Rendered (`test_rs_tcg_plus.py`, three targets, light and dark): the kept list shows offline with its "Updated" line;
-  scrolling to the end loads the next page; a failed refresh keeps the list and says why.
-
-### Docs
-- `docs/development.md` "Importing TCG+ events": the kept list, the paging rule and the live check's result.
-- `docs/user-guide.md` "Bandai TCG+": the list opens at once, and older events load as you scroll.
-- `CHANGELOG.md`: "From TCG+ opens at once with your last list and loads older events as you scroll".
-
-### Done when
-- [ ] A second visit shows the list with no wait, and a refresh adds new events at the top.
-- [ ] A first visit shows the newest events after one page call.
-- [ ] The live paging check is recorded; short pages can't skip events (test).
-- [ ] Tests green on all three targets; en, es and gl complete.
 
 ## 37. Format stages: OP18.1 after a structure deck
 
