@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/23 09:00:00.000000
-Revised: 2026/12/23 06:28:23.759011
+Revised: 2026/12/23 08:26:42.186812
 
 The duplicate-event flows of Bandai TCG+ as rendered (TODO 48, 49, 57): an import that matches an event the person
 added by hand asks first (the question, the preview, Merge, Keep both, Cancel); a merge from an event's menu; the
@@ -137,3 +137,28 @@ def test_import_all_sets_a_same_day_match_aside_under_check_these(tcg, fake, tmp
     # the candidate is not in the store: the other two events were imported, on top of the demos and the one by hand
     assert events_count(tcg) == DEMO_EVENTS + 1 + 2, events_count(tcg)
     check(tcg, "tcg-plus-check-these-dark", tmp_path)
+
+
+def test_a_menu_merge_is_undone_on_its_own_event_screen_until_the_person_leaves_it(tcg, fake, tmp_path):
+    setup_today(tcg, fake)
+    row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-import]").click()
+    tcg.page.wait_for_function(
+        "() => [...document.querySelectorAll('[data-testid=tcg-plus-state]')].some(s => s.textContent === 'Imported')"
+    )
+    hand_made = hand_made_today(tcg)
+    tcg.go(f"/event/{hand_made}")
+    tcg.tap("event-menu")
+    tcg.tap("event-merge-by-hand")
+    tcg.page.locator("[data-testid=merge-copy]").wait_for(state="visible")
+    tcg.tap("merge-copy-go")
+    undo = tcg.page.locator("[data-testid=event-undo-merge]")
+    undo.wait_for(state="visible")
+    check(tcg, "event-undo-merge-dark", tmp_path)
+    tcg.tap("event-undo-merge")
+    # the undo puts the copy back and the hand-made event as it was: the screen stays, with no TCG+ tags, and Undo goes
+    undo.wait_for(state="detached")
+    assert tcg.state()["screen"] == f"/event/{hand_made}", tcg.state()["screen"]
+    assert tcg.page.locator("[data-testid=tcg-tag]").count() == 0
+    tcg.go("/events")
+    tcg.go(f"/event/{hand_made}")
+    assert tcg.page.locator("[data-testid=event-undo-merge]").count() == 0, "the Undo is gone once the person left"
