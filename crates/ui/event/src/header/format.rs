@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 15:45:32.251305
-+ Revised: 	2026/12/23 00:17:57.254259
++ Revised: 	2026/12/23 02:16:39.499751
 */
 
 //! The event's set and whether you dropped (the Python app's (1.5.0) `ui/event_view.py`'s `_format_row`): the set list
@@ -10,9 +10,9 @@
 use std::collections::BTreeMap;
 
 use dioxus::prelude::*;
-use timtapper_catalog::{Leader, set_codes};
+use timtapper_catalog::{Leader, set_codes, stage_label_on};
 use timtapper_events::{Event, EventChange};
-use timtapper_ui_shared::{Dropdown, use_appearance, use_leaders};
+use timtapper_ui_shared::{Dropdown, use_appearance, use_leaders, use_release_dates};
 
 use crate::edits::Edits;
 
@@ -27,10 +27,18 @@ fn set_choices(leaders: &BTreeMap<String, Leader>, event: &Event) -> Vec<String>
     codes
 }
 
-/// The set list: "Not noted" (no set, saved as none), then the sets.
-fn set_options(tr: &impl Fn(&str) -> String, codes: Vec<String>) -> Vec<(String, String)> {
+/// The set list: "Not noted" (no set, saved as none), then the sets, each shown by `label_of` (the event's own set with
+/// its stage, OP18.1).
+fn set_options(
+    tr: &impl Fn(&str) -> String,
+    codes: Vec<String>,
+    label_of: impl Fn(&str) -> String,
+) -> Vec<(String, String)> {
     std::iter::once((String::new(), tr("Not noted")))
-        .chain(codes.into_iter().map(|code| (code.clone(), code)))
+        .chain(codes.into_iter().map(|code| {
+            let label = label_of(&code);
+            (code, label)
+        }))
         .collect()
 }
 
@@ -41,11 +49,20 @@ pub fn Format(event: Event, edits: Edits) -> Element {
     let ranked = super::is_ranked(&event);
     let tr = |s: &str| appearance.tr(s);
     let codes = set_choices(&use_leaders(), &event);
+    let releases = use_release_dates();
+    let (own_set, day) = (event.set_code.clone(), event.date.clone());
+    let options = set_options(&tr, codes, |code| {
+        if own_set.as_deref() == Some(code) {
+            stage_label_on(&day, code, &releases)
+        } else {
+            code.to_owned()
+        }
+    });
     let (e1, e2) = (edits.clone(), edits);
     let dropped = event.dropped;
     rsx! {
         div { class: "row", "data-testid": "format",
-            Dropdown { label: tr("Set"), value: event.set_code.clone().unwrap_or_default(), options: set_options(&tr, codes),
+            Dropdown { label: tr("Set"), value: event.set_code.clone().unwrap_or_default(), options,
                 testid: "set", class: "grow",
                 on_change: move |v: String| {
                     let code = Some(v).filter(|c| !c.is_empty());

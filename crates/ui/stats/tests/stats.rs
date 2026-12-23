@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:20:27.422707
-+ Revised: 	2026/12/23 00:18:05.013130
++ Revised: 	2026/12/23 02:16:43.324587
 */
 
 //! The Stats tab rendered to HTML (dioxus-ssr), porting the Stats cases of the Python app's (1.5.0)
@@ -200,10 +200,17 @@ fn the_scope_names_the_leader_type_and_set() {
         ..Filters::default()
     };
     assert_eq!(scope_label(&set, &leaders(), &english), "All leaders · OP16");
+    let stage = Filters {
+        set_code: Some("OP18".into()),
+        stage: Some(1),
+        ..Filters::default()
+    };
+    assert_eq!(scope_label(&stage, &leaders(), &english), "All leaders · OP18.1");
     let all = Filters {
         own_leader: Some("OP01-024".into()),
         event_type: EventType::from_key("locals"),
         set_code: Some("OP05".into()),
+        stage: None,
         query: String::new(),
     };
     assert_eq!(scope_label(&all, &leaders(), &english), "Playing Nami · Locals · OP05");

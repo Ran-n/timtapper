@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.692021
-Revised: 2026/12/23 01:41:00.092458
+Revised: 2026/12/23 06:03:11.128370
 
 What every rendered screen is checked for: its look against a reviewed baseline, and readable text.
 
@@ -142,7 +142,7 @@ def css_var(app, name: str) -> str:
 def choose(app, testid: str, value: str) -> None:
     """Open a dropdown the app draws (dropdown.rs) and pick `value` in its list, as a person does."""
     app.page.locator(f"[data-testid={testid}]").click()
-    app.page.locator(f"[data-testid={testid}-option-{value}]").click()
+    app.page.locator(f'[data-testid="{testid}-option-{value}"]').click()
 
 
 def low_contrast(page) -> list[str]:

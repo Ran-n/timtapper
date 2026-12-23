@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:27.141136
-+ Revised: 	2026/12/21 14:27:56.271998
++ Revised: 	2026/12/23 02:16:39.422807
 */
 
 //! The summary, the percent text, games in order and own leaders.
@@ -18,6 +18,7 @@ const ALL: Filters = Filters {
     event_type: None,
     query: String::new(),
     set_code: None,
+    stage: None,
 };
 
 fn rec(wins: usize, losses: usize) -> Record {

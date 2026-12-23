@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.009970
-+ Revised: 	2026/12/20 17:15:20.368617
++ Revised: 	2026/12/23 02:16:40.101507
 */
 
 //! The leader catalogue as screens use it: every leader by card code, read from the shared database once per change
@@ -20,15 +20,19 @@ use crate::{Appearance, FailureOnce, use_appearance, use_services};
 /// The catalogue every screen shares: read again only when the store changes (a write bumps its revision) or the
 /// language does (the stand-in's name is translated).
 #[derive(Clone, Copy)]
-struct Catalogue(Memo<Rc<BTreeMap<String, Leader>>>);
+struct Catalogue {
+    leaders: Memo<Rc<BTreeMap<String, Leader>>>,
+    releases: Memo<Rc<BTreeMap<String, String>>>,
+}
 
-/// Provides the shared catalogue: call once, below the services, in the shell (and the test harness). The catalogue is
-/// read on every change of the store, so a failure that stays is logged once ([`FailureOnce`]).
+/// Provides the shared catalogue and the set release dates: call once, below the services, in the shell (and the test
+/// harness). Both are read on every change of the store, so a failure that stays is logged once ([`FailureOnce`]).
 pub fn provide_leaders() {
     let services = use_services();
+    let release_services = services.clone();
     let appearance = use_appearance();
     let failures: Rc<FailureOnce> = use_hook(Rc::default);
-    let memo = use_memo(move || {
+    let leaders = use_memo(move || {
         let read = services.read(LeaderStore::leaders);
         if let Some(error) = failures.record(&read) {
             tracing::error!(error = %error, "leaders unreadable");
@@ -41,7 +45,26 @@ pub fn provide_leaders() {
                 .collect::<BTreeMap<_, _>>(),
         )
     });
-    use_context_provider(|| Catalogue(memo));
+    let release_failures: Rc<FailureOnce> = use_hook(Rc::default);
+    let releases = use_memo(move || {
+        let read = release_services.read(LeaderStore::release_dates);
+        if let Some(error) = release_failures.record(&read) {
+            tracing::error!(error = %error, "release dates unreadable");
+        }
+        Rc::new(read.unwrap_or_default())
+    });
+    use_context_provider(|| Catalogue { leaders, releases });
+}
+
+/// The release day of every set (`YYYY-MM-DD` by code), read with the catalogue; empty (and logged) when the database
+/// can't be read. Subscribes the caller to the next change.
+///
+/// # Panics
+/// Outside the shell, which provides the catalogue ([`provide_leaders`]).
+#[must_use]
+pub fn use_release_dates() -> Rc<BTreeMap<String, String>> {
+    let Catalogue { releases, .. } = use_context();
+    releases()
 }
 
 /// `leader` as the person reads it: the stand-in's name is translated.
@@ -60,8 +83,8 @@ pub(crate) fn in_words(leader: Leader, appearance: &Appearance) -> Leader {
 /// Outside the shell, which provides the catalogue ([`provide_leaders`]).
 #[must_use]
 pub fn use_leaders() -> Rc<BTreeMap<String, Leader>> {
-    let Catalogue(memo) = use_context();
-    memo()
+    let Catalogue { leaders, .. } = use_context();
+    leaders()
 }
 
 /// `reference` as the catalogue knows it (name and colours); a leader the catalogue lacks keeps the event's name and

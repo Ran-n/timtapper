@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 12:00:00.000000
-+ Revised: 	2026/12/22 19:32:22.749962
++ Revised: 	2026/12/23 02:16:43.145451
 */
 
 //! The filters each tab remembers: under the keys `timtapper_prefs` names (pinned here as the saved runs have them, so
@@ -120,4 +120,22 @@ fn the_leader_filter_is_a_button_that_opens_the_picker() {
         html.contains("aria-haspopup=\"dialog\"") && html.contains("All leaders"),
         "{html}"
     );
+}
+
+#[test]
+fn a_stage_is_remembered_as_its_label_and_an_old_plain_set_is_the_whole_set() {
+    let setup = Setup::new();
+    let staged = Filters {
+        set_code: Some("OP18".into()),
+        stage: Some(1),
+        ..Filters::default()
+    };
+    remember_filters(&*setup.settings, FilterScope::Events, &staged).expect("saved");
+    assert_eq!(setup.settings.get("events_filter_set").as_deref(), Some("OP18.1"));
+    let back = remembered_filters(&*setup.settings, FilterScope::Events);
+    assert_eq!((back.set_code.as_deref(), back.stage), (Some("OP18"), Some(1)));
+
+    setup.settings.set("events_filter_set", "OP18").expect("saved");
+    let old = remembered_filters(&*setup.settings, FilterScope::Events);
+    assert_eq!((old.set_code.as_deref(), old.stage), (Some("OP18"), None));
 }

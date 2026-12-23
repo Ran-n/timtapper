@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.888813
-Revised: 2026/12/23 00:18:07.808297
+Revised: 2026/12/23 02:16:46.742169
 
 The event screen, tapped and typed as a person does (posted input), checked on screen and in the database: the
 cases of the Python app's tests/rendered/test_rendered_event.py and tests/ui/test_event_view.py. The demo's newest
@@ -501,3 +501,13 @@ def test_simulate_this_event_opens_the_simulator_with_its_field_and_record(shown
     assert shown.page.locator("[data-testid=sim-players] input").input_value() == "32"
     assert shown.page.locator("[data-testid=sim-wins-value]").inner_text().strip() == "3"
     assert shown.page.locator("[data-testid=sim-losses-value]").inner_text().strip() == "1"
+
+
+def test_the_set_shows_its_stage_after_a_structure_deck(shown):
+    # OP18's structure decks (ST37 and ST38) are out on 2026-12-18: the set reads OP18.1 from that day on
+    newest = shown.show("/event/{newest}")
+    type_into(shown, "date", "2026-12-18")
+    choose(shown, "set", "OP18")
+    shown.settle()
+    assert shown.event(newest)["set_code"] == "OP18"
+    assert "OP18.1" in shown.page.locator("[data-testid=set]").inner_text()

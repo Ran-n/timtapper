@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:07:09.566500
-+ Revised: 	2026/12/23 04:34:31.369027
++ Revised: 	2026/12/23 06:03:11.065062
 */
 
 //! The importer's core: one event's import or refresh with its standings, and the types the run and the listing share.

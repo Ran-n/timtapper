@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:19.160773
-+ Revised: 	2026/12/05 21:44:36.604465
++ Revised: 	2026/12/23 02:16:33.517700
 */
 
 //! The leader catalogue's pure logic, ported from the Python app's `tests/catalog/`.
@@ -12,6 +12,7 @@ mod limitless;
 mod optcgapi;
 mod portrait;
 mod sets;
+mod stage;
 mod sync;
 
 use timtapper_catalog::Leader;

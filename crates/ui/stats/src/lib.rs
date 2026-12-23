@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:20:27.037789
-+ Revised: 	2026/12/22 19:33:12.865690
++ Revised: 	2026/12/23 02:16:43.226251
 */
 
 //! The Stats tab (the Python app's (1.5.0) `ui/stats_view.py`): the filters of the Events tab (remembered apart), the
@@ -20,8 +20,8 @@ use timtapper_events::EventStore;
 use timtapper_stats::{Filters, Matchup, matchups, summarize};
 use timtapper_ui_shared::{
     FailureOnce, FilterDropdowns, FilterScope, IconView, InFlight, ReadError, Reporter, Section, StatsCardKind,
-    StatsCardRequest, hand_over, icons, read_error_sentence, remember_filters, remembered_filters, use_appearance,
-    use_leaders, use_services,
+    StatsCardRequest, hand_over, icons, narrowed_events, read_error_sentence, remember_filters, remembered_filters,
+    use_appearance, use_leaders, use_release_dates, use_services,
 };
 
 pub use opponents::OpponentsSection;
@@ -38,6 +38,7 @@ pub fn StatsTab(on_open: Callback<i64>) -> Element {
     let appearance = use_appearance();
     let services = use_services();
     let leaders = use_leaders();
+    let releases = use_release_dates();
     let settings = services.settings.clone();
     let filters = use_signal(|| remembered_filters(settings.as_ref(), FilterScope::Stats));
     let apply = use_stats_apply(filters);
@@ -54,13 +55,14 @@ pub fn StatsTab(on_open: Callback<i64>) -> Element {
         }
     };
     let current = filters();
-    let summary = summarize(&events, &current);
-    let table = matchups(&events, &current);
+    let shown = narrowed_events(&events, &current, &releases);
+    let summary = summarize(&shown, &current);
+    let table = matchups(&shown, &current);
     let has_games = summary.record.games() > 0;
     let scope = appearance.with_tr(|t| scope_label(&current, &leaders, t));
     let card = |kind: StatsCardKind| StatsCardRequest {
         kind,
-        events: events.clone(),
+        events: shown.clone(),
         filters: current.clone(),
         scope: scope.clone(),
         lang: (appearance.lang)(),
@@ -71,7 +73,7 @@ pub fn StatsTab(on_open: Callback<i64>) -> Element {
         SummaryTiles { summary }
         ShareCard { kind: StatsCardKind::Summary, request: has_games.then(|| card(StatsCardKind::Summary)) }
         MatchupsSection { matchups: table, request: has_games.then(|| card(StatsCardKind::Matchups)) }
-        OpponentsSection { events: events.clone(), filters: current.clone(), on_open }
+        OpponentsSection { events: shown.clone(), filters: current.clone(), on_open }
     }
 }
 
