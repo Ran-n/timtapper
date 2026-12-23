@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.888813
-Revised: 2026/12/23 02:16:46.742169
+Revised: 2026/12/23 08:58:59.768093
 
 The event screen, tapped and typed as a person does (posted input), checked on screen and in the database: the
 cases of the Python app's tests/rendered/test_rendered_event.py and tests/ui/test_event_view.py. The demo's newest

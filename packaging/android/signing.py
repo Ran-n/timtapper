@@ -34,7 +34,7 @@ class UploadKey:
     password: str
 
     @classmethod
-    def load(cls) -> "UploadKey":
+    def load(cls) -> UploadKey:
         password = os.environ.get("TIMTAPPER_KEY_PASSWORD")
         if not password:
             password = (UPLOAD_KEY_FOLDER / "timtapper-upload.pass").read_text(encoding="utf-8").strip()

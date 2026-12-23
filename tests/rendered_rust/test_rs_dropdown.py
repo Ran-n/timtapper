@@ -70,6 +70,7 @@ def test_typing_a_letter_jumps_to_the_option_that_starts_with_it(shown):
     field(shown, "filter-type").focus()
     shown.page.keyboard.type("l")
     shown.settle()
+    # the field's text is its label, then the value: the typed letter picks the option, so the value ends the text
     assert field(shown, "filter-type").inner_text().strip().endswith("Locals")
 
 
@@ -78,6 +79,7 @@ def test_an_open_list_matches_the_app(shown, mode, tmp_path):
     shown.show("/events", mode=mode)
     shown.tap("event-filter-toggle")
     field(shown, "filter-type").click()
+    # the list is named by its id (dropdown.rs: `{testid}-list`), it carries no data-testid
     shown.page.wait_for_selector("#filter-type-list:not([hidden])")
     matches_baseline(shown.name, f"dropdown-open-{mode}", shown.capture(), out=tmp_path)
 

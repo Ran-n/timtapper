@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:50.658228
-+ Revised: 	2026/12/23 00:18:05.423476
++ Revised: 	2026/12/23 05:53:53.953525
 */
 
 //! Android's back button (the Python app's (1.5.0) `ui/app.py`'s `view_pop`): the activity
@@ -13,20 +13,20 @@
 //! logo) takes the
 //! press first: it closes and back goes no further, as on Android.
 
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use dioxus::prelude::*;
 use timtapper_ui_shared::{
-    Confirmer, Picker, Showcase, js_string, use_appearance, use_confirmer, use_notifier, use_picker, use_showcase,
+    Confirmer, Picker, Showcase, use_appearance, use_confirmer, use_notifier, use_picker, use_showcase,
 };
 
 use crate::routes::Route;
 
+mod script;
 mod trail;
 
+use script::{bridge, unbridge};
 pub use trail::Trail;
-
-/// The elements of the overlays a Back press closes first: the confirm dialog, the leader sheet, the event's ⋮ menu and
-/// the full-screen logo (ids in `ui/shared` and `ui/event`).
-const OVERLAYS: &str = "#confirm-dialog, #leader-picker-sheet, #event-menu, #showcase";
 
 /// The screen back is pressed on.
 #[derive(Debug, Clone, PartialEq)]
@@ -41,33 +41,8 @@ pub enum BackFrom {
     },
 }
 
-/// How long a first press on a tab waits for the second, in milliseconds (as the Python app's timer).
-const EXIT_WINDOW_MS: u32 = 2000;
-
-/// The page's half: answers the activity synchronously, tells Rust what to show or where to go.
-fn bridge(from: &BackFrom) -> String {
-    let screen = js_string(match from {
-        BackFrom::Tab => "tab",
-        BackFrom::Page { .. } => "page",
-    });
-    let overlays = js_string(OVERLAYS);
-    format!(
-        r"
-window.timtapperBack = () => {{
-    const list = document.querySelector('.dropdown-scrim');
-    if (list) {{ list.click(); return 'handled'; }}
-    if (document.querySelector({overlays})) {{ dioxus.send('overlay'); return 'handled'; }}
-    if ({screen} === 'page') {{ dioxus.send('back'); return 'handled'; }}
-    const now = Date.now();
-    if (now - (window.timtapperLastBack || 0) < {EXIT_WINDOW_MS}) {{ window.timtapperLastBack = 0; return 'exit'; }}
-    window.timtapperLastBack = now;
-    dioxus.send('hint');
-    return 'handled';
-}};
-await new Promise(() => {{}});
-"
-    )
-}
+/// Handlers numbered as they mount, so a page's bridge is removed only by the handler that installed it.
+static NEXT_HANDLER: AtomicU64 = AtomicU64::new(1);
 
 /// Answers back on the screen it sits on; renders nothing. `menu` is the screen's ⋮ menu, which a press closes too.
 #[component]
@@ -81,9 +56,10 @@ pub fn BackHandler(from: BackFrom, #[props(default)] menu: Option<Signal<bool>>)
         showcase: use_showcase(),
         menu,
     };
+    let id = use_hook(|| NEXT_HANDLER.fetch_add(1, Ordering::Relaxed));
     use_hook(move || {
         spawn(async move {
-            let mut channel = document::eval(&bridge(&from));
+            let mut channel = document::eval(&bridge(&from, id));
             while let Ok(press) = channel.recv::<String>().await {
                 match press.as_str() {
                     "back" => back_from_page(&from, trail),
@@ -95,6 +71,9 @@ pub fn BackHandler(from: BackFrom, #[props(default)] menu: Option<Signal<bool>>)
                 }
             }
         });
+    });
+    use_drop(move || {
+        document::eval(&unbridge(id));
     });
     rsx! {}
 }
@@ -156,17 +135,12 @@ mod tests {
 
     use dioxus::prelude::*;
     use timtapper_ui_shared::{
-        Action, PickRequest, Question, SHOWCASE,
+        Action, PickRequest, Question,
         test_support::{Harness, Setup},
         use_confirmer, use_picker, use_showcase,
     };
 
-    use super::{BackFrom, OVERLAYS, Overlays, Route, bridge, close_overlays};
-    use timtapper_ui_shared::js_string;
-
-    fn events() -> Route {
-        Route::Events {}
-    }
+    use super::{Overlays, close_overlays};
 
     thread_local! {
         /// The overlays the test's screen opened, handed to the test.
@@ -236,26 +210,5 @@ mod tests {
             && o.picker.showing().is_some()
             && o.showcase.showing()
             && o.menu.is_some_and(|menu| *menu.peek())
-    }
-
-    #[test]
-    fn back_looks_for_the_full_screen_logo() {
-        assert!(OVERLAYS.contains(&format!("#{SHOWCASE}")), "{OVERLAYS}");
-    }
-
-    #[test]
-    fn the_page_asks_the_app_before_it_navigates_or_hints() {
-        for from in [BackFrom::Tab, BackFrom::Page { parent: events() }] {
-            let script = bridge(&from);
-            assert!(script.contains(&js_string(OVERLAYS)), "{script}");
-            assert!(script.contains("dioxus.send('overlay')"), "{script}");
-            assert!(
-                script.contains(".dropdown-scrim"),
-                "an open dropdown list closes first: {script}"
-            );
-            let overlay_check = script.find(&js_string(OVERLAYS)).unwrap_or(usize::MAX);
-            let first_branch = script.find("=== 'page'").unwrap_or(0);
-            assert!(overlay_check < first_branch, "the overlay check comes first: {script}");
-        }
     }
 }

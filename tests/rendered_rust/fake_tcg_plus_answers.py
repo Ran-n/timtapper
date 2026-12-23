@@ -23,6 +23,8 @@ EVENTS = {
     1002: ("Regionals", "2026-12-13 14:00:00", "Store B"),
 }
 ENTERED = {2001: ("ONE PIECE CARD GAME Regional Madrid December 2026", "2026-12-28 09:30:00", "Store C")}
+# the place every fake store is at: the one the public list's events are at too (event_list.json's `event_place_geo`)
+STORE_PLACE = {"x": 0.0113, "y": 0.0581}
 
 
 def fixture(name: str) -> str:
@@ -37,7 +39,10 @@ def event_detail(event_id: int) -> dict:
     """The fixture's event with this event's title, date and store."""
     body = fixture_json("event_detail.json")
     title, start, store = {**EVENTS, **ENTERED}.get(event_id, ("Regionals", "2026-12-13 14:00:00", "Store B"))
-    body["success"]["event"].update(event_series_title=title, start_datetime=start, organizer_name=store)
+    # the store's place is the public list's (fixture event_list.json): the Upcoming tab measures from it (item 55)
+    body["success"]["event"].update(
+        event_series_title=title, start_datetime=start, organizer_name=store, event_place_geo=STORE_PLACE
+    )
     return body
 
 

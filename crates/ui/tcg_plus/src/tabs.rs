@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 05:00:00.000000
-+ Revised: 	2026/12/23 05:00:00.000000
++ Revised: 	2026/12/23 07:41:44.342310
 */
 
 //! The tabs of From TCG+: "Your events" (the player's own events and their import run) and "Upcoming" (the public
@@ -31,8 +31,10 @@ pub fn TabBar(tab: Signal<String>) -> Element {
     let save_mine = Rc::clone(&port);
     let save_upcoming = port;
     rsx! {
-        div { class: "tcg-tabs", role: "tablist",
+        // the app's segmented control (shared.css): the picked tab is `selected`
+        div { class: "tcg-tabs segmented", role: "tablist",
             button {
+                class: if current == MINE { "segment selected" } else { "segment" },
                 role: "tab",
                 "data-testid": "tcg-plus-tab-mine",
                 "aria-selected": if current == MINE { "true" } else { "false" },
@@ -43,6 +45,7 @@ pub fn TabBar(tab: Signal<String>) -> Element {
                 {appearance.tr("Your events")}
             }
             button {
+                class: if current == UPCOMING { "segment selected" } else { "segment" },
                 role: "tab",
                 "data-testid": "tcg-plus-tab-upcoming",
                 "aria-selected": if current == UPCOMING { "true" } else { "false" },

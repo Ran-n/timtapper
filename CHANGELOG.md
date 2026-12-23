@@ -48,6 +48,9 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Standings show the players' names (imported events get them at their next refresh); a hidden row says "Hidden player"
 - Importing one TCG+ event no longer waits for the list or for Import all to finish: the row shows Importing…, then Imported with Open, and the list stays on screen (a reload keeps its rows under Updating…)
 - Entering dice on a game of an imported round no longer hides TCG+'s results, so later games still arrive from TCG+.
+- Android's Back closes an open overlay (the leader picker, the event's ⋮ menu, a confirm dialog) before it leaves the screen: one press has one answer, the event page's, instead of two handlers writing the same page hook at start.
+- The first event card sits 10 px below the search field again (the cards touched it after the filters moved).
+- Opening an event checks its running TCG+ event at once (the live follower wakes), so its notification permission is asked on Android without waiting up to three minutes.
 
 ### Added
 

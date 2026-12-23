@@ -6363,6 +6363,7 @@ version = "2.6.0"
 dependencies = [
  "dioxus",
  "dioxus-ssr",
+ "futures-util",
  "timtapper-clock",
  "timtapper-events",
  "timtapper-i18n",

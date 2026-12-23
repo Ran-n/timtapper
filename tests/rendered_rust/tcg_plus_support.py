@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 21:22:13.812061
-Revised: 2026/12/23 06:28:23.900627
+Revised: 2026/12/23 08:58:59.742260
 
 The Bandai TCG+ rendered flows' shared parts (TODO 46): the fake's fixtures, the driven app pointed at it and signed
 in or out, the list and the import helpers, the live notices' helpers and the Android permission's. The flows are in
@@ -24,9 +24,10 @@ LOCAL_HOSTS = ("127.0.0.1", "localhost")
 BASE_LOGGED = re.compile(r"driven build: TCG\+ is at this address.*?base=(\S+)")
 # the fake's events: 2001 entered (a team event, not played), 1001 and 1002 played (past)
 ENTERED, PLAYED, BLOCKED = 2001, 1001, 1002
-# a listed row shows its title (never its id): the fake's titles of those events, from fake_tcg_plus.EVENTS
-# a row shows its short name: "Store Tournament" has no words left once its type goes, so the store stands for it
-TITLES = {ENTERED: "Madrid", PLAYED: "Store A", BLOCKED: "Regionals"}
+# a listed row shows its short name (never its id), crates/model/tcg_import/src/short_name.rs: the series title minus
+# its game, type and date words, else the store's name ("Store Tournament" and "Regionals" are types, so the store
+# stands)
+TITLES = {ENTERED: "Madrid", PLAYED: "Store A", BLOCKED: "Store B"}
 
 
 def check(app, name, tmp_path):
@@ -40,24 +41,35 @@ def only_windows(app):
         pytest.skip("the web build has no TCG+")
 
 
-def sign_out(app):
-    """Signs out: "Sign out" asks inline first, and the confirmation keeps the imported events."""
-    app.tap("tcg-plus-sign-out")
-    app.page.wait_for_selector("[data-testid=tcg-plus-sign-out-confirm]")
-    app.tap("tcg-plus-sign-out-confirm")
-    app.page.wait_for_selector("[data-testid=tcg-plus-sign-in]")
+SIGNED_IN = "() => document.querySelector('[data-testid=tcg-plus-who]')?.textContent.includes('Player A')"
 
 
 def sign_in(app):
+    """Signs in unless the app already is: the driven app keeps its sign-in between tests, and then the sign-in button
+    is gone (Settings shows the account card instead)."""
+    if app.page.evaluate(SIGNED_IN):
+        return
     app.tap("tcg-plus-sign-in")
-    app.page.wait_for_function(
-        "() => document.querySelector('[data-testid=tcg-plus-who]')?.textContent.includes('Player A')"
-    )
+    app.page.wait_for_function(SIGNED_IN)
+
+
+def sign_out(app):
+    """Signs out if signed in: "Sign out" asks inline first, and the confirmation is what signs out."""
+    if not app.page.locator("[data-testid=tcg-plus-sign-out]").count():
+        return
+    app.tap("tcg-plus-sign-out")
+    app.tap("tcg-plus-sign-out-confirm")
 
 
 def open_list(app):
     app.go("/tcg-plus")
-    app.page.wait_for_selector("[data-testid=tcg-plus-events]")
+    # the screen opens on the tab last shown, and on Upcoming while nothing is played: the list is "Your events"
+    app.page.locator("[data-testid=tcg-plus-tab-mine]").click()
+    try:
+        app.page.wait_for_selector("[data-testid=tcg-plus-events]")
+    except PlaywrightTimeoutError as error:  # the page says what it showed instead of the list
+        body = app.page.inner_text("body")[:500]
+        raise AssertionError(f"the TCG+ list never showed; the page says {body!r}") from error
     return app.page.locator("[data-testid=tcg-plus-row]")
 
 
@@ -76,6 +88,12 @@ IMPORTED_ROW_JS = (
 def import_row(app, tcg_id):
     """Imports the listed event; waits until its row says it is imported."""
     row = row_for(app, tcg_id)
+    if not row.count():
+        listed = app.page.locator("[data-testid=tcg-plus-row]").all_text_contents()
+        raise AssertionError(
+            f"{TITLES[tcg_id]} is not listed; the rows say {listed!r}; the page says "
+            f"{app.page.inner_text('body')[:400]!r}"
+        )
     row.locator("[data-testid=tcg-plus-import]").click()
     try:
         app.page.wait_for_function(IMPORTED_ROW_JS, arg=TITLES[tcg_id], timeout=10_000)

@@ -33,7 +33,7 @@ mod withdraw_panel;
 use dioxus::prelude::*;
 
 pub use entry::TcgPlusEntry;
-pub use follow::{Following, LiveFollower};
+pub use follow::{Following, use_live_follower};
 #[cfg(feature = "test-driver")]
 pub use front_override::set_front;
 pub use labels::{live_text, progress_line};
