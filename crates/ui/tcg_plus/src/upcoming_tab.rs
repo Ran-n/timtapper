@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 04:55:00.000000
-+ Revised: 	2026/12/23 04:24:56.805541
++ Revised: 	2026/12/23 15:00:26.685402
 */
 
 //! The Upcoming tab (item 55): the One Piece events TCG+ lists over the next four weeks near the store the search is
@@ -85,7 +85,7 @@ pub fn UpcomingTab() -> Element {
             p { class: "text", role: "status", {appearance.tr("Searching TCG+…")} }
         },
         Load::Failed(reason) => {
-            let why = appearance.with_tr(|tr| reason.label(tr));
+            let why = appearance.with_tr(|tr| reason.call_label(tr));
             rsx! {
                 p { class: "text error", role: "alert", "data-testid": "tcg-plus-upcoming-error",
                     {appearance.tr("Could not read upcoming events from TCG+.")} " " "{why}"
@@ -137,7 +137,8 @@ fn Choices(view: UpcomingView, reload: Signal<u64>) -> Element {
                     reload.with_mut(|n| *n += 1);
                 },
             }
-            div { class: "upcoming-radius", role: "group", {appearance.tr("Search radius")}
+            div { class: "upcoming-radius", role: "group",
+                span { {appearance.tr("Search radius")} }
                 for choice in RADII {
                     button {
                         key: "{choice}",
@@ -190,7 +191,9 @@ fn Rows(view: UpcomingView, reload: Signal<u64>) -> Element {
 fn UpcomingItem(row: UpcomingRow, lang: Lang, reload: Signal<u64>) -> Element {
     let appearance = use_appearance();
     let fee = row.price.as_ref().map(|price| fee_text(price, lang));
-    let places = row.capacity.map(|n| fill("{n} places", &[("n", &n.to_string())]));
+    let places = row
+        .capacity
+        .map(|n| appearance.with_tr(|tr| fill(&tr("{n} places"), &[("n", &n.to_string())])));
     let chip = match &row.state {
         UpcomingState::Entered => appearance.tr("Entered"),
         UpcomingState::Full => appearance.tr("Full"),
@@ -202,7 +205,10 @@ fn UpcomingItem(row: UpcomingRow, lang: Lang, reload: Signal<u64>) -> Element {
         li { class: "tcg-event", "data-testid": "tcg-plus-upcoming-row",
             span { class: "tcg-event-when", "{when_of(&row.starts)}" }
             span { class: "tcg-event-title", "{row.title}" }
-            span { class: "tcg-event-store", "{row.store}" }
+            // an event with no name of its own is called by its store: said once
+            if row.store != row.title {
+                span { class: "tcg-event-store", "{row.store}" }
+            }
             if let Some(fee) = fee {
                 span { class: "tcg-event-fee", "{fee}" }
             }
@@ -210,7 +216,9 @@ fn UpcomingItem(row: UpcomingRow, lang: Lang, reload: Signal<u64>) -> Element {
                 span { class: "tcg-event-places", "{places}" }
             }
             span { class: "tcg-event-state", "{chip}" }
-            RowActions { row: row.clone(), reload }
+            div { class: "tcg-event-actions",
+                RowActions { row: row.clone(), reload }
+            }
         }
     }
 }
@@ -225,7 +233,7 @@ fn RowActions(row: UpcomingRow, reload: Signal<u64>) -> Element {
     let entered = matches!(row.state, UpcomingState::Entered);
     rsx! {
         if can_enter && !entering() {
-            button { class: "primary", "data-testid": "tcg-plus-enter-open", onclick: move |_| entering.set(true),
+            button { class: "tonal-button", "data-testid": "tcg-plus-enter-open", onclick: move |_| entering.set(true),
                 {appearance.tr("Enter")}
             }
         }

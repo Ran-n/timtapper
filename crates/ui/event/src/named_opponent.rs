@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 23:32:22.221749
-+ Revised: 	2026/12/23 00:59:25.667673
++ Revised: 	2026/12/23 15:00:23.631536
 */
 
 //! The head of a round TCG+ gave a name or a table for: the opponent's name is the round's title, beside the portrait;
@@ -83,10 +83,7 @@ pub fn NamedOpponent(round: Round, edits: Edits) -> Element {
             ColorBar { colors, height: PORTRAIT }
             LeaderPortrait { leader: leader.clone(), size: PORTRAIT }
             span { class: "leader-texts",
-                span { class: "round-opponent-line",
-                    span { class: "round-opponent-name", "data-testid": "opponent-name", "{title}" }
-                    TcgTag { provenance }
-                }
+                span { class: "round-opponent-name", "data-testid": "opponent-name", "{title}" }
                 span { class: "opponent-detail", "data-testid": "opponent-detail",
                     if let Some(short) = short {
                         span { "{short}" }
@@ -97,6 +94,8 @@ pub fn NamedOpponent(round: Round, edits: Edits) -> Element {
                     if let Some(table) = table {
                         span { class: "opponent-table", "data-testid": "opponent-table", "{table}" }
                     }
+                    // under the name, not beside it: there it took half of the name's room on a phone
+                    TcgTag { provenance }
                 }
             }
         }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:22.449622
-+ Revised: 	2026/12/23 06:23:01.225949
++ Revised: 	2026/12/23 15:00:23.995233
 */
 
 /* The Events tab: the search row, the filter dropdowns and the event tiles (ui/events_view.py). */
@@ -10,8 +10,9 @@
 .events-tab { padding-bottom: 72px; }
 .search-row { display: flex; align-items: center; }
 .search-row .field.search { flex: 1; }
-/* the first card keeps 10 px below the search field (the filter block that used to space them is gone) */
-.search-row + .event-results { margin-top: 10px; }
+/* the tab's blocks (banner, search, filters, list) keep the screen's own gap: `.screen > * + *` (shared.css) reaches
+   only this wrapper, not the blocks inside it */
+.events-tab > * + * { margin-top: 10px; }
 .icon-button.picked { color: var(--primary); }
 .filters { display: flex; flex-direction: column; padding-top: 6px; }
 .event-results { display: flex; flex-direction: column; }
@@ -29,6 +30,7 @@
 .tile-leader.muted { font-weight: 400; }
 .tile-facts { display: flex; flex-wrap: wrap; align-items: center; }
 .tile-date { display: inline-flex; align-items: center; font-size: 12px; color: var(--fg-muted); }
+.tile-store { font-size: 12px; color: var(--fg-muted); overflow-wrap: anywhere; }
 .tile-standing { display: inline-flex; align-items: center; font-size: 12px; font-weight: 600;
                  color: var(--tertiary); }
 

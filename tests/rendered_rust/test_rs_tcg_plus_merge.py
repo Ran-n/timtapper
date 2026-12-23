@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/23 09:00:00.000000
-Revised: 2026/12/23 08:27:58.557592
+Revised: 2026/12/23 15:22:18.438207
 
 The duplicate-event flows of Bandai TCG+ as rendered (TODO 48, 49, 57): an import that matches an event the person
 added by hand asks first (the question, the preview, Merge, Keep both, Cancel); a merge from an event's menu; the
@@ -11,7 +11,17 @@ the app's own New event button (fake names only: the fake's store and title), so
 """
 
 import pytest
-from tcg_plus_support import PLAYED, TITLES, check, open_list, row_for, sign_in, stored_id
+from tcg_plus_support import (
+    PLAYED,
+    TITLES,
+    check_on_a_fixed_day,
+    import_row,
+    open_event,
+    open_list,
+    row_for,
+    sign_in,
+    stored_id,
+)
 
 pytestmark = pytest.mark.snapshot
 
@@ -52,30 +62,38 @@ def events_count(app) -> int:
     return len(app.state()["events"])
 
 
+def ask_to_merge(app) -> None:
+    """Imports the played event: the question whether it is the hand-made one opens under its row."""
+    row_for(app, PLAYED).locator("[data-testid=tcg-plus-import]").click()
+    app.page.locator("[data-testid=tcg-plus-merge]").wait_for(state="visible")
+    assert app.page.locator("[data-testid=tcg-plus-merge-option]").count() == 1
+
+
 def test_an_import_that_matches_a_hand_made_event_asks_then_merges_and_undo_restores(tcg, fake, tmp_path):
     setup_today(tcg, fake)
     event_id = hand_made_today(tcg)
     before = events_count(tcg)
     open_list(tcg)
-    row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-import]").click()
-    question = tcg.page.locator("[data-testid=tcg-plus-merge]")
-    question.wait_for(state="visible")
-    assert tcg.page.locator("[data-testid=tcg-plus-merge-option]").count() == 1
-    check(tcg, "tcg-plus-merge-question-dark", tmp_path)
+    ask_to_merge(tcg)
+    check_on_a_fixed_day(tcg, "tcg-plus-merge-question-dark", tmp_path)
     tcg.tap("tcg-plus-merge-go")
-    tcg.wait_state(lambda s: len(s["events"]) == before and s["screen"].startswith("/tcg-plus"))
-    assert tcg.event(event_id)["name"] == HAND_MADE
-    tcg.go(f"/event/{event_id}")
-    assert tcg.page.locator("[data-testid=tcg-tag]").count() > 0, "the merged event shows TCG+'s tags"
-    check(tcg, "tcg-plus-merged-dark", tmp_path)
-    open_list(tcg)
+    # the row offers Undo until the person leaves the list: it puts the hand-made event back as it was, and the import
     tcg.tap("tcg-plus-undo-merge")
-    # Undo puts the hand-made event back as it was: no TCG+ tags, and the row offers the import again
-    tcg.page.wait_for_selector("[data-testid=tcg-plus-import]")
+    row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-import]").wait_for(state="visible")
     assert row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-state]").inner_text() == "Not imported"
     assert events_count(tcg) == before
     tcg.go(f"/event/{event_id}")
     assert tcg.page.locator("[data-testid=tcg-tag]").count() == 0, "the undo removed TCG+'s tags"
+    # merged again and kept: one event, with the person's name for it and TCG+'s tags on what came from there
+    open_list(tcg)
+    ask_to_merge(tcg)
+    tcg.tap("tcg-plus-merge-go")
+    tcg.page.locator("[data-testid=tcg-plus-undo-merge]").wait_for(state="visible")
+    assert events_count(tcg) == before
+    assert tcg.event(event_id)["name"] == HAND_MADE
+    tcg.go(f"/event/{event_id}")
+    tcg.page.locator("[data-testid=tcg-tag]").first.wait_for(state="visible")
+    check_on_a_fixed_day(tcg, "tcg-plus-merged-dark", tmp_path)
 
 
 def test_keep_both_imports_a_second_event_and_both_say_possible_duplicate(tcg, fake, tmp_path):
@@ -90,7 +108,7 @@ def test_keep_both_imports_a_second_event_and_both_say_possible_duplicate(tcg, f
     tcg.go("/events")
     tcg.page.wait_for_selector("[data-testid=possible-duplicate]")
     assert tcg.page.locator("[data-testid=possible-duplicate]").count() == 2
-    check(tcg, "events-possible-duplicate-dark", tmp_path)
+    check_on_a_fixed_day(tcg, "events-possible-duplicate-dark", tmp_path)
 
 
 def test_cancel_leaves_the_row_and_the_hand_made_event_alone(tcg, fake, tmp_path):
@@ -108,17 +126,15 @@ def test_cancel_leaves_the_row_and_the_hand_made_event_alone(tcg, fake, tmp_path
 
 def test_a_merge_from_the_event_menu_drops_the_tag_and_the_copy(tcg, fake, tmp_path):
     setup_today(tcg, fake)
-    # imported first, then a hand-made event of the same day is merged into it from its own menu
-    row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-import]").click()
-    tcg.page.wait_for_function(
-        "() => [...document.querySelectorAll('[data-testid=tcg-plus-state]')].some(s => s.textContent === 'Imported')"
-    )
-    hand_made = hand_made_today(tcg)
-    tcg.go(f"/event/{hand_made}")
+    # imported first, then merged into a hand-made event of the same day, from the imported event's menu
+    import_row(tcg, PLAYED)
+    imported = open_event(tcg)
+    hand_made_today(tcg)
+    tcg.go(f"/event/{imported}")
     tcg.tap("event-menu")
     tcg.tap("event-merge-by-hand")
     tcg.page.locator("[data-testid=merge-copy]").wait_for(state="visible")
-    check(tcg, "event-merge-by-hand-dark", tmp_path)
+    check_on_a_fixed_day(tcg, "event-merge-by-hand-dark", tmp_path)
     tcg.tap("merge-copy-go")
     tcg.wait_state(lambda s: "Merged into" in (s.get("notice") or ""))
     tcg.go("/events")
@@ -139,24 +155,22 @@ def test_import_all_sets_a_same_day_match_aside_under_check_these(tcg, fake, tmp
     assert progress.rstrip().endswith("1 to check"), progress
     # the candidate is not in the store: the other two events were imported, on top of the demos and the one by hand
     assert events_count(tcg) == DEMO_EVENTS + 1 + 2, events_count(tcg)
-    check(tcg, "tcg-plus-check-these-dark", tmp_path)
+    check_on_a_fixed_day(tcg, "tcg-plus-check-these-dark", tmp_path)
 
 
 def test_a_menu_merge_is_undone_on_its_own_event_screen_until_the_person_leaves_it(tcg, fake, tmp_path):
     setup_today(tcg, fake)
-    row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-import]").click()
-    tcg.page.wait_for_function(
-        "() => [...document.querySelectorAll('[data-testid=tcg-plus-state]')].some(s => s.textContent === 'Imported')"
-    )
+    import_row(tcg, PLAYED)
+    imported = open_event(tcg)
     hand_made = hand_made_today(tcg)
-    tcg.go(f"/event/{hand_made}")
+    tcg.go(f"/event/{imported}")
     tcg.tap("event-menu")
     tcg.tap("event-merge-by-hand")
     tcg.page.locator("[data-testid=merge-copy]").wait_for(state="visible")
     tcg.tap("merge-copy-go")
     undo = tcg.page.locator("[data-testid=event-undo-merge]")
     undo.wait_for(state="visible")
-    check(tcg, "event-undo-merge-dark", tmp_path)
+    check_on_a_fixed_day(tcg, "event-undo-merge-dark", tmp_path)
     tcg.tap("event-undo-merge")
     # the undo puts the copy back and the hand-made event as it was: the screen stays, with no TCG+ tags, and Undo goes
     undo.wait_for(state="detached")

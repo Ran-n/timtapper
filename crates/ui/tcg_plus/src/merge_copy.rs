@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 02:00:25.229046
-+ Revised: 	2026/12/23 03:42:16.895883
++ Revised: 	2026/12/23 15:00:26.280355
 */
 
 //! The event menu's "Merge with an event I added by hand…" (item 49): an imported event's menu lists the hand-made events
@@ -17,6 +17,7 @@ use timtapper_prefs::TCG_PLUS_NOT_SAME;
 use timtapper_tcg_import::{decode_pairs, encode_pairs, rank_candidates};
 use timtapper_ui_shared::{Services, use_appearance, use_notifier, use_services};
 
+use crate::merge::facts_line;
 use crate::port::port;
 
 /// The hand-made events a TCG+ copy may be, best first (item 48's ranking); none when the event isn't a TCG+ one.
@@ -64,8 +65,12 @@ fn MergeOption(imported_id: i64, option: Event, on_done: Callback<i64>) -> Eleme
     let appearance = use_appearance();
     let services = use_services();
     let notifier = use_notifier();
-    let leader = option.leader.as_ref().map(|l| l.code.clone()).unwrap_or_default();
-    let rounds = option.rounds.len().to_string();
+    let leader = option.leader.as_ref().map(|leader| leader.code.as_str());
+    let rounds = fill(
+        &appearance.tr("Rounds: {count}"),
+        &[("count", &option.rounds.len().to_string())],
+    );
+    let facts = facts_line(&option.date, leader, &rounds);
     let target = option.id;
     let title = option.name.clone();
     let merge_port = Rc::clone(&port);
@@ -98,12 +103,12 @@ fn MergeOption(imported_id: i64, option: Event, on_done: Callback<i64>) -> Eleme
     rsx! {
         div { class: "merge-option", "data-testid": "merge-option",
             span { class: "title", "{option.name}" }
-            span { class: "date", "{option.date}" }
-            span { class: "leader", "{leader}" }
-            span { class: "rounds", {fill(&appearance.tr("Rounds: {count}"), &[("count", &rounds)])} }
-            button { class: "filled-button", "data-testid": "merge-copy-go", onclick: merge, {appearance.tr("Merge")} }
-            button { class: "tonal-button", "data-testid": "merge-copy-not-same", onclick: not_same,
-                {appearance.tr("Not the same")}
+            span { class: "facts", "{facts}" }
+            div { class: "buttons",
+                button { class: "tonal-button", "data-testid": "merge-copy-not-same", onclick: not_same,
+                    {appearance.tr("Not the same")}
+                }
+                button { class: "filled-button", "data-testid": "merge-copy-go", onclick: merge, {appearance.tr("Merge")} }
             }
         }
     }

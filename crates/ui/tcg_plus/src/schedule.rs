@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 00:38:18.833980
-+ Revised: 	2026/12/23 00:51:58.244914
++ Revised: 	2026/12/23 15:00:26.519242
 */
 
 //! When the live follower checks next (item 52): the entered events every fifteen minutes, each running event every
@@ -46,6 +46,8 @@ pub struct Schedule {
     entered_at: i64,
     /// Per followed event (stored id): when its next check is due.
     due: BTreeMap<i64, i64>,
+    /// The events whose next check was already brought forward (`hurry`): once per check.
+    hurried: BTreeSet<i64>,
     /// The events whose end was told: no more checks.
     ended: BTreeSet<i64>,
     /// The TCG+ ids the person was asked about this session: not asked again until the app is restarted.
@@ -73,6 +75,19 @@ impl Schedule {
     /// Records a check of event `event` at `now`: the next one is due in `LIVE_EVERY`.
     pub fn live_checked(&mut self, event: i64, now: i64) {
         self.due.insert(event, now + secs(LIVE_EVERY));
+        self.hurried.remove(&event);
+    }
+
+    /// Brings every followed event's next check forward to `MIN_WAIT` after its last one: the person opened an event
+    /// screen and wants what is new now. The floor holds however often screens are opened.
+    pub fn hurry(&mut self) {
+        let sooner = secs(LIVE_EVERY) - secs(MIN_WAIT);
+        for (event, at) in &mut self.due {
+            if !self.hurried.contains(event) {
+                *at -= sooner;
+            }
+        }
+        self.hurried.extend(self.due.keys());
     }
 
     /// Records that event `event`'s end was told: it is not checked again.
@@ -132,6 +147,26 @@ mod tests {
         assert!(schedule.live_due(7, NOW + secs(LIVE_EVERY)));
         schedule.live_ended(7);
         assert!(!schedule.live_due(7, NOW + 3600), "an ended event is not checked again");
+    }
+
+    #[test]
+    fn opening_an_event_brings_its_check_forward_to_the_floor_and_no_sooner() {
+        let mut schedule = Schedule::default();
+        schedule.entered_checked(NOW);
+        schedule.live_checked(7, NOW);
+        schedule.hurry();
+        schedule.hurry();
+        assert!(
+            !schedule.live_due(7, NOW + 4),
+            "opened twice, still five seconds after the last check"
+        );
+        assert!(schedule.live_due(7, NOW + secs(MIN_WAIT)));
+        assert_eq!(schedule.next_wait(NOW, &[7]), MIN_WAIT);
+        schedule.live_checked(7, NOW + 5);
+        assert!(!schedule.live_due(7, NOW + 60), "after that check the cadence is back");
+        schedule.live_ended(7);
+        schedule.hurry();
+        assert!(!schedule.live_due(7, NOW + 3600), "an ended event stays ended");
     }
 
     #[test]

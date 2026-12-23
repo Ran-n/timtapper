@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:17.926594
-+ Revised: 	2026/12/21 15:24:53.995510
++ Revised: 	2026/12/23 15:00:23.194495
 */
 
 //! A tiny HTTP server answering TCG+'s paths from scripted replies, for the importer's tests without the network. Each
@@ -93,11 +93,30 @@ pub async fn serve(routes: Vec<Route>) -> (String, Seen) {
     (base, seen)
 }
 
+/// The `Content-Length` of a request's head, or 0.
+fn body_length(head: &[u8]) -> usize {
+    String::from_utf8_lossy(head)
+        .lines()
+        .filter_map(|line| line.split_once(':'))
+        .find(|(name, _)| name.eq_ignore_ascii_case("content-length"))
+        .and_then(|(_, length)| length.trim().parse().ok())
+        .unwrap_or(0)
+}
+
 /// Reads one request and writes its reply.
 async fn answer(mut socket: TcpStream, script: Script, seen: Seen) {
     let mut request = Vec::new();
     let mut buf = [0u8; 1024];
     while !request.windows(4).any(|w| w == b"\r\n\r\n") {
+        match socket.read(&mut buf).await {
+            Ok(0) | Err(_) => return,
+            Ok(n) => request.extend_from_slice(&buf[..n]),
+        }
+    }
+    // the body too: a socket closed with bytes still unread is reset, and the client may lose its answer
+    let head_end = request.windows(4).position(|w| w == b"\r\n\r\n").map_or(0, |at| at + 4);
+    let whole = head_end + body_length(&request[..head_end]);
+    while request.len() < whole {
         match socket.read(&mut buf).await {
             Ok(0) | Err(_) => return,
             Ok(n) => request.extend_from_slice(&buf[..n]),

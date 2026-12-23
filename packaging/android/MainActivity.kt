@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:18.632521
-+ Revised: 	2026/12/23 08:58:47.478242
++ Revised: 	2026/12/23 15:00:27.259001
 */
 
 // timtapper's Android activity, copied over the one dx generates (packaging/android/activity.py) before Gradle runs.
@@ -106,7 +106,7 @@ class MainActivity : WryActivity() {
                 return
             }
             view.evaluateJavascript("window.timtapperBack ? window.timtapperBack() : 'exit'") { answer ->
-                // the page's answer to each press (dropdown, overlay, page, hint or exit: the branch that took the press; null when the script didn't run)
+                // the page's answer to each press (handled or exit; null when the script didn't run)
                 Log.i(BACK_TAG, "back: the page answered $answer")
                 if (answer == "\"exit\"") {
                     moveTaskToBack(true)

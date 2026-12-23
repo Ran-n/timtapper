@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 07:30:00.000000
-+ Revised: 	2026/12/23 07:30:00.000000
++ Revised: 	2026/12/23 15:00:25.335192
 */
 
 //! The entry panel (item 56), inline on an Upcoming row: **Enter** opens TCG+'s questions under the row, and **Enter
@@ -48,7 +48,7 @@ pub fn EntryPanel(tcg_id: i64, title: String, reload: Signal<u64>) -> Element {
     let body = match form() {
         Form::Loading => rsx! { p { class: "text", role: "status", {appearance.tr("Loading the questions…")} } },
         Form::Failed(reason) => {
-            let why = appearance.with_tr(|tr| reason.label(tr));
+            let why = appearance.with_tr(|tr| reason.call_label(tr));
             rsx! { p { class: "text error", role: "alert", "{why}" } }
         }
         Form::Ready(read) => rsx! {
@@ -186,7 +186,7 @@ fn EnterButton(
     };
     let appearance = use_appearance();
     rsx! {
-        button { class: "primary", "data-testid": "tcg-plus-enter", disabled: outcome().is_some(),
+        button { class: "filled-button", "data-testid": "tcg-plus-enter", disabled: outcome().is_some(),
             onclick: move |_| {
                 let answers = answers_of(&form, &picked.read());
                 let port = Rc::clone(&port);
@@ -229,7 +229,7 @@ fn OutcomeLine(result: Result<EntryAnswer, ImportReason>) -> Element {
             rsx! { p { class: "text", role: "status", "data-testid": "tcg-plus-entry-result", "{line}" } }
         }
         Err(reason) => {
-            let why = appearance.with_tr(|tr| reason.label(tr));
+            let why = appearance.with_tr(|tr| reason.call_label(tr));
             rsx! { p { class: "text error", role: "alert", "data-testid": "tcg-plus-entry-result", "{why}" } }
         }
     }

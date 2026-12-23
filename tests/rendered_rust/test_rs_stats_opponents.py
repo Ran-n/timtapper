@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/22 19:22:52.718576
-Revised: 2026/12/22 19:33:21.208388
+Revised: 2026/12/23 15:00:29.406197
 
 The Stats tab's Opponents section as rendered (TODO 46): the people of one imported TCG+ event (the fake's names only),
 one row opened in place to its rounds, and a tap on a round opening its event. Light and dark, at 360 px and wide, on
@@ -26,6 +26,7 @@ def imported_then_stats(app, mode: str, width: int) -> None:
     app.go("/stats")
     section = app.page.locator("[data-testid=opponent]").first
     section.wait_for(state="visible")
+    app.settle()  # the tab puts its own scroll back once it is drawn, which undid a scroll made before that
     section.scroll_into_view_if_needed()  # the section, not the page's top, is what the capture shows
 
 

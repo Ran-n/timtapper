@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.832787
-Revised: 2026/12/23 02:12:50.227456
+Revised: 2026/12/23 15:22:17.751487
 
 The Rust app on each platform it ships to, behind one interface, so every rendered case runs on all of them:
 
@@ -37,9 +37,9 @@ LOCAL_ONLY = "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"
 CLIENT_HEIGHT = 853
 WINDOW_FRAME = 16
 DEFAULT_WIDTH = 412
-# the version lines (Settings › Updates, About) are painted over in captures, so a version bump changes no baseline;
-# the tests read their text instead
-VERSION_LINES = "[data-testid=update-version], [data-testid=about-version]"
+# the version lines (Settings › Updates, About) are painted over in captures, so a version bump changes no baseline, and
+# so is the time From TCG+ was last read, which is the clock's; the tests read their text instead
+VERSION_LINES = "[data-testid=update-version], [data-testid=about-version], [data-testid=tcg-plus-updated]"
 ONE_LINE_VERSION = f"{VERSION_LINES} {{ white-space: nowrap !important; overflow: hidden !important; }}"
 HIDE_VERSION = (
     f"{VERSION_LINES} {{ color: transparent !important; background: #808080 !important; }}"
@@ -75,7 +75,7 @@ class Target:
 
     name = ""
     page = None
-    page_lost: str | None = None  # why the page closed under the driver; set once, then every call fails at once
+    page_lost: str | None = None  # why the page closed under the driver; then every call fails at once, until a restart
 
     # ---- the driver ---------------------------------------------------------------
     def wait_ready(self) -> None:
@@ -89,10 +89,14 @@ class Target:
                     return
             except Exception as error:  # a page mid-navigation, retried below
                 last = error
+                self.find_page_again()
             else:
                 last = None
             time.sleep(0.2)
         raise DriverError(f"{self.name}: the app's driver never started ({last})")
+
+    def find_page_again(self) -> None:
+        """Finds the app's page again when the one held closed while the app was starting (nothing to do here)."""
 
     def call(self, cmd: str, **args):
         if self.page_lost is not None:  # fail at once: the page is gone and every later call would fail the same way

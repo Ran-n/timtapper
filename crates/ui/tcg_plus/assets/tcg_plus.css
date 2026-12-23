@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 18:53:23.029028
-+ Revised: 	2026/12/23 08:58:59.687789
++ Revised: 	2026/12/23 15:00:24.986344
 */
 
 /* The Bandai TCG+ screens: the list of imported and not-yet-imported events and the run's progress. */
@@ -113,7 +113,7 @@
 
 .tcg-events {
     list-style: none;
-    margin: 0;
+    margin: 6px 0 0;
     padding: 0;
     display: grid;
     gap: 8px;
@@ -130,7 +130,8 @@
     background: var(--surface, transparent);
 }
 
-.tcg-event .title {
+.tcg-event .title,
+.tcg-event-title {
     font-weight: 600;
     overflow-wrap: anywhere;
 }
@@ -144,17 +145,43 @@
     justify-content: flex-end;
 }
 
-/* The Upcoming tab's choices (store, radius) and the entry form (From TCG+'s "Enter" panel, item 56). Radio and
-   checkbox groups keep their own look; only their labels and the free text get the app's colours. */
+/* the merge question, across the whole card, and its candidates (the event screen's panel shows the same ones) */
+.merge-question { grid-column: 1 / -1; min-width: 0; margin-top: 4px; }
+.merge-question > p { margin: 0 0 8px; font-weight: 600; }
+.merge-copy { margin-bottom: 16px; }
+.merge-copy > h2 { margin: 4px 0 12px; font-size: 18px; }
+.merge-option { padding: 10px 12px; margin-bottom: 10px; border: 1px solid var(--outline); border-radius: 12px; }
+.merge-option > .title,
+.merge-option > .facts { display: block; overflow-wrap: anywhere; }
+.merge-option > .title { font-weight: 600; }
+.merge-option > .facts,
+.merge-option > .preview { font-size: 13px; color: var(--fg-muted); }
+.merge-option > .preview { margin: 4px 0 0; }
+.merge-option > .buttons { margin-top: 5px; justify-content: flex-end; }
+
+/* the tabs and what follows them: the run's line, the list or the Upcoming tab's choices */
+.tcg-tabs { margin-bottom: 16px; }
+
+/* The Upcoming tab's choices (store, radius) and the entry form (From TCG+'s "Enter" panel, item 56). The
+   radio buttons and checkboxes are drawn in the app's colours. */
 .upcoming-choices { display: flex; flex-direction: column; margin-bottom: 12px; }
-.upcoming-radius { display: flex; flex-wrap: wrap; align-items: center; margin-top: 10px; font-size: 13px; color: var(--fg-muted); }
+/* its children wrap: each keeps the same margin on every side, and the box takes the outer ones back */
+.upcoming-radius { display: flex; flex-wrap: wrap; align-items: center; margin: 6px -4px -4px; font-size: 13px; color: var(--fg-muted); }
 .upcoming-radius > button { min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--outline);
     background: var(--surface); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; }
 .upcoming-radius > button[aria-pressed="true"] { background: var(--primary-container); }
-.upcoming-radius > * + * { margin-left: 8px; }
-.tcg-entry-panel { margin-top: 12px; }
+.upcoming-radius > * { margin: 4px; }
+/* under the row's facts, across the whole card */
+.tcg-event-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+.tcg-event-actions > * + * { margin-left: 8px; }
+.tcg-entry-panel { flex: 1 1 100%; min-width: 0; margin-top: 8px; }
 .tcg-entry-question { border: 0; margin: 0 0 12px; padding: 0; min-width: 0; }
 .tcg-entry-question legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .tcg-entry-choice { display: flex; align-items: center; min-height: 40px; color: var(--fg); }
+/* drawn here: `accent-color` is Chrome 93's, and WebView 83 would show the browser's blue */
+.tcg-entry-choice > input { -webkit-appearance: none; flex: none; width: 20px; height: 20px; margin: 0 10px 0 2px;
+    border: 2px solid var(--fg-muted); border-radius: 50%; background: transparent; }
+.tcg-entry-choice > input[type="checkbox"] { border-radius: 5px; }
+.tcg-entry-choice > input:checked { border-color: var(--primary); background: var(--primary); box-shadow: inset 0 0 0 3px var(--surface); }
 .tcg-entry-text { width: 100%; min-height: 96px; box-sizing: border-box; padding: 8px; font: inherit; color: var(--fg);
     background: var(--surface); border: 1px solid var(--outline); border-radius: 8px; }

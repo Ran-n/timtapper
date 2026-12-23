@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 00:38:57.106277
-+ Revised: 	2026/12/23 03:25:38.490921
++ Revised: 	2026/12/23 15:00:25.602919
 */
 
 //! The live follower (item 52), mounted once at the app's root so it runs on any screen (and in the background on
@@ -13,7 +13,10 @@
 use std::rc::Rc;
 
 use dioxus::prelude::*;
-use futures_util::{StreamExt, future::select};
+use futures_util::{
+    StreamExt,
+    future::{Either, select},
+};
 use timtapper_clock::{now_unix, today_local};
 use timtapper_events::EventStore;
 use timtapper_ui_shared::{Appearance, LocalFuture, Notifier, Services, use_appearance, use_notifier, use_services};
@@ -83,7 +86,9 @@ async fn follow(port: Rc<dyn TcgPlusPort>, host: Host, mut woken: UnboundedRecei
     let mut follower = Follower::new(Rc::clone(&port), host, SystemClock);
     loop {
         let wait = follower.step().await;
-        select(port.wait(wait), woken.next()).await;
+        if let Either::Right((Some(()), _)) = select(port.wait(wait), woken.next()).await {
+            follower.hurry();
+        }
     }
 }
 

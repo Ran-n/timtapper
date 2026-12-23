@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:10:00.000000
-Revised: 2026/12/23 06:28:23.635546
+Revised: 2026/12/23 15:42:06.973224
 
 Bandai TCG+ as rendered (TODO 46), against a local fake of TCG+ (fake_tcg_plus.py), never the real site: the From
 TCG+ list (imported or not, the kept list offline), one event imported with its TCG+ tags, rounds and standings, a run
@@ -17,6 +17,7 @@ from tcg_plus_support import (
     PLAYED,
     TITLES,
     check,
+    check_on_a_fixed_day,
     import_row,
     open_list,
     row_for,
@@ -89,6 +90,8 @@ def test_import_all_stops_at_a_block_and_resume_finishes(tcg, fake, tmp_path):
     )
     assert not tcg.page.locator("[data-testid=tcg-plus-resume]").count()
     assert fake.calls.count(f"/api/user/event/{BLOCKED}") >= 2, fake.calls
+    # the list is read again at the end of the run; its line goes once it has been
+    tcg.page.wait_for_function("() => !document.body.innerText.includes('Updating…')")
     check(tcg, "tcg-plus-finished-dark", tmp_path)
 
 
@@ -110,20 +113,15 @@ def test_a_users_edit_drops_its_tag_and_survives_a_refresh(tcg, fake, tmp_path):
     # the edit is stored and drawn a moment later (the platform answers it on its own schedule)
     expect(tcg.page.locator("[data-testid=tcg-tag]")).to_have_count(tags - 1)
     open_list(tcg)
-    listed = fake.calls.count("/api/user/my/event")
+    read = fake.calls.count(f"/api/user/event/{PLAYED}")
     row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-refresh]").click()
-    # the refresh reads the list again: the picture is taken once it has, with its three rows
-    wait_for_count(lambda: fake.calls.count("/api/user/my/event"), listed + 1)
+    # the refresh reads that event alone, never the list: the picture is taken once it has
+    wait_for_count(lambda: fake.calls.count(f"/api/user/event/{PLAYED}"), read + 1)
     tcg.page.wait_for_function("() => document.querySelectorAll('[data-testid=tcg-plus-row]').length === 3")
     tcg.page.wait_for_function("() => !document.body.innerText.includes('Loading your events')")
-    # today's date is shown as a fixed one in the picture, so the baseline holds on every day
-    tcg.page.evaluate(
-        "() => document.querySelectorAll('[data-testid=tcg-plus-row]').forEach(row => {"
-        " if (row.querySelector('.tag')) row.querySelector('.date').textContent = '2026-12-21'; })"
-    )
     tcg.settle()
     assert tcg.event(event_id)["name"] == "Store champs"
-    check(tcg, "tcg-plus-edited-dark", tmp_path)
+    check_on_a_fixed_day(tcg, "tcg-plus-edited-dark", tmp_path)
 
 
 @pytest.mark.parametrize("mode", ["dark", "light"])

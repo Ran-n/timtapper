@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:24:53.047847
-+ Revised: 	2026/12/21 15:24:53.436857
++ Revised: 	2026/12/23 15:00:23.081252
 */
 
 //! Why an import, or an import run, stopped or failed: the sentence the screen shows for it, in the reader's language.
@@ -40,6 +40,18 @@ impl ImportReason {
         matches!(self, Self::Blocked | Self::SignedOut | Self::Network | Self::NotKept)
     }
 
+    /// The sentence for a call that is no import (an entry, a withdrawal, the Upcoming events): nothing is resumed, so
+    /// it says to try again. The import's own reasons can't come from such a call and read as "not as expected".
+    #[must_use]
+    pub fn call_label(self, tr: Translate<'_>) -> String {
+        match self {
+            Self::Blocked => tr("TCG+ blocked the calls (its firewall or rate limit). Wait a while and try again."),
+            Self::SignedOut => tr("Your TCG+ sign-in has expired. Sign in again in Settings."),
+            Self::Network => tr("TCG+ couldn't be reached. Check the connection and try again."),
+            _ => tr("TCG+ didn't answer as expected. Try again later."),
+        }
+    }
+
     /// The sentence the screen shows for this reason, in the reader's language.
     #[must_use]
     pub fn label(self, tr: Translate<'_>) -> String {
@@ -59,6 +71,24 @@ impl ImportReason {
                 tr("Timtapper's rules refused a part of this event (for example, more rounds than an event can hold).")
             }
             Self::Other => tr("This event couldn't be imported. Try again later."),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ImportReason;
+
+    #[test]
+    fn a_call_that_is_no_import_never_speaks_of_one() {
+        for reason in [
+            ImportReason::Blocked,
+            ImportReason::SignedOut,
+            ImportReason::Network,
+            ImportReason::Other,
+        ] {
+            let words = reason.call_label(&|s: &str| s.to_owned());
+            assert!(!words.contains("import"), "{reason:?}: {words}");
         }
     }
 }

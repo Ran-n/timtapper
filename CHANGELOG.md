@@ -49,8 +49,14 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Importing one TCG+ event no longer waits for the list or for Import all to finish: the row shows Importing…, then Imported with Open, and the list stays on screen (a reload keeps its rows under Updating…)
 - Entering dice on a game of an imported round no longer hides TCG+'s results, so later games still arrive from TCG+.
 - Android's Back closes an open overlay (the leader picker, the event's ⋮ menu, a confirm dialog) before it leaves the screen: one press has one answer, the event page's, instead of two handlers writing the same page hook at start.
-- The first event card sits 10 px below the search field again (the cards touched it after the filters moved).
-- Opening an event checks its running TCG+ event at once (the live follower wakes), so its notification permission is asked on Android without waiting up to three minutes.
+- The events list keeps its spacing again: the cards, the search field and the open filters no longer touch.
+- The type, store, date and other fields of an imported event show their whole value on a narrow phone: the TCG+ tag sits on the field's border instead of taking the value's room (the type wasn't shown at all).
+- An imported round shows the opponent's name in full where it fits: its TCG+ tag moved under it, and on a phone the badges go below the name.
+- The questions of an Upcoming event use the whole width of its card, Enter and Withdraw look like the app's other buttons, and the number of places is translated.
+- An event called by its store's name shows the store once, not twice.
+- The question "You already added this event by hand. Merge them?" shows across its whole card in From TCG+ (its row came out one letter per line), and its candidates show day, leader and rounds apart.
+- Entering or withdrawing that TCG+ refuses, or an Upcoming list it doesn't answer, says to try again; it said "This event couldn't be imported".
+- Opening an event checks its running TCG+ event at once (the live follower wakes), so its notification permission is asked on Android without waiting up to three minutes. Opening it again checks it again, at least five seconds after the last check (it waited for the rest of the three minutes).
 
 ### Added
 

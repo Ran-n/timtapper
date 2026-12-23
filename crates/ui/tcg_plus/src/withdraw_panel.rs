@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 07:40:00.000000
-+ Revised: 	2026/12/23 07:40:00.000000
++ Revised: 	2026/12/23 15:00:26.839412
 */
 
 //! The withdrawal of an entered Upcoming row (item 56): **Withdraw** shows an inline confirm line first, since it can
@@ -34,7 +34,7 @@ pub fn WithdrawPanel(tcg_id: i64, title: String, reload: Signal<u64>) -> Element
     }
     if !confirm() {
         return rsx! {
-            button { class: "danger", "data-testid": "tcg-plus-withdraw", onclick: move |_| confirm.with_mut(|asked| *asked = true),
+            button { class: "text-button danger", "data-testid": "tcg-plus-withdraw", onclick: move |_| confirm.with_mut(|asked| *asked = true),
                 {appearance.tr("Withdraw")}
             }
         };
@@ -42,11 +42,11 @@ pub fn WithdrawPanel(tcg_id: i64, title: String, reload: Signal<u64>) -> Element
     let question = appearance.with_tr(|tr| fill(&tr("Withdraw from {title}?"), &[("title", &title)]));
     rsx! {
         p { class: "text", role: "alert", "data-testid": "tcg-plus-withdraw-confirm", "{question}" }
-        button { class: "danger", "data-testid": "tcg-plus-withdraw-yes",
+        button { class: "filled-button danger", "data-testid": "tcg-plus-withdraw-yes",
             onclick: move |_| send(Rc::clone(&port), tcg_id, outcome, reload),
             {appearance.tr("Withdraw")}
         }
-        button { class: "secondary", onclick: move |_| confirm.with_mut(|asked| *asked = false), {appearance.tr("Keep my place")} }
+        button { class: "text-button", onclick: move |_| confirm.with_mut(|asked| *asked = false), {appearance.tr("Keep my place")} }
     }
 }
 
@@ -81,7 +81,7 @@ fn WithdrawOutcome(tcg_id: i64, result: Result<WithdrawAnswer, ImportReason>) ->
             }
         }
         Err(reason) => {
-            let why = appearance.with_tr(|tr| reason.label(tr));
+            let why = appearance.with_tr(|tr| reason.call_label(tr));
             rsx! { p { class: "text error", role: "alert", "data-testid": "tcg-plus-withdraw-result", "{why}" } }
         }
     }

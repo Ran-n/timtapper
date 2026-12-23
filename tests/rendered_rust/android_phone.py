@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/13 23:47:06.054826
-Revised: 2026/12/22 18:35:55.108779
+Revised: 2026/12/23 15:00:27.628392
 
 Drive an Android phone, normally the test emulator, through adb (the Android SDK's platform-tools): boot it when none is
 running, install and start apps, and put back what the run changed. The screen (what apps draw, the system bars and the
@@ -231,6 +231,10 @@ class Phone(ScreenMixin, TouchMixin):
 
     def uninstall(self, package: str) -> None:
         self.run("uninstall", package, check=False)
+
+    def keyboard_up(self) -> bool:
+        """Whether Android has the keyboard up for the focused field (true too when it draws none)."""
+        return "mInputShown=true" in self.shell("dumpsys", "input_method")
 
     def top_activity(self) -> str:
         """The activity on screen now, e.g. "android/com.android.internal.app.ChooserActivity"."""

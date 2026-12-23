@@ -777,7 +777,7 @@ Sticky hover: on a touch screen `:hover` stays on the last tapped element, so th
 highlighted in the next case's picture (the events baseline, 296 781 px). The hover rules (`.card.pressable`, `.icon-button`,
 `.leader-option`) apply only under `@media (hover: hover)` (`crates/ui/shared/assets/shared.css`), which a touch screen
 does not match: a real phone no longer keeps a card highlighted after a tap either.
-Fresh boots and the remaining flakes (2026-12-22, TODO 24). The phone driver is split: `android_phone.py` (the phone's
+Fresh boots and the remaining flakes (2026-12-22). The phone driver is split: `android_phone.py` (the phone's
 lifecycle and adb), `android_screen.py` (the display, the system bars, the captures) and `android_touch.py` (taps, drags,
 keys and the accessibility lookup), with `Phone` mixing the last two in. A dark-mode change (`cmd uimode night`) takes the
 navigation bar out of `dumpsys window` for a moment; the first read after it failed the whole Android session (193
@@ -795,6 +795,17 @@ the button's and its icon's boxes). Web: the repeat-visit test's server listened
 worker's install opens a burst of connections; the overflow waits for SYN retries, the likely reason one install took
 over 30 s on the runner (not reproduced locally). The test server now listens with 128 and waits on the worker's state
 (`controlled`, 120 s), naming the worker's states on failure.
+
+The leader picker opens with its search focused, so on Android the keyboard is up and the first back closes only the
+keyboard; the second closes the sheet (as in every Android app). Android calls the
+keyboard up a moment before the keyboard takes back for itself, and a back in that moment closes the sheet at once, which
+is why that test failed on some boots only: it now reads from the activity's log whether the page took the press
+(`back_past_the_keyboard` in `test_rs_android_system.py`).
+The web build's own server (`rs_web.py`) listens with a queue of 128 for the same reason as the repeat-visit test's: with
+5, a stylesheet was sometimes refused and the page drawn without it.
+The fake TCG+'s entered event (`fake_tcg_plus_answers.py`) is in 2036: on its own day the app imports it by itself, and a
+past one is no longer entered. The line with the time a list was updated is painted grey in the captures, like the
+version lines.
 
 The logo's full-screen capture waits for the cheer to end on its own (no animation running or pending, checked after two frames), and no longer calls `finish()` first: the cheer starts a frame after the Champion is drawn, so a capture taken mid-cheer differed from the finished pose by 189 to 551 px. Its pictures moved by sub-pixel edges on Windows and web when that changed, and were redrawn. The Android back-key test waits the same way before it presses back: a press during the sheet's slide-in was not always answered, and the test now prints the app's log when a press fails.
 The emulator's `am start -W` once waited 120 s for the first draw, so the driver starts the app without `-W` and waits for the WebView itself. The web's scrolled
@@ -1476,7 +1487,8 @@ players (the standings table folds past ten). The fake serves a live round with 
 it), holds the final results back with `hold` while an event runs (TCG+'s "not played" answer) and `release`s them
 when it is over. `test_rs_tcg_plus_live.py`'s live tests (`test_live_notices_in_the_app_always_and_by_the_system_only_out_of_front`)
 check the in-app notice, that an in-front app posts no system notice, that a round paired out of front posts exactly one,
-and the end. The live check runs at once when the event screen opens (not after its three minutes), so a test reopens
+and the end. Opening an event screen brings the live check forward to five seconds after the last one
+(`Schedule::hurry`; the first is at once), not to the end of its three minutes, so a test reopens
 the event. The Android tests check the notification permission (asked when the first running event is followed; refused
 and allowed through the system dialog, then Settings' line), and a live notice reaching the system's notification list
 (`dumpsys notification --noredact`, with `notice_real`).

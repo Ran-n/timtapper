@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 23:40:00.000000
-+ Revised: 	2026/12/23 04:00:46.831164
++ Revised: 	2026/12/23 15:00:23.881436
 */
 
 //! The head of a round TCG+ gave a name or a table for (item 45): the name leads, the leader or its button and the
@@ -92,12 +92,17 @@ fn a_named_round_leads_with_the_name_and_the_table_is_a_detail_under_it() {
 }
 
 #[test]
-fn the_tag_sits_after_the_name_and_before_the_detail() {
+fn the_tag_sits_in_the_detail_under_the_name() {
     let setup = Setup::new();
     let id = imported_with(&setup, vec![gathered(1, Some("Alex Tester"), Some("12"), None)]);
     let html = page(&setup, id);
-    let head = between(&html, "opponent-name", "opponent-detail");
-    assert!(head.contains("data-testid=\"tcg-tag\""), "{html}");
+    let name = between(&html, "opponent-name", "opponent-detail");
+    assert!(
+        !name.contains("data-testid=\"tcg-tag\""),
+        "beside the name it takes the name's room: {html}"
+    );
+    let detail = between(&html, "opponent-detail", "die-cycle");
+    assert!(detail.contains("data-testid=\"tcg-tag\""), "{html}");
 }
 
 #[test]

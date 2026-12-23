@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:05.334551
-Revised: 2026/12/22 23:37:14.969752
+Revised: 2026/12/23 15:00:27.465508
 
 Signing Android release artifacts with the upload key, the one the Python app's releases carry, so an update
 installs over them.

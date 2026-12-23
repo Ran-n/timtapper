@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 21:22:13.812061
-Revised: 2026/12/23 08:58:59.742260
+Revised: 2026/12/23 15:22:18.674541
 
 The Bandai TCG+ rendered flows' shared parts (TODO 46): the fake's fixtures, the driven app pointed at it and signed
 in or out, the list and the import helpers, the live notices' helpers and the Android permission's. The flows are in
@@ -34,6 +34,23 @@ def check(app, name, tmp_path):
     problems = low_contrast(app.page)
     matches_app_baseline(app, name, tmp_path)
     assert not problems, f"{name}: text below 4.5:1: {problems}"
+
+
+# writes a fixed day over today's in the page, in its texts and its date fields: (today, the fixed day), YYYY-MM-DD
+FIXED_TODAY_JS = """([today, fixed]) => {
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) {
+    const text = texts.currentNode;
+    if (text.data.includes(today)) text.data = text.data.split(today).join(fixed);
+  }
+  for (const field of document.querySelectorAll('input[type=date]')) if (field.value === today) field.value = fixed;
+}"""
+
+
+def check_on_a_fixed_day(app, name, tmp_path):
+    """`check` for a page with an event of today: the picture shows a fixed day, so its baseline holds on every day."""
+    app.page.evaluate(FIXED_TODAY_JS, [app.today(), "2026-12-21"])
+    check(app, name, tmp_path)
 
 
 def only_windows(app):
@@ -77,11 +94,10 @@ def row_for(app, tcg_id):
     return app.page.locator("[data-testid=tcg-plus-row]", has_text=TITLES[tcg_id]).first
 
 
-# a listed row holding the title, whose state reads Imported
+# a listed row holding the title that offers Open, which only an imported event does (whatever the language)
 IMPORTED_ROW_JS = (
     "title => [...document.querySelectorAll('[data-testid=tcg-plus-row]')].some(r => "
-    "r.textContent.includes(title) && "
-    "r.querySelector('[data-testid=tcg-plus-state]')?.textContent.includes('Imported'))"
+    "r.textContent.includes(title) && r.querySelector('[data-testid=tcg-plus-open]'))"
 )
 
 

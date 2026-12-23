@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.750907
-Revised: 2026/12/23 06:23:01.271568
+Revised: 2026/12/23 15:22:18.177147
 
 The driven APK (`com.breren.timtapper.driven`) on an Android emulator, driven through its WebView's developer tools
 socket, forwarded by adb. tests/rendered_rust/android_phone.py boots the emulator headless when none runs; everything
@@ -75,6 +75,7 @@ class AndroidTarget(Target):
 
     def _start(self, playwright) -> None:
         """The app started, its WebView's developer tools forwarded and relayed, and Playwright on its page."""
+        self.page_lost = None
         self.phone.shell("am", "start", "-n", ACTIVITY)  # no -W: the readiness waits below are the driver's own
         socket_name = devtools_socket(self.phone, PACKAGE)
         self.port = free_port()

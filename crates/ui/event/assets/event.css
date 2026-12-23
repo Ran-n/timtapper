@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.444535
-+ Revised: 	2026/12/22 23:32:23.288551
++ Revised: 	2026/12/23 15:00:23.375994
 */
 
 /* The event screen (ui/event_view.py): the header's fields, the round tiles and their editors. */
@@ -63,11 +63,15 @@
 .round-title > :not(.round-toggle) { flex: none; }
 .round-title > .named-opponent { flex: 1 1 0; min-width: 0; }
 .round-toggle.named { flex: none; min-width: 0; }
-.round-opponent-line { display: flex; align-items: center; min-width: 0; }
-.round-opponent-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px;
+.round-opponent-name { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px;
                        font-weight: 800; }
 .opponent-detail { display: flex; align-items: center; flex-wrap: wrap; font-size: 11px; color: var(--fg-muted); }
 .opponent-detail > * + * { margin-left: 6px; }
+/* a phone has no room for a name, its leader and its table beside the badges: they go under it, on the right */
+@media (max-width: 479px) {
+  .round-title > .named-opponent { flex-basis: calc(100% - 34px); }
+  .round-title > .named-opponent + * { margin-left: auto; }
+}
 /* the Standings section: collapsed to its title, the table folded to a window around the own row */
 .standings-section { margin-top: 10px; padding: 4px 8px 8px; background: var(--surface); border: 1px solid var(--outline-variant);
                      border-radius: 18px; }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.533016
-+ Revised: 	2026/12/23 01:51:03.800000
++ Revised: 	2026/12/23 15:00:26.420805
 */
 
 //! One TCG+ event on the "From TCG+" list: its date, name, store and state, and the actions that apply to it (Import,
@@ -76,7 +76,8 @@ pub fn EventRow(row: TcgRow, ui: Ui, on_open: Callback<i64>) -> Element {
         li { class: "tcg-event", "data-testid": "tcg-plus-row",
             span { class: "date", "{date}" }
             span { class: "title", "{row.title}" }
-            if !store.is_empty() {
+            // an event with no name of its own is called by its store: said once
+            if !store.is_empty() && store != row.title {
                 span { class: "store", "{store}" }
             }
             if row.today {
@@ -100,6 +101,8 @@ fn RowActions(row: TcgRow, ui: Ui, on_open: Callback<i64>) -> Element {
     let appearance = use_appearance();
     let services = use_services();
     let pending = ui.states.read().get(&row.tcg_id) == Some(&RowState::Pending);
+    // the merge question carries its own answers
+    let asking = matches!(ui.states.read().get(&row.tcg_id), Some(RowState::Asking(_)));
     let import = import_action(Rc::clone(&port), row.tcg_id, ui, services.clone());
     let refresh = refresh_action(port, row.stored, ui, services);
     let stored = row.stored;
@@ -111,6 +114,7 @@ fn RowActions(row: TcgRow, ui: Ui, on_open: Callback<i64>) -> Element {
                         {appearance.tr("Open")}
                     }
                 },
+                None if asking => rsx! {},
                 None => rsx! {
                     button { class: if pending { "tonal-button at-limit" } else { "tonal-button" },
                         "data-testid": "tcg-plus-import", "aria-disabled": "{pending}", onclick: import,

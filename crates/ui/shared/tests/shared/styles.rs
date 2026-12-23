@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:51.467936
-+ Revised: 	2026/12/23 00:18:03.681573
++ Revised: 	2026/12/23 15:00:24.571471
 */
 
 //! The look the stylesheets and the screens' Rust give, checked as text. Pills and badges are tinted with the theme's own
@@ -287,4 +287,30 @@ fn no_stylesheet_sets_an_accent_colour_that_chrome_83_lacks() {
         .map(|(path, _)| path.display().to_string())
         .collect();
     assert!(offenders.is_empty(), "Chrome 83 has no accent-color: {offenders:#?}");
+}
+
+/// Whether `css` has a `:not()` holding a list of selectors.
+fn lists_inside_not(css: &str) -> bool {
+    css.split(":not(")
+        .skip(1)
+        .any(|rest| rest.split(')').next().is_some_and(|inside| inside.contains(',')))
+}
+
+#[test]
+fn no_stylesheet_puts_a_selector_list_inside_not_which_chrome_83_lacks() {
+    // a list inside `:not()` is Chrome 88's: WebView 83 drops the whole rule, so each selector takes a `:not()` of its own
+    assert!(
+        lists_inside_not(".a > :not(.b, .c) { margin: 0; }"),
+        "the check sees a list"
+    );
+    assert!(!lists_inside_not(".a > :not(.b):not(.c), .d { margin: 0; }"));
+    let offenders: Vec<String> = stylesheets()
+        .iter()
+        .filter(|(_, css)| lists_inside_not(&without_comments(css)))
+        .map(|(path, _)| path.display().to_string())
+        .collect();
+    assert!(
+        offenders.is_empty(),
+        "Chrome 83 has no list inside :not(): {offenders:#?}"
+    );
 }

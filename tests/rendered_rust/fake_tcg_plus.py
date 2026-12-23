@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:00:00.000000
-Revised: 2026/12/23 08:27:44.090981
+Revised: 2026/12/23 15:00:27.837692
 
 A local fake of Bandai TCG+'s player API for the driven builds' rendered tests. It serves anonymised answers (the client
 crate's fixtures: fake names such as "Player A", fake member numbers, fixed past dates), in the shapes TCG+ sends them,
@@ -26,8 +26,8 @@ from fake_tcg_plus_answers import default_answer, event_of, fixture
 
 # the session token the driven build's fake sign-in saves (the app's `FAKE_TOKEN`)
 FAKE_SESSION = "driven-sign-in" + "-token"
-# the public event search, which TCG+ answers without a sign-in (item 55)
-PUBLIC_SEARCH = "/api/user/event/list"
+# what TCG+ answers without a sign-in: the event search (item 55) and the master data (the app version an entry carries)
+PUBLIC = ("/api/user/event/list", "/masterdata")
 
 
 class TcgPlusFake:
@@ -121,7 +121,7 @@ class TcgPlusFake:
         if not user_agent.startswith("Mozilla/5.0"):
             self.problems.append(f"{path}: no browser User-Agent")
             return 403, fixture("forbidden.html")
-        if token != FAKE_SESSION and path != PUBLIC_SEARCH:
+        if token != FAKE_SESSION and path not in PUBLIC:
             return 401, json.dumps({"error": {"code": "unauthorized"}})
         if self.blocks.get(path, 0) > 0:
             self.blocks[path] -= 1

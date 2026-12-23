@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 21:22:16.186157
-Revised: 2026/12/23 06:23:01.447827
+Revised: 2026/12/23 15:00:28.479500
 
 The Bandai TCG+ fixtures (TODO 46): the fake TCG+ for a test and the driven app pointed at it, signed out, with its
 addresses checked. conftest.py imports them, so every TCG+ test in this folder gets them.

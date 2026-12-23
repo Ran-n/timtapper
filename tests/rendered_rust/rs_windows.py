@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.805668
-Revised: 2026/12/21 18:53:03.431701
+Revised: 2026/12/23 15:22:17.962652
 
 The driven Windows build in its cloaked WebView2 window, driven through WebView2's debugging port.
 """
@@ -68,6 +68,7 @@ class WindowsTarget(Target):
 
     def _start(self) -> None:
         """The app on this target's data folder, and Playwright on its page."""
+        self.page_lost = None  # a new app, a new page: one lost page fails its own case, not every later one
         self.port = free_port()
         # a proxy the person set is removed: the driven build's requests must reach the closed one, not go around it
         inherited = {k: v for k, v in os.environ.items() if k.upper() not in PROXY_VARIABLES}
@@ -87,9 +88,20 @@ class WindowsTarget(Target):
         }
         self.proc = subprocess.Popen([str(EXE)], env=env, stdout=self.log, stderr=subprocess.STDOUT)
         self._wait_port()
+        self._connect()
+        self.wait_ready()
+
+    def _connect(self) -> None:
         self.browser = self.playwright.chromium.connect_over_cdp(f"http://127.0.0.1:{self.port}")
         self.page = self.browser.contexts[0].pages[0]
-        self.wait_ready()
+
+    def find_page_again(self) -> None:
+        """WebView2 on a busy machine can swap its first page for another after Playwright has connected: the app is
+        running, and the page held is closed. Connects again and takes the page there is now."""
+        if self.page.is_closed():
+            self.page_lost = None
+            self.browser.close()
+            self._connect()
 
     def _stop(self) -> None:
         if self.browser is not None:

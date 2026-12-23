@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 18:08:55.348068
-Revised: 2026/12/22 18:35:55.211638
+Revised: 2026/12/23 15:00:28.906336
 
 Android's own parts of the shell, on the phone: the back key, the phone's dark mode switched with the app open, the
 log file, and the app removed from Recents.
@@ -50,6 +50,33 @@ def test_androids_back_key_closes_an_open_menu_before_leaving_the_screen(shown):
     shown.wait_state(lambda s: s["screen"] == "/events")
 
 
+def page_answers(shown) -> str:
+    """The page's answers to back so far, as the activity logs them (one line for each press that reached the app)."""
+    return shown.phone.shell("logcat", "-d", "-s", "timtapper.back:I", check=False).strip()
+
+
+def wait_for_the_keyboard(shown, up: bool) -> None:
+    for _ in range(100):
+        if shown.phone.keyboard_up() == up:
+            return
+        shown.page.wait_for_timeout(200)
+    raise AssertionError(f"the keyboard {'never came up' if up else 'stayed up after back'}")
+
+
+def back_past_the_keyboard(shown) -> None:
+    """The picker opens with its search focused, so Android raises the keyboard, and the first back closes only that (as
+    in every Android app). Android calls the keyboard up a moment before the keyboard takes back for itself, and a back
+    in that moment goes to the page: then the page has answered, and that press was the one that closes the sheet."""
+    wait_for_the_keyboard(shown, up=True)
+    before = page_answers(shown)
+    shown.press_back()
+    wait_for_the_keyboard(shown, up=False)
+    shown.page.wait_for_timeout(500)  # the activity writes its line just after the page answers
+    if page_answers(shown) == before:
+        assert shown.page.locator("#leader-picker-sheet").is_visible(), "the keyboard's own back left the sheet open"
+        shown.press_back()
+
+
 @pytest.mark.parametrize(
     ("opens", "overlay"),
     [(("event-menu", "delete-event"), "#confirm-dialog"), (("add-round",), "#leader-picker-sheet")],
@@ -67,13 +94,15 @@ def test_androids_back_key_closes_a_question_or_the_picker_and_stays(shown, open
     # and once the page answers back (its bridge, crates/ui/workspace/src/back.rs, is installed by the screen's mount)
     shown.page.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')")
     shown.page.wait_for_function("() => typeof window.timtapperBack === 'function'")
-    shown.press_back()
+    if overlay == "#leader-picker-sheet":
+        back_past_the_keyboard(shown)
+    else:
+        shown.press_back()
     try:
         shown.page.locator(overlay).wait_for(state="detached")
     except PlaywrightTimeoutError as error:  # the app's own log says what the press did
-        answers = shown.phone.shell("logcat", "-d", "-s", "timtapper.back:I", check=False)
         raise AssertionError(
-            f"back did not close {overlay}; the page's answers: {answers.strip()[-800:]}; the app's log:\n"
+            f"back did not close {overlay}; the page's answers: {page_answers(shown)[-800:]}; the app's log:\n"
             f"{shown.log_text()[-3000:]}"
         ) from error
     assert shown.state()["screen"] == f"/event/{newest}", "back closed it and stayed on the event"

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:42:14.088250
-+ Revised: 	2026/12/22 23:52:35.772702
++ Revised: 	2026/12/23 15:00:22.532137
 */
 
 //! The owner against a local fake of TCG+ (the importer's own fake server and the client crate's anonymised answers),
@@ -15,7 +15,7 @@ pub(super) mod server;
 use std::{cell::RefCell, collections::HashMap, rc::Rc, time::Duration};
 
 use futures_channel::oneshot;
-use server::{Route, ok, serve, status};
+use server::{Reply, Route, Seen, ok, serve, status};
 use timtapper_storage::{SharedStore, SqliteStore};
 use timtapper_tcg_import::ImportReason;
 use timtapper_ui_shared::SettingsStore;
@@ -27,7 +27,7 @@ use super::rows::stored_ids;
 use super::setup::Wiring;
 use super::vault::{Secrets, Vault};
 
-const DETAIL: &str = include_str!("../../../../platform/tcg_plus/tests/tcg_plus/fixtures/event_detail.json");
+pub(super) const DETAIL: &str = include_str!("../../../../platform/tcg_plus/tests/tcg_plus/fixtures/event_detail.json");
 const HISTORY: &str = include_str!("../../../../platform/tcg_plus/tests/tcg_plus/fixtures/history_swiss.json");
 const STANDINGS: &str = include_str!("../../../../platform/tcg_plus/tests/tcg_plus/fixtures/standings_swiss.json");
 const RESULT: &str = include_str!("../../../../platform/tcg_plus/tests/tcg_plus/fixtures/event_result.json");
@@ -102,6 +102,24 @@ impl SettingsStore for Map {
         self.0.borrow_mut().insert(key.to_owned(), value.to_owned());
         Ok(())
     }
+}
+
+/// The saved sign-in of a signed-in owner.
+pub(super) const TOKEN: Option<&str> = Some("a-session-token");
+
+/// The route `key`, always answered with `reply`.
+pub(super) fn route(key: &str, reply: Reply) -> Route {
+    (key.to_owned(), vec![reply])
+}
+
+/// The requests whose line starts with `start`.
+pub(super) fn sent(seen: &Seen, start: &str) -> Vec<String> {
+    seen.lock()
+        .expect("not poisoned")
+        .iter()
+        .filter(|request| request.starts_with(start))
+        .cloned()
+        .collect()
 }
 
 /// One event's answers, as a Swiss event the player played (no deck).

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/22 19:49:22.909416
-Revised: 2026/12/23 08:26:18.555367
+Revised: 2026/12/23 15:00:29.228675
 
 The app's own dropdowns (dropdown.rs), tapped and typed as a person does: the list opens in the app, a pick or
 an outside tap closes it, the keys move and pick, and no screen draws a native select. The leader filter opens the

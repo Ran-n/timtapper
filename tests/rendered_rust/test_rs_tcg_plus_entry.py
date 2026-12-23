@@ -2,12 +2,12 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/23 08:00:00.000000
-Revised: 2026/12/23 08:27:44.119920
+Revised: 2026/12/23 15:00:29.846764
 
 Entering and withdrawing (item 56), rendered against the local fake of TCG+ (fake_tcg_plus.py), never the real site: the
 questions open under an Upcoming row, the answers are sent once and TCG+'s answer shows in words, and a withdrawal asks
 first and then says it is done (or opens TCG+'s page when the fake has no route). Every write lands on the fake; the
-fake's log of writes is what the tests check. Written for the end-of-run rendered round; not run yet.
+fake's log of writes is what the tests check.
 """
 
 import json
@@ -19,8 +19,8 @@ from tcg_plus_support import PLAYED, check, import_row, open_list, sign_in
 pytestmark = pytest.mark.snapshot
 
 
-def open_upcoming(tcg):
-    tcg.show("/settings")
+def open_upcoming(tcg, mode="dark"):
+    tcg.show("/settings", mode=mode)
     sign_in(tcg)
     open_list(tcg)
     import_row(tcg, PLAYED)
@@ -33,7 +33,7 @@ def sent_writes(fake, method):
 
 @pytest.mark.parametrize(("mode", "label"), [("dark", "dark"), ("light", "light")])
 def test_enter_answers_the_questions_and_says_youre_in(tcg, fake, tmp_path, mode, label):
-    open_upcoming(tcg)
+    open_upcoming(tcg, mode)
     tcg.page.locator("[data-testid=tcg-plus-enter-open]").first.click()
     expect(tcg.page.locator("[data-testid=tcg-plus-entry-question]").first).to_be_visible()
     tcg.page.get_by_label("Friend", exact=True).check()
@@ -53,7 +53,8 @@ def test_a_full_event_says_the_waiting_list(tcg, fake, tmp_path):
     tcg.page.locator("[data-testid=tcg-plus-enter-open]").first.click()
     expect(tcg.page.locator("[data-testid=tcg-plus-entry-question]").first).to_be_visible()
     tcg.page.locator("[data-testid=tcg-plus-enter]").click()
-    expect(tcg.page.locator("[data-testid=tcg-plus-entry-result]")).to_have_text("You're on the waiting list.")
+    result = tcg.page.locator("[data-testid=tcg-plus-entry-result]")
+    expect(result).to_have_text("You're on the waiting list.")
     assert len(sent_writes(fake, "POST")) == 1
 
 
@@ -65,7 +66,8 @@ def test_withdraw_asks_first_and_then_says_withdrawn(tcg, fake, tmp_path):
     check(tcg, "tcg-plus-withdraw-confirm", tmp_path)
     assert sent_writes(fake, "DELETE") == [], "nothing is withdrawn before the confirm"
     tcg.page.locator("[data-testid=tcg-plus-withdraw-yes]").click()
-    expect(tcg.page.locator("[data-testid=tcg-plus-withdraw-result]")).to_have_text("You're withdrawn.")
+    result = tcg.page.locator("[data-testid=tcg-plus-withdraw-result]")
+    expect(result).to_have_text("You're withdrawn.")
     assert len(sent_writes(fake, "DELETE")) == 1
     assert json.loads(sent_writes(fake, "DELETE")[0][1]) == {"cancel_reason": 4}
 

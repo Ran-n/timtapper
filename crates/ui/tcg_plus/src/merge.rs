@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 23:58:00.000000
-+ Revised: 	2026/12/22 23:58:00.000000
++ Revised: 	2026/12/23 15:00:26.169600
 */
 
 //! The merge question on a From TCG+ row (item 48): an import that a hand-made event of its day may be asks, inline under
@@ -163,8 +163,11 @@ fn MergeOptionView(option: MergeOption, tcg_id: i64, ui: Ui) -> Element {
         return rsx! {};
     };
     let appearance = use_appearance();
-    let leader = option.leader.clone().unwrap_or_default();
-    let rounds = option.rounds.to_string();
+    let rounds = fill(
+        &appearance.tr("Rounds: {count}"),
+        &[("count", &option.rounds.to_string())],
+    );
+    let facts = facts_line(&option.date, option.leader.as_deref(), &rounds);
     let event_id = option.event_id;
     let merge = Answer {
         port,
@@ -175,18 +178,27 @@ fn MergeOptionView(option: MergeOption, tcg_id: i64, ui: Ui) -> Element {
     rsx! {
         div { class: "merge-option", "data-testid": "tcg-plus-merge-option",
             span { class: "title", "{option.name}" }
-            span { class: "date", "{option.date}" }
-            span { class: "leader", "{leader}" }
-            span { class: "rounds", {fill(&appearance.tr("Rounds: {count}"), &[("count", &rounds)])} }
+            span { class: "facts", "{facts}" }
             for line in option.preview {
                 p { class: "preview", {appearance.with_tr(|tr| preview_text(tr, &line))} }
             }
-            button { class: "filled-button", "data-testid": "tcg-plus-merge-go",
-                onclick: move |_| merge.merge(event_id),
-                {appearance.tr("Merge")}
+            div { class: "buttons",
+                button { class: "filled-button", "data-testid": "tcg-plus-merge-go",
+                    onclick: move |_| merge.merge(event_id),
+                    {appearance.tr("Merge")}
+                }
             }
         }
     }
+}
+
+/// What tells a hand-made candidate apart, on one line: its day, its leader's code when it has one, its rounds in words.
+pub fn facts_line(date: &str, leader: Option<&str>, rounds: &str) -> String {
+    [Some(date), leader.filter(|code| !code.is_empty()), Some(rounds)]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" · ")
 }
 
 /// One preview line in words, in the language `tr` translates to.
@@ -220,5 +232,23 @@ pub fn UndoMerge(tcg_id: i64, ui: Ui) -> Element {
         button { class: "tonal-button", "data-testid": "tcg-plus-undo-merge", onclick: move |_| answer.undo(),
             {appearance.tr("Undo merge")}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::facts_line;
+
+    #[test]
+    fn the_facts_of_a_candidate_are_separated_and_leave_out_a_missing_leader() {
+        assert_eq!(
+            facts_line("2026-12-23", Some("OP09-061"), "Rounds: 4"),
+            "2026-12-23 · OP09-061 · Rounds: 4"
+        );
+        assert_eq!(facts_line("2026-12-23", None, "Rounds: 0"), "2026-12-23 · Rounds: 0");
+        assert_eq!(
+            facts_line("2026-12-23", Some(""), "Rounds: 0"),
+            "2026-12-23 · Rounds: 0"
+        );
     }
 }

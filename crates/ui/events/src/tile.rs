@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.781116
-+ Revised: 	2026/12/23 02:35:10.751199
++ Revised: 	2026/12/23 15:00:24.094595
 */
 
 //! One event in the list (the Python app's (1.5.0) `ui/events_view.py`'s `event_tile`): its type and record on the
@@ -69,7 +69,7 @@ pub fn EventTile(event: Event, twin: Twin) -> Element {
                             IconView { icon: icons::CALENDAR_TODAY_OUTLINED, size: 13.0, color: "var(--fg-muted)" }
                             "{event.date} · {rounds}"
                         }
-                        if !event.store.is_empty() {
+                        if !event.store.is_empty() && event.store != event.name {
                             span { class: "tile-store", "data-testid": "tile-store", "{event.store}" }
                         }
                         if let Some(standing) = standing {

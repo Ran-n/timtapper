@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/23 07:48:05.927663
++ Revised: 	2026/12/23 15:00:22.849094
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -533,12 +533,24 @@ pub static GL: &[(&str, &str)] = &[
         "TCG+ responde a este tipo de evento dun xeito que Timtapper aínda non le (un battle royale).",
     ),
     (
+        "TCG+ blocked the calls (its firewall or rate limit). Wait a while and try again.",
+        "TCG+ bloqueou as chamadas (o seu cortalumes ou o límite de uso). Agarda un pouco e téntao de novo.",
+    ),
+    (
         "TCG+ blocked the calls (its firewall or rate limit). Wait a while, then resume the import.",
         "TCG+ bloqueou as chamadas (o seu cortalumes ou o límite de uso). Agarda un pouco e retoma a importación.",
     ),
     (
+        "TCG+ couldn't be reached. Check the connection and try again.",
+        "Non se puido conectar con TCG+. Revisa a conexión e téntao de novo.",
+    ),
+    (
         "TCG+ couldn't be reached. Check the connection, then resume the import.",
         "Non se puido conectar con TCG+. Revisa a conexión e retoma a importación.",
+    ),
+    (
+        "TCG+ didn't answer as expected. Try again later.",
+        "TCG+ non respondeu como se agardaba. Téntao máis tarde.",
     ),
     (
         "TCG+ doesn't let your account enter events right now.",
@@ -792,6 +804,10 @@ pub static GL: &[(&str, &str)] = &[
     (
         "Your TCG+ event today may already be here: merge?",
         "O teu evento de TCG+ de hoxe quizais xa estea aquí: unímolo?",
+    ),
+    (
+        "Your TCG+ sign-in has expired. Sign in again in Settings.",
+        "A túa sesión en TCG+ caducou. Volve iniciar sesión en Axustes.",
     ),
     (
         "Your TCG+ sign-in has expired. Sign in again to keep importing.",

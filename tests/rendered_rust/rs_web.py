@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.778359
-Revised: 2026/12/20 12:27:09.162258
+Revised: 2026/12/23 15:00:28.386444
 
 The driven web build, served from this machine under /timtapper (as the published site), in headless Edge.
 """
@@ -34,6 +34,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class Server(http.server.ThreadingHTTPServer):
+    """The page asks for all its files at once: socketserver's queue of 5 dropped one on a busy machine (a stylesheet,
+    so every later screen was drawn without it)."""
+
+    request_queue_size = 128
+
+
 class WebTarget(Target):
     name = "web"
 
@@ -41,7 +48,7 @@ class WebTarget(Target):
         if not (PUBLIC / "index.html").exists():
             raise DriverError(f"{PUBLIC} is missing: run python tests/rendered_rust/build_driven.py web")
         handler = functools.partial(Handler, directory=str(PUBLIC))
-        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        self.server = Server(("127.0.0.1", 0), handler)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.console: list[str] = []

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 21:22:20.113906
-Revised: 2026/12/23 08:26:18.389880
+Revised: 2026/12/23 15:00:28.061787
 
 The answers of the local fake of Bandai TCG+ (fake_tcg_plus.py): the client crate's anonymised fixtures (fake names such
 as "Player A", fixed past dates), in the shapes TCG+ sends them, with the rules flags beside `event`. The routes a call
@@ -22,7 +22,8 @@ EVENTS = {
     1001: ("Store Tournament", "2026-12-20 10:00:00", "Store A"),
     1002: ("Regionals", "2026-12-13 14:00:00", "Store B"),
 }
-ENTERED = {2001: ("ONE PIECE CARD GAME Regional Madrid December 2026", "2026-12-28 09:30:00", "Store C")}
+# far ahead: on its day the app marks it Today and imports it by itself, and after it, it is no longer entered
+ENTERED = {2001: ("ONE PIECE CARD GAME Regional Madrid December 2026", "2036-12-28 09:30:00", "Store C")}
 # the place every fake store is at: the one the public list's events are at too (event_list.json's `event_place_geo`)
 STORE_PLACE = {"x": 0.0113, "y": 0.0581}
 
@@ -103,6 +104,21 @@ def event_of(path: str) -> int | None:
     return int(match.group(1)) if match else None
 
 
+def public_list() -> dict:
+    """The public search's answer: the fixture's events, and the one the player is entered in, on a fixed date."""
+    body = fixture_json("event_list.json")
+    listed = body["success"]["event_list"]
+    for event_id, (title, _, store) in ENTERED.items():
+        listed.append({
+            **listed[0],
+            "id": event_id,
+            "event_series_title": title,
+            "organizer_name": store,
+            "start_datetime": "2026-12-28T09:30:00",
+        })
+    return body
+
+
 def event_history(event_id: int, query: dict) -> dict:
     """The player's rounds of an event (the same fixture for each event)."""
     return fixture_json("history_swiss.json")
@@ -112,7 +128,7 @@ def event_history(event_id: int, query: dict) -> dict:
 ROUTES = (
     ("/api/user/profile", lambda event_id, query: fixture_json("profile.json")),
     # the public search (item 55): no sign-in, the anonymised list
-    ("/api/user/event/list", lambda event_id, query: fixture_json("event_list.json")),
+    ("/api/user/event/list", lambda event_id, query: public_list()),
     ("/api/user/my/event", lambda event_id, query: my_events(int(query.get("selected_tab", ["1"])[0]))),
     (r"/api/user/event/(\d+)", lambda event_id, query: event_detail(event_id)),
     (r"/api/user/event/(\d+)/history", event_history),

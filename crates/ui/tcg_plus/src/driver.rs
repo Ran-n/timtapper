@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 03:25:37.635285
-+ Revised: 	2026/12/23 03:25:37.635285
++ Revised: 	2026/12/23 15:00:25.207380
 */
 
 //! The live follower's decisions (item 52), as plain steps: what is read and when, and what is posted. The component
@@ -83,6 +83,12 @@ impl<S: Surface, C: Clock> Follower<S, C> {
             schedule: Schedule::default(),
             permitted: false,
         }
+    }
+
+    /// An event screen was opened: the followed events are checked again now, or as soon as the floor between two checks
+    /// allows.
+    pub(crate) fn hurry(&mut self) {
+        self.schedule.hurry();
     }
 
     /// One step: the checks due now, then the wait until the next one is due. Nothing is read while signed out.

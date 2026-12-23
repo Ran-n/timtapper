@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.331749
-+ Revised: 	2026/12/23 05:53:53.814746
++ Revised: 	2026/12/23 15:00:25.859537
 */
 
 //! The event screen's live mark: while the event is followed (the root's follower checks it, see `follow.rs`), the
 //! screen shows "Following live". The screen never checks by itself: opening it only wakes the root's follower (`Wake`),
-//! which then runs the event's due check, so there is never a second check of one event.
+//! which then checks its events again (at least `MIN_WAIT` apart), so there is never a second check at the same time.
 
 use std::time::Duration;
 
