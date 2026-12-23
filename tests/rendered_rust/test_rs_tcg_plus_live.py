@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 21:22:18.125703
-Revised: 2026/12/21 21:22:30.053493
+Revised: 2026/12/22 18:35:55.282812
 
 The live notices of a running Bandai TCG+ event (TODO 46), as rendered on Windows and Android against the fake: a round
 paired and the end are told in the app; a system notice goes out only when the app isn't in front, once each (the
@@ -20,6 +20,7 @@ from tcg_plus_support import (
     answer_permission_dialog,
     import_row,
     import_running_event,
+    notice_lines,
     only_android,
     open_event,
     open_list,
@@ -27,6 +28,7 @@ from tcg_plus_support import (
     reopen,
     sign_in,
     told_in_app,
+    wait_for_count,
     wait_for_system_notification,
 )
 
@@ -68,11 +70,22 @@ def revoke_and_restart(app) -> None:
     app.restart()
 
 
+def wait_for_ask(app) -> None:
+    """The live watch asks once it runs. It starts as a task of its own after the event screen has shown, so the ask
+    comes a moment after `open_event` returns: waits for that ask (a state), and says what the app logged when none
+    came."""
+    try:
+        wait_for_count(lambda: app.call("permission_asks"), 1, timeout=20)
+    except AssertionError as error:
+        raise AssertionError(f"{error}; the app's notice log: {notice_lines(app)}") from error
+
+
 def test_the_first_followed_running_event_asks_for_the_permission(tcg, fake):
     only_android(tcg)
     revoke_and_restart(tcg)
     import_running_event(tcg, fake)
     event_id = open_event(tcg)
+    wait_for_ask(tcg)
     assert tcg.call("permission_asks") == 1, "the first running event asks once"
     answer_permission_dialog(tcg, allow=False)  # the system's dialog, refused
     assert not permission_granted(tcg)

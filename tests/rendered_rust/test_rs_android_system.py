@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 18:08:55.348068
-Revised: 2026/12/22 09:31:20.069120
+Revised: 2026/12/22 18:35:55.211638
 
 Android's own parts of the shell, on the phone: the back key, the phone's dark mode switched with the app open, the
 log file, and the app removed from Recents.
@@ -63,13 +63,19 @@ def test_androids_back_key_closes_a_question_or_the_picker_and_stays(shown, open
     for testid in opens:
         shown.tap(testid)
     shown.page.locator(overlay).wait_for(state="visible")
-    # the sheet or question slides in: back is pressed once it has settled (a back pressed mid-animation was ignored)
+    # the sheet or question slides in: back is pressed once it has settled (a back pressed mid-animation was ignored),
+    # and once the page answers back (its bridge, crates/ui/workspace/src/back.rs, is installed by the screen's mount)
     shown.page.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')")
+    shown.page.wait_for_function("() => typeof window.timtapperBack === 'function'")
     shown.press_back()
     try:
         shown.page.locator(overlay).wait_for(state="detached")
     except PlaywrightTimeoutError as error:  # the app's own log says what the press did
-        raise AssertionError(f"back did not close {overlay}; the app's log:\n{shown.log_text()[-3000:]}") from error
+        answers = shown.phone.shell("logcat", "-d", "-s", "timtapper.back:I", check=False)
+        raise AssertionError(
+            f"back did not close {overlay}; the page's answers: {answers.strip()[-800:]}; the app's log:\n"
+            f"{shown.log_text()[-3000:]}"
+        ) from error
     assert shown.state()["screen"] == f"/event/{newest}", "back closed it and stayed on the event"
     assert any(e["id"] == newest for e in shown.state()["events"]), "closing the question deleted nothing"
 
@@ -155,6 +161,17 @@ def remove_task(phone, package: str, pid: str) -> None:
         time.sleep(0.5)
 
 
+def wait_for_log(phone, package: str, line: str, timeout: float = 20) -> str:
+    """The app's log files once they hold `line` (the app writes it as it stops, and the process ends after that), or
+    what they hold when `timeout` ends."""
+    deadline = time.monotonic() + timeout
+    while True:
+        log = phone.shell("run-as", package, "sh", "-c", "cat files/data/logs/*.log", check=False)
+        if line in log or time.monotonic() > deadline:
+            return log
+        time.sleep(0.5)
+
+
 def test_removing_the_app_from_recents_stops_its_work_ends_it_cleanly_and_it_reopens_on_its_tab(shown):
     """Removing the app's task, as swiping it away in Recents does, destroys its activity with the process kept, as
     low memory or "Don't keep activities" do. `MainActivity.onDestroy` stops the background work, and the log says
@@ -170,11 +187,11 @@ def test_removing_the_app_from_recents_stops_its_work_ends_it_cleanly_and_it_reo
     package = "com.breren.timtapper.driven"
     pid = shown.phone.shell("pidof", package).strip()
     remove_task(shown.phone, package, pid)
-    log = shown.phone.shell("run-as", package, "sh", "-c", "cat files/data/logs/*.log", check=False)
+    log = wait_for_log(shown.phone, package, "timtapper.shutdown: stopped")
     crashes = own_crashes(shown.phone, package, {pid})
     assert not crashes, "the app crashed:\n" + "\n".join(crashes[-40:])
-    assert "timtapper.shutdown: stopped" in log, log[-1500:]
-    assert shown.phone.shell("pidof", package, check=False).strip() != pid, "the app still runs"
+    still = shown.phone.shell("pidof", package, check=False).strip()
+    assert "timtapper.shutdown: stopped" in log and still != pid, f"pid {pid} now {still}; the log: {log[-1500:]}"
     shown.reopen()
     assert shown.state()["screen"] == "/stats", "the app didn't come back on the tab it was left on"
     reopened = shown.phone.shell("pidof", package).strip()

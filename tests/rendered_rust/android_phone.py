@@ -2,16 +2,16 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/13 23:47:06.054826
-Revised: 2026/12/22 09:31:20.095343
+Revised: 2026/12/22 18:35:55.108779
 
 Drive an Android phone, normally the test emulator, through adb (the Android SDK's platform-tools): boot it when none is
-running, install and start apps, capture the screen between the system bars, and send real touches, keys and drags. Used
-by the Android rendered tests (tests/rendered_rust/) and the Android packaging tests (packaging/tests/). The Android SDK
-is packaging/android/signing.py's (ANDROID_HOME, else ~/Android/sdk). The emulator image is the generic
+running, install and start apps, and put back what the run changed. The screen (what apps draw, the system bars and the
+display's size: android_screen.py) and the touches and keys (android_touch.py) are mixed into Phone. Used by the Android
+rendered tests (tests/rendered_rust/) and the Android packaging tests (packaging/tests/). The Android SDK is
+packaging/android/signing.py's (ANDROID_HOME, else ~/Android/sdk). The emulator image is the generic
 `generic_phone_api34` AVD unless TIMTAPPER_AVD names another. Only a running emulator is used, never a phone plugged in
 for its log: ANDROID_SERIAL names any other device."""
 
-import io
 import logging
 import os
 import re
@@ -21,11 +21,12 @@ import sys
 import time
 from pathlib import Path
 
-from PIL import Image
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packaging" / "android"))
 
-from android_display import PhoneError, bars_at, cutout_top  # PhoneError is re-exported: callers take it from here
+from android_screen import ScreenMixin
+from android_touch import TouchMixin
+
+from android_display import PhoneError  # re-exported: callers take it from here
 from signing import sdk
 
 _log = logging.getLogger("tests.android_phone")
@@ -34,6 +35,7 @@ BOOT_TIMEOUT = 180  # seconds for a cold emulator boot
 DEFAULT_AVD = "generic_phone_api34"  # Pixel 7 shape (1080 x 2400, 420 dpi), API 34, x86_64
 SOFT_KEYBOARD_SETTING = "show_ime_with_hard_keyboard"
 NIGHT_MODE = re.compile(r"Night mode: (\w+)")
+
 # a system dialog for another app that stopped answering or crashed ("Application Not Responding: <package>"); a
 # freshly booted emulator's launcher often shows one, and it takes the keys and touches meant for the app
 ERROR_DIALOG = re.compile(r"mCurrentFocus=Window\{\S+ \S+ (Application Not Responding|Application Error): ([\w.]+)\}")
@@ -44,7 +46,6 @@ PIN = os.environ.get("TIMTAPPER_PHONE_PIN", "1111")
 STAY_ON = "stay_on_while_plugged_in"  # global setting: 7 keeps the screen on (and the lock away) on any power
 # the phone's radios, by their global setting and the `svc` command that switches them
 RADIOS = {"wifi_on": "wifi", "mobile_data": "data"}
-KEYCODES = {"enter": 66, "tab": 61, "escape": 111, "backspace": 67, "back": 4, "end": 123, "ctrl": 113, "a": 29}
 
 
 def sdk_tool(relative: str) -> Path:
@@ -55,7 +56,7 @@ def sdk_tool(relative: str) -> Path:
     return tool
 
 
-class Phone:
+class Phone(ScreenMixin, TouchMixin):
     """An Android phone (an emulator) through adb. Uses the one already running, else boots the AVD `avd` headless
     and shuts it down again in close(); close() also puts back the display size, keyboard setting and dark mode this
     changed.
@@ -77,6 +78,8 @@ class Phone:
         self.serial = self._running_device()
         if self.serial is None:
             self.serial = self._boot(sdk_tool("emulator/emulator"), avd)
+        else:
+            self._wait_booted()  # an emulator still booting has no settings service yet
         try:
             self._prepare()
         except (
@@ -155,6 +158,16 @@ class Phone:
             time.sleep(3)
         _log.info("phone unlocked")
 
+    def _wait_booted(self) -> None:
+        """Waits until a running emulator has finished booting (`sys.boot_completed`), up to BOOT_TIMEOUT. An emulator
+        started just before the tests attached to it was still starting: its `settings` service did not exist yet and
+        the first call failed ("Can't find service: settings")."""
+        deadline = time.monotonic() + BOOT_TIMEOUT
+        while self.shell("getprop", "sys.boot_completed").strip() != "1":
+            if time.monotonic() > deadline:
+                raise PhoneError(f"the running emulator {self.serial} did not finish booting within {BOOT_TIMEOUT}s")
+            time.sleep(2)
+
     def _running_device(self) -> str | None:
         out = subprocess.run([self.adb, "devices"], capture_output=True, text=True, check=True).stdout
         online = [line.split()[0] for line in out.splitlines()[1:] if line.endswith("\tdevice")]
@@ -224,176 +237,6 @@ class Phone:
         activities = self.shell("dumpsys", "activity", "activities")
         found = re.search(r"topResumedActivity=ActivityRecord\{\S+ \S+ (\S+)", activities)
         return found.group(1) if found else ""
-
-    def find_on_screen(self, label: str, exact: bool = False) -> tuple[int, int] | None:
-        """The centre (physical pixels, whole screen) of the first on-screen element whose text or description is
-        `label` (else, unless `exact`, contains it), from the accessibility tree: system screens and Flutter's
-        semantics alike."""
-        self.clear_way()
-        dump = self.run("exec-out", "uiautomator", "dump", "/dev/tty")
-        nodes = [dict(re.findall(r'(\w[\w-]*)="([^"]*)"', n)) for n in re.findall(r"<node [^>]*>", dump)]
-        labels = [(n, n.get("text", ""), n.get("content-desc", "")) for n in nodes]
-        # an exact label first: "Preview the file x.json" (an icon beside the file) also contains "x.json"
-        matches = [n for n, text, desc in labels if label in (text, desc)]
-        if not exact:
-            matches = matches or [n for n, text, desc in labels if label in text or label in desc]
-        if not matches:
-            return None
-        x0, y0, x1, y1 = map(int, re.findall(r"\d+", matches[0].get("bounds", "")))
-        return (x0 + x1) // 2, (y0 + y1) // 2
-
-    def wait_on_screen(self, label: str, timeout: float = 20, exact: bool = False) -> tuple[int, int] | None:
-        """Where an element labelled `label` (see find_on_screen) is, once it shows; None if it doesn't in time."""
-        deadline = time.monotonic() + timeout
-        while (found := self.find_on_screen(label, exact)) is None:
-            if time.monotonic() > deadline:
-                return None
-            time.sleep(0.5)
-        return found
-
-    def tap_on_screen(self, label: str, timeout: float = 20, exact: bool = False) -> None:
-        """Wait for an element labelled `label` (see find_on_screen) to show and stay put, then touch it: a dialog
-        is listed while it still animates in, and Flutter ignores touches until it has."""
-        deadline = time.monotonic() + timeout
-        found = self.wait_on_screen(label, timeout, exact)
-        while found is not None:
-            time.sleep(0.5)
-            again = self.find_on_screen(label, exact)
-            if again == found:
-                self.wait_still()
-                self.shell("input", "tap", str(found[0]), str(found[1]))
-                return
-            if time.monotonic() > deadline:
-                break
-            found = again
-        raise PhoneError(f"nothing labelled {label!r} stayed on screen within {timeout:.0f}s")
-
-    # ---- the screen ------------------------------------------------------------------------
-    @property
-    def scale(self) -> float:
-        """Physical pixels per dp."""
-        return self.density / 160
-
-    def bars(self) -> tuple[int, int]:
-        """The status bar's and navigation bar's heights in pixels, at the display's current width."""
-        return bars_at(self.display_dump(), self.display_width())
-
-    def display_dump(self) -> str:
-        """`dumpsys window displays`: the default display's bars and cutout, a third of `dumpsys window`'s text."""
-        return self.shell("dumpsys", "window", "displays")
-
-    def display_width(self) -> int:
-        """The display's width in pixels: `wm size`'s override when one is set, else the physical one."""
-        sizes = dict(re.findall(r"(Physical|Override) size: (\d+)x\d+", self.shell("wm", "size")))
-        width = sizes.get("Override") or sizes.get("Physical")
-        if width is None:
-            raise PhoneError("could not read the display size from `wm size`")
-        return int(width)
-
-    def size_app(self, width_dp: int, height_dp: int) -> None:
-        """Size the display so apps get `width_dp` x `height_dp` between the status and navigation bars. The bars'
-        heights change with the display size (the status bar follows the camera cutout, which is scaled), so the size
-        is set again from the bars it produced until the space between them is right."""
-        width, height = round(width_dp * self.scale), round(height_dp * self.scale)
-        if (width, height) in self._sizes:  # found before: one resize, so the app sees a single change
-            display, bars = self._sizes.pop((width, height))
-            self.shell("wm", "size", display)
-            self._resized = True
-            if self._settled_bars() == bars:
-                self._sizes[(width, height)] = (display, bars)
-                self.insets = bars
-                time.sleep(1)
-                return
-            _log.warning("the system bars at %s changed since last time; measuring again", display)
-        top, bottom = self._settled_bars()
-        for _ in range(3):
-            self.shell("wm", "size", f"{width}x{height + top + bottom}")
-            self._resized = True
-            new = self._settled_bars()
-            if new == (top, bottom):
-                break
-            top, bottom = new
-        else:
-            raise PhoneError(f"the system bars kept changing while sizing the display: {top}, {bottom}")
-        self.insets = (top, bottom)
-        self._sizes[(width, height)] = (f"{width}x{height + top + bottom}", self.insets)
-        time.sleep(1)  # apps lay themselves out again
-
-    def _settled_bars(self, timeout: float = 60) -> tuple[int, int]:
-        """The bars once a new display size has taken. On the emulator the status bar's height follows the camera
-        cutout's (the cutout's inset in `dumpsys window` changes at once after `wm size`), but the status bar's own
-        frame is animated to the new height over one to six seconds (it passes through other heights meanwhile): it
-        still reads the old height at first, and two readings half a second apart that agreed on it sized the display
-        from the wrong status bar (17 px off here, the two widths' difference). So the bars count as settled when the
-        status bar's frame has reached the cutout's inset. A display
-        without a cutout has no such signal: its bars must then read the same a second apart."""
-        deadline = time.monotonic() + timeout
-        previous = None
-        while True:
-            windows = self.display_dump()
-            bars = bars_at(windows, self.display_width())
-            cutout = cutout_top(windows)
-            if cutout and bars[0] == cutout:
-                return bars
-            if not cutout and bars == previous:
-                return bars
-            if time.monotonic() > deadline:
-                raise PhoneError(f"the system bars never settled after resizing: {bars} (cutout {cutout})")
-            previous = bars
-            time.sleep(0.5 if cutout else 1.0)
-
-    def wait_still(self, settle: float = 0.4, timeout: float = 8) -> None:
-        """Wait until nothing moves between the system bars: two screenshots `settle` seconds apart that match (the
-        status bar is left out: the emulator's network icons come and go)."""
-        deadline = time.monotonic() + timeout
-        last = self.screenshot().tobytes()
-        while True:
-            time.sleep(settle)
-            now = self.screenshot().tobytes()
-            if now == last:
-                return
-            if time.monotonic() > deadline:
-                raise PhoneError(f"the screen never stood still within {timeout:.0f}s")
-            last = now
-
-    def screenshot(self) -> Image.Image:
-        """What apps draw between the status bar and the navigation bar, in physical pixels. The bars are read again
-        for every screenshot: after a resize (or a cold boot) they can still change after two readings agreed, and a
-        crop from the old ones shifted the whole capture by a few pixels against its baseline. A capture taken while
-        they move differs from the next one, so a settled capture is cropped as the app is laid out."""
-        shot = Image.open(io.BytesIO(self.run("exec-out", "screencap", "-p", binary=True))).convert("RGB")
-        self.insets = top, bottom = self.bars()  # taps (tap, drag) then follow this capture's crop
-        return shot.crop((0, top, shot.width, shot.height - bottom))
-
-    def tap(self, x: float, y: float) -> None:
-        """A touch at pixel (x, y) of a screenshot()."""
-        self.clear_way()
-        self.shell("input", "tap", str(round(x)), str(round(y + self.insets[0])))
-
-    def text(self, text: str) -> None:
-        """Type ASCII `text` into the focused field (adb's key events can't carry anything else)."""
-        if not text.isascii():
-            raise PhoneError(f"adb types ASCII only, not {text!r}")
-        self.shell("input", "text", text.replace(" ", "%s"))
-
-    def keys(self, *names: str) -> None:
-        """Press keys one after another (KEYCODES names), in one adb call."""
-        self.clear_way()
-        self.shell("input", "keyevent", *(str(KEYCODES[k]) for k in names))
-
-    def combination(self, *names: str) -> None:
-        """Press keys together (KEYCODES names), e.g. ctrl+a."""
-        self.clear_way()
-        self.shell("input", "keycombination", *(str(KEYCODES[k]) for k in names))
-
-    def drag(self, x: float, y: float, dy: float) -> None:
-        """A finger drag from pixel (x, y) of a screenshot() by `dy` (negative: up) that stops before it lifts, so a
-        list doesn't fling on past where the finger left it."""
-        x, y0 = round(x), round(y + self.insets[0])
-        y1 = round(y0 + dy)
-        moves = "; ".join(f"input motionevent MOVE {x} {round(y0 + (y1 - y0) * i / 8)}" for i in range(1, 9))
-        self.run("shell", f"input motionevent DOWN {x} {y0}; {moves}; sleep 0.3; input motionevent UP {x} {y1}")
-        time.sleep(0.2)
 
     # ---- the end ---------------------------------------------------------------------------
     def close(self) -> None:

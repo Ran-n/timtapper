@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.942497
-Revised: 2026/12/22 10:33:55.398035
+Revised: 2026/12/22 18:35:55.246711
 
 Every screen as rendered, against reviewed baselines (rs_checks.py), in light and dark, at the narrowest window and in
 the longest locales (Spanish and Galician); and every text on each at a 4.5:1 contrast or better.
@@ -10,7 +10,7 @@ the longest locales (Spanish and Galician); and every text on each at a 4.5:1 co
 
 import pytest
 
-from rs_checks import low_contrast, matches_baseline, workspace_version
+from rs_checks import low_contrast, matches_app_baseline, workspace_version
 
 pytestmark = pytest.mark.snapshot
 
@@ -60,7 +60,7 @@ def check(app, name, tmp_path):
     problems = low_contrast(app.page)
     outside = off_the_edge(app.page)
     assert not outside, f"{name}: cut off at the side of the screen: {outside}"
-    matches_baseline(app.name, name, app.capture(), out=tmp_path)
+    matches_app_baseline(app, name, tmp_path)
     assert not problems, f"{name}: text below 4.5:1: {problems}"
 
 

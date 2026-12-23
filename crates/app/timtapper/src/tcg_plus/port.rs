@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.462459
-+ Revised: 	2026/12/23 03:55:02.570771
++ Revised: 	2026/12/23 05:01:44.853946
 */
 
 //! The app's [`TcgPlusPort`]: the sign-in (its window, then the secret store), and every other request sent to the owner
@@ -140,8 +140,12 @@ impl TcgPlusPort for AppTcgPlus {
         if let Err(why) = self.settings.set(timtapper_prefs::TCG_PLUS_LIVE_NOTICES, value) {
             tracing::error!(%why, "the live notices setting was not kept");
         }
-        if notices == LiveNotices::On && notify::access() == notify::Access::Ask {
-            ask_notice_permission();
+        if notices == LiveNotices::On {
+            let access = notify::access();
+            tracing::info!(?access, "live notices are on; the notification access is checked");
+            if access == notify::Access::Ask {
+                ask_notice_permission();
+            }
         }
     }
 

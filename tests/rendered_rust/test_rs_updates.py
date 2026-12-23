@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 17:14:26.982658
-Revised: 2026/12/20 12:27:09.317148
+Revised: 2026/12/22 18:35:55.316305
 
 Settings › Updates and the update banner as rendered: every state a person can meet, its words, its buttons, its
 look in light and dark against reviewed baselines, and 4.5:1 contrast. A driven build is a build from source and never
@@ -13,7 +13,7 @@ the web build has no updater and shows neither.
 import pytest
 from playwright.sync_api import expect
 
-from rs_checks import low_contrast, matches_baseline, workspace_version
+from rs_checks import low_contrast, matches_app_baseline, workspace_version
 
 pytestmark = pytest.mark.snapshot
 
@@ -46,7 +46,7 @@ def put(app, **state) -> None:
 
 def check(app, name, tmp_path) -> None:
     problems = low_contrast(app.page)
-    matches_baseline(app.name, name, app.capture(), out=tmp_path)
+    matches_app_baseline(app, name, tmp_path)
     assert not problems, f"{name}: text below 4.5:1: {problems}"
 
 

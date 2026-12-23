@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:05.334551
-Revised: 2026/12/20 12:27:08.755239
+Revised: 2026/12/22 23:37:14.969752
 
 Signing Android release artifacts with the upload key, the one the Python app's releases carry, so an update
 installs over them.
@@ -34,7 +34,7 @@ class UploadKey:
     password: str
 
     @classmethod
-    def load(cls) -> UploadKey:
+    def load(cls) -> "UploadKey":
         password = os.environ.get("TIMTAPPER_KEY_PASSWORD")
         if not password:
             password = (UPLOAD_KEY_FOLDER / "timtapper-upload.pass").read_text(encoding="utf-8").strip()

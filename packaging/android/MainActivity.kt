@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:18.632521
-+ Revised: 	2026/12/21 17:09:42.713038
++ Revised: 	2026/12/22 18:35:55.029890
 */
 
 // timtapper's Android activity, copied over the one dx generates (packaging/android/activity.py) before Gradle runs.
@@ -106,6 +106,8 @@ class MainActivity : WryActivity() {
                 return
             }
             view.evaluateJavascript("window.timtapperBack ? window.timtapperBack() : 'exit'") { answer ->
+                // the page's answer to each press (handled, overlay, hint or exit; null when the script didn't run)
+                Log.i(BACK_TAG, "back: the page answered $answer")
                 if (answer == "\"exit\"") {
                     moveTaskToBack(true)
                 }
@@ -330,5 +332,6 @@ class MainActivity : WryActivity() {
         const val MAX_PICKED_BYTES = 50 shl 20
         const val SHARED_FOLDER = "shared"
         const val TAG = "timtapper.picker"
+        const val BACK_TAG = "timtapper.back"
     }
 }

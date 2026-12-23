@@ -55,6 +55,7 @@ class FakeAdb:
             ("settings", "get", "secure", android_phone.SOFT_KEYBOARD_SETTING): IME_WAS,
             ("cmd", "uimode", "night"): "Night mode: no",
             ("wm", "density"): "Physical density: 420",
+            ("getprop", "sys.boot_completed"): "1",
         }
         return answers.get(args, "")
 

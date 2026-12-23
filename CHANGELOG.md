@@ -65,6 +65,11 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Event cards show the leader's card code beside the name
 - CI: the Rust checks move into `packaging/ci.sh` (`bash packaging/ci.sh rust`), the same script GitHub's `check` and GitLab's job run for the Python checks (`… python`). `bash packaging/ci.sh` runs them on the PC before a push
 
+### Fixed
+
+- Building the Android test APK (`build_driven.py android`) no longer fails at the link step: `packaging/android/signing.py` quotes its own return type, which Python 3.13 evaluates at once
+- Android's rendered tests (the test driver, not the app): the phone driver waits out a dark-mode change before it reads the system bars, the permission test waits for the app's ask, the back-key test waits for the page's back handler, and the web repeat-visit test's server listens with a wider backlog. The activity logs each back press's answer under `timtapper.back`
+
 ## [2.6.0] — 2026-12-22
 
 ### Added

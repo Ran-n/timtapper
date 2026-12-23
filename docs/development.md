@@ -767,7 +767,7 @@ the 2210 px height the baselines were first drawn at never comes out (the height
 gives. Before, a 2 dp tolerance let a WebView 1 px taller through. The New event button's "+" then sat at a fractional device
 pixel and was drawn anti-aliased; on the emulator's default (host) GPU that anti-aliasing differed from one boot to the next
 (72 or 73 px on the "+", in several full runs of the same code), so the emulator now boots with `-gpu swiftshader_indirect`
-(software rendering, the same pixels each boot; `Phone._boot`). The baselines were redrawn on that setting. A case that leaves a field focused made the page 48 dp (126 px) shorter for the next one
+(software rendering: fewer differences between boots, not none; `Phone._boot`). The baselines were redrawn on that setting. A case that leaves a field focused made the page 48 dp (126 px) shorter for the next one
 (measured once), so `Target.resize` blurs the focused field before it checks the layout.
 The WebView's page is only found through its own target list: Playwright lists a browser endpoint's pages as they are when
 it connects, and a page the WebView creates after that is never reported, so a cold start showed "the WebView shows no
@@ -777,6 +777,22 @@ Sticky hover: on a touch screen `:hover` stays on the last tapped element, so th
 highlighted in the next case's picture (the events baseline, 296 781 px). The hover rules (`.card.pressable`, `.icon-button`,
 `.leader-option`) apply only under `@media (hover: hover)` (`crates/ui/shared/assets/shared.css`), which a touch screen
 does not match: a real phone no longer keeps a card highlighted after a tap either.
+Fresh boots and the remaining flakes (2026-12-22, TODO 24). The phone driver is split: `android_phone.py` (the phone's
+lifecycle and adb), `android_screen.py` (the display, the system bars, the captures) and `android_touch.py` (taps, drags,
+keys and the accessibility lookup), with `Phone` mixing the last two in. A dark-mode change (`cmd uimode night`) takes the
+navigation bar out of `dumpsys window` for a moment; the first read after it failed the whole Android session (193
+errors), so `Phone._settled_bars` reads again until the bars show (`_bars_in`). The leader picker's back test waits for
+the page's back bridge (`window.timtapperBack`) before it presses, and the activity logs the page's answer to each press
+under `timtapper.back` in logcat. The permission test waits for the ask as a state (`wait_for_ask`): the live watch is a
+task of its own that starts after the event screen shows, so the count read straight after `open_event` came too early
+(0 against 1). The New event "+" differed in one discrete state on about half the runs of the banner and filter screens
+(72 or 73 px: its right bar one device pixel longer, the rest of the page the same); its cause is not found yet. A
+failure now prints the page's layout with the diff (`LAYOUT_NOTE` in `tests/rendered_rust/rs_checks.py`: scroll, zoom,
+the button's and its icon's boxes). Web: the repeat-visit test's server listened with socketserver's backlog of 5, and a
+worker's install opens a burst of connections; the overflow waits for SYN retries, the likely reason one install took
+over 30 s on the runner (not reproduced locally). The test server now listens with 128 and waits on the worker's state
+(`controlled`, 120 s), naming the worker's states on failure.
+
 The logo's full-screen capture waits for the cheer to end on its own (no animation running or pending, checked after two frames), and no longer calls `finish()` first: the cheer starts a frame after the Champion is drawn, so a capture taken mid-cheer differed from the finished pose by 189 to 551 px. Its pictures moved by sub-pixel edges on Windows and web when that changed, and were redrawn. The Android back-key test waits the same way before it presses back: a press during the sheet's slide-in was not always answered, and the test now prints the app's log when a press fails.
 The emulator's `am start -W` once waited 120 s for the first draw, so the driver starts the app without `-W` and waits for the WebView itself. The web's scrolled
 screens moved by 1 px on 2026-12-08 and back on 2026-12-10 (the page's scroll offset, 264 against 265; same Edge,
