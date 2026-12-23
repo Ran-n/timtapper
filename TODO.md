@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/23 07:35:03.960101
++ Revised: 	2026/12/23 07:57:50.783808
 -->
 
 # TODO
@@ -12,7 +12,7 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **9** | **2** |
+| **7** | **2** |
 
 Next item number: 59
 
@@ -20,13 +20,11 @@ Next item number: 59
 
 - [24. Make the Android rendered tests reliably green](#24-make-the-android-rendered-tests-reliably-green)
 - [25. Rust build: Windows, updater and CI](#25-rust-build-windows-updater-and-ci)
-- [26. README, CONTRIBUTING and docs to the standard layouts](#26-readme-contributing-and-docs-to-the-standard-layouts)
 - [27. Register the app with Google's Android developer verification](#27-register-the-app-with-googles-android-developer-verification)
 - [28. Build the Android app in CI](#28-build-the-android-app-in-ci)
 - [30. New leaders added by a daily job](#30-new-leaders-added-by-a-daily-job)
 - [31. Check the TCG+ live follow-up at a real event](#31-check-the-tcg-live-follow-up-at-a-real-event)
 - [57. One rendered round for everything this run changed](#57-one-rendered-round-for-everything-this-run-changed)
-- [58. Finish the duplicate merge and the live follower's loose ends](#58-finish-the-duplicate-merge-and-the-live-followers-loose-ends)
 
 ## Adding an item
 
@@ -234,34 +232,6 @@ build attestation failed twice on Sigstore's transparency log, a 500, and passed
 
 ---
 
-## 26. README, CONTRIBUTING and docs to the standard layouts
-
-**Why:** the user's standard layouts for a README and a CONTRIBUTING. Done on `rust-rewrite`
-(2026-12-08): the README in the rule's order with local badges (`assets/badges/`), light/dark screenshot SVGs
-(`packaging/screenshots.py`, checked by `packaging/tests/test_screenshots.py`), CONTRIBUTING to its layout, the docs
-renamed `docs/user-guide.md` and `docs/development.md` with links lines, Troubleshooting and Help, and every link
-checked by `packaging/tests/test_docs_links.py`. One check needs the branch on the forges, which only a push gives.
-**Goal:** the README is seen to render right on all three forges.
-
-### Behaviour
-- On GitHub, GitLab and Codeberg the branch's README shows its header, badges, gallery and footer, and each
-  screenshot SVG shows the light capture in a light page and the dark one in a dark page.
-
-### Implementation
-1. After the next push of `rust-rewrite`, open the branch's README on each forge in a light and a dark browser
-   theme; fix what differs (an SVG a forge refuses, a stripped attribute).
-
-### Tests
-- The two tests above stay green.
-
-### Docs
-- None of its own.
-
-### Done when
-- [ ] The README renders on GitHub, GitLab and Codeberg with the right image per colour scheme.
-
----
-
 ## 27. Register the app with Google's Android developer verification
 
 **Why:** the user saw Play Protect's "may be harmful" / scan prompts installing the APK (2026-12-13). The APK asks
@@ -413,6 +383,8 @@ of items 34, 43, 36 and 53:
 - 37 (format stages): `test_the_set_shows_its_stage_after_a_structure_deck` (assumes OP18 is in the set list) and
   `test_the_set_filter_lists_each_set_and_its_stages` (uses the demo's OP16 / OP16.1) written, not run; the demo's OP16
   events after 2026-07-31 now show OP16.1 (look at the baselines that show them).
+- 58 (count and Undo): check that the move to the hand-made event after a menu merge doesn't flash "That event no
+  longer exists"; the Undo click has no automated test (add it to the rendered event cases).
 
 Every later item merged in this run adds its own gaps here.
 **Goal:** every rendered case the merged items list exists and passes on Windows, web and Android, in light and dark,
@@ -427,43 +399,3 @@ with every changed baseline redrawn and looked at.
 
 ### Done when
 - [ ] Every listed rendered case exists; the three targets are green; every redrawn baseline was looked at.
-
-## 58. Finish the duplicate merge and the live follower's loose ends
-
-**Why:** items 49 and 52 landed with three gaps. Import all's progress line doesn't say how many events it set aside
-("3 to check"), so the person doesn't know the "Check these" group at the top of From TCG+ grew. A merge made from an
-event's ⋮ menu can only be undone from From TCG+, not from the event screen where it was made. The live follower's
-loop (`crates/ui/tcg_plus/src/follow.rs`, `LiveFollower`) has no test of its timing in action: only its pure
-`Schedule` is unit-tested, because the loop runs inside the Dioxus runtime.
-**Goal:** the run's line counts the set-aside events, Undo is offered where the merge was made, and the follower loop
-is tested with a fake clock.
-
-### Behaviour
-- Import all's progress line ends with "· N to check" (en/es/gl, plural-correct) when N > 0, and keeps it on its final
-  line.
-- After "Merge" in the event's ⋮ menu, the event screen shows an inline "Undo merge" until the person leaves the screen,
-  doing what From TCG+'s Undo does (both events back as they were).
-- The follower: imports today's entered events at start-up and every 15 minutes, follows a running event every 3
-  minutes, stops following an event once it is finished.
-
-### Implementation
-1. `crates/app/timtapper/src/tcg_plus/owner_jobs.rs` + `crates/ui/tcg_plus/src/labels.rs` (`progress_line`): carry the
-   check-list count in `RunView` and show it.
-2. `crates/ui/event` menu merge: keep the undo snapshot's handle on the screen and show the inline Undo (same port call
-   as From TCG+'s `undo_link`).
-3. Move the follower's decisions (what to read, when) out of the component into a plain driver that takes a clock and
-   the port, so the component only runs it; test the driver with a fake clock and a fake port.
-4. i18n en/es/gl sorted; `metadata -m` on edited files.
-
-### Tests
-- `labels` unit: the line with 0, 1 and 3 to check, in en/es/gl.
-- `ui/event` SSR: Undo shows after a menu merge and calls `undo_link`.
-- Follower driver: start-up import, the 15-minute and 3-minute cadences, stop at finished, a refused read logged and
-  retried at the next tick.
-
-### Docs
-- `docs/user-guide.md` (Import all, merge): the count and the Undo. Changelog: "Import all says how many events it set
-  aside to check, and a merge from an event's menu can be undone right there".
-
-### Done when
-- [ ] The count, the Undo and the driver tests are in and green; en/es/gl complete.
