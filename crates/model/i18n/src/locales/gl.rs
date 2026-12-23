@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/22 23:52:39.443103
++ Revised: 	2026/12/23 00:51:46.079049
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -166,6 +166,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Finished", "Rematado"),
     ("Flagship #{n}", "Flagship #{n}"),
     ("Flagship Battle", "Flagship Battle"),
+    ("Following live", "Seguindo en directo"),
     ("From TCG+", "Desde TCG+"),
     ("Game {n}", "Partida {n}"),
     ("Games", "Partidas"),
@@ -658,6 +659,10 @@ pub static GL: &[(&str, &str)] = &[
     ),
     ("You have no events on TCG+ yet.", "Aínda non tes eventos en TCG+."),
     ("You need {record} from here", "Necesitas {record} desde aquí"),
+    (
+        "Your TCG+ event today may already be here: merge?",
+        "O teu evento de TCG+ de hoxe quizais xa estea aquí: unímolo?",
+    ),
     (
         "Your TCG+ sign-in has expired. Sign in again to keep importing.",
         "O teu inicio de sesión de TCG+ caducou. Inicia sesión de novo para seguir importando.",

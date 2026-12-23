@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:07:09.604929
-+ Revised: 	2026/12/22 23:52:52.118025
++ Revised: 	2026/12/23 00:51:47.501165
 */
 
 //! Bandai TCG+ events, gathered by the read-only client and stored: the player's list (marked where already stored),
@@ -20,6 +20,7 @@ mod queue;
 mod run;
 mod save;
 mod shared;
+mod today;
 mod token;
 
 /// The log target of every line this crate writes.

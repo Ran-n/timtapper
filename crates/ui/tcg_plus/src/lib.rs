@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.172109
-+ Revised: 	2026/12/22 23:52:54.093296
++ Revised: 	2026/12/23 00:51:49.906756
 */
 
 //! The Bandai TCG+ screens (TODO 46, step 8): the Settings section, Events › "From TCG+" (the list and the import
@@ -9,18 +9,21 @@
 //! [`TcgPlusPort`]; without one (the web) nothing shows.
 
 mod entry;
+mod follow;
 mod front_override;
 mod labels;
 mod live;
 mod merge;
 mod port;
 mod rows;
+mod schedule;
 mod screen;
 mod section;
 
 use dioxus::prelude::*;
 
 pub use entry::TcgPlusEntry;
+pub use follow::{Following, LiveFollower};
 #[cfg(feature = "test-driver")]
 pub use front_override::set_front;
 pub use labels::{live_text, progress_line};

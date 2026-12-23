@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:17.715569
-+ Revised: 	2026/12/22 16:56:31.733179
++ Revised: 	2026/12/23 00:51:48.974677
 */
 
 //! The player's list: entered and past events once each, each marked when stored, paged to the end.
@@ -106,4 +106,17 @@ async fn a_listing_read_page_by_page_gives_the_same_list_as_one_read() {
     let ids = |list: &[timtapper_tcg_importer::Listing]| list.iter().map(|l| l.id).collect::<Vec<_>>();
     assert_eq!(ids(&paged_list), ids(&whole));
     assert!(pages >= 1, "the first page is not the last one of the list");
+}
+
+#[tokio::test]
+async fn the_entered_first_page_is_read_as_one_call() {
+    let (base, seen) = serve(list_routes()).await;
+    let vault = Vault::default();
+    *vault.0.borrow_mut() = Some("a-token".into());
+    let mut importer = importer(tcg(&base), &vault, MemQueue::default());
+    let events = importer.entered_first_page().await.expect("read");
+    let ids: Vec<i64> = events.iter().map(|event| event.id).collect();
+    assert_eq!(ids, vec![2001], "the entered tab only (the past one is not read)");
+    let calls = seen.lock().expect("seen");
+    assert_eq!(calls.len(), 1, "one call, no paging: {calls:?}");
 }

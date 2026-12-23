@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.462459
-+ Revised: 	2026/12/22 23:52:36.641016
++ Revised: 	2026/12/23 00:51:42.335700
 */
 
 //! The app's [`TcgPlusPort`]: the sign-in (its window, then the secret store), and every other request sent to the owner
@@ -188,6 +188,10 @@ impl TcgPlusPort for AppTcgPlus {
 
     fn undo_link(&self) -> LocalFuture<Result<(), ImportReason>> {
         self.ask(Command::UndoLink)
+    }
+
+    fn entered_today(&self) -> LocalFuture<Result<Vec<TcgRow>, ImportReason>> {
+        self.ask(Command::Entered)
     }
 
     fn refresh(&self, event_id: i64) -> LocalFuture<Result<(), ImportReason>> {

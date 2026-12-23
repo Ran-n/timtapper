@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.232856
-+ Revised: 	2026/12/22 23:52:35.520545
++ Revised: 	2026/12/23 00:51:40.795683
 */
 
 //! The one owner of the TCG+ client, the importer and the jobs: every command the screens send is handled here, on one
@@ -55,6 +55,8 @@ pub enum Command {
     KeepBoth(i64, Reply<i64>),
     /// The last link or merge undone (the events are put back as they were).
     UndoLink(Reply<()>),
+    /// The entered events that start today, as rows (the live follower imports and follows them).
+    Entered(Reply<Vec<TcgRow>>),
     /// A stored TCG+ event refreshed.
     Refresh(i64, Reply<()>),
     /// The unimported events are queued (after a listing) and run in the background.
@@ -144,18 +146,6 @@ impl Owner {
                 self.link.reporter.importing(None);
                 answer(reply, self.settle(result));
             }
-            Command::Link(tcg_id, event_id, reply) => {
-                let result = self.link_into(tcg_id, event_id).await;
-                answer(reply, self.settle(result));
-            }
-            Command::KeepBoth(tcg_id, reply) => {
-                let result = self.keep_both(tcg_id).await;
-                answer(reply, self.settle(result));
-            }
-            Command::UndoLink(reply) => {
-                let result = self.undo_link().await;
-                answer(reply, self.settle(result));
-            }
             Command::Refresh(id, reply) => {
                 let result = self.refresh(id).await;
                 answer(reply, self.settle(result));
@@ -166,6 +156,7 @@ impl Owner {
                 let result = self.live(id).await;
                 answer(reply, self.settle(result));
             }
+            other => self.handle_more(other).await,
         }
     }
 

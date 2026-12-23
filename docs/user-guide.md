@@ -91,9 +91,14 @@ it never enters a result on TCG+. On Windows and Android only; the web version d
   time with a pause, and shows its progress. "Cancel" stops it before the next event, "Resume" carries on. A stop says
   why in words: TCG+ blocked the calls, the sign-in expired (sign in again, then Resume), TCG+ couldn't be reached, or
   the device couldn't keep the progress. Nothing is imported until you press Import all.
-- **Refresh:** a running event (its day is today) offers Refresh. While you have an imported event that starts today
-  open, Timtapper also refreshes it every three minutes and says in a notice when a round is paired and when the event
-  has ended. With live notices on (Settings › Bandai TCG+), the same news also comes as a system notification when you're in
+- **Today's events by themselves:** while you are signed in, Timtapper reads your entered TCG+ events at start-up and
+  every 15 minutes. An event starting today is imported without you doing anything, from any screen; if a hand-made
+  event of that day may be it, Timtapper doesn't import it but says "Your TCG+ event today may already be here: merge?"
+  (answer it under Events › "From TCG+"). Keep Timtapper open during an event: on Android, the checks and notices stop
+  while the app is in the background, and start again when you open it.
+- **Refresh:** a running event (its day is today) offers Refresh. Every running event of today is refreshed every three
+  minutes, whatever screen is open, and Timtapper says in a notice when a round is paired and when the event has ended;
+  the event screen shows "Following live" while it is followed. With live notices on (Settings › Bandai TCG+), the same news also comes as a system notification when you're in
   another app (never twice while you're looking at Timtapper): a Windows toast, or an Android notification (tap it to
   open the app). On Android 13 and later, the first running event you follow (or turning the live notices on) asks for
   permission to show notifications; if the permission is refused, or notifications are off for Timtapper in the

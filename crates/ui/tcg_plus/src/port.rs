@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.429634
-+ Revised: 	2026/12/22 23:52:54.696768
++ Revised: 	2026/12/23 00:51:51.742563
 */
 
 //! What the TCG+ screens ask of the app: the sign-in, the listing, the import run and the live refresh. The app does
@@ -209,6 +209,9 @@ pub trait TcgPlusPort {
     fn keep_both(&self, tcg_id: i64) -> LocalFuture<Result<i64, ImportReason>>;
     /// Undoes the last merge: both events are put back as they were.
     fn undo_link(&self) -> LocalFuture<Result<(), ImportReason>>;
+    /// The entered TCG+ events that start today (the first page of TCG+'s entered tab), each with its stored id when it
+    /// is stored already.
+    fn entered_today(&self) -> LocalFuture<Result<Vec<TcgRow>, ImportReason>>;
     /// Refreshes a stored TCG+ event.
     fn refresh(&self, event_id: i64) -> LocalFuture<Result<(), ImportReason>>;
     /// Queues every event not yet stored and runs the queue in the background; the progress is [`Self::run_view`].

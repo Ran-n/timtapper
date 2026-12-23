@@ -1329,9 +1329,15 @@ checks it.
 - **Live check** (`src/tcg_plus/live.rs`): the owner refreshes the event (the importer's `refresh`), then reports, once
   each, the end (the stored placement, which is set only when the event is over) or the round paired since the last
   check (`pairing`, a round with its result in is not news). The last state told is kept per event in
-  `tcg_plus_live:<event id>` (`r<round>` or `ended`). `LiveWatch` (in the event route) calls it at once and every
-  `LIVE_EVERY` (3 minutes) while the event is stored, starts today and has a TCG+ id; the notices are in-app
-  (`Notifier`), and `tcg_plus_live_notices` turns them off (the checks go on, the notices don't).
+  `tcg_plus_live:<event id>` (`r<round>` or `ended`). The follower (`crates/ui/tcg_plus/src/follow.rs`, `LiveFollower`,
+  mounted once in the workspace root, so it runs on every screen) owns every check. Its pure timing is
+  `schedule.rs` (`Schedule`, `next_wait`, `running_today`): the entered read every `ENTERED_EVERY` (15 minutes), each
+  running stored event every `LIVE_EVERY` (3 minutes) until its end is told, with the wait set by the earliest due
+  check (floor 5 s, ceiling `LIVE_EVERY`); signed out, it calls nothing and looks again every minute. The entered read
+  is `Importer::entered_first_page` (tab 1, first page, through the owner's `Command::Entered`, rows as the list shows
+  them); a today's event not stored is imported with `import_one` (an `ImportAnswer::Ask` is noted once per session).
+  The event screen's `LiveWatch` only shows "Following live", read from the follower's `Following` signal. The notices
+  are in-app (`Notifier`), and `tcg_plus_live_notices` turns them off (the checks go on, the notices don't).
 - **Sign-in** (`AppTcgPlus::sign_in`): the session's `sign_in` with the window's title and `SignInError::text` for the
   failure; the token is kept in the vault, then `Reconnect`, then the account is read and cached (`tcg_plus_name`,
   `tcg_plus_member`) so it shows offline.
