@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 23:38:44.016670
-+ Revised: 	2026/12/22 23:38:44.016670
++ Revised: 	2026/12/23 02:35:08.326258
 */
 
 //! The owner's answers to the merge question (item 48): a TCG+ event linked into a hand-made one, imported as a new event
@@ -62,6 +62,7 @@ impl Owner {
     pub(super) async fn link_into(&mut self, tcg_id: i64, event_id: i64) -> Result<i64, ImportError> {
         let store = self.store.clone();
         let before = self.importer()?.link(&store, tcg_id, event_id).await?;
+        self.importer()?.check_done(tcg_id)?;
         let id = before.event.id;
         self.undo = Some(vec![before]);
         Ok(id)
@@ -70,7 +71,25 @@ impl Owner {
     /// Imports TCG+ event `tcg_id` as a new event. Returns the new event's id.
     pub(super) async fn keep_both(&mut self, tcg_id: i64) -> Result<i64, ImportError> {
         let store = self.store.clone();
-        Ok(self.importer()?.import_new(&store, tcg_id).await?.event_id)
+        let id = self.importer()?.import_new(&store, tcg_id).await?.event_id;
+        self.importer()?.check_done(tcg_id)?;
+        Ok(id)
+    }
+
+    /// Merges the TCG+ copy `imported_id` into the hand-made event `manual_id` (item 49): the snapshots of both are kept
+    /// for an undo. Returns the hand-made event's id.
+    pub(super) async fn merge_copy(&mut self, imported_id: i64, manual_id: i64) -> Result<i64, ImportError> {
+        let store = self.store.clone();
+        let before = vec![
+            store.with(|s| s.snapshot(imported_id)).map_err(ImportError::Store)?,
+            store.with(|s| s.snapshot(manual_id)).map_err(ImportError::Store)?,
+        ];
+        store
+            .with(|s| s.merge_into_manual(imported_id, manual_id))
+            .map_err(ImportError::Store)?;
+        store.keep().await.map_err(ImportError::Store)?;
+        self.undo = Some(before);
+        Ok(manual_id)
     }
 
     /// Puts back the events of the last link: the hand-made event as it was, and the copy when a merge deleted one.

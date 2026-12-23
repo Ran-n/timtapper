@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 16:42:25.830395
-+ Revised: 	2026/12/23 00:09:27.646715
++ Revised: 	2026/12/23 03:06:42.745777
 */
 
 //! The owner's background jobs: the listing an "Import all" reads one page at a time (then queues the unimported
 //! events from it), and the import-all run's steps. Each unit of work here is one paced call or less, so the owner
 //! takes the commands waiting between them.
 
-use timtapper_tcg_importer::{ImportError, ListingJob, finish_listing};
+use timtapper_tcg_importer::{ImportError, Listing, ListingJob, finish_listing, possible_twins};
 use timtapper_ui_tcg_plus::{RunPhase, RunView};
 
 use super::owner::Owner;
@@ -75,7 +75,7 @@ impl Owner {
         }
     }
 
-    fn remember_titles(&self, listing: &[timtapper_tcg_importer::Listing]) {
+    fn remember_titles(&self, listing: &[Listing]) {
         let mut titles = self.link.titles.borrow_mut();
         titles.clear();
         for event in listing {
@@ -84,8 +84,13 @@ impl Owner {
     }
 
     /// Queues the unimported events of a complete listing, and starts the run when none is going on.
-    fn queue_listing(&mut self, listing: &[timtapper_tcg_importer::Listing]) {
-        match self.importer().and_then(|importer| importer.queue_listed(listing)) {
+    fn queue_listing(&mut self, listing: &[Listing]) {
+        let store = self.store.clone();
+        let queued = self.importer().and_then(|importer| {
+            let twins = possible_twins(&store, listing)?;
+            importer.queue_listed(listing, &twins)
+        });
+        match queued {
             Ok(_) => {
                 if !self.running {
                     self.start_run();

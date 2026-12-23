@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.920703
-+ Revised: 	2026/12/19 23:22:42.260484
++ Revised: 	2026/12/23 02:35:10.717715
 */
 
 //! The events behind a search field whose filter button opens the leader, type and set dropdowns in place (the Python
@@ -12,14 +12,16 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 use timtapper_events::Event;
+use timtapper_events::EventStore;
 use timtapper_i18n::fill;
 use timtapper_stats::{Filters, filter_events};
+use timtapper_tcg_import::{decode_pairs, is_duplicate_half, possible_duplicates};
 use timtapper_ui_shared::{
     EmptyState, FilterDropdowns, FilterScope, IconView, Reporter, SavedText, SettingsStore, icons, remember_filters,
     remember_setting, remembered_filters, use_appearance, use_saved_text, use_services, verbatim,
 };
 
-use crate::tile::EventTile;
+use crate::tile::{EventTile, Twin};
 
 /// The search, the filters and the matching tiles.
 #[component]
@@ -42,6 +44,27 @@ pub fn EventList(events: Vec<Event>) -> Element {
             filters: current,
             on_clear: move |()| apply.call(Filters::default()),
         }
+    }
+}
+
+/// The possible duplicates of the whole store, the ones the person didn't say are not the same (item 49).
+fn duplicate_pairs(services: &timtapper_ui_shared::Services) -> Vec<(i64, i64)> {
+    let not_same = decode_pairs(
+        &services
+            .settings
+            .get(timtapper_prefs::TCG_PLUS_NOT_SAME)
+            .unwrap_or_default(),
+    );
+    let events = services.read(|store| store.events().unwrap_or_default());
+    possible_duplicates(&events, &not_same)
+}
+
+/// The tag an event's card shows: `Possible` when it is one half of a pair.
+fn twin_of(pairs: &[(i64, i64)], id: i64) -> Twin {
+    if is_duplicate_half(pairs, id) {
+        Twin::Possible
+    } else {
+        Twin::None
     }
 }
 
@@ -154,6 +177,8 @@ fn use_query_saver(stored: String, settings: Rc<dyn SettingsStore>) -> SavedText
 #[component]
 fn Results(shown: Vec<Event>, total: usize, filters: Filters, on_clear: EventHandler<()>) -> Element {
     let appearance = use_appearance();
+    let services = use_services();
+    let pairs = duplicate_pairs(&services);
     let tr = |s: &str| appearance.tr(s);
     let count = fill(
         &tr("{shown} of {total} events"),
@@ -172,7 +197,7 @@ fn Results(shown: Vec<Event>, total: usize, filters: Filters, on_clear: EventHan
                 }
             }
             for event in shown {
-                EventTile { key: "{event.id}", event }
+                EventTile { key: "{event.id}", twin: twin_of(&pairs, event.id), event }
             }
         }
     }

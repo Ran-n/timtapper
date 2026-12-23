@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.577928
-+ Revised: 	2026/12/21 16:10:31.696875
++ Revised: 	2026/12/23 02:35:08.566119
 */
 
 //! The import queue, kept in the settings: the TCG+ ids still to import, in order. A value that isn't a list of numbers
@@ -9,7 +9,7 @@
 
 use std::rc::Rc;
 
-use timtapper_prefs::TCG_PLUS_QUEUE;
+use timtapper_prefs::{TCG_PLUS_CHECK, TCG_PLUS_QUEUE};
 use timtapper_tcg_importer::{Queue, encode_ids};
 use timtapper_ui_shared::SettingsStore;
 
@@ -39,6 +39,20 @@ impl Queue for PrefsQueue {
 
     fn save(&self, ids: &[i64]) -> Result<(), String> {
         self.settings.set(TCG_PLUS_QUEUE, &encode_ids(ids))
+    }
+
+    fn load_check(&self) -> Vec<i64> {
+        let Some(text) = self.settings.get(TCG_PLUS_CHECK) else {
+            return Vec::new();
+        };
+        parse_strict(&text).unwrap_or_else(|| {
+            tracing::warn!(target: "timtapper::tcg_import", "the TCG+ check list is unreadable: starting it empty");
+            Vec::new()
+        })
+    }
+
+    fn save_check(&self, ids: &[i64]) -> Result<(), String> {
+        self.settings.set(TCG_PLUS_CHECK, &encode_ids(ids))
     }
 }
 

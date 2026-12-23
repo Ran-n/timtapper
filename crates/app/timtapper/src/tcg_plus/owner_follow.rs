@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 00:37:40.875088
-+ Revised: 	2026/12/23 00:51:55.311783
++ Revised: 	2026/12/23 02:35:07.930566
 */
 
 //! The owner's answer to the live follower's entered-events read (item 52): the entered events that start today, as the
@@ -36,6 +36,10 @@ impl Owner {
                 let result = self.entered_today().await;
                 answer(reply, self.settle(result));
             }
+            Command::MergeCopy(imported, manual, reply) => {
+                let result = self.merge_copy(imported, manual).await;
+                answer(reply, self.settle(result));
+            }
             _ => tracing::error!("a TCG+ command reached the wrong handler"),
         }
     }
@@ -46,9 +50,10 @@ impl Owner {
         let listed = finish_listing(&self.store, events)?;
         let stored = stored_by_tcg_id(&self.store)?;
         let today = timtapper_clock::today_local();
+        let checking = self.importer.as_ref().map_or(&[][..], |importer| importer.checking());
         Ok(listed
             .iter()
-            .map(|event| rows::row(event, &stored, &today))
+            .map(|event| rows::row(event, &stored, &today, checking))
             .filter(|row| row.today)
             .collect())
     }

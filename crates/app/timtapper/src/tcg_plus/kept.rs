@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 23:51:18.701873
-+ Revised: 	2026/12/23 00:37:13.270795
++ Revised: 	2026/12/23 03:06:42.959019
 */
 
 //! The kept TCG+ list (item 35): what the screen shows at once, and how a refresh's first page and an older page are
@@ -80,6 +80,7 @@ pub fn view(
     entered: (&[KeptEvent], Option<&str>),
     past: (&[KeptEvent], Option<u32>, Option<&str>),
     stored: &BTreeMap<i64, i64>,
+    checking: &[i64],
 ) -> ListingView {
     let (entered_events, entered_at) = entered;
     let (past_events, past_total, past_at) = past;
@@ -95,7 +96,7 @@ pub fn view(
         })
         .collect();
     ListingView {
-        rows: rows::rows(&listed, stored),
+        rows: rows::rows(&listed, stored, checking),
         updated: entered_at.into_iter().chain(past_at).max().map(str::to_owned),
         more: more_past(past_events.len(), past_total),
     }
@@ -150,18 +151,24 @@ mod tests {
     }
 
     #[test]
-    fn the_view_marks_stored_events_and_shows_the_later_read_time() {
+    fn the_view_marks_stored_and_set_aside_events_and_shows_the_later_read_time() {
         let stored = BTreeMap::from([(2_i64, 77_i64)]);
         let shown = view(
             (&[kept(1)], Some("2026-12-22 09:00")),
             (&[kept(2), kept(3)], Some(10), Some("2026-12-22 18:04")),
             &stored,
+            &[3],
         );
         assert_eq!(
             shown.rows.iter().map(|row| row.tcg_id).collect::<Vec<_>>(),
             vec![1, 2, 3]
         );
         assert_eq!(shown.rows[1].stored, Some(77));
+        assert!(
+            shown.rows[2].check,
+            "an event set aside by Import all is in Check these"
+        );
+        assert!(!shown.rows[0].check && !shown.rows[1].check, "the others are not");
         assert_eq!(shown.updated.as_deref(), Some("2026-12-22 18:04"));
         assert!(shown.more);
     }

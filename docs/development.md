@@ -1308,6 +1308,15 @@ Candidates are the hand-made events of the same day (`candidates_for`), ranked i
 (`rank_candidates`, `link_changes`). The importer (`crates/platform/tcg_importer/src/ask.rs`) answers an import with
 `ImportAnswer::Ask` when a candidate exists and stores nothing; the mapped event waits in `Importer::pending` so the
 answer (`link`, `import_new`) makes no TCG+ call. An event already stored under its id is refreshed, never asked about.
+The event menu's merge (`crates/ui/tcg_plus/src/merge_copy.rs`, `MergeCopyPanel`, opened from `crates/ui/event`'s ⋮ menu)
+calls `Command::MergeCopy` (owner, `owner_merge.rs`: both snapshots kept for Undo, then `merge_into_manual`). The
+possible duplicates are pure (`crates/model/tcg_import/src/duplicates.rs`: same-day imported and hand-made pairs, minus
+the remembered "not the same" pairs in `TCG_PLUS_NOT_SAME`, `imported:hand-made,...`); the Events list computes them
+over the whole store (`crates/ui/events/src/list.rs`) and shows the tag on both cards. Import all sets aside (never
+queues) a listed event whose start day has a hand-made event (`possible_twins`, `crates/platform/tcg_importer/src/browse.rs`):
+it goes to the check list (`Importer::checking`, saved through `Queue::save_check`, settings key `TCG_PLUS_CHECK`), is
+marked `TcgRow::check`, and From TCG+ shows it as "Check these"; a successful import, merge or keep removes it
+(`Importer::check_done`).
 The undo is a snapshot (`EventStore::snapshot`, `restore`: the event with its rounds, games, marks and standings,
 written back under its own id), kept by the owner (`owner_merge.rs`) until the next link. Import all still creates
 (item 49 changes that).

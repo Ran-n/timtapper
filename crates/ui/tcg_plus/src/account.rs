@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 19:30:00.000000
-+ Revised: 	2026/12/22 19:30:00.000000
++ Revised: 	2026/12/23 02:35:10.818757
 */
 
 //! Settings' signed-in Bandai TCG+ account card: the player's initial, name and member number; the live-notices and
@@ -102,6 +102,11 @@ fn NoticesSwitch(version: Signal<u64>) -> Element {
         if blocked {
             p { class: "caption error", "data-testid": "tcg-plus-notices-blocked",
                 {appearance.tr("Notifications are off in the system settings: allow them for Timtapper to see live notices outside the app.")}
+            }
+        }
+        if cfg!(target_os = "android") {
+            p { class: "caption", "data-testid": "tcg-plus-android-follow",
+                {appearance.tr("Keep Timtapper open during an event for live notices: on Android, events are followed only while the app runs.")}
             }
         }
     }

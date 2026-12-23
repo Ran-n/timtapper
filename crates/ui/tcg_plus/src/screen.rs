@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.722788
-+ Revised: 	2026/12/23 00:20:56.020845
++ Revised: 	2026/12/23 03:06:42.877892
 */
 
 //! Events › "From TCG+": the player's TCG+ events, as the listing gives them, each imported or not; "Import all" as a
@@ -19,7 +19,7 @@ use timtapper_ui_shared::{BackBar, use_appearance, use_notifier, use_services};
 
 use crate::labels::progress_line;
 use crate::older::OlderRow;
-use crate::port::{ListingView, RunPhase, RunView, TcgPlusPort, port};
+use crate::port::{ListingView, RunPhase, RunView, TcgPlusPort, TcgRow, port};
 use crate::rows::{EventRow, RowState, Ui};
 
 /// The listing as the screen holds it.
@@ -248,6 +248,7 @@ fn Listed(view: ListingView, ui: Ui, on_open: Callback<i64>) -> Element {
         .clone()
         .map(|at| appearance.with_tr(|tr| fill(&tr("Updated {time}"), &[("time", &at)])));
     let (more, rows) = (view.more, view.rows);
+    let (checking, others): (Vec<TcgRow>, Vec<TcgRow>) = rows.into_iter().partition(|row| row.check);
     rsx! {
         if expired {
             p { class: "text error", role: "alert",
@@ -257,8 +258,19 @@ fn Listed(view: ListingView, ui: Ui, on_open: Callback<i64>) -> Element {
         if let Some(line) = updated {
             p { class: "text", "data-testid": "tcg-plus-updated", "{line}" }
         }
+        if !checking.is_empty() {
+            section { class: "tcg-check", "data-testid": "tcg-plus-check",
+                h2 { {appearance.tr("Check these")} }
+                p { class: "caption", {appearance.tr("Import one to see whether it is an event you already added by hand.")} }
+                ul { class: "tcg-events",
+                    for row in checking {
+                        EventRow { key: "{row.tcg_id}", row, ui, on_open }
+                    }
+                }
+            }
+        }
         ul { class: "tcg-events", "data-testid": "tcg-plus-events",
-            for row in rows {
+            for row in others {
                 EventRow { key: "{row.tcg_id}", row, ui, on_open }
             }
         }

@@ -1,10 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:17.715569
-+ Revised: 	2026/12/23 00:51:48.974677
++ Revised: 	2026/12/23 02:35:10.500323
 */
 
 //! The player's list: entered and past events once each, each marked when stored, paged to the end.
+
+use timtapper_events::EventStore;
+use timtapper_tcg_importer::Queue;
 
 use crate::{
     MemQueue, Vault, importer, list_routes, played,
@@ -119,4 +122,45 @@ async fn the_entered_first_page_is_read_as_one_call() {
     assert_eq!(ids, vec![2001], "the entered tab only (the past one is not read)");
     let calls = seen.lock().expect("seen");
     assert_eq!(calls.len(), 1, "one call, no paging: {calls:?}");
+}
+
+#[tokio::test]
+async fn import_all_sets_aside_an_event_a_hand_made_one_of_its_day_may_be() {
+    let (base, _seen) = serve(list_routes()).await;
+    let vault = Vault::default();
+    *vault.0.borrow_mut() = Some("a-token".into());
+    let store = store();
+    let queue = MemQueue::default();
+    let mut importer = importer(tcg(&base), &vault, queue.clone());
+    let listed = importer.listing(&store).await.expect("listed");
+    let day: String = listed
+        .iter()
+        .find(|event| event.id == 2001)
+        .and_then(|event| event.start.clone())
+        .expect("2001 has a start")
+        .chars()
+        .take(10)
+        .collect();
+    store
+        .borrow_mut()
+        .create_event(&timtapper_events::NewEvent {
+            name: "Typed by hand".into(),
+            event_type: timtapper_events::EventType::from_key("locals").expect("a type"),
+            date: day,
+            leader: None,
+        })
+        .expect("created");
+    let queued = importer.queue_unimported(&store).await.expect("queued");
+    assert_eq!(importer.checking(), &[2001], "set aside, not imported");
+    assert_eq!(queue.load_check(), vec![2001], "the check list is kept");
+    assert!(!queue.load().contains(&2001), "not in the queue");
+    assert_eq!(
+        queued, 2,
+        "1001 and 1002 are queued: nothing of their days is hand-made"
+    );
+    assert_eq!(
+        store.borrow().events().expect("reads").len(),
+        1,
+        "nothing imported by the run: only the hand-made event"
+    );
 }

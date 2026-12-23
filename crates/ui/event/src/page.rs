@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.924350
-+ Revised: 	2026/12/20 12:27:07.996396
++ Revised: 	2026/12/23 02:35:10.647362
 */
 
 //! The event's screen (the Python app's (1.5.0) `ui/app.py`'s `/event/<id>` view and the Python app's (1.5.0)
@@ -20,13 +20,14 @@ use dioxus::{
     prelude::*,
     router::{NavigationTarget, Navigator},
 };
-use timtapper_events::{Event, EventStore, Refusal, StoreError};
+use timtapper_events::{Event, EventStore, Refusal, Source, StoreError};
 use timtapper_prefs::OPEN_ROUNDS;
 use timtapper_ui_shared::{
     Action, BackBar, FailureOnce, IconView, Question, ReadError, Services, StaleBanner, UpdateBanner, focus_into,
     handle_key, icons, read_error_sentence, remember_setting, restore_focus, use_appearance, use_confirmer,
     use_notifier, use_services,
 };
+use timtapper_ui_tcg_plus::MergeCopyPanel;
 
 use self::rounds::Rounds;
 use crate::{
@@ -51,6 +52,7 @@ const MENU_BUTTON: &str = "event-menu-button";
 pub fn EventPage(id: i64, on_back: Callback<()>, menu: Signal<bool>) -> Element {
     let services = use_services();
     let open = use_remembered_rounds(id);
+    let merging = use_signal(|| false);
     let refusals = use_signal(|| 0_u32);
     let attempt = use_signal(|| 0_u32);
     // the last failed read logged: a screen that keeps failing draws again on every write, and logs it once
@@ -77,9 +79,12 @@ pub fn EventPage(id: i64, on_back: Callback<()>, menu: Signal<bool>) -> Element 
         div { class: "top-area",
             UpdateBanner {}
             StaleBanner {}
-            TopBar { on_back, menu, edits: edits.clone() }
+            TopBar { on_back, menu, merge: merge_item(&event, menu, merging), edits: edits.clone() }
         }
         main { class: "screen",
+            if merging() {
+                MergeCopyPanel { imported_id: id, on_done: on_back }
+            }
             // keyed by the refusals: a refused edit of a control that isn't a typed field (a type, a kind, a game, an
             // opponent, a deletion) rebuilds the fields (the header's and the rounds'), so they show what's stored. A
             // refused typed field (the name, the notes, the counts, the date, a round's notes) is put back in its field in
@@ -186,9 +191,22 @@ fn ask_delete(edits: &Edits, id: i64, leave: Navigator) {
     });
 }
 
-/// The top bar: the way back, the title and the ⋮ menu, which holds the delete.
+/// The menu's merge entry for an event gathered from TCG+: opens the panel under the top bar (item 49). `None` for an
+/// event the person typed, which has nothing to merge into a hand-made one.
+fn merge_item(event: &Event, menu: Signal<bool>, merging: Signal<bool>) -> Option<Callback<()>> {
+    (event.source == Source::TcgPlus).then(|| {
+        Callback::new(move |()| {
+            let mut menu = menu;
+            let mut merging = merging;
+            menu.set(false);
+            merging.set(true);
+        })
+    })
+}
+
+/// The top bar: the way back, the title and the ⋮ menu, which holds the delete and the merge.
 #[component]
-fn TopBar(on_back: Callback<()>, menu: Signal<bool>, edits: Edits) -> Element {
+fn TopBar(on_back: Callback<()>, menu: Signal<bool>, merge: Option<Callback<()>>, edits: Edits) -> Element {
     let appearance = use_appearance();
     let mut menu = menu;
     let id = edits.id;
@@ -205,7 +223,7 @@ fn TopBar(on_back: Callback<()>, menu: Signal<bool>, edits: Edits) -> Element {
                     IconView { icon: icons::MORE_VERT }
                 }
                 if menu() {
-                    OptionsMenu { menu, on_delete }
+                    OptionsMenu { menu, on_delete, on_merge: merge }
                 }
             },
         }
@@ -215,7 +233,7 @@ fn TopBar(on_back: Callback<()>, menu: Signal<bool>, edits: Edits) -> Element {
 /// The ⋮ menu: a tap outside it closes it, Escape closes it, and it takes the focus when it opens and gives it back to
 /// the ⋮ button when it closes (`overlay.rs`, as the leader sheet does).
 #[component]
-fn OptionsMenu(menu: Signal<bool>, on_delete: Callback<()>) -> Element {
+fn OptionsMenu(menu: Signal<bool>, on_delete: Callback<()>, on_merge: Option<Callback<()>>) -> Element {
     let appearance = use_appearance();
     let mut menu = menu;
     use_drop(|| restore_focus(MENU));
@@ -224,6 +242,11 @@ fn OptionsMenu(menu: Signal<bool>, on_delete: Callback<()>) -> Element {
         div { class: "menu-scrim", onclick: move |_| menu.set(false) }
         div { class: "menu", id: MENU, role: "menu", onmounted: move |_| focus_into(MENU),
             onkeydown: move |e| handle_key(&e, MENU, || menu.set(false)),
+            if let Some(merge) = on_merge {
+                button { class: "menu-item", role: "menuitem", "data-testid": "event-merge-by-hand", onclick: move |_| merge.call(()),
+                    {appearance.tr("Merge with an event I added by hand…")}
+                }
+            }
             button { class: "menu-item danger", role: "menuitem", "data-testid": "delete-event", onclick: move |_| on_delete.call(()),
                 IconView { icon: icons::DELETE_OUTLINE, size: 20.0, color: "var(--error)" }
                 {appearance.tr("Delete event")}

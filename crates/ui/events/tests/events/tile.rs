@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:23.458614
-+ Revised: 	2026/12/23 00:18:09.303315
++ Revised: 	2026/12/23 02:35:10.786552
 */
 
 //! One tile in each state.
@@ -9,7 +9,7 @@
 use dioxus::prelude::*;
 use timtapper_events::Event;
 use timtapper_i18n::Lang;
-use timtapper_ui_events::EventTile;
+use timtapper_ui_events::{EventTile, Twin};
 use timtapper_ui_shared::test_support::{Harness, Setup, render_with};
 
 use crate::fixtures::locals;
@@ -22,7 +22,7 @@ struct TileIn {
 
 fn tile(event: Event, lang: Lang) -> String {
     render_with(
-        |t: TileIn| rsx! { Harness { setup: t.setup, EventTile { event: t.event } } },
+        |t: TileIn| rsx! { Harness { setup: t.setup, EventTile { event: t.event, twin: Twin::None } } },
         TileIn {
             setup: Setup::new().speaking(lang),
             event,

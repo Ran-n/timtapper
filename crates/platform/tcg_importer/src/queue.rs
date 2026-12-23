@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:07:09.681265
-+ Revised: 	2026/12/21 15:24:53.722482
++ Revised: 	2026/12/23 02:35:09.188214
 */
 
 //! The import queue: the TCG+ ids still to import, in order. The app keeps it where its settings are kept, so it
@@ -16,6 +16,13 @@ pub trait Queue {
     /// # Errors
     /// The device couldn't keep it; the text says why (for the log).
     fn save(&self, ids: &[i64]) -> Result<(), String>;
+    /// The TCG+ ids set aside to be checked (they may already be stored by hand), in order.
+    fn load_check(&self) -> Vec<i64>;
+    /// Keeps `ids` as the whole check list.
+    ///
+    /// # Errors
+    /// The device couldn't keep it; the text says why (for the log).
+    fn save_check(&self, ids: &[i64]) -> Result<(), String>;
 }
 
 /// The ids as one text, comma-separated, for a text store.

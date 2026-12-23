@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.429634
-+ Revised: 	2026/12/23 01:51:03.769891
++ Revised: 	2026/12/23 02:35:10.897834
 */
 
 //! What the TCG+ screens ask of the app: the sign-in, the listing, the import run and the live refresh. The app does
@@ -39,6 +39,9 @@ pub struct TcgRow {
     pub stored: Option<i64>,
     /// Whether it starts today (an event that may still be running).
     pub today: bool,
+    /// Set aside to be checked: Import all found a hand-made event of its day, so it is not imported until the person
+    /// answers (item 49).
+    pub check: bool,
 }
 
 /// The kept list as the screen shows it: its rows, when it was last read, and whether older events remain.
@@ -235,6 +238,8 @@ pub trait TcgPlusPort {
     /// The entered TCG+ events that start today (the first page of TCG+'s entered tab), each with its stored id when it
     /// is stored already.
     fn entered_today(&self) -> LocalFuture<Result<Vec<TcgRow>, ImportReason>>;
+    /// Merges the TCG+ copy stored as `imported_id` into the hand-made event `event_id` (item 49's menu): that event's id.
+    fn merge_copy(&self, imported_id: i64, event_id: i64) -> LocalFuture<Result<i64, ImportReason>>;
     /// Refreshes a stored TCG+ event.
     fn refresh(&self, event_id: i64) -> LocalFuture<Result<(), ImportReason>>;
     /// Queues every event not yet stored and runs the queue in the background; the progress is [`Self::run_view`].

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:21.555406
-+ Revised: 	2026/12/23 01:29:09.810292
++ Revised: 	2026/12/23 03:06:42.919450
 */
 
 //! The "From TCG+" screen in each state: signed out, the listing (loading is not shown here: the page settles), empty,
@@ -26,6 +26,7 @@ fn row(tcg_id: i64, title: &str, stored: Option<i64>) -> TcgRow {
         date: Some("2026-11-02".to_owned()),
         stored,
         today: false,
+        check: false,
     }
 }
 

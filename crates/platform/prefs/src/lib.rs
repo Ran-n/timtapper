@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.240194
-+ Revised: 	2026/12/22 19:45:40.686538
++ Revised: 	2026/12/23 02:35:08.948259
 */
 
 //! Small remembered values (the leader check's state now; every setting later): text by key, kept in
@@ -84,6 +84,10 @@ pub const STATS_FILTER_QUERY: &str = "stats_filter_query";
 pub const STATS_FILTER_SET: &str = "stats_filter_set";
 /// The key the Bandai TCG+ import queue is kept under (the ids still to import, comma-joined).
 pub const TCG_PLUS_QUEUE: &str = "tcg_plus_queue";
+/// The TCG+ events set aside to be checked before Import all imports them (item 49).
+pub const TCG_PLUS_CHECK: &str = "tcg_plus_check";
+/// The possible duplicates the person said are not the same: `imported:hand-made` pairs, comma-separated (item 49).
+pub const TCG_PLUS_NOT_SAME: &str = "tcg_plus_not_same";
 /// The key the signed-in TCG+ player's name is kept under, for showing offline (empty when signed out).
 pub const TCG_PLUS_NAME: &str = "tcg_plus_name";
 /// The key the signed-in TCG+ player's member number is kept under, for showing offline (empty when signed out).

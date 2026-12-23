@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 23:51:13.418055
-+ Revised: 	2026/12/23 00:37:14.383209
++ Revised: 	2026/12/23 03:06:43.013811
 */
 
 //! The owner's kept TCG+ list (item 35): shown at once from the store, refreshed behind it (the first page of each tab,
@@ -31,6 +31,7 @@ impl Owner {
             (&entered.events, entered.refreshed_at.as_deref()),
             (&past.events, past.total, past.refreshed_at.as_deref()),
             &stored,
+            self.importer.as_ref().map_or(&[][..], |importer| importer.checking()),
         ))
     }
 
