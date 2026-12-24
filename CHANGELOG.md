@@ -27,6 +27,26 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Fixed
 
 - A TCG+ event that has only its own title (such as a big organiser's Treasure Cup) is imported and listed with its type and name, not as Other under the organiser's name. Refresh an event imported before to correct it.
+- Refreshing a TCG+ event after deleting one of its rounds puts your notes, leaders and dice back on the right opponents: they moved one round down before. The standings saved for each round now move with it too.
+- Merging an imported TCG+ event into one you added by hand keeps what you had changed on the imported one (the placement, a round's notes, a corrected result), and the opponent names you had typed.
+- Pressing **Enter this event** or **Withdraw** twice in a row sends it to TCG+ once.
+- When TCG+'s answer to an entry or a withdrawal doesn't arrive, the list is read again with your entries and the app says to check it before you try again. A withdrawal TCG+ turns down says that you're still entered. When the upcoming events can't be read again, the list stays with the reason over it, and there is **Try again**.
+- Signing out of TCG+ during **Import all** no longer leaves its progress bar stuck, and a sign-in being renewed at that moment is forgotten too.
+- When your TCG+ sign-in expires during an event, the app stops asking TCG+ until you sign in again: it asked every five seconds.
+- After you enter or withdraw, the upcoming events show it at once: they went by the entries last read.
+- A TCG+ event you have entered shows as imported, and opens as the right event, also when TCG+ gives your entry a number of its own.
+- An event from a TCG+ organiser with a name over 120 characters can be imported.
+- A store you type with more than 120 characters is refused with the reason, instead of a database error.
+- If the data was saved by a newer version and the update check fails, the start screen says why and has **Try again**, instead of only asking you to update.
+- Big fields no longer freeze the app: the exact best and worst finish (the Simulator, and an event's "On track for" line) took seconds from a few hundred players on, and takes about a tenth of a second at most for any field in the rules' table. For far bigger ones the Simulator says when a record can't be worked out, also for one that can't happen, where it asked for the number of players again.
+- Long names (leaders, opponents, the choice in a list) wrap instead of being cut with "…".
+- In the lists you choose from, Escape closes only the list and not the leader picker around it, Tab moves on, the arrows open a closed list, and shortcuts such as Ctrl+A no longer change the choice.
+- The "Finished", "In progress" and "Possible duplicate" tags have their background colour.
+- Tapping a round over a TCG+ event's **Standings** shows that round's table at once.
+- A screen reader says what a round's die, turn and result badges show, not only that they can be changed, and moves through a TCG+ event's standings by column.
+- Counts of one read "1 player not shown", "1 of 1 event" and "1 picture could not be downloaded".
+- Galician: "rolda", "chave", "lapela" and "copia de seguranza" are used everywhere.
+- A leader update without a leader's name keeps the name the app has.
 - On Android, the app opened again within about a second of swiping it away no longer stays on its start screen.
 - On Android, the status and navigation bars have the app's colour, and follow the phone when it switches to dark mode with the app open: they stayed light, with white icons that couldn't be read (grey and black before Android 15).
 - On the web, a first visit shows the start screen's colour, light or dark, instead of a white page while the app downloads.

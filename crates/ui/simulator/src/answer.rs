@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:00:00.000000
-+ Revised: 	2026/12/21 14:20:55.187290
++ Revised: 	2026/12/24 19:27:47.650000
 */
 
 //! The simulator's answer for a record: the best and worst finish still possible, the likely finish, the target's
@@ -28,8 +28,8 @@ pub fn Answer(assessment: Assessment, race: Race) -> Element {
             p { class: "sim-worst", "data-testid": "sim-worst",
                 {appearance.with_tr(|t| fill(&t("Worst still possible: #{n}"), &[("n", &worst.to_string())]))}
             }
-            p { class: "sim-likely", "data-testid": "sim-likely",
-                {appearance.with_tr(|t| likely_line(t, &assessment.likely))}
+            if let Some(likely) = &assessment.likely {
+                p { class: "sim-likely", "data-testid": "sim-likely", {appearance.with_tr(|t| likely_line(t, likely))} }
             }
             if let Some(target) = assessment.target {
                 TargetLine { target, race }

@@ -1,15 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:48:24.764701
-+ Revised: 	2026/12/21 15:20:55.904956
++ Revised: 	2026/12/24 19:27:24.060091
 */
 
-//! The best and worst finish a record can still reach, exactly, under the Swiss pairing rules (`pairing`).
+//! The best and worst finish a record can still reach, exactly, under the Swiss pairing rules.
 //!
-//! The field is tracked as win counts after each round (`pairing::round_outcomes` gives every count vector a round
-//! can leave). The search runs forward from the first round, keeping every (counts, tracked player's wins) pair the
-//! rules allow; the tracked player's first `played` rounds are the ones with exactly `wins` wins. For each final
-//! win count `x` of the tracked player, over every reachable final state:
+//! For each final win count `x` the tracked player can have, `band` searches every final field the rules allow:
 //!
 //! - best rank = 1 + the fewest other players with more than `x` wins (ties are won: a tie puts them below);
 //! - worst rank = 1 + the most other players with at least `x` wins (ties are lost).
@@ -17,12 +14,14 @@
 //! The rank is over win totals only, because the tiebreakers are not known while the event runs; the bounds
 //! therefore hold for any tiebreaker order. Byes are wins here.
 
-use std::collections::{BTreeMap, BTreeSet};
-
-use crate::pairing::round_outcomes;
+use crate::band::{Budget, NoAnswer, Search};
 
 /// The most rounds a bound is computed for: no event has more, and the search stays small for the ones that do.
 pub const MAX_ROUNDS: usize = 20;
+
+/// The most round outcomes one answer tries, over all its final records: about half a second on a PC. The search runs while the screen waits: past
+/// this it gives up and there is no answer. Every field of the rules' table stays well inside it (`tests/limits.rs`).
+const MOST_OUTCOMES: u32 = 1_500_000;
 
 /// A tracked record in a field: `players` entered, `rounds` in all, `played` of them done with `wins` won.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -76,71 +75,66 @@ impl Outlook {
 }
 
 /// The best and worst ranks for every reachable final of `race`; `None` for a race that cannot be (more wins than
-/// rounds played, more rounds than [`MAX_ROUNDS`], no players, or played past the rounds).
+/// rounds played, more rounds than [`MAX_ROUNDS`], no players, or played past the rounds), for a record no pairing
+/// reaches, and for a field too big to search ([`MOST_OUTCOMES`]).
 #[must_use]
 pub fn outlook(race: Race) -> Option<Outlook> {
     if !check(race) {
         return None;
     }
-    let states = states_at_end(race);
-    let finals = final_ranks(race.players, &states);
-    (!finals.is_empty()).then_some(Outlook { finals })
+    let start = Start {
+        counts: &[race.players],
+        played: 0,
+        wins: 0,
+        held: Some((race.played, race.wins)),
+    };
+    final_ranks(
+        race.players,
+        race.rounds,
+        &start,
+        race.wins..=race.wins + race.rounds - race.played,
+    )
 }
 
-/// Every (counts, tracked wins) the rules reach after `rounds`, from the counts after `played` rounds.
-pub(crate) fn states_from(counts: Vec<u32>, played: usize, rounds: usize, wins: usize) -> BTreeSet<(Vec<u32>, usize)> {
-    let mut states = BTreeSet::from([(counts, wins)]);
-    for _ in played..rounds {
-        states = advance(&states);
-    }
-    states
+/// Where a search starts: the players per win count after `played` rounds and the tracked player's `wins`, with the
+/// round and the wins the tracked player is `held` to when they come later.
+pub(crate) struct Start<'a> {
+    pub(crate) counts: &'a [u32],
+    pub(crate) played: usize,
+    pub(crate) wins: usize,
+    pub(crate) held: Option<(usize, usize)>,
 }
 
-/// Every (counts, tracked wins) the rules reach after all of `race`'s rounds.
-fn states_at_end(race: Race) -> BTreeSet<(Vec<u32>, usize)> {
-    let mut counts = vec![0; race.rounds + 1];
-    counts[0] = race.players;
-    let mut states = BTreeSet::from([(counts, 0)]);
-    for round in 0..race.rounds {
-        if round == race.played {
-            states.retain(|(_, wins)| *wins == race.wins);
+/// The best and worst rank of each of the final win counts `targets` that can be reached; `None` when none can, or
+/// the field is too big to search.
+pub(crate) fn final_ranks(
+    players: u32,
+    rounds: usize,
+    start: &Start<'_>,
+    targets: std::ops::RangeInclusive<usize>,
+) -> Option<Outlook> {
+    let mut budget = Budget(MOST_OUTCOMES);
+    let mut finals = Vec::new();
+    for target in targets {
+        let search = Search {
+            players,
+            rounds,
+            target,
+        };
+        match search.run(start, &mut budget) {
+            Ok(found) => finals.push(FinalRank {
+                wins: target,
+                best: found.above + 1,
+                worst: found.level + 1,
+            }),
+            Err(NoAnswer::Unreachable) => {}
+            Err(NoAnswer::TooBig) => {
+                tracing::warn!(players, rounds, "the field is too big for its exact bounds");
+                return None;
+            }
         }
-        states = advance(&states);
     }
-    if race.played == race.rounds {
-        states.retain(|(_, wins)| *wins == race.wins);
-    }
-    states
-}
-
-/// Every state one round on.
-fn advance(states: &BTreeSet<(Vec<u32>, usize)>) -> BTreeSet<(Vec<u32>, usize)> {
-    let mut next = BTreeSet::new();
-    for (counts, tracked) in states {
-        next.extend(round_outcomes(counts, *tracked));
-    }
-    next
-}
-
-/// The best and worst rank for each final win count the states reach.
-pub(crate) fn final_ranks(players: u32, states: &BTreeSet<(Vec<u32>, usize)>) -> Vec<FinalRank> {
-    let mut by_wins: BTreeMap<usize, (u32, u32)> = BTreeMap::new();
-    for (counts, wins) in states {
-        let above: u32 = counts[wins + 1..].iter().sum();
-        let at_or_above: u32 = counts[*wins..].iter().sum::<u32>() - 1;
-        let entry = by_wins.entry(*wins).or_insert((above, at_or_above));
-        entry.0 = entry.0.min(above);
-        entry.1 = entry.1.max(at_or_above);
-    }
-    debug_assert!(by_wins.values().all(|(a, b)| *a < players && *b < players));
-    by_wins
-        .into_iter()
-        .map(|(wins, (above, at_or_above))| FinalRank {
-            wins,
-            best: above + 1,
-            worst: at_or_above + 1,
-        })
-        .collect()
+    (!finals.is_empty()).then_some(Outlook { finals })
 }
 
 /// Whether `race` is a race [`outlook`] and the simulation can run on.

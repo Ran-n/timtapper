@@ -668,6 +668,10 @@ pub static ES: &[(&str, &str)] = &[
     ),
     (
         "Timtapper couldn't read its settings file, so it started with the default settings. Close any other copy of Timtapper, then start it again.",
+    (
+        "This record can't be worked out for {n} players. Try fewer rounds or another field size.",
+        "Este récord no se puede calcular con {n} jugadores. Prueba con menos rondas u otro número de jugadores.",
+    ),
         "Timtapper no pudo leer su archivo de ajustes, así que se inició con los ajustes predeterminados. Cierra cualquier otra copia de Timtapper y luego vuelve a abrirlo.",
     ),
     (

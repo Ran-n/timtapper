@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 19:48:10.917199
-+ Revised: 	2026/12/22 03:17:24.961885
++ Revised: 	2026/12/24 19:27:48.775276
 */
 
 //! The rank simulator: the record's steps and bounds, and the tab rendered to HTML (dioxus-ssr) from what it
@@ -11,7 +11,7 @@ use dioxus::prelude::*;
 use proptest::prelude::*;
 use timtapper_events::MAX_SWISS_ROUNDS;
 use timtapper_i18n::Lang;
-use timtapper_prefs::{SIMULATOR_PLAYERS, SIMULATOR_RECORD};
+use timtapper_prefs::{SIMULATOR_PLAYERS, SIMULATOR_RECORD, SIMULATOR_ROUNDS};
 use timtapper_ui_shared::{
     SettingsStore,
     test_support::{Harness, Setup, render_with},
@@ -124,6 +124,39 @@ fn without_a_field_size_it_asks_for_one() {
         junk.contains("data-testid=\"sim-prompt\"") && junk.contains("data-testid=\"sim-losses-value\">1<"),
         "{junk}"
     );
+}
+
+/// Regression: a big field over many rounds searched for minutes with the window frozen.
+#[test]
+fn a_field_too_big_to_work_out_says_so_and_does_not_hold_the_screen() {
+    let html = page(remembering("99999", "9-9"));
+    assert!(
+        html.contains("data-testid=\"sim-no-answer\"") && html.contains("for 99999 players"),
+        "{html}"
+    );
+    assert!(
+        !html.contains("data-testid=\"sim-prompt\""),
+        "the size is typed: {html}"
+    );
+}
+
+/// Regression: the answer for the record showed with "can't be worked out" under it, as only the table of every
+/// record was too big.
+#[test]
+fn an_answer_never_shows_with_the_sentence_that_there_is_none() {
+    let setup = remembering("99999", "18-0");
+    setup.settings.set(SIMULATOR_ROUNDS, "18").expect("kept");
+    let html = page(setup);
+    assert!(html.contains("data-testid=\"sim-answer\""), "{html}");
+    assert!(!html.contains("data-testid=\"sim-no-answer\""), "{html}");
+}
+
+/// Regression: a record that can't happen (a lone player always has the bye, a win) asked for the players again.
+#[test]
+fn a_record_that_cannot_happen_says_so_instead_of_asking_for_the_players() {
+    let html = page(remembering("1", "0-1"));
+    assert!(html.contains("data-testid=\"sim-no-answer\""), "{html}");
+    assert!(!html.contains("data-testid=\"sim-prompt\""), "{html}");
 }
 
 #[test]

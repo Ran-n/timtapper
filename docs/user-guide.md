@@ -208,9 +208,13 @@ The answer under the record:
 - **Best still possible** and **Worst still possible**: the exact best and worst finish any remaining results allow
   (ties won for the best, lost for the worst). They come from every result the Swiss pairing rules allow.
 - **Most likely**: the middle of 300 simulated finishes (the 10th to 90th percentile, and the median).
+  Fields of a thousand or more use fewer (the line says how many), and far bigger ones leave this line out.
 - **Top N is guaranteed / still possible / out of reach** for the target, with the record you need from here ("You
   need 3-1 from here"); "only on tiebreakers" when that record is enough only if the tiebreakers go your way.
 - **Top cut**: the rounds to win the cut and the first opponent from your seat ("win 4 in a row from #1").
+
+A record that can't happen, or a field too big for the exact answer (thousands of players over many rounds), says so
+instead.
 
 Once the record is final (all its rounds played), below it come the top it finishes in ("Top 8", "The final") and
 the ranks it stands for ("about #3–#10 of 32"), then every record of as many rounds, best first; tap one to ask about it. Each record's ranks are the exact best and

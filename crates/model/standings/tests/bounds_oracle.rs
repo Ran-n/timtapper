@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:21:01.197032
-+ Revised: 	2026/12/21 14:21:01.197032
++ Revised: 	2026/12/24 19:27:25.644891
 */
 
 //! The exact bounds against brute force: every pairing the Swiss rules allow, player by player, and every result.
 //!
-//! The oracle works on players, not on counts, so it checks the count model (`pairing`) and the forward search
-//! (`bounds`) together: for each small field, each round count, and each record of the tracked player, the best and
+//! The oracle works on players, not on counts, so it checks the count model and the search
+//! (`band`) together: for each small field, each round count, and each record of the tracked player, the best and
 //! worst rank of every reachable final must equal the brute force's.
 
 use std::collections::BTreeSet;

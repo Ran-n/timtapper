@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 19:48:10.788572
-+ Revised: 	2026/12/22 03:16:38.020229
++ Revised: 	2026/12/24 19:27:48.195617
 */
 
 //! The Simulator tab: type how many players there are and step a Swiss record (4-1, 3-3 …); it shows the top that
@@ -20,7 +20,7 @@ mod table;
 
 use dioxus::prelude::*;
 use timtapper_events::{COUNT_MAX, Projection, Refusal, StoreError};
-use timtapper_i18n::{ranks_label, simulated_top};
+use timtapper_i18n::{fill, ranks_label, simulated_top};
 use timtapper_prefs::{SIMULATOR_CUT, SIMULATOR_PLAYERS, SIMULATOR_RECORD, SIMULATOR_ROUNDS, SIMULATOR_TARGET};
 use timtapper_standings::{Race, format_for};
 use timtapper_ui_shared::{
@@ -145,7 +145,6 @@ pub fn SimulatorTab() -> Element {
     let type_players = use_players_typed(players);
     let field = players().map(|n| n.to_string()).unwrap_or_default();
     let current = record();
-    let result = players().and_then(|n| finish_of(n, current));
     let rounds = use_signal(|| kept(services.settings.as_ref(), SIMULATOR_ROUNDS, rounds_typed));
     let cut = use_signal(|| kept(services.settings.as_ref(), SIMULATOR_CUT, cut_typed));
     let target = use_signal(|| kept(services.settings.as_ref(), SIMULATOR_TARGET, target_typed));
@@ -163,6 +162,11 @@ pub fn SimulatorTab() -> Element {
         wins: current.wins,
     });
     let answer = race.and_then(|r| assess(r, cut_now, target_now).map(|a| (a, r)));
+    // the record's own finish (and the records of as many rounds) only once it is final: with rounds still to play,
+    // the answer is the one that holds, and a card treating the record as final contradicted it
+    let last = race.is_none_or(|r| current.rounds() >= r.rounds);
+    let result = players().filter(|_| last).and_then(|n| finish_of(n, current));
+    let nothing = answer.is_none() && result.is_none();
     rsx! {
         document::Stylesheet { href: SIMULATOR_CSS }
         label { class: "field", "data-testid": "sim-players",
@@ -176,11 +180,17 @@ pub fn SimulatorTab() -> Element {
         if let Some((assessment, race)) = answer {
             Answer { assessment, race }
         }
-        // the record's own finish (and the records of as many rounds) only once it is final: with rounds still to
-        // play, the answer above is the one that holds, and a card treating the record as final contradicted it
         if let Some(projection) = result {
-            if race.is_none_or(|r| current.rounds() >= r.rounds) {
-                Projected { projection, record: current, on_pick: choose }
+            Projected { projection, record: current, on_pick: choose }
+        }
+        if let Some(field) = players() {
+            if nothing {
+                p { class: "text", role: "status", "data-testid": "sim-no-answer",
+                    {appearance.with_tr(|t| fill(
+                        &t("This record can't be worked out for {n} players. Try fewer rounds or another field size."),
+                        &[("n", &field.to_string())],
+                    ))}
+                }
             }
         } else {
             p { class: "text", "data-testid": "sim-prompt",

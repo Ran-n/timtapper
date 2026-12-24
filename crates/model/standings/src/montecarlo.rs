@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:48:25.970374
-+ Revised: 	2026/12/21 14:20:47.498590
++ Revised: 	2026/12/24 19:27:24.937359
 */
 
 //! The likely finish of a record in progress: seeded simulation of the rounds left, with the same pairing rules as
-//! `pairing` and a coin for every match. The tracked player's played rounds are drawn to hold its record (a random
+//! `band` and a coin for every match. The tracked player's played rounds are drawn to hold its record (a random
 //! order of its wins and losses); the rest of the field's results are coins.
 //!
 //! Every simulated finish lies inside the exact bounds of [`crate::outlook`]: the simulation only plays what the

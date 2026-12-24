@@ -668,6 +668,10 @@ pub static GL: &[(&str, &str)] = &[
     ),
     (
         "Timtapper couldn't read its settings file, so it started with the default settings. Close any other copy of Timtapper, then start it again.",
+    (
+        "This record can't be worked out for {n} players. Try fewer rounds or another field size.",
+        "Este récord non se pode calcular con {n} xogadores. Proba con menos roldas ou outro número de xogadores.",
+    ),
         "Timtapper non puido ler o seu ficheiro de axustes, así que iniciouse cos axustes predeterminados. Pecha calquera outra copia de Timtapper e despois ábreo de novo.",
     ),
     (

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:00:00.000000
-+ Revised: 	2026/12/22 11:46:48.531505
++ Revised: 	2026/12/24 19:27:24.409460
 */
 
 //! The exact bounds of a field as it stands: the real win distribution after the rounds played (from a standings table
@@ -11,7 +11,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::bounds::{MAX_ROUNDS, Outlook, Race, final_ranks, outlook, states_from};
+use crate::bounds::{MAX_ROUNDS, Outlook, Race, Start, final_ranks, outlook};
 
 /// A field part-way through its Swiss rounds: `counts[w]` players have `w` wins after `played` rounds, and the tracked
 /// player has `wins`. `rounds` is the Swiss rounds in all. The counts are padded to `rounds + 1` by [`field_outlook`].
@@ -29,14 +29,23 @@ pub struct Field {
 
 /// The best and worst rank of every final the field can still reach, as [`outlook`] gives them for a fresh race.
 /// `None` when the field can't be: no players, more rounds than [`MAX_ROUNDS`], played past the rounds, the tracked
-/// wins past the rounds played or with no player on them, or counts that don't fit the rounds.
+/// wins past the rounds played or with no player on them, counts that don't fit the rounds, or a field too big to search.
 #[must_use]
 pub fn field_outlook(field: &Field) -> Option<Outlook> {
     let counts = padded(field)?;
     let players: u32 = counts.iter().sum();
-    let states = states_from(counts, field.played, field.rounds, field.wins);
-    let finals = final_ranks(players, &states);
-    (!finals.is_empty()).then_some(Outlook { finals })
+    let start = Start {
+        counts: &counts,
+        played: field.played,
+        wins: field.wins,
+        held: None,
+    };
+    final_ranks(
+        players,
+        field.rounds,
+        &start,
+        field.wins..=field.wins + field.rounds - field.played,
+    )
 }
 
 /// The counts padded to one entry per win count of the rounds, or `None` when the field can't be read so.

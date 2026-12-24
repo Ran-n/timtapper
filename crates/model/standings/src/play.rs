@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:48:26.376876
-+ Revised: 	2026/12/21 14:20:49.368755
++ Revised: 	2026/12/24 19:27:25.355643
 */
 
 //! One simulated finish of a record in progress: the rounds left are paired by the rules and played by coins, and the
@@ -89,7 +89,7 @@ struct Plan {
     matches: Vec<(usize, usize)>,
 }
 
-/// Pairs a round as the rules do (see `pairing`): the bye in the lowest group, then each group from the top with
+/// Pairs a round as the rules do (see `band`): the bye in the lowest group, then each group from the top with
 /// the player sent down from above; players within a group are drawn at random. `None` when the bye falls on the
 /// tracked player (player 0) against its drawn result, or no pairing is left.
 fn pair_round(wins: &[usize], fixed: Option<bool>, rng: &mut SplitMix) -> Option<Plan> {
