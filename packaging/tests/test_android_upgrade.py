@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:31:47.093831
-Revised: 2026/12/10 23:57:01.781931
+Revised: 2026/12/24 18:20:38.838721
 
 The Rust release APK installed over the Python app on an Android emulator, as a person's phone updates: the Python
 1.5.0 APK makes an event and is set to Nord, Dark and Español through its own Settings (touched through Flutter's
@@ -63,6 +63,7 @@ def phone(tmp_path):
     from android_phone import Phone
 
     device = Phone(tmp_path / "emulator.log")
+    device.require_emulator()  # it uninstalls the real app's package
     try:
         device.go_offline()  # the Python app checks optcgapi.com for new leaders at start; nothing leaves the machine
         device.uninstall(PACKAGE)  # a clean phone: the Python app's first install

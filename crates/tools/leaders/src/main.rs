@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:23.457931
-+ Revised: 	2026/12/22 20:00:23.202776
++ Revised: 	2026/12/24 19:27:32.247733
 */
 
 //! `timtapper-leaders [--force] [--proxy socks5h://host:port]`: builds the bundled leader catalogue and portraits.
@@ -21,9 +21,29 @@ const USAGE: &str = "usage: timtapper-leaders [--force] [--proxy socks5h://host:
                      portrait, not only missing ones\n  --proxy   the SOCKS proxy to fetch through (default: \
                      $TIMTAPPER_PROXY)";
 
+/// The level `LOG_LEVEL` names, as the app reads it: `warn` or `warning`, any case; `None` for any other text.
+fn level_named(text: &str) -> Option<tracing::Level> {
+    let name = text.trim().to_ascii_lowercase();
+    let known = if name == "warning" { "warn" } else { name.as_str() };
+    known.parse().ok()
+}
+
+/// Logs to the terminal at `LOG_LEVEL`, INFO when unset or misspelt.
+fn start_logging() {
+    let wanted = std::env::var("LOG_LEVEL").unwrap_or_default();
+    let level = level_named(&wanted);
+    tracing_subscriber::fmt()
+        .with_target(true)
+        .with_max_level(level.unwrap_or(tracing::Level::INFO))
+        .init();
+    if level.is_none() && !wanted.trim().is_empty() {
+        tracing::warn!("LOG_LEVEL={wanted:?} names no level: logging at INFO");
+    }
+}
+
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
-    tracing_subscriber::fmt().with_target(true).init();
+    start_logging();
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("official") {
         return match official_job::run(&args[1..], std::env::var(PROXY_ENV).ok()).await {
@@ -88,4 +108,19 @@ async fn run(proxy_arg: Option<&str>, force: Force) -> Result<build::Report, Str
         "done"
     );
     Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::level_named;
+    use tracing::Level;
+
+    #[test]
+    fn the_level_is_read_as_the_app_reads_it() {
+        assert_eq!(level_named("warning"), Some(Level::WARN));
+        assert_eq!(level_named(" WARN "), Some(Level::WARN));
+        assert_eq!(level_named("Debug"), Some(Level::DEBUG));
+        assert_eq!(level_named("verbose"), None);
+        assert_eq!(level_named(""), None);
+    }
 }

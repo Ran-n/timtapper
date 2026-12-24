@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/20 10:59:28.655204
-Revised: 2026/12/22 03:12:07.399185
+Revised: 2026/12/24 18:20:38.704065
 
 android_phone.Phone: a start that fails puts back what it changed on the phone, and stops only an emulator this run
 booted. Adb and the emulator are faked: no device is touched and the PIN is never typed.
@@ -189,3 +189,20 @@ def test_bars_that_never_settle_are_an_error(monkeypatch):
     stale = settling_dump(status_bottom=136, cutout=119)
     with pytest.raises(PhoneError, match="never settled"):
         settle_on(monkeypatch, [stale], timeout=0)
+
+
+@pytest.mark.parametrize(("serial", "refused"), [("abc123", True), ("emulator-5554", False)])
+def test_a_test_of_the_real_package_refuses_a_real_phone_and_puts_it_back(monkeypatch, tmp_path, serial, refused):
+    adb = FakeAdb()
+    adb.locked = False
+    patch_phone(monkeypatch, adb, booted=False)
+    monkeypatch.setattr(Phone, "_running_device", lambda self: serial)
+    phone = Phone(tmp_path / "emulator.log")
+    if refused:
+        with pytest.raises(PhoneError, match="real phone"):
+            phone.require_emulator()
+    else:
+        phone.require_emulator()
+    put_back = ("shell", "settings", "put", "global", android_phone.STAY_ON, STAY_ON_WAS) in adb.calls
+    assert put_back == refused
+    assert not any("uninstall" in call for call in adb.calls)

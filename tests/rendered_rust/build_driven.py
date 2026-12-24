@@ -2,13 +2,13 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.663675
-Revised: 2026/12/13 22:03:26.484070
+Revised: 2026/12/24 20:26:21.631702
 
 Build the driven apps the rendered tests run (feature `test-driver`, debug): the Windows app, the web build and the
 x86_64 Android APK. The APK is renamed `com.breren.timtapper.driven`, its own package with its own data, so the
 driver never runs on a person's real app, and it never replaces the installed release.
 
-Usage: python tests/rendered_rust/build_driven.py [windows] [web] [android]   (default: all three)
+Usage: uv run python tests/rendered_rust/build_driven.py [windows] [web] [android]   (default: all three)
 Needs dx (dioxus-cli 0.7.10); the web build the NDK's clang for wasm32 C code; the APK the Android SDK and NDK
 (ANDROID_HOME, ANDROID_NDK_HOME, else ~/Android/sdk and its newest NDK). TIMTAPPER_DRIVEN_TARGET builds the APK for
 another Rust target, e.g. `armv7-linux-androideabi` for a 32-bit ARM phone (an Android 11 emulator image runs it).
@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packaging" / "android"))
 from activity import install_activity  # found through the path above
+from signing import newest_ndk, sdk  # as the linker wrapper: a Python too old for it fails here, not after the compile
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "crates" / "app" / "timtapper"
@@ -29,15 +30,10 @@ RELEASE_ID = 'applicationId = "com.breren.timtapper"'
 DRIVEN_ID = 'applicationId = "com.breren.timtapper.driven"'
 
 
-def sdk() -> Path:
-    return Path(os.environ.get("ANDROID_HOME") or Path.home() / "Android" / "sdk")
-
-
 def ndk() -> Path:
     if os.environ.get("ANDROID_NDK_HOME"):
         return Path(os.environ["ANDROID_NDK_HOME"])
-    versions = sorted((sdk() / "ndk").iterdir(), key=lambda p: [int(x) for x in re.findall(r"\d+", p.name)])
-    return versions[-1]
+    return newest_ndk()
 
 
 def llvm_bin() -> Path:

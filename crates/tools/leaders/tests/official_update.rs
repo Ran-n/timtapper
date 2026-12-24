@@ -1,13 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 20:00:22.944338
-+ Revised: 	2026/12/22 20:00:22.944338
++ Revised: 	2026/12/24 18:20:31.203183
 */
 
 //! The daily job's plan and its writes, against saved Bandai pages and a fake card API: what is added and taken out,
 //! that the list and its portraits are written together, and that a page or a portrait that fails writes nothing.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::net::TcpListener;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use timtapper_catalog::CatalogError;
@@ -15,6 +18,7 @@ use timtapper_catalog::portrait::filename;
 use timtapper_catalog::{LeaderRecord, official};
 use timtapper_catalog_fetch::CatalogSource;
 use timtapper_leaders::build::Paths;
+use timtapper_leaders::official_job::Route;
 use timtapper_leaders::official_update::{PageSource, apply, plan};
 
 const OP18_MENU_AND_LEADERS: &str = "op18_leaders.html";
@@ -230,4 +234,33 @@ async fn a_portrait_that_fails_writes_no_list() {
     assert!(apply(&plan, &paths, &broken).await.is_err());
     let after = std::fs::read(paths.data.join("official_leaders.json")).expect("the list");
     assert_eq!(before, after, "the list named a leader without its portrait");
+}
+
+/// A picture site on this machine that counts who connects; its address and the count. It hangs up at once, so every
+/// fetch fails (the sources ask over HTTPS only, and this is no TLS server): only whether it was reached matters.
+fn picture_site() -> (String, Arc<AtomicUsize>) {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("binds");
+    let image = format!("https://{}/{{code}}.png", listener.local_addr().expect("address"));
+    let reached = Arc::new(AtomicUsize::new(0));
+    let count = Arc::clone(&reached);
+    std::thread::spawn(move || {
+        for _hung_up in listener.incoming().flatten() {
+            count.fetch_add(1, Ordering::SeqCst);
+        }
+    });
+    (image, reached)
+}
+
+#[tokio::test]
+async fn a_proxied_run_asks_no_picture_directly() {
+    let ask = async |route: Route| {
+        let (image, reached) = picture_site();
+        let (_pages, pictures) = route.sources(&image).expect("the sources");
+        assert!(pictures.card_image("OP01-001").await.is_err());
+        reached.load(Ordering::SeqCst)
+    };
+    assert!(ask(Route::Direct).await > 0, "the direct route reaches the site");
+    // nothing listens on port 1: the proxy is down
+    let proxied = ask(Route::Proxy("socks5h://127.0.0.1:1".into())).await;
+    assert_eq!(proxied, 0, "the site was asked directly");
 }

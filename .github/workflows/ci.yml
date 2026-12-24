@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.045403
-#+ Revised: 	2026/12/24 01:08:25.611245
+#+ Revised: 	2026/12/24 18:20:24.576934
 # ------------------------------------------------------------------------------
 
 name: ci
@@ -26,6 +26,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: "0.10.9"  # pinned: an unpinned uv asks the GitHub API, rate-limited on shared runners
@@ -43,6 +45,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
       - run: rustup show active-toolchain || rustup toolchain install  # rust-toolchain.toml: compiler, targets
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2
       - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02  # v2
@@ -58,6 +62,8 @@ jobs:
     timeout-minutes: 120  # three release builds of the app (one per ABI), then the emulator
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: "0.10.9"  # pinned: an unpinned uv asks the GitHub API, rate-limited on shared runners

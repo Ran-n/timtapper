@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/11 00:05:55.453555
-Revised: 2026/12/15 15:25:17.240559
+Revised: 2026/12/24 18:20:39.152263
 
 Start-up of the release builds, against the Python 1.5.0 app's times in docs/development.md's table: medians of
 five, logged for the table (run with `--log-cli-level=INFO` to see them), and each must beat Python's.
@@ -115,6 +115,7 @@ def test_android_starts_faster_than_the_python_app(tmp_path):
     from android_phone import Phone
 
     phone = Phone(tmp_path / "emulator.log")
+    phone.require_emulator()  # it uninstalls the real app's package
     try:
         phone.go_offline()  # the app's leader check fails as offline: nothing leaves the machine
         phone.uninstall(PACKAGE)

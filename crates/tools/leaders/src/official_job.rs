@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 20:00:22.766671
-+ Revised: 	2026/12/22 20:00:22.766671
++ Revised: 	2026/12/24 18:20:31.073660
 */
 
 //! `timtapper-leaders official [--dry-run] [--proxy socks5h://host:port] [--direct]`: the daily job that adds the
@@ -38,21 +38,41 @@ pub enum Route {
     Direct,
 }
 
+impl Route {
+    /// The web source that asks `endpoints` by this route: the pages and the pictures both take it, so a proxied run
+    /// asks nothing directly.
+    ///
+    /// # Errors
+    /// The web client can't be built.
+    fn source(&self, endpoints: Endpoints) -> Result<HttpSource, String> {
+        match self {
+            Self::Proxy(proxy) => HttpSource::through_proxy(endpoints, proxy),
+            Self::Direct => HttpSource::new(endpoints),
+        }
+        .map_err(|e| e.to_string())
+    }
+
+    /// The job's two sources by this route: the pages, and the portraits from the picture address `image`.
+    ///
+    /// # Errors
+    /// The web client can't be built.
+    pub fn sources(&self, image: &str) -> Result<(HttpSource, HttpSource), String> {
+        let pages = self.source(Endpoints::default())?;
+        let pictures = self.source(Endpoints {
+            image: image.to_owned(),
+            ..Endpoints::default()
+        })?;
+        Ok((pages, pictures))
+    }
+}
+
 /// Runs the job with `args` (after `official`).
 ///
 /// # Errors
 /// Bad arguments, no route, a page that can't be read, or a file that can't be written.
 pub async fn run(args: &[String], proxy_env: Option<String>) -> Result<(), String> {
     let (dry_run, route) = parse(args, proxy_env)?;
-    let source = match &route {
-        Route::Proxy(proxy) => HttpSource::through_proxy(Endpoints::default(), proxy).map_err(|e| e.to_string())?,
-        Route::Direct => HttpSource::new(Endpoints::default()).map_err(|e| e.to_string())?,
-    };
-    let pictures = HttpSource::new(Endpoints {
-        image: IMAGE_URL.to_owned(),
-        ..Endpoints::default()
-    })
-    .map_err(|e| e.to_string())?;
+    let (source, pictures) = route.sources(IMAGE_URL)?;
     let paths = Paths::workspace();
     let current = official::parse(
         &std::fs::read_to_string(paths.data.join("official_leaders.json")).map_err(|e| e.to_string())?,

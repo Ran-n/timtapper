@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/22 19:35:47.802714
-Revised: 2026/12/23 23:18:00.084500
+Revised: 2026/12/24 18:20:39.023938
 
 The first-frame check's decision (`packaging/android/first_frame.py`): a drawn page passes, a window's plain
 background fails, on synthetic screens (the emulator itself is the Android CI job's, not this test's).
@@ -11,6 +11,7 @@ background fails, on synthetic screens (the emulator itself is the Android CI jo
 import sys
 from pathlib import Path
 
+import pytest
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "android"))
@@ -18,6 +19,26 @@ import first_frame
 
 NORD_DARK = (0x2E, 0x34, 0x40)
 SIZE = (360, 640)
+
+
+PHONE = "abc123\tdevice"
+EMULATOR = "emulator-5554\tdevice"
+
+
+@pytest.mark.parametrize(
+    ("devices", "wanted"),
+    [([PHONE], None), ([PHONE], "abc123"), ([PHONE, EMULATOR], "abc123"), ([], None), ([EMULATOR], "emulator-5556")],
+)
+def test_nothing_but_a_running_emulator_is_ever_used(devices, wanted):
+    """The check installs over the real app's package: a plugged-in phone would have its own app replaced."""
+    with pytest.raises(SystemExit, match="emulator"):
+        first_frame.emulator_of("\n".join(["List of devices attached", *devices, ""]), wanted)
+
+
+@pytest.mark.parametrize("wanted", [None, "emulator-5554"])
+def test_the_emulator_is_picked_beside_a_phone(wanted):
+    listed = "\n".join(["List of devices attached", PHONE, EMULATOR, ""])
+    assert first_frame.emulator_of(listed, wanted) == "emulator-5554"
 
 
 def test_a_plain_background_is_not_a_drawn_screen():

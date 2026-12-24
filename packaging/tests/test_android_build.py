@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:25.587195
-Revised: 2026/12/24 10:49:10.477394
+Revised: 2026/12/24 18:20:38.484970
 
 packaging/android/build.py, activity.py and launcher_icon.py: version codes, file names, checksums, the manifest's
 FileProvider and the launcher icon, without building anything.
@@ -641,3 +641,12 @@ def test_the_unix_linkers_are_for_the_api_level_the_windows_wrappers_use() -> No
     for wrapper in Path(build.__file__).parent.glob("link-*.cmd"):
         target = wrapper.stem.removeprefix("link-").replace("armv7-", "armv7a-")
         assert f'ndk_link.py" {target}{build.LINK_API} ' in wrapper.read_text(encoding="utf-8")
+
+
+def test_an_unsigned_build_leaves_no_signature_of_an_earlier_one(tmp_path):
+    rebuilt = tmp_path / "timtapper-1.0.0-x86_64.apk"
+    rebuilt.write_bytes(b"new")
+    old = tmp_path / f"{rebuilt.name}.minisig"
+    old.write_text("the signature of the file before")
+    release_files.finish([rebuilt], signed=False)
+    assert not old.exists() and (tmp_path / f"{rebuilt.name}.b3").is_file()

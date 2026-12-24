@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/13 23:47:06.054826
-Revised: 2026/12/23 15:00:27.628392
+Revised: 2026/12/24 20:26:21.575626
 
 Drive an Android phone, normally the test emulator, through adb (the Android SDK's platform-tools): boot it when none is
 running, install and start apps, and put back what the run changed. The screen (what apps draw, the system bars and the
@@ -228,6 +228,13 @@ class Phone(ScreenMixin, TouchMixin):
     def clear(self, package: str) -> None:
         """The app's data deleted, as a fresh install has it."""
         self.shell("pm", "clear", package)
+
+    def require_emulator(self) -> None:
+        """Refuses a real phone, before a test that installs, clears or removes the real app's own package: a phone
+        may hold that app with a person's data. The driven tests need no such check, their package is their own."""
+        if not self.serial.startswith("emulator-"):
+            self.close()
+            raise PhoneError(f"{self.serial} is a real phone: this test replaces the real app, so it needs an emulator")
 
     def uninstall(self, package: str) -> None:
         self.run("uninstall", package, check=False)

@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 02:38:16.034976
-Revised: 2026/12/15 14:29:49.561466
+Revised: 2026/12/24 18:20:38.369007
 
 What every release file gets beside it: a BLAKE3 checksum (`<file>.b3`, b3sum's format, so `b3sum --check` reads it)
 and a signature in minisign's format (`<file>.minisig`, by `timtapper-sign`). The signing key is decrypted from
@@ -65,8 +65,10 @@ def sign_encrypted(paths: list[Path], key: Path) -> subprocess.CompletedProcess[
 
 
 def finish(paths: list[Path], signed: bool) -> None:
-    """Checksums for every file, and signatures unless `signed` is off (a local test build)."""
+    """Checksums for every file, and signatures unless `signed` is off (a local test build). A signature left by an
+    earlier build of the same name goes first: it isn't the new file's."""
     for path in paths:
         write_checksum(path)
+        path.with_name(path.name + ".minisig").unlink(missing_ok=True)
     if signed:
         sign(paths)

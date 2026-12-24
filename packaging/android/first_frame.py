@@ -2,16 +2,19 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/22 19:35:43.672646
-Revised: 2026/12/23 23:17:59.937656
+Revised: 2026/12/24 18:20:37.503595
 
 The emulator check of the Android CI job (`bash packaging/ci.sh android-check`, run inside
 reactivecircus/android-emulator-runner): installs the release APK on the running emulator, starts the app and checks
 that its first screen is drawn. A screen that is only the window's background (a WebView that never painted, a crash
-before the first frame) fails. Usage: python packaging/android/first_frame.py <apk>
+before the first frame) fails. It installs the real app's package, so it runs on an emulator only (`ANDROID_SERIAL`,
+else the one running), never on a phone. Usage: python packaging/android/first_frame.py <apk>
 """
 
+import functools
 import io
 import logging
+import os
 import subprocess
 import sys
 import time
@@ -50,9 +53,29 @@ def is_drawn(screen: Image.Image) -> bool:
     return differing / total >= DRAWN_SHARE
 
 
+def emulator_of(devices: str, wanted: str | None) -> str:
+    """The serial of the emulator to check, from `adb devices`' output: `wanted` (ANDROID_SERIAL) when given, else the
+    first one listed. Anything but an emulator is refused: this installs over the real app, which a phone may hold."""
+    listed = [line.split()[0] for line in devices.splitlines()[1:] if line.strip()]
+    emulators = [serial for serial in listed if serial.startswith("emulator-")]
+    if wanted and wanted not in emulators:
+        raise SystemExit(f"ANDROID_SERIAL names {wanted}, which isn't a running emulator (adb devices: {listed})")
+    if not emulators:
+        raise SystemExit(f"no emulator is running (adb devices: {listed})")
+    return wanted or emulators[0]
+
+
+@functools.cache
+def serial() -> str:
+    """The emulator every adb call is pinned to."""
+    devices = subprocess.run(["adb", "devices"], check=True, capture_output=True, text=True).stdout
+    return emulator_of(devices, os.environ.get("ANDROID_SERIAL"))
+
+
 def adb(*args: str, binary: bool = False) -> bytes | str:
-    """Runs `adb` with `args` (no shell) and returns its output; a failure stops the check with adb's own words."""
-    done = subprocess.run(["adb", *args], check=False, capture_output=True)
+    """Runs `adb` on the emulator with `args` (no shell) and returns its output; a failure stops the check with adb's
+    own words."""
+    done = subprocess.run(["adb", "-s", serial(), *args], check=False, capture_output=True)
     if done.returncode != 0:
         raise SystemExit(f"adb {' '.join(args)} failed: {done.stderr.decode(errors='replace').strip()}")
     return done.stdout if binary else done.stdout.decode(errors="replace")

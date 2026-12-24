@@ -656,8 +656,8 @@ code signing (the first download is checked only by hand), no rollback.
 **Releasing.** Bump the version and write its `CHANGELOG.md` section, then push the tag `vX.Y.Z`. GitHub's CI
 (`.github/workflows/release.yml`) refuses a tag that isn't the workspace version or a version without a CHANGELOG
 section (`packaging/release_notes.py`), builds the portable exe and the installer, runs the installer
-test, builds the web zip and runs its browser tests, checks the `.b3` files with a pinned `b3sum`, attests the build
-and drafts the release `Timtapper X.Y.Z` with that section as its text. The release key and the Android upload key
+test, builds the web zip and runs its browser tests, checks the `.b3` files with a pinned `b3sum` and attests the build;
+a second job, the only one that may write a release, drafts the release `Timtapper X.Y.Z` with that section as its text. The release key and the Android upload key
 never go to CI, so the maintainer does the rest, from the tag's checkout, in this order (`X.Y.Z` is the version):
 
 ```sh
@@ -755,7 +755,7 @@ The app's `test-driver` feature (never in a release) makes this possible:
   live state of every event it deletes (an id can come back), so one test's settings never reach the next's pictures.
 
 ```sh
-python tests/rendered_rust/build_driven.py              # windows, web and android; or name the ones to build
+uv run python tests/rendered_rust/build_driven.py       # windows, web and android; or name the ones to build
 uv run pytest tests/rendered_rust -m "rust_windows or rust_web or rust_android"
 uv run pytest tests/rendered_rust -m desktop_real       # opt-in: real mouse and keyboard on a shown window
 ```
@@ -1656,10 +1656,11 @@ opens a pull request on a branch of the day with every new portrait shown, so a 
 (`portrait_crops.json`) before merging. The repository must allow Actions to open pull requests (Settings › Actions ›
 General › Workflow permissions), or the job's last step fails. Checked on 2026-12-22: a dry run through Tor read Bandai's
 menu and the newest sets' pages without a parse error. The card API (`optcgapi.com`) refused the Tor route from this
-machine ("cannot complete SOCKS5 connection"), so the comparison with the API has run only in the tests (fake API) and
-will first run live on GitHub's runners, which fetch directly. Fixtures are in `crates/tools/leaders/tests/golden/bandai`,
-saved from the live pages (the "no leader" page is the OP-18 page with its leader blocks taken out). The workflow itself
-is untested on GitHub until its first scheduled run.
+machine ("cannot complete SOCKS5 connection"), so the comparison with the API runs live only on GitHub's runners, which
+fetch directly. Fixtures are in `crates/tools/leaders/tests/golden/bandai`,
+saved from the live pages (the "no leader" page is the OP-18 page with its leader blocks taken out). The workflow has
+run on GitHub since 2026-12-23, on schedule since 2026-12-24: both runs read every page and found no leader to add, so
+the pull request step hasn't had one to open yet.
 
 It fetches only through a `socks5h://` proxy (Tor's, for one; `TIMTAPPER_PROXY` instead of `--proxy`), never from
 this machine's own address, and refuses to run without one: `socks5h` also leaves the name lookups to the proxy.

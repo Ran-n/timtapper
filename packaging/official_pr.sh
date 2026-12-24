@@ -2,7 +2,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/22 20:18:02.003341
-#+ Revised: 	2026/12/22 20:18:02.003341
+#+ Revised: 	2026/12/24 18:20:37.643960
 # ------------------------------------------------------------------------------
 
 
@@ -29,7 +29,7 @@ git add -- "$list" "$pictures"
 added="$(git diff --cached --name-only --diff-filter=A -- "$pictures" | sed 's|.*/||; s|\.webp$||' | sort)"
 git -c "user.name=$bot_name" -c "user.email=$bot_mail" commit -q \
     -m "[F] leaders: add the leaders of Bandai's newest sets that the card API lacks" \
-    -m "fix(leaders): the official list gets the newest sets' leaders the card API doesn't list yet, \
+    -m "fix(leaders): add the newest sets' leaders the card API doesn't list yet to the official list, \
 with their portraits"
 git push -q -u origin "$branch"
 
