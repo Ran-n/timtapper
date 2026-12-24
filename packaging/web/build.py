@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:36:35.614171
-Revised: 2026/12/23 23:29:32.496734
+Revised: 2026/12/24 09:45:32.848875
 
 Build the web release: `dx build` for the web with the release environment (packaging/release_env.py), the asset
 paths Dioxus keeps scrubbed, the app's icon for the tab and the home screen, a service worker that keeps the build
@@ -48,6 +48,7 @@ import release_files  # noqa: E402
 from app_icon import add_web_icons  # noqa: E402
 from release_notes import workspace_version  # noqa: E402
 from signing import newest_ndk  # noqa: E402
+from start_screen import DARK, LIGHT  # noqa: E402
 
 APP = ROOT / "crates" / "app" / "timtapper"
 OUTPUT = ROOT / "target" / "dx" / "timtapper" / "release" / "web"
@@ -60,6 +61,9 @@ PAGES = {"index.html", "404.html"}  # the page, which the worker keeps as "./"
 # the page hidden until shared.css is in (it shows the body), so its unstyled first frame is never seen; shown after
 # 2 s whatever happens. The same rule as the desktop and Android start page's (crates/app/timtapper/src/launch.rs).
 HIDE_UNTIL_STYLED = "body{visibility:hidden;animation:tt-show 0s 2s forwards}@keyframes tt-show{to{visibility:visible}}"
+# the page's colour from its first moment, the default theme's as on Android's start screen: on `html`, since the body
+# is hidden until the app's stylesheet (shared.css) is in, which takes this colour off again
+START_COLOUR = f"html{{background:{LIGHT}}}@media (prefers-color-scheme:dark){{html{{background:{DARK}}}}}"
 COMPRESSIBLE = {".html", ".js", ".wasm", ".css", ".svg", ".json", ".ttf"}  # PNG and WOFF2 are compressed already
 DX = ["dx", "build", "--release", "--platform", "web", "--debug-symbols", "false", "--profile", "web-release"]
 
@@ -96,8 +100,8 @@ def build_id(site: Path, files: list[str]) -> str:
 
 
 def add_worker(site: Path, version: str, base: str = BASE) -> None:
-    """index.html says its version, names its icons (app_icon.py), preloads the wasm and the icon font, and registers
-    sw.js, which lists the build's files; 404.html is the same page."""
+    """index.html says its version, has its colour from the start, names its icons (app_icon.py), preloads the wasm and
+    the icon font, and registers sw.js, which lists the build's files; 404.html is the same page."""
     add_web_icons(site)
     index = site / "index.html"
     page = index.read_text(encoding="utf-8")
@@ -110,6 +114,8 @@ def add_worker(site: Path, version: str, base: str = BASE) -> None:
     )
     head = (
         f'<meta name="timtapper-version" content="{version}">\n'
+        '<meta name="color-scheme" content="light dark">\n'
+        f"<style>{START_COLOUR}</style>\n"
         f"<style>{HIDE_UNTIL_STYLED}</style>\n"
         f'<link rel="icon" href="{base}favicon.ico" sizes="any">\n'
         f'<link rel="apple-touch-icon" href="{base}apple-touch-icon.png">\n'

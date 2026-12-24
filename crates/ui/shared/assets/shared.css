@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.741561
-+ Revised: 	2026/12/23 15:00:24.302751
++ Revised: 	2026/12/24 09:45:31.359721
 */
 
 /*
@@ -22,6 +22,9 @@ body { background: var(--bg); color: var(--fg); font-family: "Poppins", system-u
 /* the page starts hidden (the app's start page and the web page hide the body until this file is in), so its
    unstyled first frame (plain black text and bare buttons) is never seen; this rule shows it */
 body { visibility: visible; }
+/* the web page colours `html` until this file is in (packaging/web/build.py, START_COLOUR), by the system's light or
+   dark; from here the page is the app's theme all over, which `body` paints when `html` has no colour of its own */
+html { background: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 .heavy { font-weight: 800; }
 .muted { color: var(--fg-muted); }

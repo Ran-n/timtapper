@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 23:39:45.657496
-Revised: 2026/12/23 19:37:40.512547
+Revised: 2026/12/24 09:45:32.649367
 
 The web release as a visitor meets it, in headless Chromium against the built site (target/web-site, from
 packaging/web/build.py): a first visit at 18 Mbit/s is ready no slower than the Rust slice's 1.47 s (medians of
@@ -16,6 +16,7 @@ Marker `rust_web` (never in a default run). Build the site first: `python packag
 
 import http.server
 import importlib.util
+import io
 import logging
 import shutil
 import statistics
@@ -25,6 +26,7 @@ import time
 from pathlib import Path
 
 import pytest
+from PIL import Image, ImageColor
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,6 +38,7 @@ _SPEC = importlib.util.spec_from_file_location("web_build", ROOT / "packaging" /
 web_build = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(web_build)
 
+DARK, LIGHT = web_build.DARK, web_build.LIGHT
 pytestmark = pytest.mark.rust_web
 _log = logging.getLogger("packaging.tests.web_release")
 
@@ -162,6 +165,41 @@ def local_context(browser, server: PagesServer):
     assert not reached, "the browser reached a third-party site"
     page.close()
     return context
+
+
+@pytest.mark.regression
+@pytest.mark.parametrize(("scheme", "colour"), [("light", LIGHT), ("dark", DARK)])
+def test_the_page_has_the_start_screens_colour_before_the_app_is_drawn(browser, server, scheme, colour):
+    """A first visit showed plain white until the app was drawn, in dark mode too. The wasm never arrives here, so
+    the page stays as it is before the app; read past the 2 s that hide the unstyled body too."""
+    context = browser.new_context(color_scheme=scheme)
+    try:
+        page = context.new_page()
+        page.route("**/*.wasm", lambda route: None)  # never answered
+        page.goto(server.url, wait_until="commit")
+        page.wait_for_selector("body", state="attached")
+        for wait in (0, 2_500):
+            page.wait_for_timeout(wait)
+            shot = Image.open(io.BytesIO(page.screenshot())).convert("RGB")
+            assert shot.getcolors() == [(shot.width * shot.height, ImageColor.getrgb(colour))], f"after {wait} ms"
+    finally:
+        context.close()
+
+
+@pytest.mark.parametrize(("system", "mode"), [("light", "dark"), ("dark", "light")])
+def test_the_start_colour_is_gone_once_the_app_is_drawn(browser, server, system, mode):
+    """The start colour follows the system, the app its own mode: left on `html`, it showed past the end of a page."""
+    context = browser.new_context(color_scheme=system, locale="en-US")
+    try:
+        page = open_ready(context, server.url)
+        page.locator("[data-testid=nav-settings]").click()
+        page.locator(f"[data-testid=mode-{mode}]").click()
+        colours = "[document.documentElement, document.body].map(e => getComputedStyle(e).backgroundColor)"
+        root, body = page.evaluate(colours)
+        assert root == "rgba(0, 0, 0, 0)", "the page's own colour, the app's, is what the window shows"
+        assert ImageColor.getrgb(body) == ImageColor.getrgb({"light": LIGHT, "dark": DARK}[mode])
+    finally:
+        context.close()
 
 
 def throttled_visit_seconds(context, server: PagesServer) -> float:

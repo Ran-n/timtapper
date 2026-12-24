@@ -538,7 +538,8 @@ them; GitHub Pages compresses by itself), and a service worker (`packaging/web/s
 first screen is drawn) that keeps the build for repeat and offline visits. A new release's worker installs on a visit
 and takes over on the next one, which reloads once. It sits where the Python site's did, with the same cache prefix and
 "activate" message, and drops the Python app's own cache, so Python visitors move over like to any new build; the data
-stays in IndexedDB on the same origin. The page preloads the wasm beside the script. At 18 Mbit/s a first visit is
+stays in IndexedDB on the same origin. The page preloads the wasm beside the script, and has the start
+screen's colour, light or dark, before the app is drawn (`START_COLOUR`, the colours of `packaging/android/start_screen.py`). At 18 Mbit/s a first visit is
 ready in 1.02 s (2.7.0, median of ten, 2026-12-23; 2.6.0 beside it 0.94 s, its wasm being 90 KB smaller), against the
 Rust slice's 1.47 s. The wasm dx hands over is already
 optimised: dx keeps its own Binaryen in `~/.dx/tools` (`binaryen-129`), a second `-Oz` pass (Binaryen 134) took only

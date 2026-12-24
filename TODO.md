@@ -12,7 +12,7 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **6** | **2** |
+| **5** | **2** |
 
 Next item number: 62
 
@@ -23,7 +23,6 @@ Next item number: 62
 - [31. Check the TCG+ live follow-up at a real event](#31-check-the-tcg-live-follow-up-at-a-real-event)
 - [59. A Google Play bundle without the updater](#59-a-google-play-bundle-without-the-updater)
 - [60. Reopening right after a swipe-away](#60-reopening-right-after-a-swipe-away)
-- [61. The page's own colour before the web app appears](#61-the-pages-own-colour-before-the-web-app-appears)
 
 ## Adding an item
 
@@ -337,19 +336,3 @@ closes the same way.
 - [ ] The app destroyed without being swiped away still reopens on its tab
 
 ---
-
-## 61. The page's own colour before the web app appears
-
-**Why:** on a first visit the browser shows a plain white page for about a second while the app downloads, in dark mode
-too. Seen on 2026-12-23 in 2.7.0 and in 2.6.0 (the page is the same).
-**Goal:** the page has the start screen's colour from its first moment, light or dark.
-
-### Implementation
-1. `packaging/web/build.py`: put `<meta name="color-scheme" content="light dark">` and a small inline style with the two
-   start colours (`packaging/android/start_screen.py` holds them) into the page's head, before the preloads.
-
-### Tests
-- `packaging/tests/test_web_release.py`: the page's background before the app is drawn, in light and in dark.
-
-### Done when
-- [ ] No white frame on a first visit in dark mode, at 18 Mbit/s

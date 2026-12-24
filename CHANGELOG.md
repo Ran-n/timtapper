@@ -23,6 +23,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Fixed
 
+- On the web, a first visit shows the start screen's colour, light or dark, instead of a white page while the app downloads.
 - CI: GitHub's Android build links with the NDK's own compiler (the project's linker wrappers run on Windows only) and finds Gradle and the signing tools on Linux, and its check for the builder's name passes over GitHub's own account. Nothing changes for you.
 - CI: the Android check looks at the screen only once the app says it is ready and its start screen is gone, so an app that stays blank fails it. Nothing changes for you.
 
