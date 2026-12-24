@@ -570,8 +570,10 @@ checked`); the bundle's app logs none (checked 2026-12-24 on Android 16).
 Both build scripts give release builds `TIMTAPPER_RELEASE_TARGET` (so the app's updater knows which file is its own;
 a build without it is a build from source and never offers updates) and `release_env`'s path remaps, refuse an
 artifact that still names the builder, and `--unsigned` leaves the `.minisig` out for a local test build. The
-installer (`packaging/windows/timtapper.iss`, Inno Setup 6) is per user, into `%LOCALAPPDATA%\Programs\Timtapper`,
-with the Python installer's `AppId`, so it upgrades a Python install in place (an all-users one where it is).
+installer (`packaging/windows/timtapper.iss`, Inno Setup 6) installs for all users by default since 2.8.0, into
+`C:\Program Files\Timtapper` with administrator rights; its first question also offers this user alone, into
+`%LOCALAPPDATA%\Programs\Timtapper` (the only default before). It has the Python installer's `AppId`, so it upgrades a
+Python install in place, and any upgrade keeps the mode and the folder the copy has.
 `timtapper --version` prints `Timtapper X.Y.Z`.
 
 **The updater** (`crates/platform/updater`, wired in `crates/app/timtapper/src/updates.rs`): GitHub and GitLab are

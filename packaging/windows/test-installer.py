@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 02:41:31.076937
-Revised: 2026/12/20 17:15:21.523343
+Revised: 2026/12/24 19:28:10.564388
 
 Test the Windows installer end to end: install fresh into a folder already holding other files, then upgrade it, and
 check they are kept, then install silently into a scratch folder (desktop shortcut on), check the program, the
@@ -17,8 +17,9 @@ first installs each older release in turn, then checks the upgrade over it leave
 folder, and, into a folder holding the person's own files, that the upgrade keeps them. The data folder is never
 touched: no installer writes it and the test never starts the app beyond `--version`.
 
-With `--all-users` every install is for all users (`/ALLUSERS`, the record in HKLM): run it from an administrator
-prompt, since a silent all-users install can't ask for rights itself.
+Only the first install says who it is for: the later ones must keep that by themselves. With `--all-users` every
+install is for all users (the record in HKLM), and one with no choice and no folder named must land in Program Files,
+the installer's default: run it from an administrator prompt, since a silent install can't ask for rights itself.
 
 Usage: python packaging/windows/test-installer.py [--setup dist/timtapper-<version>-windows-x86_64-setup.exe]
        [--over dist/timtapper-1.5.0-windows-x64-setup.exe] [--over dist/timtapper-2.3.1-windows-x86_64-setup.exe]
@@ -119,7 +120,20 @@ def refuse_beside_a_real_install() -> None:
 
 
 def install(setup: Path, target: Path) -> None:
-    subprocess.run([str(setup), *SILENT, scope().switch, f"/DIR={target}", "/TASKS=desktopicon"], check=True)
+    # an upgrade names no mode: Setup must find the copy that is there and keep its own
+    mode = [scope().switch] if record() is None else []
+    subprocess.run([str(setup), *SILENT, *mode, f"/DIR={target}", "/TASKS=desktopicon"], check=True)
+    assert record() is not None, f"{setup.name} left no record in {scope().hive_name}: installed for someone else"
+
+
+def check_the_default_is_all_users(setup: Path) -> None:
+    """An install that is told nothing goes into Program Files, for all users."""
+    subprocess.run([str(setup), *SILENT, "/TASKS=desktopicon"], check=True)
+    try:
+        check_installed(scope().real_folder, version())
+    finally:
+        if (scope().real_folder / "unins000.exe").is_file():
+            uninstall(scope().real_folder)
 
 
 INSTALLED = {"timtapper.exe", "timtapper.ico", "unins000.dat", "unins000.exe"}
@@ -262,6 +276,8 @@ def main() -> None:
     shutil.rmtree(SCRATCH, ignore_errors=True)
     target = SCRATCH / "Timtapper"
     try:
+        if args.all_users:
+            check_the_default_is_all_users(args.setup)
         check_fresh_install_keeps_others(args.setup)
         check_upgrades(args.setup, args.over, target)
         install(args.setup, target)

@@ -107,7 +107,7 @@ Get the newest version from the [latest release](https://github.com/Ran-n/timtap
 
 | System   | File                                              | What it is                                                                                                         |
 |----------|---------------------------------------------------|--------------------------------------------------------------------------------------------------------------------|
-| Windows  | `timtapper-<version>-windows-x86_64-setup.exe`    | **The installer. Pick this one on Windows.** Installs for you alone (the default), with no administrator password; adds a Start-menu entry and an uninstaller. |
+| Windows  | `timtapper-<version>-windows-x86_64-setup.exe`    | **The installer. Pick this one on Windows.** Installs for everyone on the PC, with administrator rights; choose **Install for me only** at its first question if you have none. Adds a Start-menu entry and an uninstaller. |
 | Windows  | `timtapper-<version>-windows-x86_64-portable.exe` | The portable app: runs from any folder, installs nothing.                                                          |
 | Android  | `timtapper-<version>-universal.apk`               | **Pick this one on Android.** Runs on every phone.                                                                 |
 | Android  | `timtapper-<version>-arm64-v8a.apk`, `-armeabi-v7a.apk`, `-x86_64.apk` | Smaller, each for one kind of processor (most phones are arm64-v8a; armeabi-v7a is for old 32-bit phones). |

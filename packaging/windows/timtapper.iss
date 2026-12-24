@@ -1,17 +1,17 @@
 ; ------------------------------------------------------------------------------
 ;+ Authors: 	Ran# <ran.hash@proton.me>
 ;+ Created: 	2026/12/06 02:36:27.509659
-;+ Revised: 	2026/12/15 14:29:49.658313
+;+ Revised: 	2026/12/24 19:28:11.799947
 ; ------------------------------------------------------------------------------
 
 ; The Windows installer of the Rust app (Inno Setup 6), built by packaging/windows/build-installer.py, which passes
-; every define below. Per user, no elevation, into %LOCALAPPDATA%\Programs\Timtapper; the program is the portable
-; exe renamed timtapper.exe, so the in-app updater replaces it in place.
+; every define below. For all users, into Program Files with administrator rights; Setup's question (or /CURRENTUSER)
+; offers this user alone instead, into %LOCALAPPDATA%\Programs\Timtapper. The program is the portable exe renamed timtapper.exe, so the in-app updater replaces it in place.
 ;
 ; Never change AppId: it is the Python app's (its scripts/timtapper.iss, in the 1.5.0 sources), so this installer upgrades a Python install in
-; place, and Windows matches every later upgrade on it. A Python install made "for all users" (Python's installer
-; allowed the choice) is upgraded where it is: PrivilegesRequiredOverridesAllowed allows the dialog, which
-; UsePreviousPrivileges (on by default) needs to take effect.
+; place, and Windows matches every later upgrade on it. An upgrade keeps the mode and folder the copy has:
+; PrivilegesRequiredOverridesAllowed must allow the dialog, or Setup ignores UsePreviousPrivileges and an upgrade of a
+; per-user copy (every one before 2.8.0, unless its owner chose otherwise) would become a second, all-users one.
 
 #ifndef AppVersion
   #error AppVersion is not defined: build with packaging/windows/build-installer.py
@@ -32,7 +32,7 @@ DefaultDirName={autopf}\Timtapper
 DefaultGroupName=Timtapper
 DisableProgramGroupPage=yes
 DisableDirPage=auto
-PrivilegesRequired=lowest
+PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=dialog
 UsePreviousPrivileges=yes
 ArchitecturesAllowed=x64compatible
