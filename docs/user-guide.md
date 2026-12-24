@@ -356,7 +356,7 @@ your home folder, so your account name isn't in it. Set `LOG_LEVEL=debug` before
 | In the browser, "Timtapper is open in another tab" | Only one tab opens your data, so two can't overwrite each other: close the other tab (or window) with Timtapper, then reload this one. |
 | In the browser, "Could not save to this browser's storage" | The browser's storage is full or refused the write. Export a backup at once, then free some space. |
 | Windows says it "protected your PC" | Timtapper is not code-signed for Windows: choose **More info › Run anyway**. |
-| On Android, Timtapper stays on its start screen after you swiped it away and opened it again at once | Swipe it away once more, wait about two seconds and open it. Your data is safe. It happens only when it is opened within about a second of the swipe. |
+| On Android, Timtapper stays on its start screen after you swiped it away and opened it again at once | You have 2.7.0 or older; later versions fix this. Swipe it away once more, wait about two seconds and open it. Your data is safe. |
 | **From TCG+** loads slowly on every visit, **Import** seems to do nothing, or dice you enter on a best-of-three stop its later results | You have 2.6.0; 2.7.0 fixed these. Update in **Settings › Updates**. |
 | An imported event's standings show no names, or it has no set | Fixed in 2.7.0: update. The set is filled in when the app opens, the names at the event's next refresh. |
 | You imported an event you had already added by hand, and now it's there twice | Open the imported event's ⋮ menu and pick **Merge with an event I added by hand…** (see [Bandai TCG+](#bandai-tcg)). |

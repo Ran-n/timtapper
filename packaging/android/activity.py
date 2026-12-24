@@ -10,6 +10,8 @@ its own project on every build):
 - MainActivity.kt, which answers the back button and shares files, and UpdateInstaller.kt beside it, which installs a
   verified update through a PackageInstaller session (the in-app updater), with the permission that needs (the Google
   Play bundle goes without it: build.py calls `forbid_installs`);
+- ReopenActivity.kt, which opens the app in a new process when Android reuses one the app already ran in, in a process
+  of its own, and the lines of dx's WryActivity.kt that let an activity run no app (tao starts once in a process);
 - TcgPlusSignIn.kt (the Bandai TCG+ sign-in window) and TokenVault.kt (the Keystore-encrypted token), beside it;
 - the FileProvider shares go through (authority `<package>.files`, the app's cache folder's `shared/`), added to the
   manifest with its paths file, so a shared card never lands in the gallery;
@@ -33,12 +35,14 @@ HERE = Path(__file__).resolve().parent
 SOURCES = (
     HERE / "MainActivity.kt",
     HERE / "UpdateInstaller.kt",
+    HERE / "ReopenActivity.kt",
     HERE / "TcgPlusSignIn.kt",
     HERE / "TokenVault.kt",
     HERE / "LiveNotifier.kt",
 )
 MAIN = Path("app") / "src" / "main"
 GENERATED = MAIN / "kotlin" / "dev" / "dioxus" / "main" / "MainActivity.kt"
+WRY_ACTIVITY = GENERATED.with_name("WryActivity.kt")
 MANIFEST = MAIN / "AndroidManifest.xml"
 PATHS = MAIN / "res" / "xml" / "timtapper_shared_files.xml"
 
@@ -54,6 +58,29 @@ PROVIDER = """
 
 PERMISSION = '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n'
 NOTIFICATION_PERMISSION = '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'
+
+REOPEN = """
+        <activity android:name="dev.dioxus.main.ReopenActivity"
+            android:process=":reopen"
+            android:excludeFromRecents="true"
+            android:exported="false" />
+    """
+
+# WryActivity.kt's calls into tao, each made only by an activity that runs the app
+TAO_CALLS = (
+    "create(this)",
+    "start()",
+    "resume()",
+    "pause()",
+    "stop()",
+    "focus(hasFocus)",
+    "save()",
+    "memory()",
+)
+# tao's teardown, taken out: it aborts the app's threads on a destroyed mutex, and the process ends soon after anyway
+TAO_TEARDOWN = "        super.onDestroy()\n        destroy()\n        onActivityDestroy()\n"
+WRY_OPEN = "    open val handleBackNavigation: Boolean = true\n"
+RUNS_APP = "    open val runsApp: Boolean = true\n"
 
 PATHS_XML = """<?xml version="1.0" encoding="utf-8"?>
 <!-- what timtapper hands to other apps: shared cards (MainActivity.shareFile) -->
@@ -82,13 +109,16 @@ def install_activity(gradle_project: Path) -> None:
     the API level."""
     target = gradle_project / GENERATED
     manifest = gradle_project / MANIFEST
-    for needed in (target, manifest):
+    wry_activity = gradle_project / WRY_ACTIVITY
+    for needed in (target, manifest, wry_activity):
         if not needed.exists():
             raise SystemExit(f"{needed} is missing: dx changed its Gradle project")
     for source in SOURCES:
         shutil.copyfile(source, target.parent / source.name)
+    run_the_app_once(wry_activity)
     take_config_changes(manifest)
     add_provider(manifest)
+    add_reopen(manifest)
     allow_installs(manifest)
     add_notification_permission(manifest)
     paths = gradle_project / PATHS
@@ -97,6 +127,21 @@ def install_activity(gradle_project: Path) -> None:
     install_icon(gradle_project)
     install_start_screen(gradle_project)
     raise_sdk(gradle_project)
+
+
+def run_the_app_once(wry_activity: Path) -> None:
+    """WryActivity.kt calls tao only for an activity that runs the app (`runsApp`, MainActivity.kt's to say), and leaves
+    out tao's teardown; once (wry writes the file only when it is built again)."""
+    text = wry_activity.read_text(encoding="utf-8")
+    if RUNS_APP in text:
+        return
+    calls = [f"        {call}\n" for call in TAO_CALLS]
+    if any(text.count(line) != 1 for line in (WRY_OPEN, TAO_TEARDOWN, *calls)):
+        raise SystemExit(f"{wry_activity}: wry changed its activity")
+    text = text.replace(WRY_OPEN, WRY_OPEN + RUNS_APP).replace(TAO_TEARDOWN, "        super.onDestroy()\n")
+    for line in calls:
+        text = text.replace(line, f"        if (runsApp) {line.lstrip()}")
+    wry_activity.write_text(text, encoding="utf-8")
 
 
 def take_config_changes(manifest: Path) -> None:
@@ -137,6 +182,13 @@ def forbid_installs(manifest: Path) -> None:
     """That permission out of `manifest`: Google Play refuses apps that update themselves, so its bundle has none."""
     text = manifest.read_text(encoding="utf-8")
     manifest.write_text(text.replace(PERMISSION.strip(), ""), encoding="utf-8")
+
+
+def add_reopen(manifest: Path) -> None:
+    """ReopenActivity.kt's activity in `manifest`, once, in a process of its own."""
+    text = manifest.read_text(encoding="utf-8")
+    if "dev.dioxus.main.ReopenActivity" not in text:
+        manifest.write_text(in_application(manifest, text, REOPEN), encoding="utf-8")
 
 
 def in_application(manifest: Path, text: str, element: str) -> str:

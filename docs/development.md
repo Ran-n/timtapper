@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/24 01:08:25.789870
++ Revised: 	2026/12/24 10:50:05.935224
 -->
 
 # Development guide
@@ -424,8 +424,7 @@ updater thread is also logged on `timtapper::update` with its thread's name, and
 
 On Android the app never finishes its activity (the back button moves it to the background), so it is destroyed
 only when the app is swiped away in Recents or Android destroys it: `MainActivity.onDestroy` calls the app's
-`stopBackgroundWork` (JNI, `shutdown.rs`) before tao tears the activity down, then ends the process (below). The web
-has nothing
+`stopBackgroundWork` (JNI, `shutdown.rs`), then ends the process a few seconds later (below). The web has nothing
 to stop: the database is saved after each write, and the page's fetches end with it.
 
 `packaging/tests/test_shutdown.py` (marker `rust_windows`) runs the plain app (`packaging/tests/plain_app.py`) with the
@@ -879,15 +878,26 @@ window keeps the background it opened with.
 
 Android can still destroy the activity without a configuration change: swiped away in Recents, low memory, or
 Developer options' "Don't keep activities". tao 0.34 can't outlive its activity: once `WryActivity.onDestroy` tears
-it down, the app's threads abort on a destroyed mutex (seen 2026-12-08 on a removed task), and a recreated activity
-would start the app's `main` again in the same process (tao's `create`; its destroy event is "not used by event loop
-yet"). So `MainActivity.onDestroy` stops the background work, then ends the process before that teardown: the next
-open is a fresh start, on the tab last shown (saved on every tab change, `prefs::TAB`); an open event's screen is not
-reopened. `test_removing_the_app_from_recents_stops_its_work_ends_it_cleanly_and_it_reopens_on_its_tab`
-(`tests/rendered_rust/test_rs_android_system.py`) removes the app's task as Recents does and checks "stopped" in the
-log, the process gone with none of its lines in `logcat -b crash`, and the app reopened on its tab. "Don't keep
-activities" itself couldn't be switched from adb on the API 34 emulator (2026-12-08): after `settings put global
-always_finish_activities 1`, Home left the activity alive, and the Developer options page opened as disabled.
+it down, the app's threads abort on a destroyed mutex (seen 2026-12-08 on a removed task), and a second activity in
+the same process would start the app's `main` again (tao's `create`, a SIGABRT). So one process runs the app once:
+
+- `activity.py` takes tao's teardown out of the generated `WryActivity.kt`, and makes its calls into tao depend on
+  `runsApp`, which `MainActivity.kt` answers: only the first activity of a process.
+- `MainActivity.onDestroy` returns at once, stops the background work on a thread, and ends the process three seconds
+  after that. Ending it inside the callback, as up to 2.7.0, meant Android never heard that the activity was destroyed:
+  a second later it logged `Destroy timeout of remove-task` and ended the app by name, which by then was the app
+  opened again, left on its start screen for good.
+- An activity that finds its process used (the app opened again within those seconds, or a destroyed activity shown
+  again) runs no app. Once the activity that did is destroyed and the work stopped (1.5 s at most: a process ended with a
+  removed activity still in it brings back the timeout above), it opens `ReopenActivity.kt`, in a process of its own (`:reopen`): it ends the used process, waits
+  until it is gone, and opens the app as its icon does, in a new one.
+
+The app then starts fresh on the tab last shown (saved on every tab change, `prefs::TAB`); an open event's screen is
+not reopened. `tests/rendered_rust/test_rs_android_system.py` removes the app's task as Recents does: one case checks
+"stopped" in the log, the process gone with none of its lines in `logcat -b crash`, and the app reopened on its tab;
+the other opens it again 0 to 1.3 s after the removal. "Don't keep activities" itself couldn't be switched from adb on
+the API 34 emulator (2026-12-08): after `settings put global always_finish_activities 1`, Home left the activity alive,
+and the Developer options page opened as disabled.
 
 The update and stale banners sit in each screen's sticky top area with the title bar (`.top-area`: the tabs' shell,
 the event page and an event that can't be read), so they stay in view as the page scrolls.

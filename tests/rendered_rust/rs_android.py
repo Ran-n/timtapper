@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.750907
-Revised: 2026/12/23 20:20:02.020182
+Revised: 2026/12/24 10:49:10.567342
 
 The driven APK (`com.breren.timtapper.driven`) on an Android emulator, driven through its WebView's developer tools
 socket, forwarded by adb. tests/rendered_rust/android_phone.py boots the emulator headless when none runs; everything
@@ -27,6 +27,8 @@ _log = logging.getLogger("tests.rendered_rust.android")
 
 PACKAGE = "com.breren.timtapper.driven"
 ACTIVITY = f"{PACKAGE}/dev.dioxus.main.MainActivity"  # dx's activity, whatever the package is called
+# the app opened as its icon does: Android adds a second activity to a task started with another intent
+OPEN = ("am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-n", ACTIVITY)
 # the app's area between the system bars, in pixels, that the baselines were drawn at: left to the emulator, its
 # height moved by 8 px from one boot to the next (the bars' heights differ)
 APP_AREA = (1080, 2210)
@@ -80,10 +82,10 @@ class AndroidTarget(Target):
         launch that gets no process is tried once more. Only for the run's first start: a case that opens the app again
         must see such a launch fail."""
         self.page_lost = None
-        self.phone.shell("am", "start", "-n", ACTIVITY)  # no -W: the readiness waits below are the driver's own
+        self.phone.shell(*OPEN)  # no -W: the readiness waits below are the driver's own
         if again and not self._came_up():
             _log.warning("the app's process never came up: started once more")
-            self.phone.shell("am", "start", "-n", ACTIVITY)
+            self.phone.shell(*OPEN)
         socket_name = devtools_socket(self.phone, PACKAGE)
         self.port = free_port()
         self.phone.run("forward", f"tcp:{self.port}", f"localabstract:{socket_name}")
@@ -226,7 +228,7 @@ class AndroidTarget(Target):
         pid = self.phone.shell("pidof", PACKAGE, check=False).strip()
         if not pid:
             raise DriverError("the app is no longer running")
-        self.phone.shell("am", "start", "-n", ACTIVITY)  # no -W: the readiness waits below are the driver's own
+        self.phone.shell(*OPEN)  # no -W: the readiness waits below are the driver's own
         if self.phone.shell("pidof", PACKAGE, check=False).strip() != pid:
             raise DriverError("the app was started again: it had died")
         self.settle()

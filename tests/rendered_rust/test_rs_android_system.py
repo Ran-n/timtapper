@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 18:08:55.348068
-Revised: 2026/12/23 20:20:02.066533
+Revised: 2026/12/24 10:49:10.597821
 
 Android's own parts of the shell, on the phone: the back key, the phone's dark mode switched with the app open, the
 log file, and the app removed from Recents.
@@ -11,12 +11,14 @@ The cases of the Python app's tests/android/ that concern the activity.
 
 import io
 import re
+import shlex
 import time
 
 import pytest
 from PIL import Image
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
+from rs_android import OPEN
 from rs_checks import css_var
 from start_screen import DARK, LIGHT  # packaging/android, put on the path by conftest.py
 
@@ -205,20 +207,24 @@ def own_crashes(phone, package: str, pids: set[str]) -> list[str]:
     return [line for line in lines if package in line or (len(line.split()) > 2 and line.split()[2] in pids)]
 
 
-# seconds from removing the app's task to opening it again. The app ends its process before Android hears that the
-# activity is destroyed, so a second after the removal Android still kills the app by name ("Destroy timeout of
-# remove-task"), and a launch inside that second gets no process (TODO.md, "Reopening right after a swipe-away")
-REMOVED_TASK_TIMEOUT = 3
+# seconds from the swipe-away to the app opened again: at first Android puts the new activity into the old process,
+# later into a new one, and a second after the removal it used to end the app by name, the new launch included
+REOPEN_DELAYS = (0, 0.3, 0.6, 0.9, 1.3)
+
+
+def task_of(phone, package: str) -> str:
+    activities = phone.shell("dumpsys", "activity", "activities")
+    task = re.search(rf"Task\{{\w+ #(\d+) type=standard A=\d+:{re.escape(package)}", activities)
+    assert task, activities[-2000:]
+    return task[1]
 
 
 def remove_task(phone, package: str, pid: str) -> None:
     """Removes `package`'s task as Recents does, with the crash log cleared first, and waits (up to 15 s) for the
     process `pid` to end."""
-    activities = phone.shell("dumpsys", "activity", "activities")
-    task = re.search(rf"Task\{{\w+ #(\d+) type=standard A=\d+:{re.escape(package)}", activities)
-    assert task, activities[-2000:]
+    task = task_of(phone, package)
     phone.run("logcat", "-b", "crash", "-c")
-    phone.shell("cmd", "activity", "stack", "remove", task[1])
+    phone.shell("cmd", "activity", "stack", "remove", task)
     deadline = time.monotonic() + 15
     while phone.shell("pidof", package, check=False).strip() == pid and time.monotonic() < deadline:
         time.sleep(0.5)
@@ -238,7 +244,7 @@ def wait_for_log(phone, package: str, line: str, timeout: float = 20) -> str:
 def test_removing_the_app_from_recents_stops_its_work_ends_it_cleanly_and_it_reopens_on_its_tab(shown):
     """Removing the app's task, as swiping it away in Recents does, destroys its activity with the process kept, as
     low memory or "Don't keep activities" do. `MainActivity.onDestroy` stops the background work, and the log says
-    "stopped" (crates/app/timtapper/src/shutdown.rs); then it ends the process, since tao can't outlive its activity
+    "stopped" (crates/app/timtapper/src/shutdown.rs); a few seconds later it ends the process, without tao's teardown
     (the app's threads aborted on a destroyed mutex). Opening the app again starts it fresh on the tab it was left on.
     ("Don't keep activities" itself couldn't be switched from adb on the API 34 emulator: the setting written with
     `settings put` left the activity alive, and the Developer options page opened as disabled.)"""
@@ -249,16 +255,38 @@ def test_removing_the_app_from_recents_stops_its_work_ends_it_cleanly_and_it_reo
     shown.wait_state(lambda s: s["screen"] == "/stats")
     package = "com.breren.timtapper.driven"
     pid = shown.phone.shell("pidof", package).strip()
-    removed = time.monotonic()
     remove_task(shown.phone, package, pid)
     log = wait_for_log(shown.phone, package, "timtapper.shutdown: stopped")
     crashes = own_crashes(shown.phone, package, {pid})
     assert not crashes, "the app crashed:\n" + "\n".join(crashes[-40:])
     still = shown.phone.shell("pidof", package, check=False).strip()
     assert "timtapper.shutdown: stopped" in log and still != pid, f"pid {pid} now {still}; the log: {log[-1500:]}"
-    time.sleep(max(0.0, removed + REMOVED_TASK_TIMEOUT - time.monotonic()))
     shown.reopen()
     assert shown.state()["screen"] == "/stats", "the app didn't come back on the tab it was left on"
     reopened = shown.phone.shell("pidof", package).strip()
     crashes = own_crashes(shown.phone, package, {pid, reopened})
     assert not crashes, "the app crashed on reopening:\n" + "\n".join(crashes[-40:])
+
+
+@pytest.mark.parametrize("delay", REOPEN_DELAYS)
+def test_the_app_opened_again_right_after_a_swipe_away_starts_on_its_tab(shown, delay):
+    """It stayed on its start screen for good when opened within about a second of the swipe: Android either put it in
+    the old process, where tao can't start twice, or ended it with the old one."""
+    if shown.name != "android":
+        pytest.skip("Android's Recents")
+    shown.show("/events")
+    shown.tap("nav-stats")
+    shown.wait_state(lambda s: s["screen"] == "/stats")
+    package = "com.breren.timtapper.driven"
+    old = shown.phone.shell("pidof", package).strip()
+    task = task_of(shown.phone, package)
+    shown.phone.run("logcat", "-b", "crash", "-c")
+    # one line on the phone: an adb call between the two would add its own delay
+    shown.phone.run("shell", f"cmd activity stack remove {task}; sleep {delay}; {shlex.join(OPEN)}")
+    shown.phone.shell("sleep", "2")  # past the second after which Android ended the new launch
+    shown.reopen()  # only attaches to it: the app is in front already
+    new = shown.phone.shell("pidof", package).strip()
+    assert new and new != old, f"still the old process {old}"
+    assert shown.state()["screen"] == "/stats", "the app didn't come back on the tab it was left on"
+    crashes = own_crashes(shown.phone, package, {old, new})
+    assert not crashes, "the app crashed:\n" + "\n".join(crashes[-40:])

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/23 23:29:32.170974
++ Revised: 	2026/12/24 10:50:05.907751
 -->
 
 # TODO
@@ -12,7 +12,7 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **4** | **2** |
+| **3** | **2** |
 
 Next item number: 62
 
@@ -21,7 +21,6 @@ Next item number: 62
 - [25. Rust build: Windows, updater and CI](#25-rust-build-windows-updater-and-ci)
 - [27. Register the app with Google's Android developer verification](#27-register-the-app-with-googles-android-developer-verification)
 - [31. Check the TCG+ live follow-up at a real event](#31-check-the-tcg-live-follow-up-at-a-real-event)
-- [60. Reopening right after a swipe-away](#60-reopening-right-after-a-swipe-away)
 
 ## Adding an item
 
@@ -254,6 +253,12 @@ assumption above is confirmed or fixed.
    best of three, with their results.
 4. Fix what differs, with a regression test built from the recorded (anonymised) answer.
 
+### Status (2026-12-24)
+- An event was followed since 2.6.0, but nothing could be read from it: the phone at hand (a Redmi Note 8 Pro) hasn't the
+  app, and Windows had no log. A release keeps its log in its private folder, out of adb's reach, and `logcat` holds
+  hours at most, so step 2 needs the phone that ran the event, on the same day. Step 3 can still be done from a backup
+  exported on that phone (Settings › Data): it holds the stored rounds and standings.
+
 ### Tests
 - A regression test per finding, from the anonymised recorded answer.
 
@@ -262,42 +267,5 @@ assumption above is confirmed or fixed.
 
 ### Done when
 - [ ] A live event was followed to its end and every unverified item is checked or fixed.
-
----
-## 60. Reopening right after a swipe-away
-
-**Why:** on Android, swiping Timtapper away in Recents and opening it again within about a second leaves it on its start
-screen for good. Opening it once more, or swiping it away again, clears it. No data is lost. Measured on 2026-12-23 on
-the API 34 emulator, five tries each: frozen 5 times at 0.1 s, 4 at 0.3 s, 3 at 0.6 s, 2 at 0.9 s, none at 1.3 s. 2.6.0
-closes the same way.
-**Goal:** opened again at any moment after a swipe-away, the app starts normally.
-
-### What happens
-- `MainActivity.onDestroy` ends the process inside the callback, so Android never hears that the activity is destroyed.
-  One second after the removal it logs `Destroy timeout of remove-task, attempt to kill Task{...}` and kills the app by
-  name: by then that is the new launch (`start not valid, killing pid=..., killedByAm=true`).
-- Up to about 0.4 s after the removal the old process is still alive, and Android puts the new activity into it; the
-  app's main starts a second time there and aborts (SIGABRT).
-
-### Tried
-- `super.onDestroy()` with tao's teardown (`destroy()`, `onActivityDestroy()`) taken out of the generated
-  `WryActivity.kt`, and the kill posted to the main looper, so that Android is told first. Six tries each: none frozen
-  at 0.9 s, 2 at 0.6 s, still all at 0 to 0.3 s, by the second cause. Not kept: it needs the second half too.
-
-### Implementation
-1. `packaging/android/MainActivity.kt`, `packaging/android/activity.py`: the change above, plus an activity that finds
-   its process already used starts the app in a new process instead of creating tao again.
-2. Check it on the oldest and the newest Android supported too: each version treats a removed task in its own way.
-
-### Tests
-- `tests/rendered_rust/test_rs_android_system.py`: the Recents case opens the app again at once, at several delays;
-  then `REMOVED_TASK_TIMEOUT` goes.
-
-### Docs
-- `docs/user-guide.md` if it says anything about closing the app; `CHANGELOG.md` when committing.
-
-### Done when
-- [ ] 20 or more tries from 0 to 1.3 s each get a running app, with an empty crash log
-- [ ] The app destroyed without being swiped away still reopens on its tab
 
 ---

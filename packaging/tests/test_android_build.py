@@ -98,6 +98,61 @@ MANIFEST = """<manifest xmlns:android="http://schemas.android.com/apk/res/androi
 """
 
 
+# wry's activity, as wry 0.53 writes it (its calls into tao; the rest left out)
+WRY_ACTIVITY = """abstract class WryActivity : AppCompatActivity() {
+    open val handleBackNavigation: Boolean = true
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        create(this)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        start()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resume()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        pause()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        stop()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        focus(hasFocus)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        save()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        destroy()
+        onActivityDestroy()
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        memory()
+    }
+    private external fun create(activity: WryActivity)
+    private external fun destroy()
+}
+"""
+
+
 DX_APP_BUILD = """android {
     namespace="com.breren.timtapper"
     compileSdk = 34
@@ -120,6 +175,7 @@ DX_ROOT_BUILD = """buildscript {
 def gradle_project(root: Path) -> Path:
     (root / activity.GENERATED).parent.mkdir(parents=True)
     (root / activity.GENERATED).write_text("dx's activity")
+    (root / activity.WRY_ACTIVITY).write_text(WRY_ACTIVITY)
     (root / activity.MANIFEST).write_text(MANIFEST)
     (root / sdk_level.APP_BUILD).write_text(DX_APP_BUILD)
     (root / sdk_level.ROOT_BUILD).write_text(DX_ROOT_BUILD)
@@ -191,6 +247,48 @@ def test_the_activity_and_file_provider_go_in_once(tmp_path):
     assert "updates" not in paths  # an update goes to Android through a session, not the provider
     for source in activity.SOURCES:
         assert (project / activity.GENERATED).parent.joinpath(source.name).read_text() == source.read_text()
+
+
+@pytest.mark.regression
+def test_only_the_activity_that_runs_the_app_calls_tao_and_none_tears_it_down(tmp_path):
+    """tao starts once in a process: an activity Android puts into a used one aborted the app."""
+    project = gradle_project(tmp_path)
+    activity.install_activity(project)
+    activity.install_activity(project)
+    wry = (project / activity.WRY_ACTIVITY).read_text()
+    assert wry.count("open val runsApp: Boolean = true") == 1
+    for call in activity.TAO_CALLS:
+        assert wry.count(f"        if (runsApp) {call}\n") == 1, call
+    teardown = wry[wry.index("override fun onDestroy") : wry.index("override fun onLowMemory")]
+    assert "super.onDestroy()" in teardown
+    assert " destroy()" not in teardown and "onActivityDestroy()" not in teardown
+
+
+@pytest.mark.parametrize("line", ["        create(this)\n", "        onActivityDestroy()\n"])
+def test_a_changed_wry_activity_is_refused(tmp_path, line):
+    project = gradle_project(tmp_path)
+    path = project / activity.WRY_ACTIVITY
+    path.write_text(path.read_text().replace(line, ""))
+    with pytest.raises(SystemExit, match="wry changed its activity"):
+        activity.install_activity(project)
+
+
+@pytest.mark.regression
+def test_a_used_process_hands_over_to_an_activity_in_a_process_of_its_own(tmp_path):
+    project = gradle_project(tmp_path)
+    activity.install_activity(project)
+    activity.install_activity(project)
+    manifest = (project / activity.MANIFEST).read_text()
+    (reopen,) = re.findall(r"<activity [^>]*ReopenActivity[^>]*>", manifest)
+    assert 'android:process=":reopen"' in reopen and 'android:exported="false"' in reopen
+    main = MAIN_ACTIVITY.read_text(encoding="utf-8")
+    assert "startActivity(ReopenActivity.insteadOfThisProcess(this))" in main
+    # not before the activity that ran the app is destroyed: Android would end the app opened in the new process
+    assert "ending.postDelayed(handOver, if (appShown) HAND_OVER_TIMEOUT_MS else 0)" in main
+    destroyed = main[main.index("override fun onDestroy") : main.index("override fun onResume")]
+    # ended inside the callback, Android never hears of the destroyed activity and ends the app opened again
+    assert "ending.postDelayed({ Process.killProcess(Process.myPid()) }" in destroyed
+    assert "getLaunchIntentForPackage(" not in (activity.HERE / "ReopenActivity.kt").read_text(encoding="utf-8")
 
 
 def test_google_plays_manifest_loses_the_install_permission_and_the_next_apk_has_it_again(tmp_path):

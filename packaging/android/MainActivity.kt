@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:18.632521
-+ Revised: 	2026/12/23 15:00:27.259001
++ Revised: 	2026/12/24 10:49:10.377575
 */
 
 // timtapper's Android activity, copied over the one dx generates (packaging/android/activity.py) before Gradle runs.
@@ -24,9 +24,11 @@
 // `installApk` (crates/platform/updater/src/install/android.rs) hands a verified update to Android through a
 // PackageInstaller session (UpdateInstaller.kt).
 //
-// `onDestroy` stops the app's background work first (`stopBackgroundWork`, crates/app/timtapper/src/shutdown.rs): the
-// app never finishes its activity, so this happens when it is swiped away in Recents or Android destroys it. Then it
-// ends the process, since tao can't run a recreated activity: the next open starts fresh on the remembered tab.
+// `onDestroy` stops the app's background work (`stopBackgroundWork`, crates/app/timtapper/src/shutdown.rs): the app
+// never finishes its activity, so this happens when it is swiped away in Recents or Android destroys it. The process
+// ends a little later, once Android knows the activity is destroyed. tao starts only once in a process, so an activity
+// that finds its process used runs no app: it hands over to ReopenActivity.kt, which opens the app in a new process, on
+// the remembered tab.
 //
 // `shareFile` (called from crates/platform/share_sheet/src/android.rs) hands a file to Android's share sheet through
 // the app's FileProvider (the authority `<package>.files`, which activity.py adds to the manifest): the file lives in
@@ -40,6 +42,9 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.provider.OpenableColumns
 import android.provider.Settings
@@ -62,6 +67,34 @@ typealias BuildConfig = com.breren.timtapper.BuildConfig
 
 class MainActivity : WryActivity() {
     private var page: WebView? = null
+
+    /** Whether this activity runs the app: only the first one of a process can (activity.py makes WryActivity ask). */
+    override val runsApp: Boolean = !processUsed
+
+    /** WryActivity's own back handling asks the WebView, which an activity that runs no app doesn't have. */
+    override val handleBackNavigation: Boolean get() = runsApp
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        processUsed = true
+        super.onCreate(savedInstanceState)
+        if (runsApp) {
+            appShown = true
+        } else {
+            ending.removeCallbacksAndMessages(null) // ReopenActivity ends this process, once it is up itself
+            handingOver = handOver
+            ending.postDelayed(handOver, if (appShown) HAND_OVER_TIMEOUT_MS else 0)
+        }
+    }
+
+    /**
+     * Opens the app in a new process. While the activity that ran it isn't destroyed yet, this waits for that (up to
+     * HAND_OVER_TIMEOUT_MS): a process ended with a removed activity still in it makes Android end, a second after the
+     * removal, whatever then runs under the app's name.
+     */
+    private val handOver = Runnable {
+        handingOver = null
+        startActivity(ReopenActivity.insteadOfThisProcess(this))
+    }
 
     override fun onWebViewCreate(webView: WebView) {
         page = webView
@@ -138,13 +171,23 @@ class MainActivity : WryActivity() {
     private external fun stopBackgroundWork()
 
     override fun onDestroy() {
-        stopBackgroundWork()
+        super.onDestroy() // without tao's teardown, which aborts the app's threads (activity.py takes it out)
         reads.shutdownNow()
-        // tao 0.34 can't outlive its activity: once WryActivity.onDestroy tears it down, the app's threads abort on a
-        // destroyed mutex, and a recreated activity would start the app's main again in this process. So the process
-        // ends here, its work stopped and every write already saved: the next open starts fresh on the remembered tab.
-        Process.killProcess(Process.myPid())
-        super.onDestroy() // reached only if the kill is refused
+        if (!runsApp) return
+        appShown = false
+        // Not here, inside the callback: Android would never hear that the activity is destroyed, and a second later it
+        // ends the app by name, which by then is the app opened again. Off the UI thread, since the work has up to
+        // 1.5 s to stop and Android waits only one.
+        Thread({
+            stopBackgroundWork()
+            val next = handingOver
+            if (next == null) {
+                ending.postDelayed({ Process.killProcess(Process.myPid()) }, END_DELAY_MS)
+            } else {
+                ending.removeCallbacks(next)
+                ending.post(next)
+            }
+        }, "timtapper-stop").start()
     }
 
     override fun onResume() {
@@ -348,5 +391,25 @@ class MainActivity : WryActivity() {
         const val SHARED_FOLDER = "shared"
         const val TAG = "timtapper.picker"
         const val BACK_TAG = "timtapper.back"
+
+        /** From the work's stop to the process's end: longer than Android takes to note the destroyed activity. */
+        const val END_DELAY_MS = 3_000L
+
+        /** The longest an activity that runs no app waits for the one that did to be destroyed. */
+        const val HAND_OVER_TIMEOUT_MS = 1_500L
+
+        /** Whether the activity that ran the app in this process is still there. */
+        @Volatile
+        var appShown = false
+
+        /** What opens the app in a new process, while it waits for that. */
+        @Volatile
+        var handingOver: Runnable? = null
+
+        /** Whether an activity has already run the app in this process. */
+        var processUsed = false
+
+        /** Holds the process's end while it waits. */
+        val ending = Handler(Looper.getMainLooper())
     }
 }
