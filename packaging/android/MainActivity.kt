@@ -37,6 +37,7 @@ import android.content.ClipData
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Process
@@ -50,6 +51,7 @@ import org.json.JSONObject
 import android.view.View
 import android.webkit.WebView
 import androidx.annotation.Keep
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -84,10 +86,23 @@ class MainActivity : WryActivity() {
             view.setPadding(clear.left, clear.top, clear.right, clear.bottom)
             WindowInsetsCompat.CONSUMED
         }
-        barIconsFor(isDark(resources.configuration))
+        paintBars(isDark(resources.configuration))
     }
 
-    private fun barIconsFor(dark: Boolean) {
+    /**
+     * The bars in the start screen's colour for the phone's mode, with icons that read on it. The window's background
+     * is set again since the activity takes a mode change in place: the drawable it opened with keeps the old mode's
+     * colour. Before Android 15 the bars have a colour of their own (dx's theme leaves them grey and black); before
+     * Android 8 the navigation bar's buttons are always white, so it keeps its black.
+     */
+    @Suppress("DEPRECATION")
+    private fun paintBars(dark: Boolean) {
+        val colour = ContextCompat.getColor(this, com.breren.timtapper.R.color.timtapper_window)
+        window.setBackgroundDrawable(ColorDrawable(colour))
+        if (Build.VERSION.SDK_INT in Build.VERSION_CODES.O until Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            window.statusBarColor = colour
+            window.navigationBarColor = colour
+        }
         val bars = WindowCompat.getInsetsController(window, window.decorView)
         bars.isAppearanceLightStatusBars = !dark
         bars.isAppearanceLightNavigationBars = !dark
@@ -141,7 +156,7 @@ class MainActivity : WryActivity() {
         super.onConfigurationChanged(newConfig)
         val brightness = if (isDark(newConfig)) "dark" else "light"
         page?.evaluateJavascript("document.documentElement.dataset.system = '$brightness'", null)
-        barIconsFor(isDark(newConfig))
+        paintBars(isDark(newConfig))
     }
 
     private fun isDark(config: Configuration): Boolean =

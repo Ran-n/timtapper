@@ -874,6 +874,8 @@ theme overlay (`assetsPaths`: new wallpaper colours, the navigation style, or An
 `prefers-color-scheme` from the app's light theme, never the phone, so the page root's `data-system` carries the
 phone's setting (the activity's `systemDark`, read at start by `crates/platform/android/src/system.rs`, and set again
 by its `onConfigurationChanged`), and System mode's CSS follows it (`Theme::css`).
+The bars take the start screen's colour for the phone's mode, set again on each change (`MainActivity.paintBars`): the
+window keeps the background it opened with.
 
 Android can still destroy the activity without a configuration change: swiped away in Recents, low memory, or
 Developer options' "Don't keep activities". tao 0.34 can't outlive its activity: once `WryActivity.onDestroy` tears

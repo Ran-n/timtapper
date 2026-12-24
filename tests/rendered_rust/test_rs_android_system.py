@@ -9,13 +9,16 @@ log file, and the app removed from Recents.
 The cases of the Python app's tests/android/ that concern the activity.
 """
 
+import io
 import re
 import time
 
 import pytest
+from PIL import Image
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from rs_checks import css_var
+from start_screen import DARK, LIGHT  # packaging/android, put on the path by conftest.py
 
 pytestmark = pytest.mark.regression
 
@@ -129,6 +132,31 @@ def test_switching_androids_dark_mode_keeps_the_app_running_and_followed(shown):
         shown.phone.shell("cmd", "uimode", "night", "no")
     assert shown.phone.shell("pidof", package).strip() == pid, "the app was restarted: it had died"
     assert shown.phone.run("logcat", "-d", "-b", "crash", check=False).strip() == "", "the app crashed"
+
+
+def strip_colours(phone) -> list[str]:
+    """The colour most of the status bar's strip has, then the navigation bar's."""
+    shot = Image.open(io.BytesIO(phone.run("exec-out", "screencap", "-p", binary=True))).convert("RGB")
+    top, bottom = phone.bars()
+    strips = (shot.crop((0, 0, shot.width, top)), shot.crop((0, shot.height - bottom, shot.width, shot.height)))
+    return ["#{:02x}{:02x}{:02x}".format(*max(s.getcolors(s.width * s.height))[1]) for s in strips]
+
+
+def test_the_bars_take_the_apps_colour_and_follow_the_phones_dark_mode(shown):
+    """The bars were grey and black before Android 15, and from 15 they stayed light when the phone went dark with
+    the app open, with white icons nobody could read on them."""
+    if shown.name != "android":
+        pytest.skip("Android's bars")
+    shown.show("/events", mode="system")
+    try:
+        for night, colour in (("no", LIGHT), ("yes", DARK), ("no", LIGHT)):
+            shown.phone.shell("cmd", "uimode", "night", night)
+            deadline = time.monotonic() + 15
+            while (seen := strip_colours(shown.phone)) != [colour] * 2 and time.monotonic() < deadline:
+                time.sleep(0.5)
+            assert seen == [colour] * 2, f"night mode {night}: the bars are {seen}"
+    finally:
+        shown.phone.shell("cmd", "uimode", "night", "no")
 
 
 def test_a_new_system_theme_keeps_the_app_running(shown):
