@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.778359
-Revised: 2026/12/23 16:28:36.838507
+Revised: 2026/12/25 00:04:32.072681
 
 The driven web build, served from this machine under /timtapper (as the published site), in headless Chromium.
 """
@@ -46,7 +46,7 @@ class WebTarget(Target):
 
     def __init__(self, playwright) -> None:
         if not (PUBLIC / "index.html").exists():
-            raise DriverError(f"{PUBLIC} is missing: run python tests/rendered_rust/build_driven.py web")
+            raise DriverError(f"{PUBLIC} is missing: run uv run python tests/rendered_rust/build_driven.py web")
         handler = functools.partial(Handler, directory=str(PUBLIC))
         self.server = Server(("127.0.0.1", 0), handler)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)

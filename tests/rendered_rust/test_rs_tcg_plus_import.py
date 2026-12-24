@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/23 09:10:00.000000
-Revised: 2026/12/23 06:28:23.696989
+Revised: 2026/12/25 00:18:17.470801
 
 Bandai TCG+ imports and the kept list as rendered (TODO 34, 35, 36, 45, 57), against the fake: a listing refused for the
 run's own stop points at the run instead of going blank; an imported event keeps its set, which the Events filter
@@ -70,7 +70,15 @@ def test_an_imported_event_keeps_its_set_and_the_events_filter_offers_it(tcg, tm
     check(tcg, "events-set-filter-dark", tmp_path)
 
 
-def test_a_long_opponent_name_leads_the_round_and_is_cut_not_wrapped(tcg, fake, tmp_path):
+def show_first_round(tcg) -> None:
+    """Puts round 1 in the middle of the window, once the page has settled: opening the event or resizing the window
+    moves the scroll by itself, and the picture then depended on which came last."""
+    tcg.settle()
+    tcg.page.locator("[data-testid=round-1]").evaluate("round => round.scrollIntoView({block: 'center'})")
+    tcg.settle()
+
+
+def test_a_long_opponent_name_leads_the_round_and_wraps_whole(tcg, fake, tmp_path):
     body = fixture_json("history_swiss.json")
     body = json.loads(json.dumps(body).replace("Player B", LONG_NAME))
     fake.answer_with(f"/api/user/event/{PLAYED}/history", body)
@@ -79,11 +87,11 @@ def test_a_long_opponent_name_leads_the_round_and_is_cut_not_wrapped(tcg, fake, 
     open_list(tcg)
     import_row(tcg, PLAYED)
     open_event(tcg)
-    tcg.page.locator("[data-testid=round-1]").scroll_into_view_if_needed()
+    show_first_round(tcg)
     assert LONG_NAME in tcg.page.locator("[data-testid=round-1] [data-testid=opponent-name]").first.inner_text()
     check(tcg, "tcg-plus-event-long-name-dark", tmp_path)
     tcg.resize(360)
-    tcg.settle()
+    show_first_round(tcg)
     check(tcg, "tcg-plus-event-long-name-dark-narrow", tmp_path)
 
 

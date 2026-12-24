@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:10:00.000000
-Revised: 2026/12/23 15:42:06.973224
+Revised: 2026/12/25 00:04:32.324027
 
 Bandai TCG+ as rendered (TODO 46), against a local fake of TCG+ (fake_tcg_plus.py), never the real site: the From
 TCG+ list (imported or not, the kept list offline), one event imported with its TCG+ tags, rounds and standings, a run
@@ -11,6 +11,7 @@ sign-out are in test_rs_tcg_plus_account.py; the live notices in test_rs_tcg_plu
 """
 
 import pytest
+from fake_tcg_plus_answers import default_answer
 from playwright.sync_api import expect
 from tcg_plus_support import (
     BLOCKED,
@@ -57,6 +58,33 @@ def test_importing_one_event_gives_its_rounds_tags_and_standings(tcg, tmp_path):
     tcg.page.wait_for_selector("[data-testid=standings-table]")
     tcg.tap("standings-all")
     check(tcg, "tcg-plus-event-standings-dark", tmp_path)
+
+
+def test_a_tap_on_a_round_shows_its_standings_at_once(tcg, fake):
+    # imported with the table after round 3, then refreshed with the one after the last round: two tables are kept
+    path = f"/api/user/event/{PLAYED}/standing"
+    earlier = default_answer(path, {})
+    earlier["success"]["event"]["round_no"] = 3
+    fake.answer_with(path, earlier)
+    fake.start_on(PLAYED, f"{tcg.today()} 10:00:00")
+    tcg.show("/settings")
+    sign_in(tcg)
+    open_list(tcg)
+    import_row(tcg, PLAYED)
+    del fake.overrides[path]
+    read = fake.calls.count(path)
+    row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-refresh]").click()
+    wait_for_count(lambda: fake.calls.count(path), read + 1)
+    row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-open]").click()
+    tcg.wait_state(lambda s: s["screen"].startswith("/event/"))
+    tcg.page.locator("[data-testid=standings-toggle]").click()
+    table = tcg.page.locator("[data-testid=standings-table]")
+    third = tcg.page.locator("[data-testid=standings-round-3]")
+    expect(third).to_have_attribute("aria-current", "false")
+    expect(table).not_to_have_attribute("data-round", "3")
+    third.click()
+    expect(table).to_have_attribute("data-round", "3")
+    expect(third).to_have_attribute("aria-current", "true")
 
 
 def test_a_single_import_keeps_the_list_and_makes_no_second_listing(tcg, fake, tmp_path):

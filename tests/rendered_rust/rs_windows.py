@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.805668
-Revised: 2026/12/23 15:22:17.962652
+Revised: 2026/12/25 00:04:32.172620
 
 The driven Windows build in its cloaked WebView2 window, driven through WebView2's debugging port.
 """
@@ -15,7 +15,7 @@ import urllib.request
 from pathlib import Path
 
 from rs_targets import BOOT_TIMEOUT, DX_OUT, DriverError, Target, closed_proxy, free_port
-from rs_win_dialog import open_file
+from rs_win_dialog import open_file, skip_if_dialogs_are_replaced
 
 EXE = DX_OUT / "windows" / "app" / "timtapper.exe"
 # every proxy setting a library might read, upper and lower case: the driven build's requests go to a closed port
@@ -52,7 +52,7 @@ class WindowsTarget(Target):
 
     def __init__(self, playwright, scratch: Path, shown: bool = False) -> None:
         if not EXE.exists():
-            raise DriverError(f"{EXE} is missing: run python tests/rendered_rust/build_driven.py windows")
+            raise DriverError(f"{EXE} is missing: run uv run python tests/rendered_rust/build_driven.py windows")
         self.playwright = playwright
         self.shown = shown
         self.data = scratch_folder()
@@ -131,6 +131,7 @@ class WindowsTarget(Target):
 
     def pick_file(self, testid: str, name: str, data: bytes) -> None:
         """Through Windows' open dialog, answered with window messages (rs_win_dialog)."""
+        skip_if_dialogs_are_replaced()
         picked = self.data / name
         picked.write_bytes(data)
         self.page.locator(f"[data-testid={testid}]").click(no_wait_after=True)

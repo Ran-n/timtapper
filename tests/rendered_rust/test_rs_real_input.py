@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.916247
-Revised: 2026/12/13 14:15:01.556772
+Revised: 2026/12/25 00:04:32.276561
 
 The opt-in `desktop_real` group: what only real input proves, on Windows. The app's window is shown
 (TIMTAPPER_SHOW_TEST_WINDOW=1) and the system's own mouse and keyboard (SendInput) click and type into it, so
@@ -16,7 +16,7 @@ from ctypes import wintypes
 
 import pytest
 
-from rs_win_dialog import close_dialog
+from rs_win_dialog import close_dialog, skip_if_dialogs_are_replaced
 
 pytestmark = [pytest.mark.desktop_real]
 
@@ -137,6 +137,7 @@ def test_real_typing_reaches_the_search(visible_app):
 
 
 def test_share_opens_the_save_dialog(visible_app):
+    skip_if_dialogs_are_replaced()
     visible_app.call("reset")
     newest = visible_app.wait_state(lambda s: s["screen"] == "/events")["events"][0]["id"]
     visible_app.go(f"/event/{newest}")

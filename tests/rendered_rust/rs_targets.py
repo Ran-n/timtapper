@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.832787
-Revised: 2026/12/23 17:14:37.693864
+Revised: 2026/12/25 00:04:32.030783
 
 The Rust app on each platform it ships to, behind one interface, so every rendered case runs on all of them:
 
@@ -13,7 +13,7 @@ The Rust app on each platform it ships to, behind one interface, so every render
 All three are driven the same way: Playwright over the Chrome DevTools Protocol. Input is posted to the page (never
 the person's mouse or keyboard); state comes from the app's test driver (`window.timtapperDriver`, the
 `#timtapper-state` element), never from pixels; captures are the page's own. Build the driven apps first with
-`python tests/rendered_rust/build_driven.py`.
+`uv run python tests/rendered_rust/build_driven.py`.
 """
 
 import io

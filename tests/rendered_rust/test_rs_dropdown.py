@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/22 19:49:22.909416
-Revised: 2026/12/23 16:28:37.120015
+Revised: 2026/12/25 00:04:32.226860
 
 The app's own dropdowns (dropdown.rs), tapped and typed as a person does: the list opens in the app, a pick or
 an outside tap closes it, the keys move and pick, and no screen draws a native select. The leader filter opens the
@@ -62,6 +62,39 @@ def test_escape_and_an_outside_tap_close_without_a_change(shown):
     # tab bar sit above the scrim, and the champion's tap is his own, so those are not outside)
     shown.page.mouse.click(2, shown.page.evaluate("window.innerHeight") // 2)  # a phone sets no viewport size
     expect(field(shown, "filter-type")).to_have_attribute("aria-expanded", "false")
+    assert field(shown, "filter-type").inner_text() == before
+
+
+def test_escape_in_a_list_of_the_leader_picker_closes_the_list_alone(shown):
+    open_filters(shown)
+    field(shown, "filter-leader").click()
+    picker = shown.page.locator("[data-testid=leader-picker]")
+    inner = picker.locator("[data-testid=set-filter]")
+    inner.click()
+    expect(inner).to_have_attribute("aria-expanded", "true")
+    shown.page.keyboard.press("Escape")
+    expect(inner).to_have_attribute("aria-expanded", "false")
+    expect(picker).to_be_visible()
+    shown.page.keyboard.press("Escape")
+    expect(picker).to_have_count(0)
+
+
+def test_tab_closes_the_list_and_moves_on(shown):
+    open_filters(shown)
+    before = field(shown, "filter-type").inner_text()
+    field(shown, "filter-type").click()
+    shown.page.keyboard.press("Tab")
+    expect(field(shown, "filter-type")).to_have_attribute("aria-expanded", "false")
+    expect(field(shown, "filter-type")).not_to_be_focused()
+    assert field(shown, "filter-type").inner_text() == before
+
+
+def test_a_shortcut_changes_no_choice(shown):
+    open_filters(shown)
+    before = field(shown, "filter-type").inner_text()
+    field(shown, "filter-type").focus()
+    shown.page.keyboard.press("Control+l")
+    shown.settle()
     assert field(shown, "filter-type").inner_text() == before
 
 

@@ -2,11 +2,12 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:47:34.487487
-Revised: 2026/12/10 22:36:44.045116
+Revised: 2026/12/25 00:04:32.118496
 
 A Windows file dialog of the driven app, answered with window messages: found among the app's windows, cloaked at
 once (it never shows on the person's screen), its file name set and Open pressed, all by posted or sent messages,
-never the person's mouse or keyboard.
+never the person's mouse or keyboard. A file manager can put its own window in place of Windows' dialogs
+(RustyFiles does): nothing here can hide or answer that one, so a test that would open it skips first.
 """
 
 import ctypes
@@ -14,9 +15,13 @@ import sys
 import time
 from ctypes import wintypes
 
+import pytest
+
 # Windows only; elsewhere (the Linux CI) the module still imports, so the suites that use it are collected and
 # deselected by their markers
 if sys.platform == "win32":
+    import winreg
+
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     dwmapi = ctypes.WinDLL("dwmapi")
 
@@ -25,6 +30,21 @@ FILE_NAME_BOX = 0x047C  # the file name combo box's control id (cmb13) in the co
 WM_SETTEXT, WM_COMMAND, WM_CLOSE = 0x000C, 0x0111, 0x0010
 IDOK = 1
 DWMWA_CLOAK = 13
+
+
+# Windows' open and save dialogs, whose entry under the user's own classes comes before Windows' own
+FILE_DIALOGS = ("{DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7}", "{C0B4E2F3-BA21-4773-8DBA-335EC946EB8B}")
+
+
+def skip_if_dialogs_are_replaced() -> None:
+    """Skips the test where another program answers for Windows' file dialogs: its window would show on the person's
+    screen and stay there."""
+    for dialog in FILE_DIALOGS:
+        try:
+            program = winreg.QueryValue(winreg.HKEY_CURRENT_USER, rf"Software\Classes\CLSID\{dialog}\InprocServer32")
+        except FileNotFoundError:
+            continue
+        pytest.skip(f"another program replaces Windows' file dialogs here: {program}")
 
 
 def dialogs_of(pid: int) -> list[int]:
@@ -46,8 +66,8 @@ def dialogs_of(pid: int) -> list[int]:
     return found
 
 
-def dialog_of(pid: int, timeout: float = 10.0) -> int:
-    """The dialog box `pid` opens, cloaked as soon as it is found."""
+def dialog_of(pid: int, timeout: float = 60.0) -> int:
+    """The dialog box `pid` opens, cloaked as soon as it is found (Windows takes over 10 s on a busy PC)."""
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         found = dialogs_of(pid)

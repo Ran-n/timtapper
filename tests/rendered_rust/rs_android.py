@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.750907
-Revised: 2026/12/24 10:49:10.567342
+Revised: 2026/12/25 00:04:31.984151
 
 The driven APK (`com.breren.timtapper.driven`) on an Android emulator, driven through its WebView's developer tools
 socket, forwarded by adb. tests/rendered_rust/android_phone.py boots the emulator headless when none runs; everything
@@ -53,7 +53,7 @@ class AndroidTarget(Target):
         from android_phone import Phone
 
         if not APK.exists():
-            raise DriverError(f"{APK} is missing: run python tests/rendered_rust/build_driven.py android")
+            raise DriverError(f"{APK} is missing: run uv run python tests/rendered_rust/build_driven.py android")
         self.phone = Phone(scratch / "emulator.log")
         self.scratch = scratch
         self.pushed: list[str] = []  # files put in the phone's Downloads, removed in quit()
