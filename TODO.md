@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/24 10:50:05.907751
++ Revised: 	2026/12/24 11:26:30.673286
 -->
 
 # TODO
@@ -12,14 +12,13 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **3** | **2** |
+| **2** | **2** |
 
 Next item number: 62
 
 ## Index
 
 - [25. Rust build: Windows, updater and CI](#25-rust-build-windows-updater-and-ci)
-- [27. Register the app with Google's Android developer verification](#27-register-the-app-with-googles-android-developer-verification)
 - [31. Check the TCG+ live follow-up at a real event](#31-check-the-tcg-live-follow-up-at-a-real-event)
 
 ## Adding an item
@@ -169,7 +168,7 @@ installer (also over the Python 1.5.0 one), the end-to-end self-update on Window
 signed from the plain `~/.release-keys/timtapper-release-signing.key` (the user's choice on 2026-12-10). Open:
 - **Key custody:** both key files are still plain in `~/.release-keys`, with a copy in a hand-over folder outside the repo, waiting for the user to save them in KeePass; then the signing key is GPG-encrypted to the
   CONTRIBUTORS fingerprint, the BLAKE3 round trip checked, and both plain files and the hand-over copies shredded
-  (`shred -u -z -n 3`). Nothing is deleted before the user says both are saved.
+  (`shred -u -z -n 3`). Nothing is deleted before the user says both are saved (asked on 2026-12-24: not yet).
 - **GitLab:** no pipeline since 2026-12-23 (the free minutes kept running out); its releases are made by hand
   (`docs/development.md`, "Releases") and its copy of the site no longer updates.
 GitHub's `ci` and `release` workflows passed on the trial branch and drafted the 2.0.0 release from its tag (the
@@ -190,44 +189,6 @@ build attestation failed twice on Sigstore's transparency log, a 500, and passed
       and UTF-16, after `release_env.scrub`).
 
 ---
-
-## 27. Register the app with Google's Android developer verification
-
-**Why:** the user saw Play Protect's "may be harmful" / scan prompts installing the APK (2026-12-13). The APK asks
-only `INTERNET` and `REQUEST_INSTALL_PACKAGES`, none of the permissions that make Play Protect block an install
-(https://developers.google.com/android/play-protect/warning-dev-guidance); the prompts are the "unknown app" ones,
-which appeals don't remove. Some releases are blocked outright all the same ("Harmful app blocked": 2.2.0 on
-2026-12-14, 2.5.1 on 2026-12-21, on the user's own phone). The target SDK part is done (API 36 since 2.2.0, `packaging/android/sdk_level.py`).
-Google's Android developer verification (Play Console › Android developer verification; register the package name
-with the signing key's certificate, https://support.google.com/googleplay/android-developer/answer/16761053) ties
-sideloaded apps to a verified developer.
-**Goal:** the user decides whether to register `com.breren.timtapper`; if yes, it is registered under their verified
-identity.
-
-### Decision and facts (2026-12-22)
-- The user chose to register ("Yes, guide me later").
-- Release signing certificate (`apksigner verify --print-certs dist/timtapper-2.6.0-universal.apk`): DN `CN="Ran#",
-  O=Breren`, SHA-256 `d2a29d8e18dd95808f1e5f0b4d31de2b2a8bf130361be47cf1b75c9dbf67fd6d`.
-- Official steps (Android Developer Console, https://developer.android.com/developer-verification/guides/android-developer-console;
-  package names, https://support.google.com/android-developer-console/answer/16640821):
-  1. Complete the developer identity verification; package registration stays blocked until every step is done.
-  2. Packages › **Register package name**: `com.breren.timtapper`, friendly name "Timtapper".
-  3. Choose the signing key: the SHA-256 above. An already-installed package lists its eligible keys.
-  4. For an existing package, prove ownership: the console gives a snippet for a file `adi-registration.properties` in
-     the app's assets. Build and sign a release APK with it (with the same key) and upload that APK only for the
-     check; it is not distributed.
-  5. Status: In review, then Registered (e-mail). Since September 2026, certified devices install only apps
-     registered to a verified developer.
-
-### Implementation
-1. The user does steps 1–3 in the console and passes on the snippet of step 4.
-2. Add `adi-registration.properties` to the Android assets (`packaging/android/activity.py` copies assets; check where
-   dx's Gradle project takes them), build a signed release APK (`packaging/android/build.py`), and give it to the user
-   to upload. Keep the file in the repo only if the console says it must stay; otherwise remove it after.
-3. When the status is Registered, record the date in `docs/development.md` ("Play Protect").
-
-### Done when
-- [ ] The user decided, and if yes the package is registered.
 
 ## 31. Check the TCG+ live follow-up at a real event
 
@@ -257,7 +218,7 @@ assumption above is confirmed or fixed.
 - An event was followed since 2.6.0, but nothing could be read from it: the phone at hand (a Redmi Note 8 Pro) hasn't the
   app, and Windows had no log. A release keeps its log in its private folder, out of adb's reach, and `logcat` holds
   hours at most, so step 2 needs the phone that ran the event, on the same day. Step 3 can still be done from a backup
-  exported on that phone (Settings › Data): it holds the stored rounds and standings.
+  exported on that phone (Settings › Export backup): it holds the stored rounds and standings.
 
 ### Tests
 - A regression test per finding, from the anonymised recorded answer.

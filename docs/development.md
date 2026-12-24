@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/24 10:50:05.935224
++ Revised: 	2026/12/24 11:26:30.699607
 -->
 
 # Development guide
@@ -551,7 +551,21 @@ app's daily leader check would otherwise ask optcgapi.com and Limitless TCG from
 libraries twice for each ABI: the APKs' know their ABI, so the updater fetches that APK, and the bundle's have the target
 `android-aab`, which has no file to update from (`Target::update_asset`): no check, no schedule, no banner, and Settings ›
 Updates says that Google Play updates the app. The bundle's manifest also goes without `REQUEST_INSTALL_PACKAGES`, which
-every APK keeps; the build reads the merged manifest of each file and stops before signing one that is wrong.
+every APK keeps; the build reads the merged manifest of each file and stops before signing one that is wrong. The
+`.aab` of 2.7.0 and older has the updater and the permission: never upload one of those to Google Play.
+
+To try the bundle on an emulator, take `bundletool-all-<v>.jar` from https://github.com/google/bundletool/releases (the
+jar in Gradle's cache lacks its dependencies) and the bundle of a trial build
+(`uv run python packaging/android/build.py 0.0.1 --unsigned`; it writes to `dist/`, so delete `dist/timtapper-0.0.1*` after):
+
+```sh
+java -jar bundletool-all-<v>.jar dump manifest --bundle dist/timtapper-0.0.1.aab            # no REQUEST_INSTALL_PACKAGES
+java -jar bundletool-all-<v>.jar build-apks --bundle dist/timtapper-0.0.1.aab --output play.apks --mode universal
+unzip play.apks universal.apk && adb -s emulator-<port> install universal.apk               # signed with the debug key
+```
+
+Offline, an APK's log shows its first update check failing a minute after the start (`timtapper.update: a source couldn't be
+checked`); the bundle's app logs none (checked 2026-12-24 on Android 16).
 
 Both build scripts give release builds `TIMTAPPER_RELEASE_TARGET` (so the app's updater knows which file is its own;
 a build without it is a build from source and never offers updates) and `release_env`'s path remaps, refuse an
@@ -654,7 +668,9 @@ key=~/.release-keys/timtapper-release-signing.key       # with the .gpg: `gpg --
 cat $key | cargo run -q --release -p timtapper-sign -- sign - $(ls dist/timtapper-X.Y.Z-* | grep -Ev '\.(b3|minisig)$')
 # 3. Android: built, signed with the upload key, checksummed and signed with the release key. Never beside another
 #    Gradle build (test_self_update_android.py builds APKs too): the second stops the first's daemon (2.6.0, "Gradle build
-#    daemon has been stopped: stop command received")
+#    daemon has been stopped: stop command received"), another project's on the same Gradle version included: then set
+#    GRADLE_USER_HOME to a folder of its own for this build. It compiles six libraries (each ABI for the APKs and for the
+#    Google Play bundle): 46 minutes on 2026-12-24, with other builds running and CARGO_BUILD_JOBS=6
 uv run python packaging/android/build.py
 # 4. everything checked against the built-in keys
 cargo run -q --release -p timtapper-sign -- verify $(ls dist/timtapper-X.Y.Z-* dist/timtapper-X.Y.Z.aab* | grep -Ev '\.(b3|minisig)$')
@@ -677,11 +693,22 @@ as it was, and nothing is pushed to it.
 If Play Protect blocks a release as harmful (2.2.0's APK showed "Harmful app blocked" on 2026-12-14, same key, file
 and permissions as 2.1.0; 2.5.1's universal APK did on 2026-12-21, opened from the phone's Downloads, with only "Got
 it" to tap before "More details"), appeal it with "File a Play Protect appeal" on
-https://developers.google.com/android/play-protect/warning-dev-guidance; registering with Android developer
-verification (TODO 27) is the lasting fix. Since 2.3.0 the app installs its updates through a PackageInstaller
+https://developers.google.com/android/play-protect/warning-dev-guidance; the package has been registered with
+Android developer verification since 2026-12-24 (below), which is meant to be the lasting fix. Since 2.3.0 the app installs its updates through a PackageInstaller
 session (`packaging/android/UpdateInstaller.kt`), the API Android gives an app to update itself; 2.2.0 and older
 still hand theirs to Android like a downloaded file (`ACTION_VIEW`), so their update to 2.3.0 may still be blocked
 (install it from the release page then; their code can't be changed after the fact).
+
+**Android developer verification** ties the package name and its signing key to a verified developer; certified phones ask
+for it in some countries already, and everywhere from 2027 (the Play Console's own words). It is managed in the Play
+Console, Manage account › Android developer verification; the separate Android Developer Console is only for developers
+with no Play account. `com.breren.timtapper` was registered there on 2026-12-24, minutes after it was sent, with the
+upload key's certificate: SHA-256 `d2a29d8e18dd95808f1e5f0b4d31de2b2a8bf130361be47cf1b75c9dbf67fd6d` (`apksigner verify
+--print-certs` on any release APK). To prove the key, Google takes a tiny APK that is never distributed: a manifest with
+only the package name, a label and `android:hasCode="false"`, and `assets/adi-registration.properties` holding the text the
+page shows (it identifies the account, so it stays out of this repository). `aapt2 link` makes it (`-A` names the assets
+folder), and `signing.py`'s `sign_apk` signs it with the upload key. Any other key an APK is signed with has to be added on
+the same page, such as the one Google Play signs with once the app is there.
 
 Rust's standard library has no file locks on Android (`File::try_lock` answers `Unsupported`), so 2.4.0 and 2.5.0,
 which required the download's lock, fail every Android update with "the file couldn't be saved"; since 2.5.1 a
@@ -889,8 +916,13 @@ the same process would start the app's `main` again (tao's `create`, a SIGABRT).
   opened again, left on its start screen for good.
 - An activity that finds its process used (the app opened again within those seconds, or a destroyed activity shown
   again) runs no app. Once the activity that did is destroyed and the work stopped (1.5 s at most: a process ended with a
-  removed activity still in it brings back the timeout above), it opens `ReopenActivity.kt`, in a process of its own (`:reopen`): it ends the used process, waits
-  until it is gone, and opens the app as its icon does, in a new one.
+  removed activity still in it brings back the timeout above), it opens `ReopenActivity.kt`, in a process of its own
+  (`:reopen`): it ends the used process, waits until it is gone, and opens the app as its icon does, in a new one.
+
+Checked on 2026-12-24 on Android 11, 14 and 16 emulators: 21 or more tries on each, 0 to 1.3 s after the removal (up to
+3.8 s on Android 11, around the old process's own end), all opened with an empty crash log. `Destroy timeout of
+remove-task` can still show in the log when the app is opened again at once on a slow phone: Android then spares the
+old process, which already holds the new activity, so it does no harm.
 
 The app then starts fresh on the tab last shown (saved on every tab change, `prefs::TAB`); an open event's screen is
 not reopened. `tests/rendered_rust/test_rs_android_system.py` removes the app's task as Recents does: one case checks

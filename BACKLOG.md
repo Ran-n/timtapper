@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 12:22:48.510256
-+ Revised: 	2026/12/24 10:51:11.926738
++ Revised: 	2026/12/24 11:26:30.726196
 -->
 
 # Backlog
@@ -13,7 +13,7 @@ against the code as it is then.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **3** | **2** |
+| **2** | **2** |
 
 Next backlog number: 3
 
@@ -67,6 +67,9 @@ takes about 30 minutes, about 10 of them compiling `dioxus-cli` from source (`ca
   took about an hour) are the fast case.
 - Cache the installed `dx` and `b3sum` in the release job (keyed on `$DX`/`$B3SUM`, e.g. `actions/cache` on
   `~/.cargo/bin/dx.exe`), or download a prebuilt `dx` release binary with its checksum.
+- Since the Google Play bundle has libraries of its own (2026-12-24), `packaging/android/build.py` compiles six instead of
+  three: 46 minutes on a busy PC. The second build of each ABI recompiles what depends on `TIMTAPPER_RELEASE_TARGET`,
+  the updater and up.
 - Run the slow Android rendered suite only on what changed between passes, and in full once on the final code (the
   global "tests once at the end" rule); 2.4.0's final phone round was skipped by the user's choice.
 
