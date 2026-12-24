@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 15:46:43.072386
-+ Revised: 	2026/12/16 00:34:30.941913
++ Revised: 	2026/12/25 00:04:28.536004
 */
 
-//! The elevated helper's failure report: written beside the download the app made, where the app reads it into its
-//! own log. The helper runs as an administrator, so it writes only a new file there: an entry already at that name (a
-//! file, a link, a junction) is never written through, and a download in a folder that is a link or a junction is
-//! refused. The folder is checked through a handle that is held until the report is written (see [`pin_folder`]), so
-//! nobody can swap the folder for a junction between the check and the write.
+//! The elevated helper's failure report: written beside the program, where the app reads it into its own log. Only an
+//! administrator can write there, so nobody can lead the write elsewhere; the download folder is the person's, and any
+//! program of theirs could turn it into a link. The helper still creates only a new file, never through an entry
+//! already at that name, in a folder held while it writes (see [`pin_folder`]), for a program kept somewhere else. The
+//! app can't delete the report there: the next helper does, and so does the uninstaller.
 
 use std::fs::{File, OpenOptions};
 use std::io::{self, Write};
@@ -16,39 +16,52 @@ use std::path::{Path, PathBuf};
 
 use crate::download::PREFIX;
 
-use super::pinned::{is_reparse_point, pin_folder};
+use super::pinned::pin_folder;
 
-/// Reports why the helper failed: beside the download, when its arguments name one the app made; otherwise only to
-/// the helper's error output, which is the console of a run by hand.
+/// What a report's name adds to its download's.
+const SUFFIX: &str = ".helper.txt";
+
+/// Reports why the helper failed: beside this program, when its arguments name a download the app made; otherwise only
+/// to the helper's error output, which is the console of a run by hand.
 pub(super) fn report_failure(args: &[String], text: &str) {
-    if let Some(report) = report_path_for(args) {
+    let report = std::env::current_exe()
+        .ok()
+        .and_then(|me| report_path(&me, Path::new(args.get(1)?)));
+    if let Some(report) = report {
         write_report(&report, text);
     } else {
         tracing::error!(target: "timtapper::update", text, "no download the app made: no report is written");
     }
 }
 
-/// Where the helper's report goes: `<download>.helper.txt`, but only for a download the app made (its name starts with
-/// [`PREFIX`]) that is a plain file. The helper runs as an administrator, so it writes nothing wherever its arguments
-/// point.
-fn report_path_for(args: &[String]) -> Option<PathBuf> {
-    let download = Path::new(args.get(1)?);
-    let made_by_app = download
-        .file_name()
-        .is_some_and(|name| name.to_string_lossy().starts_with(PREFIX));
-    (made_by_app && is_plain_file(download)).then(|| report_path(download))
+/// The report on `download` beside the program `exe`: `<download's name>.helper.txt`, only for a name the app gives its
+/// downloads ([`PREFIX`]).
+pub(super) fn report_path(exe: &Path, download: &Path) -> Option<PathBuf> {
+    let name = download.file_name()?.to_str().filter(|name| name.starts_with(PREFIX))?;
+    Some(exe.with_file_name(format!("{name}{SUFFIX}")))
 }
 
-/// `<download>.helper.txt`: the report beside the download.
-pub(super) fn report_path(download: &Path) -> PathBuf {
-    let mut name = download.as_os_str().to_owned();
-    name.push(".helper.txt");
-    PathBuf::from(name)
+/// Deletes the reports earlier runs left beside this program, so the one the app reads is this run's. Failures are
+/// logged (to the helper's error output); a report already there is then never written over.
+pub(super) fn clear_reports() {
+    let cleared = std::env::current_exe().and_then(|me| clear_reports_beside(&me));
+    if let Err(err) = cleared {
+        tracing::warn!(target: "timtapper::update", %err, "an earlier helper report wasn't removed");
+    }
 }
 
-/// Whether `path` is a file, as itself: a link or a junction that names one is not.
-fn is_plain_file(path: &Path) -> bool {
-    std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_file() && !is_reparse_point(&meta))
+fn clear_reports_beside(exe: &Path) -> io::Result<()> {
+    let folder = exe
+        .parent()
+        .ok_or_else(|| io::Error::other("the program has no folder"))?;
+    for entry in std::fs::read_dir(folder)? {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with(PREFIX) && name.ends_with(SUFFIX) {
+            std::fs::remove_file(entry.path())?;
+        }
+    }
+    Ok(())
 }
 
 /// Writes the report `report` with `text`. Its folder is pinned while the report is created and written. Failures are
@@ -82,36 +95,22 @@ fn create_report(report: &Path) -> io::Result<File> {
         .open(report)
 }
 
-/// The helper's report, if it left one, logged in the app's own log and deleted whether or not it could be read, so
-/// it never blocks the next one. Returns whether there was one.
-pub(super) fn log_report(download: &Path) -> bool {
-    let report = report_path(download);
-    let bytes = match std::fs::read(&report) {
-        Ok(bytes) => bytes,
-        Err(err) if err.kind() == io::ErrorKind::NotFound => return false,
+/// The report the helper `exe` left on `download`, if any, logged in the app's own log. Returns whether there was one.
+pub(super) fn log_report(exe: &Path, download: &Path) -> bool {
+    let Some(report) = report_path(exe, download) else {
+        return false;
+    };
+    match std::fs::read(&report) {
+        Ok(bytes) => {
+            let text = String::from_utf8_lossy(&bytes);
+            tracing::warn!(target: "timtapper::update", helper = %text.trim(), "the elevated helper reported");
+            true
+        }
+        Err(err) if err.kind() == io::ErrorKind::NotFound => false,
         Err(err) => {
             tracing::warn!(target: "timtapper::update", %err, "the helper's report couldn't be read");
-            Vec::new()
+            true
         }
-    };
-    if !bytes.is_empty() {
-        let text = String::from_utf8_lossy(&bytes);
-        tracing::warn!(target: "timtapper::update", helper = %text.trim(), "the elevated helper reported");
-    }
-    if let Err(err) = std::fs::remove_file(&report) {
-        tracing::warn!(target: "timtapper::update", %err, "the helper's report wasn't deleted");
-    }
-    true
-}
-
-/// Removes a report a run left behind, before the next helper starts: the app's own file in a folder only it writes
-/// (the helper runs as an administrator and only creates a new one), so a stale one must not block this run's report.
-/// A failure is logged; the helper then reports as it can.
-pub(super) fn clear_stale_report(download: &Path) {
-    match std::fs::remove_file(report_path(download)) {
-        Ok(()) => tracing::warn!(target: "timtapper::update", "a stale helper report was removed"),
-        Err(err) if err.kind() == io::ErrorKind::NotFound => {}
-        Err(err) => tracing::warn!(target: "timtapper::update", %err, "a stale helper report wasn't removed"),
     }
 }
 
@@ -120,55 +119,36 @@ mod tests {
     use std::path::Path;
 
     use super::super::pinned::tests::junction;
-    use super::{PREFIX, clear_stale_report, log_report, pin_folder, report_path, report_path_for, write_report};
+    use super::{PREFIX, clear_reports_beside, log_report, pin_folder, report_path, write_report};
 
-    fn args_naming(download: &Path) -> Vec<String> {
-        vec![
-            "exe".into(),
-            download.display().to_string(),
-            "hash".into(),
-            "1.0.0".into(),
-            "file".into(),
-        ]
+    #[test]
+    fn the_report_goes_beside_the_program_under_the_downloads_name_and_only_for_one_the_app_made() {
+        let exe = Path::new(r"C:\Program Files\Timtapper\timtapper.exe");
+        let made = Path::new(r"C:\Users\x\updates").join(format!("{PREFIX}42-1"));
+        let expected = exe.with_file_name(format!("{PREFIX}42-1.helper.txt"));
+        assert_eq!(report_path(exe, &made), Some(expected));
+        assert_eq!(report_path(exe, Path::new(r"C:\Users\x\notes.txt")), None);
     }
 
     #[test]
-    fn the_helper_reports_only_for_an_existing_download_the_app_made() {
+    fn a_run_clears_the_reports_before_it_and_nothing_else() {
         let dir = tempfile::tempdir().expect("folder");
-        let made = dir.path().join(format!("{PREFIX}42-1"));
-        std::fs::write(&made, b"download").expect("written");
-        assert_eq!(
-            report_path_for(&args_naming(&made)),
-            Some(dir.path().join(format!("{PREFIX}42-1.helper.txt")))
-        );
-        let other = dir.path().join("notes.txt");
-        std::fs::write(&other, b"not ours").expect("written");
-        assert_eq!(
-            report_path_for(&args_naming(&other)),
-            None,
-            "a file the app didn't make"
-        );
-        let missing = dir.path().join(format!("{PREFIX}gone"));
-        assert_eq!(report_path_for(&args_naming(&missing)), None, "no download there");
-        assert_eq!(report_path_for(&[]), None, "no download named");
-    }
-
-    #[test]
-    fn a_folder_named_like_a_download_is_no_download() {
-        let dir = tempfile::tempdir().expect("folder");
-        let protected = dir.path().join("protected.txt");
-        std::fs::write(&protected, b"keep").expect("written");
-        let linked = dir.path().join(format!("{PREFIX}linked"));
-        std::fs::hard_link(&protected, &linked).expect("hard link");
-        // a hard link is a plain file to the file system, so the name check and the file check both still pass here
-        assert!(report_path_for(&args_naming(&linked)).is_some());
-        let folder = dir.path().join(format!("{PREFIX}folder"));
-        std::fs::create_dir(&folder).expect("folder");
-        assert_eq!(
-            report_path_for(&args_naming(&folder)),
-            None,
-            "a folder isn't a download"
-        );
+        let exe = dir.path().join("timtapper.exe");
+        let (first, second) = (Path::new("timtapper-update-9"), Path::new("timtapper-update-10"));
+        let kept = [
+            exe.clone(),
+            dir.path().join("timtapper-update-9"),
+            dir.path().join("my.helper.txt"),
+        ];
+        for file in &kept {
+            std::fs::write(file, b"kept").expect("written");
+        }
+        write_report(&report_path(&exe, first).expect("a report"), "an earlier failure");
+        clear_reports_beside(&exe).expect("cleared");
+        assert!(!log_report(&exe, first), "nothing left to log");
+        write_report(&report_path(&exe, second).expect("a report"), "this run's failure");
+        assert!(log_report(&exe, second));
+        assert!(kept.iter().all(|file| file.exists()));
     }
 
     #[test]
@@ -176,9 +156,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("folder");
         let protected = dir.path().join("protected.txt");
         std::fs::write(&protected, b"keep me").expect("written");
-        let download = dir.path().join(format!("{PREFIX}42-1"));
-        std::fs::write(&download, b"download").expect("written");
-        let report = report_path(&download);
+        let report = dir.path().join(format!("{PREFIX}42-1.helper.txt"));
         std::fs::hard_link(&protected, &report).expect("a hard link where the report goes");
         write_report(&report, "the helper's failure");
         assert_eq!(
@@ -186,40 +164,6 @@ mod tests {
             b"keep me",
             "the linked file is untouched"
         );
-    }
-
-    #[test]
-    fn a_report_that_is_not_utf8_is_still_logged_and_deleted_so_the_next_one_is_written() {
-        let dir = tempfile::tempdir().expect("folder");
-        let download = dir.path().join(format!("{PREFIX}42-2"));
-        std::fs::write(&download, b"download").expect("written");
-        std::fs::write(report_path(&download), [0xff, 0xfe, b'x']).expect("written");
-        assert!(log_report(&download), "a report was there");
-        assert!(!report_path(&download).exists(), "deleted after reading");
-        write_report(&report_path(&download), "the next failure");
-        assert_eq!(
-            std::fs::read(report_path(&download)).expect("read"),
-            b"the next failure",
-            "the next report is written, not refused"
-        );
-    }
-
-    #[test]
-    fn a_stale_report_is_removed_before_the_next_helper_run() {
-        let dir = tempfile::tempdir().expect("folder");
-        let download = dir.path().join(format!("{PREFIX}42-3"));
-        std::fs::write(&download, b"download").expect("written");
-        std::fs::write(report_path(&download), b"left by an earlier run").expect("written");
-        clear_stale_report(&download);
-        assert!(!report_path(&download).exists(), "the stale report is gone");
-        write_report(&report_path(&download), "this run's failure");
-        assert_eq!(
-            std::fs::read(report_path(&download)).expect("read"),
-            b"this run's failure"
-        );
-        clear_stale_report(&download);
-        clear_stale_report(&download);
-        assert!(!log_report(&download), "nothing left to log once cleared");
     }
 
     #[test]

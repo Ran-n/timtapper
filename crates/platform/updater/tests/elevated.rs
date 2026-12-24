@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:16:46.159984
-+ Revised: 	2026/12/15 11:36:57.030537
++ Revised: 	2026/12/25 00:04:28.599130
 */
 
 //! The elevated helper's request checks, run without elevation on a scratch program: it replaces only the program that
@@ -82,6 +82,18 @@ fn the_helper_by_its_arguments_refuses_a_program_that_is_not_its_own_and_says_wh
     ];
     assert_eq!(run_helper(&args), 1, "refused with the failure exit code");
     assert_eq!(std::fs::read(&scratch.exe).expect("program"), OLD);
-    let report = std::fs::read_to_string(format!("{}.helper.txt", scratch.download.display())).expect("reported");
-    assert!(report.contains("isn't the program that runs the helper"), "{report}");
+    // beside the program that ran (this test's), never in the download's folder, which is the person's to turn into a link
+    let name = scratch
+        .download
+        .file_name()
+        .expect("a name")
+        .to_string_lossy()
+        .into_owned();
+    let report = std::env::current_exe()
+        .expect("this test")
+        .with_file_name(format!("{name}.helper.txt"));
+    let text = std::fs::read_to_string(&report).expect("reported");
+    std::fs::remove_file(&report).expect("removed");
+    assert!(!scratch.download.with_file_name(format!("{name}.helper.txt")).exists());
+    assert!(text.contains("isn't the program that runs the helper"), "{text}");
 }

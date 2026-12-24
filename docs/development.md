@@ -606,8 +606,11 @@ state goes back to the offer (`settle` in `updates/work.rs`). A program that was
 start it yourself"; **Restart now** retries the start.
 
 The helper's failures that it survives (a copy it couldn't delete, a deletion Windows refused for the next restart)
-go into the same `<download>.helper.txt` as its failure, and the app logs them; the helper's error output carries the
-same lines on a console. An elevated update that fails with no report at all is logged as such. Its one step that
+go into the same report as its failure, `<download's name>.helper.txt` beside the program, and the app logs them (the
+next helper deletes it, or the uninstaller). The helper writes only in the program's folder, never in the download
+folder: any program of the person's can turn that one into a link after it was checked, and lead an administrator's
+write elsewhere. It reads the download once into memory and writes only bytes it has checked. The helper's error
+output carries the same lines on a console. An elevated update that fails with no report at all is logged as such. Its one step that
 can't be atomic is the program swap (`install/swap.rs`): the program is renamed to `<exe>.old` and the verified copy
 to `<exe>`, two renames, since Windows won't overwrite a running `.exe` in place. A power cut or a killed process
 between them leaves no `timtapper.exe`, with the whole old program in `timtapper.exe.old` and the new one in

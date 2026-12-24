@@ -1,19 +1,20 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:29.024017
-+ Revised: 	2026/12/21 11:38:11.703312
++ Revised: 	2026/12/25 00:04:28.505435
 */
 
 //! Updating an all-users install (a folder this user can't write, such as `C:\Program Files\Timtapper`): the app
 //! runs its own program again with administrator rights, as a helper (`--replace-installed <exe> <download>
 //! <blake3> <version> <file>`, handled in `main` before any window or log). The helper trusts none of its arguments:
 //! it must be the program that runs it, the file must be this target's asset of a newer version, and the release's
-//! signature (written beside the download by the app, `<download>.minisig`) must hold for the copy it makes, by a
+//! signature (written beside the download by the app, `<download>.minisig`) must hold for the bytes it read, by a
 //! built-in key. Only then does it swap the copy in and bring the all-users installed-app record to the new version.
 //! It answers by exit code: 0 done, 1 failed, 2 swapped but the record wasn't updated. It runs before the app's log
 //! is set up (and maybe as another Windows user, with no console), so it writes why it failed, and each failure it
-//! survived, beside the download (`<download>.helper.txt`, see [`report`]); the app reads that into its own log once
-//! the helper is done. Its error output carries the same lines, for a run by hand.
+//! survived, beside the program (`<download's name>.helper.txt`, see [`report`]); the app reads that into its own log
+//! once the helper is done. Nothing is written in the download folder: any program of the person's can turn it into a
+//! link to somewhere else. Its error output carries the same lines, for a run by hand.
 
 mod pinned;
 mod report;
@@ -35,7 +36,8 @@ use crate::registration;
 use crate::signature::minisign::{Signature, Statement};
 use crate::signature::{PublicKey, hashes};
 use crate::target::Asset;
-use report::{clear_stale_report, log_report, report_failure};
+use pinned::is_reparse_point;
+use report::{clear_reports, log_report, report_failure};
 
 /// The helper's argument.
 pub const HELPER_ARG: &str = "--replace-installed";
@@ -92,10 +94,11 @@ impl HelperOutcome {
 /// The helper itself; returns its exit code. `args` are the five after [`HELPER_ARG`].
 ///
 /// Every failure the helper survives (a copy that won't go, a deletion Windows refused) is in its report beside the
-/// download, with the reason it failed, if it did: the helper has no console and no log the app reads, so the report
+/// program, with the reason it failed, if it did: the helper has no console and no log the app reads, so the report
 /// is the one way back. A run that only had notes still exits 0 or 2 and writes them.
 #[must_use]
 pub fn run_helper(args: &[String]) -> i32 {
+    clear_reports();
     // the failures this run survives are collected for its report (`notes` keeps none outside a run)
     notes::start();
     // a panic is a failure like any other: the app must still read why, so it is caught and reported here
@@ -107,7 +110,7 @@ pub fn run_helper(args: &[String]) -> i32 {
     });
     let (code, failure) = match replaced {
         Err(err) => (1, Some(format!("the elevated update failed: {err}"))),
-        Ok(exe) => match register(&exe) {
+        Ok(request) => match register(&request.exe, &request.version) {
             Ok(()) => (0, None),
             Err(err) => (2, Some(format!("updated, but the installed-app record wasn't: {err}"))),
         },
@@ -120,8 +123,8 @@ pub fn run_helper(args: &[String]) -> i32 {
 }
 
 /// The helper's work: the request its arguments name, checked against the built-in keys and this program, and
-/// replaced if it holds. Returns the program's path.
-fn replace_from_args(args: &[String]) -> Result<PathBuf, InstallError> {
+/// replaced if it holds. Returns the request it carried out.
+fn replace_from_args(args: &[String]) -> Result<Request, InstallError> {
     let request = trusted_request(args)?;
     let me = std::env::current_exe().map_err(|e| InstallError(format!("the helper's program is unknown: {e}")))?;
     // compiled-in keys only: the environment, which a user can set for the administrator's copy too, is never read
@@ -132,7 +135,7 @@ fn replace_from_args(args: &[String]) -> Result<PathBuf, InstallError> {
         running: crate::target::VERSION,
     };
     replace_checked(&request, &trust)?;
-    Ok(request.exe)
+    Ok(request)
 }
 
 /// The request from the helper's arguments, with its signature read from `<download>.minisig`.
@@ -161,15 +164,21 @@ fn read_signature(download: &Path) -> Result<String, InstallError> {
     String::from_utf8(bytes).map_err(|e| InstallError(format!("the release's signature isn't text: {e}")))
 }
 
-/// The bytes of `path`, if there are no more than `cap` of them; a longer file is refused without reading on.
+/// The bytes of `path`, a plain file with no more than `cap` of them; a longer one is refused without reading on, and
+/// so is a link, a junction or a folder: the helper may read what the person may not.
 fn read_capped(path: &Path, cap: u64) -> Result<Vec<u8>, InstallError> {
-    let file = File::open(path).map_err(|e| InstallError(format!("the release's signature couldn't be read: {e}")))?;
+    let failed = |e: std::io::Error| InstallError(format!("{} couldn't be read: {e}", path.display()));
+    let meta = std::fs::symlink_metadata(path).map_err(failed)?;
+    if !meta.is_file() || is_reparse_point(&meta) {
+        return Err(InstallError(format!("{} isn't a plain file", path.display())));
+    }
+    let file = File::open(path).map_err(failed)?;
     let mut bytes = Vec::new();
     file.take(cap.saturating_add(1))
         .read_to_end(&mut bytes)
-        .map_err(|e| InstallError(format!("the release's signature couldn't be read: {e}")))?;
+        .map_err(failed)?;
     if u64::try_from(bytes.len()).is_ok_and(|len| len > cap) {
-        return Err(InstallError(format!("the release's signature is over {cap} bytes")));
+        return Err(InstallError(format!("{} is over {cap} bytes", path.display())));
     }
     Ok(bytes)
 }
@@ -232,11 +241,11 @@ fn check_target(request: &Request, trust: &Trust) -> Result<(), InstallError> {
     }
 }
 
-/// Copies the download to `staged` and checks the copy: its BLAKE3 is the app's, and the release's signature holds
-/// for its bytes and for this request's version and file.
+/// Reads the download once, checks those bytes, and only then writes them to `staged`: their BLAKE3 is the app's, and
+/// the release's signature holds for them and for this request's version and file. Nothing unchecked is written beside
+/// the program, where everyone may read it, and a download changed meanwhile changes nothing.
 fn stage_verified(request: &Request, trust: &Trust, staged: &Path) -> Result<(), InstallError> {
-    copy_capped(&request.download, staged, MAX_SIZE)?;
-    let bytes = std::fs::read(staged).map_err(|e| InstallError(format!("couldn't read the copy: {e}")))?;
+    let bytes = read_capped(&request.download, MAX_SIZE)?;
     let digests = hashes::of(&bytes);
     if digests.blake3 != request.blake3.to_ascii_lowercase() {
         return Err(InstallError("the update changed after it was checked".into()));
@@ -252,70 +261,16 @@ fn stage_verified(request: &Request, trust: &Trust, staged: &Path) -> Result<(),
         .map_err(|e| InstallError(e.to_string()))?;
     signature
         .check_file(&key, &digests.blake2b)
-        .map_err(|e| InstallError(e.to_string()))
+        .map_err(|e| InstallError(e.to_string()))?;
+    std::fs::write(staged, &bytes).map_err(|e| InstallError(format!("couldn't copy the update: {e}")))
 }
 
-/// Copies `from` to `to`, reading no more than `cap` bytes of it: a longer file is refused (the copy is then cut
-/// short, and the caller deletes it). The cap is checked on the bytes read, not on a size taken beforehand, since the
-/// download folder is the user's to write.
-fn copy_capped(from: &Path, to: &Path, cap: u64) -> Result<(), InstallError> {
-    let mut source = File::open(from).map_err(|e| InstallError(format!("couldn't copy the update: {e}")))?;
-    let mut target = File::create(to).map_err(|e| InstallError(format!("couldn't copy the update: {e}")))?;
-    let copied = std::io::copy(&mut (&mut source).take(cap.saturating_add(1)), &mut target)
-        .map_err(|e| InstallError(format!("couldn't copy the update: {e}")))?;
-    if copied > cap {
-        return Err(InstallError(format!("the update is over {cap} bytes")));
-    }
-    Ok(())
-}
-
-/// The all-users record brought to the version the new program reports (`--version`).
-fn register(exe: &Path) -> Result<(), String> {
-    let text = version_of(exe)?;
-    let version = text
-        .trim()
-        .strip_prefix("Timtapper ")
-        .and_then(|v| semver::Version::parse(v).ok())
-        .ok_or_else(|| format!("the new program reported {text:?}"))?;
+/// The all-users record brought to `version`, the one the release's signature states: the new program is never run with
+/// administrator rights to ask it.
+fn register(exe: &Path, version: &str) -> Result<(), String> {
+    let version = semver::Version::parse(version).map_err(|e| format!("{version}: {e}"))?;
     let record = registration::windows::all_users();
     registration::update(record.as_ref().map(|r| r as &dyn registration::Record), exe, &version).map(drop)
-}
-
-/// How long the new program has to answer `--version`.
-const VERSION_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
-
-/// What the program at `exe` prints for `--version`; one that doesn't answer in [`VERSION_TIMEOUT`] is stopped.
-fn version_of(exe: &Path) -> Result<String, String> {
-    use std::io::Read;
-    let mut child = std::process::Command::new(exe)
-        .arg("--version")
-        .stdout(std::process::Stdio::piped())
-        .stdin(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .map_err(|e| format!("the new program didn't start: {e}"))?;
-    let deadline = std::time::Instant::now() + VERSION_TIMEOUT;
-    loop {
-        match child.try_wait() {
-            Ok(Some(_)) => break,
-            Ok(None) if std::time::Instant::now() < deadline => {
-                std::thread::sleep(std::time::Duration::from_millis(100));
-            }
-            Ok(None) => {
-                let stopped = child
-                    .kill()
-                    .map_or_else(|err| format!("; it wasn't stopped: {err}"), |()| String::new());
-                return Err(format!("the new program didn't answer --version{stopped}"));
-            }
-            Err(e) => return Err(format!("the new program couldn't be waited for: {e}")),
-        }
-    }
-    let mut text = String::new();
-    if let Some(mut out) = child.stdout.take() {
-        out.read_to_string(&mut text)
-            .map_err(|e| format!("the new program's answer couldn't be read: {e}"))?;
-    }
-    Ok(text)
 }
 
 /// Runs the helper with administrator rights and waits for it. The release's signature is written beside the download
@@ -335,10 +290,11 @@ pub fn elevate(request: &Request) -> Result<HelperOutcome, InstallError> {
         request.version.clone(),
         request.file.clone(),
     ]);
-    clear_stale_report(&request.download);
     let outcome = run_as_admin(&request.exe, &params);
     remove_sidecar(&sidecar);
-    let reported = log_report(&request.download);
+    // a helper that never started, or still runs, has no report of this update to read
+    let ended = matches!(&outcome, Ok(ended) if *ended != HelperOutcome::Declined);
+    let reported = ended && log_report(&request.exe, &request.download);
     if matches!(outcome, Ok(HelperOutcome::Failed)) && !reported {
         tracing::error!(target: "timtapper::update", "the elevated update failed and the helper left no report");
     }

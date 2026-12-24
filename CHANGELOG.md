@@ -25,6 +25,10 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - The GitLab copy of the web version (ran-n.gitlab.io/timtapper) no longer updates. If you use it, export a backup there and import it at timtapper.breren.com.
 - Codeberg: the project no longer publishes there, so the links to it are gone. What is there stays online without updates (the web app at 2.6.0). If you use the web app at ran-n.codeberg.page, export a backup there and import it at timtapper.breren.com.
 
+### Security
+
+- Updating a copy installed for all users: the step with administrator rights writes only in the program's folder, checks the download in memory before writing any of it, and no longer runs the new version to ask its number. Another program of yours could have led one of its writes to a folder of its choosing before, once you had said yes to Windows.
+
 ### Fixed
 
 - A TCG+ event that has only its own title (such as a big organiser's Treasure Cup) is imported and listed with its type and name, not as Other under the organiser's name. Refresh an event imported before to correct it.

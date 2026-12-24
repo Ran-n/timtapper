@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 15:46:43.263006
-+ Revised: 	2026/12/15 15:46:43.263006
++ Revised: 	2026/12/25 00:04:28.568663
 */
 
-//! The caps on what the helper reads: its signature and the download it copies, each refused past its limit.
+//! What the helper reads, its signature and the download: a plain file, refused past its limit.
 
-use super::{copy_capped, read_capped};
+use super::read_capped;
 
 #[test]
 fn a_signature_over_its_cap_is_refused_and_one_at_the_cap_is_read() {
@@ -28,21 +28,12 @@ fn a_missing_signature_is_an_error_not_an_empty_one() {
 }
 
 #[test]
-fn a_download_over_its_cap_is_refused_and_one_at_the_cap_is_copied() {
+fn a_folder_or_a_link_is_not_read() {
     let dir = tempfile::tempdir().expect("folder");
-    let source = dir.path().join("download");
-    std::fs::write(&source, b"12345").expect("written");
-    let too_small = dir.path().join("too-small");
-    assert!(copy_capped(&source, &too_small, 4).is_err(), "over the cap");
-    let fitted = dir.path().join("fitted");
-    assert!(copy_capped(&source, &fitted, 5).is_ok());
-    assert_eq!(std::fs::read(&fitted).expect("copied"), b"12345");
-}
-
-#[test]
-fn a_download_that_is_not_there_is_no_copy() {
-    let dir = tempfile::tempdir().expect("folder");
-    let target = dir.path().join("copy");
-    assert!(copy_capped(&dir.path().join("absent"), &target, 1024).is_err());
-    assert!(!target.exists(), "nothing is created for a missing source");
+    let folder = dir.path().join("folder");
+    std::fs::create_dir(&folder).expect("folder");
+    let link = dir.path().join("link");
+    super::pinned::tests::junction(&link, &folder);
+    assert!(read_capped(&folder, 1024).is_err());
+    assert!(read_capped(&link, 1024).is_err());
 }
