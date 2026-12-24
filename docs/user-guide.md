@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/23 23:29:32.302642
++ Revised: 	2026/12/24 09:45:31.807303
 -->
 
 # User guide
@@ -171,7 +171,8 @@ would be).
 
 With a keyboard, round type and best-of are one stop for Tab each; the arrow keys (and Home and End) move between
 their choices. The same goes for Settings › Look's mode. On Android, back closes an open menu, question or leader
-picker before it leaves the screen.
+picker before it leaves the screen. In the leader picker the first back closes only the
+keyboard, and the next one the picker.
 
 ## Leader picker
 
@@ -354,12 +355,10 @@ your home folder, so your account name isn't in it. Set `LOG_LEVEL=debug` before
 | In the browser, "Timtapper is open in another tab" | Only one tab opens your data, so two can't overwrite each other: close the other tab (or window) with Timtapper, then reload this one. |
 | In the browser, "Could not save to this browser's storage" | The browser's storage is full or refused the write. Export a backup at once, then free some space. |
 | Windows says it "protected your PC" | Timtapper is not code-signed for Windows: choose **More info › Run anyway**. |
-| **From TCG+** takes long to load, and again on every visit | In 2.6.0 the list is read whole from TCG+ each time, with a pause between calls so TCG+ doesn't block the app: wait for it. A faster list is planned. |
-| **Import** on From TCG+ shows nothing, then the list disappears into "Loading your events…" | The import worked: the list is being read again. Open the event from the Events tab. Clearer feedback is planned. |
-| **Import** does nothing for a long time | It waits for anything already running, such as **Import all**, to finish. Cancel Import all to import one event now. |
-| After you enter dice on an imported best-of-three, its later games' results don't arrive from TCG+ | A 2.6.0 bug (a fix is planned): enter those results by hand. |
-| An imported event's standings show no names, or its store is in the notes, or it has no set | Known in 2.6.0; fixes are planned. Pick the set on the event, as for any event. |
-| You imported an event you had already added by hand, and now it's there twice | 2.6.0 doesn't notice duplicates yet: delete one copy (a merge is planned). |
+| On Android, Timtapper stays on its start screen after you swiped it away and opened it again at once | Swipe it away once more, wait about two seconds and open it. Your data is safe. It happens only when it is opened within about a second of the swipe. |
+| **From TCG+** loads slowly on every visit, **Import** seems to do nothing, or dice you enter on a best-of-three stop its later results | You have 2.6.0; 2.7.0 fixed these. Update in **Settings › Updates**. |
+| An imported event's standings show no names, or it has no set | Fixed in 2.7.0: update. The set is filled in when the app opens, the names at the event's next refresh. |
+| You imported an event you had already added by hand, and now it's there twice | Open the imported event's ⋮ menu and pick **Merge with an event I added by hand…** (see [Bandai TCG+](#bandai-tcg)). |
 
 **Collecting a log for a report:** the Windows and Android apps keep a log a day for the last week (see
 [Logs](#logs)). On Windows, close the app, start it again from a command prompt with `set LOG_LEVEL=debug` first, do
