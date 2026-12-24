@@ -14,6 +14,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Changed
 
+- The license is now PBL v2.1; earlier releases stay under v2.0.
 - Registered the Android app with Google's Android developer verification: the APKs are tied to a verified developer, as certified phones require for apps from outside Google Play (in some countries now, everywhere from 2027).
 - The Google Play bundle (`.aab`) has no in-app updater and doesn't ask to install apps: Google Play updates that copy, and Settings › Updates says so. The APKs update themselves as before.
 - CI: the checks run on the PC before each push; GitHub runs them only for pull requests and by hand, and the Android build at a version tag too. Nothing changes for you.

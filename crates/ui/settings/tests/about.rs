@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 23:29:58.190556
-+ Revised: 	2026/12/24 10:49:10.157792
++ Revised: 	2026/12/24 18:20:33.747502
 */
 
 //! Settings › About rendered to HTML (dioxus-ssr): its version and build, author, Breren, licence, fan-made notice and
@@ -75,7 +75,7 @@ fn about_names_the_author_breren_its_licence_and_the_links_only() {
         "mailto:ran.hash@proton.me",
         "href=\"https://breren.com\"",
         "Made by Breren",
-        "Licence: PayBack License v2.0",
+        "Licence: PayBack License v2.1",
         "https://github.com/Ran-n/timtapper/releases",
         "CHANGELOG.md",
         "CONTRIBUTING.md#reporting-bugs",

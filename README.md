@@ -25,7 +25,7 @@ account and no server.
 <a href="https://github.com/Ran-n/timtapper/releases/latest"><img src="https://img.shields.io/github/v/release/Ran-n/timtapper?label=version" alt="Latest version"></a>
 <a href="#download-and-install"><img src="assets/badges/platforms.svg" alt="Runs on Android, Windows and the web"></a>
 <a href="#questions"><img src="assets/badges/languages.svg" alt="In English, Español and Galego"></a>
-<a href="LICENSE"><img src="assets/badges/license.svg" alt="PayBack License v2.0"></a>
+<a href="LICENSE"><img src="assets/badges/license.svg" alt="PayBack License v2.1"></a>
 
 <img src="assets/screenshots/event.svg" alt="An event in Timtapper: the leader played, the record, and each round with its opponent, die roll, turn order and result" width="300">
 
@@ -180,7 +180,7 @@ The full policy: [PRIVACY.md](PRIVACY.md).
 <details><summary><b>Is it free?</b></summary>
 
 Yes, for personal and non-commercial use. Using it commercially means sharing revenue with its contributors, as the
-[PayBack License v2.0](LICENSE) explains.
+[PayBack License v2.1](LICENSE) explains.
 </details>
 
 <details><summary><b>Do I need an account?</b></summary>
@@ -294,7 +294,7 @@ and [Limitless TCG](https://onepiece.limitlesstcg.com/), badges by [shields.io](
 
 ## License
 
-[PayBack License v2.0](LICENSE): free for personal and non-commercial use; commercial use shares revenue with the
+[PayBack License v2.1](LICENSE): free for personal and non-commercial use; commercial use shares revenue with the
 contributors.
 
 ---

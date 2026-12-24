@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 23:26:58.099146
-+ Revised: 	2026/12/21 00:58:35.354309
++ Revised: 	2026/12/24 18:20:33.394885
 */
 
 //! Settings › About (the global About standard), the app and its author first: the app's mark (a tap cheers, a double
@@ -58,7 +58,7 @@ pub fn About() -> Element {
                 img { class: "brand-logo on-dark", src: LOGO_DARK, width: "48", height: "48", alt: "" }
                 span { {tr("Made by Breren")} }
             }
-            p { class: "text", {fill(&tr("Licence: {licence}"), &[("licence", "PayBack License v2.0")])} }
+            p { class: "text", {fill(&tr("Licence: {licence}"), &[("licence", "PayBack License v2.1")])} }
             LicenceText { title: tr("Read the licence"), url: PAYBACK.to_string(), testid: "licence-app", ThirdParty {} }
             AboutLinks {}
             p { class: "text about-notice", "data-testid": "about-fan-made",
