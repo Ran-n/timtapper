@@ -1,13 +1,14 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/07 00:02:14.045403
-#+ Revised: 	2026/12/23 23:21:06.327901
+#+ Revised: 	2026/12/24 01:08:25.611245
 # ------------------------------------------------------------------------------
 
 name: ci
 
-# A push to main runs packaging/ci.sh on the maintainer's PC first; GitHub checks version tags, pull requests, and any
-# branch started by hand: gh workflow run ci.yml --ref <branch>
+# A push to main or of a version tag runs packaging/ci.sh on the maintainer's PC first; GitHub checks pull requests and
+# any branch started by hand (gh workflow run ci.yml --ref <branch>). A version tag runs only the android job, which
+# that script leaves out.
 on:
   push:
     tags: ["v*"]
@@ -21,6 +22,7 @@ permissions:
 # the workflow only installs the tools and calls the script.
 jobs:
   check:
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}  # a tag's commit passed on the PC
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
@@ -34,6 +36,7 @@ jobs:
   # desktop target; the Android and web lints compile C (ring, zstd) with the runner's NDK clang, as the development
   # docs do by hand.
   rust:
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}  # a tag's commit passed on the PC
     runs-on: windows-latest
     defaults:
       run:

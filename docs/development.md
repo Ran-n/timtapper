@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/23 23:29:32.260039
++ Revised: 	2026/12/24 01:08:25.789870
 -->
 
 # Development guide
@@ -632,7 +632,7 @@ code signing (the first download is checked only by hand), no rollback.
 
 **Releasing.** Bump the version and write its `CHANGELOG.md` section, then push the tag `vX.Y.Z`. GitHub's CI
 (`.github/workflows/release.yml`) refuses a tag that isn't the workspace version or a version without a CHANGELOG
-section (`packaging/release_notes.py`), runs the tests, builds the portable exe and the installer, runs the installer
+section (`packaging/release_notes.py`), builds the portable exe and the installer, runs the installer
 test, builds the web zip and runs its browser tests, checks the `.b3` files with a pinned `b3sum`, attests the build
 and drafts the release `Timtapper X.Y.Z` with that section as its text. The release key and the Android upload key
 never go to CI, so the maintainer does the rest, from the tag's checkout, in this order (`X.Y.Z` is the version):
@@ -661,8 +661,8 @@ uv run python packaging/release_notes.py vX.Y.Z dist/notes.md
 uv run python packaging/web/publish.py X.Y.Z
 ```
 
-GitLab runs nothing: the checks run on the PC before every push to `main`, and on GitHub for version tags, pull requests
-and by hand (`gh workflow run ci.yml --ref <branch>`). GitLab's free compute minutes (400 a month for the whole account)
+GitLab runs nothing: the checks run on the PC before every push to `main` or of a version tag, and on GitHub for pull
+requests and by hand (`gh workflow run ci.yml --ref <branch>`); a tag runs only its Android job. GitLab's free compute minutes (400 a month for the whole account)
 ran out twice in December 2026, and GitLab Pages needs them, so the copy of the site at ran-n.gitlab.io/timtapper stays
 online as it was and no longer updates. Codeberg was dropped on 2026-12-23: its copy of the code and the site stays there
 as it was, and nothing is pushed to it.
@@ -684,8 +684,7 @@ system without locks writes the download unlocked and the start-up tidy removes 
 the emulator, which says nothing about Play Protect: no in-app update from 2.5.1 on a real phone had been seen yet on
 2026-12-21, so look at the first one.
 
-Every push and merge request runs the lint and tests on GitHub (`.github/workflows/ci.yml`: all three targets);
-GitLab runs the tooling's lint and tests (`bash packaging/ci.sh python`). The release workflow also runs the installer test with
+The release workflow runs the installer test with
 `--over` the Python app's last installer (v1.5.0, pinned by its BLAKE3) and 2.3.1's (checked against its `.b3`),
 after a fresh install into a folder of someone else's files that must keep them, then again for all users (the
 runner is an administrator) over 2.3.1.
@@ -932,12 +931,12 @@ release is published. Before a version bump every group above passes; `uv run ru
 tidy and holds them to the same limits as the Rust code (`clippy.toml`): complexity 10, four arguments, 25
 statements, three nested blocks (`[tool.ruff.lint]` in `pyproject.toml`; tests may take more fixtures).
 
-**CI.** The checks are in `packaging/ci.sh`. Run it on the PC before every push to `main`; GitHub runs it for version tags
-and pull requests, and by hand (`gh workflow run ci.yml --ref <branch>`): `bash packaging/ci.sh python` (the tooling's
+**CI.** The checks are in `packaging/ci.sh`. Run it on the PC before every push to `main` or of a version tag; GitHub
+runs it for pull requests and by hand (`gh workflow run ci.yml --ref <branch>`): `bash packaging/ci.sh python` (the tooling's
 lint and tests, GitHub's `check` job) and `bash packaging/ci.sh rust` (GitHub's `rust` job:
 format, clippy on Windows, Android and the web, rustdoc with warnings as errors, `cargo audit`, and every test under the
 coverage gate). The workflow (`.github/workflows/ci.yml`) only installs the tools and calls the script.
-GitHub's `android` job (Ubuntu) runs `bash packaging/ci.sh android-build`: the release APK for every ABI, unsigned, signed
+GitHub's `android` job (Ubuntu), the only one that also runs at a version tag, runs `bash packaging/ci.sh android-build`: the release APK for every ABI, unsigned, signed
 with a throwaway key made in the job (never the upload key), then `bash packaging/ci.sh android-check` on an API 34 x86_64
 emulator (reactivecircus/android-emulator-runner): it installs the x86_64 APK and fails unless the first screen is drawn
 (`packaging/android/first_frame.py`: at least 2 % of the pixels differ from the screen's commonest colour, with the app in

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/23 23:29:32.058080
++ Revised: 	2026/12/24 01:08:25.866247
 -->
 
 # Changelog
@@ -14,7 +14,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Changed
 
-- CI: the checks run on the PC before each push; GitHub runs them, and the Android build, only for version tags, pull requests and by hand. Nothing changes for you.
+- CI: the checks run on the PC before each push; GitHub runs them only for pull requests and by hand, and the Android build at a version tag too. Nothing changes for you.
 
 ### Removed
 

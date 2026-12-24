@@ -2,10 +2,10 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/10 21:15:03.448620
-#+ Revised: 	2026/12/23 23:21:06.820429
+#+ Revised: 	2026/12/24 01:08:25.725449
 # ------------------------------------------------------------------------------
 
-# The checks to run before every push to main, which GitHub also runs for version tags and pull requests
+# The checks to run before every push to main or of a version tag, which GitHub also runs for pull requests
 # (.github/workflows/ci.yml; docs/development.md, "CI"):
 #   bash packaging/ci.sh            every job that runs on this OS: python everywhere, rust on Windows
 #   bash packaging/ci.sh python     the Python tooling: a locked install, format, lint, then the default test run
