@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 12:22:48.510256
-+ Revised: 	2026/12/24 11:26:30.726196
++ Revised: 	2026/12/25 00:04:25.514615
 -->
 
 # Backlog
@@ -13,14 +13,13 @@ against the code as it is then.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **2** | **2** |
+| **3** | **1** |
 
 Next backlog number: 3
 
 ## Index
 
 - [B1. Make the release build faster](#b1-make-the-release-build-faster)
-- [B2. Save the opponent's nickname and show stats per opponent](#b2-save-the-opponents-nickname-and-show-stats-per-opponent)
 
 ## Using the backlog
 
@@ -72,25 +71,3 @@ takes about 30 minutes, about 10 of them compiling `dioxus-cli` from source (`ca
   the updater and up.
 - Run the slow Android rendered suite only on what changed between passes, and in full once on the final code (the
   global "tests once at the end" rule); 2.4.0's final phone round was skipped by the user's choice.
-
-## B2. Save the opponent's nickname and show stats per opponent
-
-**Added:** 2026-12-21
-**Why:** a round records the opponent's leader, its games and free-text notes (`Round` in
-`crates/model/events/src/round.rs`), but not who the opponent was. Facing the same people week after week, there is
-no way to see the record against one person, or to remember what they played last time.
-**Goal:** each round can carry the opponent's nickname, picked from the names already used or typed new; Stats can
-filter or group by opponent (wins, losses and games against them, and the leaders they played).
-
-### Notes
-- Asked for on 2026-12-21, not for 2.5.1.
-- Per round, not per event: each round has its own opponent. A bye has none (`opponent: None`).
-- A nickname is an identity: define "the same nickname" (case, surrounding spaces, look-alike characters) and have
-  the database enforce it from the first line (a separate opponents table the rounds point to, BCNF).
-- Touches storage and its migration (`crates/platform/storage`), backup import and export (`crates/model/backup`,
-  older backups without the field still import), the round editor (`crates/ui/event`), stats (`crates/model/stats`,
-  `crates/ui/stats`), share cards maybe (`crates/model/share`), and every locale.
-- Settings must remember the Stats opponent filter like the other filters.
-- Related: TODO 46 (Bandai TCG+) fills rounds from pairings and currently puts the opponent's name in the round
-  notes; with this, it would fill the nickname field instead.
-- Privacy: nicknames are other people's data, kept only on this device; keep them out of logs and screenshots.

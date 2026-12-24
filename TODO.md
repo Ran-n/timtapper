@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/24 11:55:32.908875
++ Revised: 	2026/12/25 00:04:26.230357
 -->
 
 # TODO
@@ -12,14 +12,15 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **2** | **2** |
+| **3** | **1** |
 
-Next item number: 62
+Next item number: 63
 
 ## Index
 
 - [25. Rust build: Windows, updater and CI](#25-rust-build-windows-updater-and-ci)
 - [31. Check the TCG+ live follow-up at a real event](#31-check-the-tcg-live-follow-up-at-a-real-event)
+- [62. Update installed Windows copies through the installer](#62-update-installed-windows-copies-through-the-installer)
 
 ## Adding an item
 
@@ -119,8 +120,8 @@ and CI builds, tests and drafts every release.
   secret key is to live GPG-encrypted in `~/.release-keys/timtapper-release-signing.key.gpg` for unattended
   signing, with the backup in the user's KeePass (the rule's "Release key custody"); still plain for now (Status,
   "Key custody"). It never goes to CI or a forge.
-- CI on the tag `vX.Y.Z`, on GitHub Actions (GitLab CI runs only the Linux `check` job, decided 2026-12-14: its free
-  minutes don't cover a release; GitLab releases are made by hand from the signed GitHub files): fail when the tag and the workspace version differ; clippy
+- CI on the tag `vX.Y.Z`, on GitHub Actions (GitLab runs nothing since 2026-12-23: its free
+  minutes kept running out; GitLab releases are made by hand from the signed GitHub files): fail when the tag and the workspace version differ; clippy
   on three targets, tests, the coverage gate (`packaging/rust_coverage.py lines`); build each target; pinned `b3sum`
   and `b3sum --check`; the installer test; build attestation; a draft release `Timtapper X.Y.Z` with that version's
   CHANGELOG section, failing on a missing section or a wrong file count.
@@ -234,3 +235,59 @@ assumption above is confirmed or fixed.
 - [ ] A live event was followed to its end and every unverified item is checked or fixed.
 
 ---
+
+## 62. Update installed Windows copies through the installer
+
+**Why:** the in-app updater replaces only `timtapper.exe`, in an installed copy too, and corrects the version in Windows'
+list of apps. Anything else a release changes (a shortcut's name or icon, `timtapper.ico`, the uninstaller, the record's
+other values) stays as the first install wrote it. An update must leave an installed copy as a fresh install would.
+**Goal:** a copy put there by the installer, for one user or for all, updates by running the new release's installer
+without a window, and comes back as it was. A portable copy goes on swapping its program.
+
+### Behaviour
+- A copy counts as installed when the installer's record (this user's, else all users') names the folder the running
+  program is in, compared without case and without a trailing separator. Any other copy is portable.
+- An installed copy is offered `timtapper-<version>-windows-x86_64-setup.exe`, with the same signature and hash checks
+  as the portable file, before and after the download, and again right before it runs.
+- For one user: when the app closes to restart, the setup runs with `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER`,
+  `/DIR` with the copy's folder and `/LOG`; it waits for the app to close (at most a minute, else it changes nothing)
+  and opens it again.
+- For all users: the administrator helper (`install/elevated.rs`) is asked for while the app is still open, so a "no"
+  leaves it running. It reads the setup once into memory, checks it, writes it in the program's folder and runs it from
+  there with `/ALLUSERS`. Its log, report and copy stay in the program's folder: nothing an administrator writes goes in
+  the download folder, which any program of the person's can turn into a link.
+- When the setup ran as an account other than the session's, it doesn't open the app, which would open as theirs.
+- A setup that stopped midway leaves a note; the next start says so in the banner, with the log's path and the release page.
+- The first release with this is still reached by a swap: at its first start, an installed copy runs its own version's
+  setup once, and a file records the version tried so that a failing setup isn't run at every start.
+- Never in the driven test build, except in the test made for it.
+
+### Out of scope
+- Android and the web, and the portable copy's swap.
+
+### Implementation
+1. `crates/platform/updater/src/registration.rs`: tell whether the running copy is installed, and for whom, from the records.
+2. `crates/platform/updater/src/target.rs`: choose `Asset::WindowsSetup` for an installed copy, `WindowsPortable` otherwise.
+3. `crates/platform/updater/src/install/`: a `setup.rs` that checks the kept setup again and runs it with the switches
+   above, and the note it leaves; `elevated.rs` takes the setup as well as the portable file, each only for its own route.
+4. `crates/app/timtapper/src/updates/place.rs`: choose the route; `work.rs`: run the per-user setup at the close.
+5. `packaging/windows/timtapper.iss`: a `/NOTE=<file>` switch whose file is deleted only when the setup finishes, waiting
+   for the closing copy, and opening the app again after a silent update unless it runs as another account.
+6. The banner's line for a setup that stopped midway, in every locale (`crates/model/i18n/src/locales/`).
+
+### Tests
+- `crates/platform/updater/tests/`: which copies count as installed; a setup with a wrong hash, key, name or version is
+  refused and never run; the elevated route writes nothing outside the program's folder.
+- `packaging/tests/test_self_update.py` and `test_self_update_all_users.py`: an installed copy, per user and for all,
+  updates through its setup: a renamed shortcut and a changed icon arrive, the record says the new version, one record
+  only, the app opens again, no note is left. A copy that doesn't close is left alone with the note.
+- `packaging/windows/test-installer.py`: the `/NOTE` file is deleted at the end and kept after a stop.
+
+### Docs
+- `docs/development.md`, the updater's section; `docs/user-guide.md`, "Updates"; the spec's line on the updater. Changelog:
+  "Updating an installed copy on Windows runs the new version's installer, so its shortcuts, icon and uninstaller are renewed too."
+
+### Done when
+- [ ] Both installed modes update from the last release on a real installed copy, with one record and renewed shortcuts.
+- [ ] A portable copy still updates by the swap.
+- [ ] Every test above passes, and the rendered suites are clean in every language.
