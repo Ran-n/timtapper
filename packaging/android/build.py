@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:05.296947
-Revised: 2026/12/23 21:42:49.277970
+Revised: 2026/12/24 10:49:10.444177
 
 Build every Android release artifact in one command: an APK per ABI, the universal APK and the AAB, each signed
 with the upload key, scanned for build-machine paths, and given a BLAKE3 checksum and a release signature.
@@ -15,6 +15,10 @@ times 10 000, plus the ABI's offset, so every artifact installs over the Python 
 APK, the one the README recommends, has the highest offset: Android refuses a lower code than the installed one, so it
 also installs over any ABI's APK of the same version (uninstalling to get past a refusal would delete the events). The
 AAB has none.
+
+The AAB is for Google Play, which forbids an app to update itself: its libraries are built apart, for the target
+`android-aab` (no updater, crates/platform/updater/src/target.rs), and its manifest doesn't ask to install apps. Each
+file is checked for that before it is signed.
 
 Usage: python packaging/android/build.py [version] [--unsigned]   (default: the workspace version)
 Writes dist/timtapper-<version>-<abi>.apk, -universal.apk and .aab, each with its .b3 and .minisig (release_files.py;
@@ -29,6 +33,7 @@ import shutil
 import subprocess
 import sys
 import tomllib
+import zipfile
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -36,7 +41,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import release_env  # packaging/, found through the path above
 import webview_floor
-from activity import install_activity
+from activity import MANIFEST, PERMISSION, allow_installs, forbid_installs, install_activity
 from release_files import finish
 from signing import UploadKey, newest_ndk, sdk, sign_apk, sign_bundle
 
@@ -52,6 +57,7 @@ TRIPLES = {
     "armeabi-v7a": "armv7-linux-androideabi",
     "x86_64": "x86_64-linux-android",
 }
+APK, PLAY = "apk", "play"  # the two builds of the libraries: the APKs', and the Google Play bundle's
 LINK_API = 28  # the API level the libraries are linked for, as in the link-*.cmd wrappers
 # the ABIs' as Flutter's --split-per-abi adds them, the universal APK above them all
 OFFSET = {"armeabi-v7a": 1000, "arm64-v8a": 2000, "x86_64": 4000, "universal": 5000}
@@ -74,6 +80,11 @@ class Artifact:
 
     def version_code(self, version: str) -> int:
         return version_code(version, self.label)
+
+    @property
+    def stage(self) -> Path:
+        """Where the libraries it carries are kept: the bundle's have no updater."""
+        return STAGE / (PLAY if self.label == "bundle" else APK)
 
 
 ARTIFACTS = (
@@ -127,34 +138,35 @@ def unix_linkers(ndk_root: Path) -> dict[str, str]:
 
 
 def build_libraries(env: dict[str, str]) -> None:
-    """dx's release build for each ABI (`TIMTAPPER_RELEASE_TARGET` set, so its updater fetches this ABI's APK),
-    each `libmain.so` kept in STAGE (the next dx build rewrites the project). The project's assets are emptied first:
-    dx adds each build's hashed files beside the last's, so old stylesheets and fonts would ship too."""
+    """dx's release build for each ABI, for the APKs (`TIMTAPPER_RELEASE_TARGET` names the ABI, so its updater fetches
+    this ABI's APK) and for the Google Play bundle (`android-aab`: no updater), each `libmain.so` kept in STAGE (the
+    next dx build rewrites the project). The project's assets are emptied first: dx adds each build's hashed files
+    beside the last's, so old stylesheets and fonts would ship too."""
     shutil.rmtree(STAGE, ignore_errors=True)
     shutil.rmtree(ASSETS, ignore_errors=True)
     for abi, triple in TRIPLES.items():
         command = ["dx", "build", "--platform", "android", "--release", "--target", triple]
         _log.info("+ %s", " ".join(command))
-        # a release build knows its target, so its updater fetches this ABI's APK
-        subprocess.run(command, cwd=APP, check=True, env={**env, "TIMTAPPER_RELEASE_TARGET": f"android-{abi}"})
-        stage(abi)
+        for kind, target in ((APK, f"android-{abi}"), (PLAY, "android-aab")):
+            subprocess.run(command, cwd=APP, check=True, env={**env, "TIMTAPPER_RELEASE_TARGET": target})
+            stage(abi, STAGE / kind)
 
 
-def stage(abi: str) -> None:
-    """The library dx just built for `abi`, kept in STAGE without the workspace's path."""
+def stage(abi: str, folder: Path) -> None:
+    """The library dx just built for `abi`, kept in `folder` without the workspace's path."""
     built = JNI_LIBS / abi / "libmain.so"
     if not built.exists():
         raise SystemExit(f"{built} is missing: dx changed where it puts the library")
-    (STAGE / abi).mkdir(parents=True)
-    shutil.copy2(built, STAGE / abi / "libmain.so")
-    release_env.scrub(STAGE / abi / "libmain.so")
+    (folder / abi).mkdir(parents=True)
+    shutil.copy2(built, folder / abi / "libmain.so")
+    release_env.scrub(folder / abi / "libmain.so")
 
 
-def use_abis(abis: Iterable[str]) -> None:
-    """The Gradle project's jniLibs holding exactly `abis`."""
+def use_abis(abis: Iterable[str], folder: Path) -> None:
+    """The Gradle project's jniLibs holding exactly `abis`, from `folder`."""
     shutil.rmtree(JNI_LIBS, ignore_errors=True)
     for abi in abis:
-        shutil.copytree(STAGE / abi, JNI_LIBS / abi)
+        shutil.copytree(folder / abi, JNI_LIBS / abi)
 
 
 def set_version(code: int, version: str) -> None:
@@ -184,12 +196,26 @@ def gradle(task: str, env: dict[str, str]) -> Path:
     return found[0]
 
 
+def asks_to_install(built: Path) -> bool:
+    """Whether the merged manifest in `built` asks to install apps: an APK's is binary XML (its texts UTF-8 or
+    UTF-16), a bundle's a protocol buffer (UTF-8)."""
+    name = PERMISSION.split('"')[1]
+    with zipfile.ZipFile(built) as archive:
+        (path,) = (n for n in archive.namelist() if n in {"AndroidManifest.xml", "base/manifest/AndroidManifest.xml"})
+        manifest = archive.read(path)
+    return name.encode() in manifest or name.encode("utf-16-le") in manifest
+
+
 def make(artifact: Artifact, version: str, env: dict[str, str], *, key: UploadKey) -> Path:
-    use_abis(artifact.abis)
+    use_abis(artifact.abis, artifact.stage)
+    installs = artifact.label != "bundle"
+    (allow_installs if installs else forbid_installs)(GRADLE_PROJECT / MANIFEST)
     code = artifact.version_code(version)
     set_version(code, version)
     unsigned = gradle(artifact.task, env)
     release_env.check(unsigned)  # before it is signed: a leaked path never gets a signature
+    if asks_to_install(unsigned) != installs:
+        raise SystemExit(f"{unsigned}: {'no' if installs else 'has the'} permission to install apps")
     webview_floor.check(unsigned)  # Android 11's WebView drops a CSS rule it doesn't know
     out = DIST / artifact.name(version)
     (sign_bundle if artifact.task == "bundleRelease" else sign_apk)(unsigned, out, key)

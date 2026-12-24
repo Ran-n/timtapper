@@ -547,6 +547,13 @@ optimised: dx keeps its own Binaryen in `~/.dx/tools` (`binaryen-129`), a second
 byte; so the build adds neither. The browser tests reach only their own server: Chromium resolves no other host, since the
 app's daily leader check would otherwise ask optcgapi.com and Limitless TCG from this machine.
 
+**The Google Play bundle** is a build of its own: Google Play forbids an app to update itself
+(https://support.google.com/googleplay/android-developer/answer/9888379). `packaging/android/build.py` builds the
+libraries twice for each ABI: the APKs' know their ABI, so the updater fetches that APK, and the bundle's have the target
+`android-aab`, which has no file to update from (`Target::update_asset`): no check, no schedule, no banner, and Settings ›
+Updates says that Google Play updates the app. The bundle's manifest also goes without `REQUEST_INSTALL_PACKAGES`, which
+every APK keeps; the build reads the merged manifest of each file and stops before signing one that is wrong.
+
 Both build scripts give release builds `TIMTAPPER_RELEASE_TARGET` (so the app's updater knows which file is its own;
 a build without it is a build from source and never offers updates) and `release_env`'s path remaps, refuse an
 artifact that still names the builder, and `--unsigned` leaves the `.minisig` out for a local test build. The

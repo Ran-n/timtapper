@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 17:14:26.982658
-Revised: 2026/12/22 18:35:55.316305
+Revised: 2026/12/24 10:49:10.626476
 
 Settings › Updates and the update banner as rendered: every state a person can meet, its words, its buttons, its
 look in light and dark against reviewed baselines, and 4.5:1 contrast. A driven build is a build from source and never
@@ -22,6 +22,7 @@ MODES = ["light", "dark"]
 # status: what Settings' status line says
 STATUS_LINES = {
     "source": "This copy was built from source. Update it with git pull and a new build.",
+    "google_play": "Google Play updates this copy of Timtapper.",
     "up_to_date": "Timtapper is up to date (checked 14:02).",
     "available": "Timtapper 1.6.0 is available (checked 14:02).",
     "no_build": "Timtapper 1.6.0 is out, but has no build for this system yet.",
@@ -57,7 +58,7 @@ def test_settings_says_what_the_last_check_found(updates, status):
     expect(updates.page.locator("[data-testid=update-version]")).to_have_text(f"Version {workspace_version()}")
     expect(updates.page.locator("[data-testid=update-status]")).to_have_text(STATUS_LINES[status])
     controls = updates.page.locator("[data-testid=update-check]")
-    expect(controls).to_have_count(0 if status == "source" else 1)
+    expect(controls).to_have_count(0 if status in {"source", "google_play"} else 1)
     expect(updates.page.locator("[data-testid=update-install-settings]")).to_have_count(int(status == "available"))
     expect(updates.page.locator("[data-testid=update-unskip]")).to_have_count(int(status == "skipped"))
 

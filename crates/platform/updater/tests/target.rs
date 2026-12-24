@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 00:23:00.194671
-+ Revised: 	2026/12/07 00:24:45.134948
++ Revised: 	2026/12/24 10:49:10.090053
 */
 
 //! The release's targets and files: every name parses back to itself, and each file is named as the build matrix
@@ -22,6 +22,7 @@ fn every_target_parses_from_its_name_and_nothing_else_does() {
             "android-arm64-v8a",
             "android-armeabi-v7a",
             "android-x86_64",
+            "android-aab",
             "web"
         ]
     );
@@ -29,11 +30,12 @@ fn every_target_parses_from_its_name_and_nothing_else_does() {
 }
 
 #[test]
-fn each_target_updates_from_its_own_file_and_the_web_from_none() {
+fn each_target_updates_from_its_own_file_and_google_plays_and_the_web_from_none() {
     assert_eq!(Target::Windows.update_asset(), Some(Asset::WindowsPortable));
     for abi in Abi::ALL {
         assert_eq!(Target::Android(abi).update_asset(), Some(Asset::AndroidApk(abi)));
     }
+    assert_eq!(Target::AndroidPlay.update_asset(), None, "Google Play updates it");
     assert_eq!(Target::Web.update_asset(), None);
 }
 

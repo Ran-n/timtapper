@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:25.587195
-Revised: 2026/12/23 22:06:44.542971
+Revised: 2026/12/24 10:49:10.477394
 
 packaging/android/build.py, activity.py and launcher_icon.py: version codes, file names, checksums, the manifest's
 FileProvider and the launcher icon, without building anything.
@@ -11,6 +11,7 @@ FileProvider and the launcher icon, without building anything.
 import re
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import blake3
@@ -190,6 +191,78 @@ def test_the_activity_and_file_provider_go_in_once(tmp_path):
     assert "updates" not in paths  # an update goes to Android through a session, not the provider
     for source in activity.SOURCES:
         assert (project / activity.GENERATED).parent.joinpath(source.name).read_text() == source.read_text()
+
+
+def test_google_plays_manifest_loses_the_install_permission_and_the_next_apk_has_it_again(tmp_path):
+    """The bundle is built last, in the project the next release's APKs start from."""
+    project = gradle_project(tmp_path)
+    activity.install_activity(project)
+    manifest = project / activity.MANIFEST
+    activity.forbid_installs(manifest)
+    activity.forbid_installs(manifest)
+    assert "REQUEST_INSTALL_PACKAGES" not in manifest.read_text()
+    assert "POST_NOTIFICATIONS" in manifest.read_text() and "FileProvider" in manifest.read_text()
+    activity.install_activity(project)
+    activity.allow_installs(manifest)
+    assert manifest.read_text().count("android.permission.REQUEST_INSTALL_PACKAGES") == 1
+
+
+def test_the_apks_and_the_bundle_carry_their_own_libraries(tmp_path, monkeypatch):
+    """One dx build for each ABI and kind: an APK's knows its ABI, the bundle's that Google Play updates it."""
+    monkeypatch.setattr(build, "STAGE", tmp_path / "stage")
+    monkeypatch.setattr(build, "ASSETS", tmp_path / "assets")
+    monkeypatch.setattr(build, "JNI_LIBS", tmp_path / "jniLibs")
+
+    def dx(command, *, env, **_):
+        abi = next(abi for abi, triple in build.TRIPLES.items() if triple == command[-1])
+        (build.JNI_LIBS / abi).mkdir(parents=True, exist_ok=True)
+        (build.JNI_LIBS / abi / "libmain.so").write_text(env["TIMTAPPER_RELEASE_TARGET"])
+
+    monkeypatch.setattr(build.subprocess, "run", dx)
+    monkeypatch.setattr(build.release_env, "scrub", lambda _: None)
+    build.build_libraries({})
+    carried = {}
+    for artifact in build.ARTIFACTS:
+        build.use_abis(artifact.abis, artifact.stage)
+        carried[artifact.label] = {p.parent.name: p.read_text() for p in build.JNI_LIBS.rglob("libmain.so")}
+    own = {abi: f"android-{abi}" for abi in build.TRIPLES}
+    assert carried.pop("bundle") == dict.fromkeys(build.TRIPLES, "android-aab")
+    assert carried.pop("universal") == own
+    assert carried == {abi: {abi: target} for abi, target in own.items()}
+
+
+@pytest.mark.parametrize(
+    ("name", "encoding"),
+    [
+        ("AndroidManifest.xml", "utf-16-le"),
+        ("AndroidManifest.xml", "utf-8"),
+        ("base/manifest/AndroidManifest.xml", "utf-8"),
+    ],
+)
+def test_a_built_files_install_permission_is_seen(tmp_path, name, encoding):
+    built = tmp_path / "built"
+    for permission, asks in (("REQUEST_INSTALL_PACKAGES", True), ("INTERNET", False)):
+        with zipfile.ZipFile(built, "w") as archive:
+            archive.writestr(name, b"\x03\x00" + f"android.permission.{permission}".encode(encoding))
+        assert build.asks_to_install(built) is asks
+
+
+@pytest.mark.parametrize(("label", "asks"), [("universal", False), ("bundle", True)])
+def test_a_file_with_the_wrong_install_permission_is_never_signed(tmp_path, monkeypatch, label, asks):
+    signed = []
+    monkeypatch.setattr(build, "use_abis", lambda *_: None)
+    monkeypatch.setattr(build, "set_version", lambda *_: None)
+    monkeypatch.setattr(build, "gradle", lambda *_: tmp_path / "unsigned")
+    monkeypatch.setattr(build, "allow_installs", lambda _: None)
+    monkeypatch.setattr(build, "forbid_installs", lambda _: None)
+    monkeypatch.setattr(build.release_env, "check", lambda _: None)
+    monkeypatch.setattr(build, "asks_to_install", lambda _: asks)
+    monkeypatch.setattr(build, "sign_apk", lambda *_: signed.append("apk"))
+    monkeypatch.setattr(build, "sign_bundle", lambda *_: signed.append("bundle"))
+    artifact = next(a for a in build.ARTIFACTS if a.label == label)
+    with pytest.raises(SystemExit, match="permission to install apps"):
+        build.make(artifact, VERSION, {}, key=None)
+    assert not signed
 
 
 def test_the_notification_permission_goes_in_once_even_after_the_provider(tmp_path):

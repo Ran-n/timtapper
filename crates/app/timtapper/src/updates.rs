@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.366145
-+ Revised: 	2026/12/22 19:31:16.452939
++ Revised: 	2026/12/24 10:49:09.854369
 */
 
 //! The in-app updater, wired into the app: it keeps the screens' [`UpdateState`] current and does what Settings
@@ -73,7 +73,7 @@ pub fn use_updater(settings: Rc<dyn SettingsStore>) -> Updates {
             watching: Cell::new(false),
             timer: RefCell::default(),
         });
-        if target.is_some() {
+        if updates_itself(target) {
             tidy::tidy_in_background();
             schedule::start(&Handle(Rc::clone(&inner)));
         }
@@ -86,13 +86,19 @@ pub fn use_updater(settings: Rc<dyn SettingsStore>) -> Updates {
     updates
 }
 
+/// Whether this copy looks for updates and installs them: not a build from source, nor one something else updates
+/// (Google Play's). Without this nothing starts: no tidy-up, no schedule and no watch for newer data.
+fn updates_itself(target: Option<Target>) -> bool {
+    target.is_some_and(|target| target.update_asset().is_some())
+}
+
 fn initial_state(target: Option<Target>, settings: &dyn SettingsStore) -> UpdateState {
     UpdateState {
         version: VERSION.into(),
-        status: if target.is_some() {
-            UpdateStatus::NotChecked
-        } else {
-            UpdateStatus::SourceBuild
+        status: match target {
+            None => UpdateStatus::SourceBuild,
+            Some(Target::AndroidPlay) => UpdateStatus::GooglePlay,
+            Some(_) => UpdateStatus::NotChecked,
         },
         task: UpdateTask::Idle,
         automatic: automatic(settings),
@@ -152,7 +158,7 @@ impl Handle {
 
     /// Asks the forges and shows what they said.
     pub(crate) fn check(&self, why: Why) {
-        let Some(target) = self.0.target else {
+        let Some(target) = self.0.target.filter(|target| updates_itself(Some(*target))) else {
             return;
         };
         let skipped = if why == Why::NewerData {
@@ -213,6 +219,8 @@ impl Handle {
         self.0.offers.borrow_mut().clear();
         match status {
             Status::SourceBuild => UpdateStatus::SourceBuild,
+            // `check` never asks for such a copy: the state it opened with stays
+            Status::UpdatedElsewhere => initial_state(self.0.target, self.0.settings.as_ref()).status,
             Status::UpToDate => UpdateStatus::UpToDate { at },
             Status::NoBuild(version) => UpdateStatus::NoBuild {
                 version: version.to_string(),

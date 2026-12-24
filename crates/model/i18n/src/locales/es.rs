@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/23 15:00:22.709522
++ Revised: 	2026/12/24 10:49:09.920351
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -198,6 +198,10 @@ pub static ES: &[(&str, &str)] = &[
     ("Gathered from Bandai TCG+", "Obtenido de Bandai TCG+"),
     ("Going 1st", "Yendo 1º"),
     ("Going 2nd", "Yendo 2º"),
+    (
+        "Google Play updates this copy of Timtapper.",
+        "Google Play actualiza esta copia de Timtapper.",
+    ),
     (
         "Google and Apple sign-in don't work inside apps. Use your Bandai Namco ID e-mail and password instead.",
         "El inicio de sesión con Google o Apple no funciona dentro de las apps. Usa tu correo y contraseña de Bandai Namco ID.",

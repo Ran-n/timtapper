@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 16:48:39.250705
-+ Revised: 	2026/12/20 12:27:08.544597
++ Revised: 	2026/12/24 10:49:10.282546
 */
 
 //! The `updates` command: puts the updater's state, as the screens see it, into a named case, so the rendered tests
 //! can show Settings › Updates and the banner in states a driven build (a build from source, which never checks)
 //! can't reach. Only the state changes; nothing is checked or downloaded.
 //!
-//! `updates {status, task?, error?}`: `status` is `source`, `not_checked`, `checking`, `up_to_date`, `available`,
+//! `updates {status, task?, error?}`: `status` is `source`, `google_play`, `not_checked`, `checking`, `up_to_date`, `available`,
 //! `no_build`, `skipped` or `failed`; `task` is `idle` (the default), `downloading` (42 %), `installed` or
 //! `handed_over`; `error` is `download`, `signature` or `check`. The offered version is always 1.6.0, checked at 14:02.
 //! Replies `false` on a build without an updater (the web).
@@ -43,6 +43,7 @@ fn status(name: &str) -> Result<UpdateStatus, String> {
     let (version, at) = (VERSION.to_owned(), AT.to_owned());
     Ok(match name {
         "source" => UpdateStatus::SourceBuild,
+        "google_play" => UpdateStatus::GooglePlay,
         "not_checked" => UpdateStatus::NotChecked,
         "checking" => UpdateStatus::Checking,
         "up_to_date" => UpdateStatus::UpToDate { at },

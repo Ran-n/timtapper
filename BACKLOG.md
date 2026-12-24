@@ -13,7 +13,7 @@ against the code as it is then.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **5** | **2** |
+| **4** | **2** |
 
 Next backlog number: 3
 

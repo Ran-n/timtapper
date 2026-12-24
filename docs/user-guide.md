@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/24 09:45:31.807303
++ Revised: 	2026/12/24 10:49:10.347003
 -->
 
 # User guide
@@ -291,7 +291,8 @@ your events and settings stay, and the updates after it install from the app aga
 blocked*, see "Android warns the app may be harmful" in the [README](../README.md).
 
 *Settings → Updates* shows the version, the last check, *Check now* and the switch for the daily check. A copy built
-from source never checks: update it with `git pull` and a new build. The web version updates itself when you reload.
+from source never checks: update it with `git pull` and a new build. The web version updates itself when you reload. A copy
+installed from Google Play is updated by Google Play: it never checks by itself, and *Settings → Updates* says so.
 
 If timtapper meets data saved by a newer version (after you went back to an older one), it checks for an update at
 once, so the banner offers the version that can open it.

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.324644
-+ Revised: 	2026/12/20 12:27:08.350061
++ Revised: 	2026/12/24 10:49:10.219887
 */
 
 //! The in-app updater as the screens see it: its state (a signal the app's updater keeps current), the actions
@@ -26,6 +26,8 @@ pub use text::{error_sentence, progress_text, reason_text, status_line};
 pub enum UpdateStatus {
     /// A build from source: no updates, no controls.
     SourceBuild,
+    /// Google Play's copy, which Google Play updates: no checks, no controls.
+    GooglePlay,
     /// No check has finished since the app started.
     NotChecked,
     /// A check is running.

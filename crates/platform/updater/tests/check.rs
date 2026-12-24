@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.632133
-+ Revised: 	2026/12/22 19:31:15.747269
++ Revised: 	2026/12/24 10:49:10.055791
 */
 
 //! The check: every source asked, the newest release considered, and the decision; plus the forges' answers.
@@ -231,13 +231,19 @@ fn a_build_from_source_asks_nobody() {
 }
 
 #[test]
-fn the_web_build_is_never_offered_a_file() {
-    let mut web = copy("1.5.0");
-    web.target = Some(Target::Web);
-    assert_eq!(
-        check(&[fake("GitHub", Ok(release("1.6.0", 3, "gh")))], &web),
-        Status::UpToDate
-    );
+fn a_copy_something_else_updates_asks_nobody() {
+    for target in [Target::AndroidPlay, Target::Web] {
+        let asked = Arc::new(AtomicUsize::new(0));
+        let source: Box<dyn ReleaseSource> = Box::new(Fake {
+            name: "GitHub",
+            answer: Ok(release("9.0.0", 3, "gh")),
+            asked: asked.clone(),
+        });
+        let mut elsewhere = copy("1.5.0");
+        elsewhere.target = Some(target);
+        assert_eq!(check(&[source], &elsewhere), Status::UpdatedElsewhere, "{target}");
+        assert_eq!(asked.load(Ordering::SeqCst), 0, "{target} made a request");
+    }
 }
 
 #[test]

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/07 23:29:58.190556
-+ Revised: 	2026/12/21 00:58:35.425203
++ Revised: 	2026/12/24 10:49:10.157792
 */
 
 //! Settings › About rendered to HTML (dioxus-ssr): its version and build, author, Breren, licence, fan-made notice and
@@ -42,6 +42,7 @@ fn a_release_names_its_platform() {
     for (target, platform) in [
         ("windows-x86_64", "Windows x86_64"),
         ("android-arm64-v8a", "Android arm64-v8a"),
+        ("android-aab", "Google Play"),
         ("web", "Web"),
     ] {
         let page = settings_page(built(Build::from_target(Some(target.into()))));

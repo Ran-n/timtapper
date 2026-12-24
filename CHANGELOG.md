@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/24 01:08:25.866247
++ Revised: 	2026/12/24 10:49:09.787059
 -->
 
 # Changelog
@@ -14,6 +14,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Changed
 
+- The Google Play bundle (`.aab`) has no in-app updater and doesn't ask to install apps: Google Play updates that copy, and Settings › Updates says so. The APKs update themselves as before.
 - CI: the checks run on the PC before each push; GitHub runs them only for pull requests and by hand, and the Android build at a version tag too. Nothing changes for you.
 
 ### Removed

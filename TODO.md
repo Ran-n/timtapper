@@ -12,7 +12,7 @@ says otherwise. Ideas not planned yet live in `BACKLOG.md`.
 
 | To do | Backlog |
 |:-----:|:-------:|
-| **5** | **2** |
+| **4** | **2** |
 
 Next item number: 62
 
@@ -21,7 +21,6 @@ Next item number: 62
 - [25. Rust build: Windows, updater and CI](#25-rust-build-windows-updater-and-ci)
 - [27. Register the app with Google's Android developer verification](#27-register-the-app-with-googles-android-developer-verification)
 - [31. Check the TCG+ live follow-up at a real event](#31-check-the-tcg-live-follow-up-at-a-real-event)
-- [59. A Google Play bundle without the updater](#59-a-google-play-bundle-without-the-updater)
 - [60. Reopening right after a swipe-away](#60-reopening-right-after-a-swipe-away)
 
 ## Adding an item
@@ -265,40 +264,6 @@ assumption above is confirmed or fixed.
 - [ ] A live event was followed to its end and every unverified item is checked or fixed.
 
 ---
-## 59. A Google Play bundle without the updater
-
-**Why:** Timtapper is to go on Google Play. The `.aab` that `packaging/android/build.py` makes today packs the same
-native library and the same manifest as the APKs: the in-app updater and `REQUEST_INSTALL_PACKAGES`. Play forbids apps
-that update themselves outside Play (https://support.google.com/googleplay/android-developer/answer/9888379), so that
-bundle must not be uploaded as it is.
-**Goal:** the `.aab` never looks for an update and doesn't ask for that permission; the APKs keep both.
-
-### Behaviour
-- Play's build: no update banner, no update check, and Settings › Updates says that Google Play updates the app.
-- The APKs: unchanged.
-
-### Out of scope
-- The Play listing and the first upload.
-
-### Implementation
-1. `packaging/android/build.py`: build the native libraries of the bundle with `TIMTAPPER_RELEASE_TARGET=android-aab`,
-   apart from the APKs' ones, and pack the bundle from those.
-2. `packaging/android/activity.py`: leave `REQUEST_INSTALL_PACKAGES` (`PERMISSION`) out of the bundle's manifest.
-3. `crates/app/timtapper/src/app.rs` (where `TIMTAPPER_RELEASE_TARGET` is read) and the updater: that target has no
-   updater, as the web build has none.
-
-### Tests
-- `packaging/tests`: the bundle's merged manifest has no `REQUEST_INSTALL_PACKAGES`; the APKs' has it.
-- The updater's tests: the `android-aab` target makes no request and shows no banner.
-
-### Docs
-- `docs/development.md` ("Releases"): the two builds and why. Changelog: "The Google Play bundle has no in-app updater."
-
-### Done when
-- [ ] `bundletool dump manifest` on the `.aab` shows no install permission, and its app makes no update request.
-
----
-
 ## 60. Reopening right after a swipe-away
 
 **Why:** on Android, swiping Timtapper away in Recents and opening it again within about a second leaves it on its start

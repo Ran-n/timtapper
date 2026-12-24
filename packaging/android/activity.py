@@ -2,13 +2,14 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 23:53:18.605889
-Revised: 2026/12/21 17:09:42.973957
+Revised: 2026/12/24 10:49:10.411137
 
 Put timtapper's own Android parts into the Gradle project dx generated, before Gradle builds it (dx 0.7.10 writes
 its own project on every build):
 
 - MainActivity.kt, which answers the back button and shares files, and UpdateInstaller.kt beside it, which installs a
-  verified update through a PackageInstaller session (the in-app updater), with the permission that needs;
+  verified update through a PackageInstaller session (the in-app updater), with the permission that needs (the Google
+  Play bundle goes without it: build.py calls `forbid_installs`);
 - TcgPlusSignIn.kt (the Bandai TCG+ sign-in window) and TokenVault.kt (the Keystore-encrypted token), beside it;
 - the FileProvider shares go through (authority `<package>.files`, the app's cache folder's `shared/`), added to the
   manifest with its paths file, so a shared card never lands in the gallery;
@@ -88,6 +89,7 @@ def install_activity(gradle_project: Path) -> None:
         shutil.copyfile(source, target.parent / source.name)
     take_config_changes(manifest)
     add_provider(manifest)
+    allow_installs(manifest)
     add_notification_permission(manifest)
     paths = gradle_project / PATHS
     paths.parent.mkdir(parents=True, exist_ok=True)
@@ -110,25 +112,44 @@ def take_config_changes(manifest: Path) -> None:
 
 def add_notification_permission(manifest: Path) -> None:
     """The notification permission (Android 13 and later asks the person for it, when live notices are turned on) in
-    `manifest`, once. It is separate from `add_provider`, whose early return would skip it on a manifest patched
-    before."""
+    `manifest`, once."""
     text = manifest.read_text(encoding="utf-8")
     if NOTIFICATION_PERMISSION in text:
         return
+    manifest.write_text(before_application(manifest, text, NOTIFICATION_PERMISSION + "\n"), encoding="utf-8")
+
+
+def before_application(manifest: Path, text: str, line: str) -> str:
+    """`text`, the contents of `manifest`, with `line` before its <application>."""
     if text.count("<application") != 1:
         raise SystemExit(f"{manifest}: expected one <application>, dx changed its manifest")
-    manifest.write_text(text.replace("<application", NOTIFICATION_PERMISSION + "\n    <application"), encoding="utf-8")
+    return text.replace("<application", f"{line.strip()}\n    <application")
+
+
+def allow_installs(manifest: Path) -> None:
+    """The permission to install the app's own updates in `manifest`, once: every APK has it."""
+    text = manifest.read_text(encoding="utf-8")
+    if PERMISSION.strip() not in text:
+        manifest.write_text(before_application(manifest, text, PERMISSION), encoding="utf-8")
+
+
+def forbid_installs(manifest: Path) -> None:
+    """That permission out of `manifest`: Google Play refuses apps that update themselves, so its bundle has none."""
+    text = manifest.read_text(encoding="utf-8")
+    manifest.write_text(text.replace(PERMISSION.strip(), ""), encoding="utf-8")
+
+
+def in_application(manifest: Path, text: str, element: str) -> str:
+    """`text`, the contents of `manifest`, with `element` as the last one of its <application>."""
+    if text.count("</application>") != 1:
+        raise SystemExit(f"{manifest}: expected one </application>, dx changed its manifest")
+    return text.replace("</application>", element.lstrip("\n") + "</application>")
 
 
 def add_provider(manifest: Path) -> None:
-    """The install permission and the FileProvider in `manifest`, once (dx rewrites the manifest only when its
+    """The FileProvider in `manifest`, once (dx rewrites the manifest only when its
     settings change)."""
     text = manifest.read_text(encoding="utf-8")
     if "androidx.core.content.FileProvider" in text:
         return
-    if text.count("<application") != 1:
-        raise SystemExit(f"{manifest}: expected one <application>, dx changed its manifest")
-    text = text.replace("<application", PERMISSION + "\n    <application")
-    if text.count("</application>") != 1:
-        raise SystemExit(f"{manifest}: expected one </application>, dx changed its manifest")
-    manifest.write_text(text.replace("</application>", PROVIDER.lstrip("\n") + "</application>"), encoding="utf-8")
+    manifest.write_text(in_application(manifest, text, PROVIDER), encoding="utf-8")

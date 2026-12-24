@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 01:38:07.826517
-+ Revised: 	2026/12/08 03:39:31.240857
++ Revised: 	2026/12/24 10:49:10.023726
 */
 
 //! Which release build this is, and the name of every release file: one function builds them all
@@ -50,17 +50,20 @@ pub enum Target {
     Windows,
     /// Android on one ABI.
     Android(Abi),
+    /// The bundle for Google Play, on every ABI: Google Play updates it, and forbids an app to update itself.
+    AndroidPlay,
     /// The web build.
     Web,
 }
 
 impl Target {
     /// Every release target.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Windows,
         Self::Android(Abi::Arm64),
         Self::Android(Abi::Armv7),
         Self::Android(Abi::X86_64),
+        Self::AndroidPlay,
         Self::Web,
     ];
 
@@ -71,13 +74,14 @@ impl Target {
     }
 
     /// The file a copy on this target updates itself from: the portable exe on Windows (an installed copy runs the
-    /// same binary), its ABI's APK on Android, none on the web (its service worker updates it).
+    /// same binary), its ABI's APK on Android, none for a copy something else updates: Google Play's, and the web's (its
+    /// service worker does).
     #[must_use]
     pub const fn update_asset(self) -> Option<Asset> {
         match self {
             Self::Windows => Some(Asset::WindowsPortable),
             Self::Android(abi) => Some(Asset::AndroidApk(abi)),
-            Self::Web => None,
+            Self::AndroidPlay | Self::Web => None,
         }
     }
 }
@@ -87,6 +91,7 @@ impl fmt::Display for Target {
         match self {
             Self::Windows => f.write_str("windows-x86_64"),
             Self::Android(abi) => write!(f, "android-{}", abi.name()),
+            Self::AndroidPlay => f.write_str("android-aab"),
             Self::Web => f.write_str("web"),
         }
     }

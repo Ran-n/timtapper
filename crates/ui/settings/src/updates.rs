@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.294859
-+ Revised: 	2026/12/20 12:27:08.184563
++ Revised: 	2026/12/24 10:49:10.123172
 */
 
 //! Settings › Updates: the running version, the last check's line, the daily check (remembered), "Check now",
-//! "Stop skipping X", and the same install control as the banner. A build from source shows its version and how to
-//! update it, and no controls; the web build (no updater) shows nothing.
+//! "Stop skipping X", and the same install control as the banner. A build from source and Google
+//! Play's copy show the version and how that copy is updated, and no controls; the web build (no updater) shows nothing.
 
 use dioxus::prelude::*;
 use timtapper_i18n::{Translate, fill};
@@ -29,14 +29,14 @@ pub fn Updates() -> Element {
         .error
         .as_ref()
         .map(|e| appearance.with_tr(|tr| error_sentence(e, tr)));
-    let source_build = state.status == UpdateStatus::SourceBuild;
+    let updates_itself = !matches!(state.status, UpdateStatus::SourceBuild | UpdateStatus::GooglePlay);
     rsx! {
         Section { title: tr("Updates") }
         p { class: "text", "data-testid": "update-version", {fill(&tr("Version {version}"), &[("version", &state.version)])} }
         if let Some(line) = line {
             p { class: "text", "data-testid": "update-status", "{line}" }
         }
-        if !source_build {
+        if updates_itself {
             p { class: "text muted",
                 {tr("Timtapper asks GitHub and GitLab once a day whether a new version is out, sending nothing about you, and installs one only after checking its signature.")}
             }
@@ -191,6 +191,20 @@ mod tests {
         assert!(html.contains("data-testid=\"update-automatic\""), "{html}");
         assert!(html.contains("role=\"switch\""), "{html}");
         assert!(html.contains("checked"), "{html}");
+    }
+
+    /// The section in the copy Google Play installs.
+    fn google_play_page() -> Element {
+        rsx! { Harness { setup: Setup::new(), Section { status: UpdateStatus::GooglePlay } } }
+    }
+
+    #[test]
+    fn google_plays_copy_says_who_updates_it_and_offers_nothing() {
+        let html = render(google_play_page);
+        assert!(html.contains("Google Play updates this copy of Timtapper."), "{html}");
+        for control in ["update-automatic", "update-check", "GitHub"] {
+            assert!(!html.contains(control), "{control} in {html}");
+        }
     }
 
     #[test]

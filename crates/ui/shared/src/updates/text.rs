@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.359659
-+ Revised: 	2026/12/20 12:27:08.409526
++ Revised: 	2026/12/24 10:49:10.251346
 */
 
 //! Every sentence the updater shows, translated: the Settings status line, the download's progress, the errors and
@@ -17,6 +17,7 @@ use super::{UpdateError, UpdateStatus};
 pub fn status_line(status: &UpdateStatus, tr: Translate<'_>) -> String {
     match status {
         UpdateStatus::SourceBuild => tr("This copy was built from source. Update it with git pull and a new build."),
+        UpdateStatus::GooglePlay => tr("Google Play updates this copy of Timtapper."),
         UpdateStatus::NotChecked => tr("Not checked yet"),
         UpdateStatus::Checking => tr("Checking for updates…"),
         UpdateStatus::UpToDate { at } => fill(&tr("Timtapper is up to date (checked {time})."), &[("time", at)]),

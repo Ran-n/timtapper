@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:05:28.361556
-+ Revised: 	2026/12/22 19:31:15.136556
++ Revised: 	2026/12/24 10:49:09.989229
 */
 
 //! The check: every source asked at once, the newest release any of them reports considered, and the decision.
@@ -10,7 +10,7 @@ use semver::Version;
 
 use crate::release::{AssetLink, Release, ReleaseError};
 use crate::source::ReleaseSource;
-use crate::target::Target;
+use crate::target::{Asset, Target};
 
 /// An update this copy can install: the release and its three files for this target.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,6 +30,8 @@ pub struct Offer {
 pub enum Status {
     /// A build from source: nobody is asked.
     SourceBuild,
+    /// A copy something else updates (Google Play, the web's service worker): nobody is asked.
+    UpdatedElsewhere,
     /// Nothing newer (that this copy takes).
     UpToDate,
     /// Newer releases with this target's file, checksum and signature, newest first (a tie keeps the forges' order).
@@ -60,6 +62,9 @@ pub fn check(sources: &[Box<dyn ReleaseSource>], copy: &Copy) -> Status {
     let Some(target) = copy.target else {
         return Status::SourceBuild;
     };
+    let Some(file) = target.update_asset() else {
+        return Status::UpdatedElsewhere;
+    };
     let mut failures = Vec::new();
     let mut releases = Vec::new();
     for (name, answer) in ask_all(sources) {
@@ -77,11 +82,11 @@ pub fn check(sources: &[Box<dyn ReleaseSource>], copy: &Copy) -> Status {
     // only releases this copy may take: a prerelease on one forge never hides the stable one on the other
     let takes_prereleases = !copy.version.pre.is_empty();
     releases.retain(|r| !r.prerelease || takes_prereleases);
-    decide_all(releases, target, copy)
+    decide_all(releases, file, copy)
 }
 
 /// Every release's decision: the offers that verify, newest first, or else the newest release's own answer.
-fn decide_all(releases: Vec<Release>, target: Target, copy: &Copy) -> Status {
+fn decide_all(releases: Vec<Release>, file: Asset, copy: &Copy) -> Status {
     let Some(newest) = releases.iter().map(|r| r.version.clone()).max() else {
         return Status::UpToDate;
     };
@@ -90,7 +95,7 @@ fn decide_all(releases: Vec<Release>, target: Target, copy: &Copy) -> Status {
     let mut newest_answer = None;
     for release in releases {
         let is_newest = release.version == newest;
-        match decide(release, target, copy) {
+        match decide(release, file, copy) {
             Status::Available(mut found) => offers.append(&mut found),
             answer if is_newest && newest_answer.is_none() => newest_answer = Some(answer),
             _ => {}
@@ -131,7 +136,7 @@ fn ask_all(sources: &[Box<dyn ReleaseSource>]) -> Vec<(String, Result<Release, R
     })
 }
 
-fn decide(release: Release, target: Target, copy: &Copy) -> Status {
+fn decide(release: Release, file: Asset, copy: &Copy) -> Status {
     let takes_prereleases = !copy.version.pre.is_empty();
     if release.version <= copy.version || (release.prerelease && !takes_prereleases) {
         return Status::UpToDate;
@@ -139,10 +144,7 @@ fn decide(release: Release, target: Target, copy: &Copy) -> Status {
     if copy.skipped.as_ref().is_some_and(|s| *s >= release.version) {
         return Status::Skipped(release.version);
     }
-    let Some(asset) = target.update_asset() else {
-        return Status::UpToDate; // the web build: its service worker updates it
-    };
-    let name = asset.file_name(&release.version.to_string());
+    let name = file.file_name(&release.version.to_string());
     let files = (
         release.asset(&name).cloned(),
         release.asset(&format!("{name}.b3")).cloned(),

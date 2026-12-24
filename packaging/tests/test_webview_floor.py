@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/14 02:11:37.839571
-Revised: 2026/12/20 12:27:08.971840
+Revised: 2026/12/24 10:49:10.508846
 
 packaging/android/webview_floor.py and the workspace's .browserslistrc: a built APK's stylesheets keep to what
 Android 11's stock WebView (Chrome 83) knows, without building anything.
@@ -63,7 +63,9 @@ def test_the_build_checks_each_package_before_it_is_signed(tmp_path, monkeypatch
     """Behaviour, not text: a comment that names the check doesn't make the build run it."""
     unsigned = tmp_path / "app.apk"
     events: list[tuple] = []
-    monkeypatch.setattr(build, "use_abis", lambda abis: None)
+    monkeypatch.setattr(build, "use_abis", lambda abis, folder: None)
+    monkeypatch.setattr(build, "allow_installs", lambda manifest: None)
+    monkeypatch.setattr(build, "asks_to_install", lambda path: True)  # as an APK does
     monkeypatch.setattr(build, "set_version", lambda code, version: None)
     monkeypatch.setattr(build, "gradle", lambda task, env: unsigned)
     monkeypatch.setattr(build.release_env, "check", lambda path: events.append(("release_env", path)))
@@ -77,7 +79,9 @@ def test_the_build_checks_each_package_before_it_is_signed(tmp_path, monkeypatch
 
 def test_a_stylesheet_that_fails_the_check_is_never_signed(tmp_path, monkeypatch):
     signed: list[Path] = []
-    monkeypatch.setattr(build, "use_abis", lambda abis: None)
+    monkeypatch.setattr(build, "use_abis", lambda abis, folder: None)
+    monkeypatch.setattr(build, "allow_installs", lambda manifest: None)
+    monkeypatch.setattr(build, "asks_to_install", lambda path: True)  # as an APK does
     monkeypatch.setattr(build, "set_version", lambda code, version: None)
     monkeypatch.setattr(build, "gradle", lambda task, env: tmp_path / "app.apk")
     monkeypatch.setattr(build.release_env, "check", lambda path: None)
@@ -107,9 +111,9 @@ def test_the_old_assets_are_gone_before_the_first_library_build(tmp_path, monkey
 
     monkeypatch.setattr(build, "ASSETS", assets)
     monkeypatch.setattr(build, "STAGE", tmp_path / "stage")
-    monkeypatch.setattr(build, "stage", lambda abi: None)  # the library copy is not under test here
+    monkeypatch.setattr(build, "stage", lambda abi, folder: None)  # the library copy is not under test here
     monkeypatch.setattr(build.subprocess, "run", dx)
 
     build.build_libraries({})
 
-    assert seen_by_dx == [False, False, False]
+    assert seen_by_dx == [False] * 6  # each ABI, for the APKs and for the Google Play bundle

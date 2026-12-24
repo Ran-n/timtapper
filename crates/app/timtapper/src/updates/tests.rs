@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:16:46.734101
-+ Revised: 	2026/12/20 12:27:07.326286
++ Revised: 	2026/12/24 10:49:09.889723
 */
 
 //! The remembered update settings: a saved value is read, a cleared or absent one is nothing, and a malformed one is
@@ -14,9 +14,10 @@ use std::path::Path;
 
 use timtapper_ui_shared::{SettingsStore, UpdateError, UpdateState, UpdateStatus, UpdateTask};
 use timtapper_updater::install::InstallError;
+use timtapper_updater::target::{Abi, Target};
 
 use super::actions::{downloading, restart_failed, stop_then_start};
-use super::remembered;
+use super::{initial_state, remembered, updates_itself};
 
 /// A settings store kept in memory.
 #[derive(Default)]
@@ -64,6 +65,21 @@ fn a_malformed_value_is_read_as_nothing() {
     assert_eq!(remembered::<i64>(&memory, "update_last_check"), None);
     let memory = saved("update_skipped_version", "1.6");
     assert_eq!(remembered::<semver::Version>(&memory, "update_skipped_version"), None);
+}
+
+#[test]
+fn google_plays_copy_starts_no_updater_and_says_who_updates_it() {
+    let play = Some(Target::AndroidPlay);
+    assert!(!updates_itself(play), "no schedule, no watch, no tidy-up, no check");
+    assert_eq!(initial_state(play, &Memory::default()).status, UpdateStatus::GooglePlay);
+    assert!(!updates_itself(None), "a build from source");
+    for target in [Target::Windows, Target::Android(Abi::Arm64)] {
+        assert!(updates_itself(Some(target)));
+        assert_eq!(
+            initial_state(Some(target), &Memory::default()).status,
+            UpdateStatus::NotChecked
+        );
+    }
 }
 
 #[test]
