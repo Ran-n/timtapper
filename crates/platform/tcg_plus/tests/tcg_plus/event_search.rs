@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 05:30:00.000000
-+ Revised: 	2026/12/23 05:18:42.683538
++ Revised: 	2026/12/24 11:56:50.148725
 */
 
 //! The public event search (item 55): the query the website sends, the listed events read from an anonymised answer
@@ -196,4 +196,20 @@ async fn the_query_is_never_logged_not_even_when_the_call_fails() {
     ] {
         assert!(!logged.contains(secret), "{secret} must not be logged: {logged}");
     }
+}
+
+/// Regression: a result with no series title goes by its own, as in the player's list; the series title wins.
+#[tokio::test(flavor = "current_thread")]
+async fn a_result_without_a_series_title_goes_by_its_own() {
+    let body = r#"{"success":{"total":2,"event_list":[
+        {"id":1,"title":"Treasure Cup Springfield ","start_datetime":"2027-01-02T09:00:00","timezone":"Europe/Paris"},
+        {"id":2,"title":"One Piece Springfield","event_series_title":"Regionals","start_datetime":"2027-01-03T09:00:00",
+         "timezone":"Europe/Paris"}]}}"#;
+    let (base, _) = serve(HashMap::from([(QUERY, ok(body))])).await;
+    let page = client(&base)
+        .search_events(&search(), Page { limit: 50, offset: 0 })
+        .await
+        .expect("an answer");
+    let titles: Vec<_> = page.events.iter().map(|e| e.series_title.as_deref()).collect();
+    assert_eq!(titles, [Some("Treasure Cup Springfield"), Some("Regionals")]);
 }

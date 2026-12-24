@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/24 11:26:30.673286
++ Revised: 	2026/12/24 11:55:32.908875
 -->
 
 # TODO
@@ -215,10 +215,14 @@ assumption above is confirmed or fixed.
 4. Fix what differs, with a regression test built from the recorded (anonymised) answer.
 
 ### Status (2026-12-24)
-- An event was followed since 2.6.0, but nothing could be read from it: the phone at hand (a Redmi Note 8 Pro) hasn't the
-  app, and Windows had no log. A release keeps its log in its private folder, out of adb's reach, and `logcat` holds
-  hours at most, so step 2 needs the phone that ran the event, on the same day. Step 3 can still be done from a backup
-  exported on that phone (Settings › Export backup): it holds the stored rounds and standings.
+- Step 3 is done for Swiss events: the events of 21 and 23 December stored on the user's phone match TCG+ (rounds, results,
+  placements, standings). It turned up one fault, fixed: an event with no series title was stored as Other under the
+  organiser's name.
+- None of the user's bigger past events had a top cut, so its rounds can't be checked from the past.
+- Left: step 2 at the next event (the live pairing, `event_result` mid-event, one table kept per round), and a top cut
+  when the user plays one. A release keeps its log in its private folder, out of adb's reach, and `logcat` holds hours at
+  most, so connect the phone that ran the event the same day. The backup can't be saved to the phone's storage from the
+  share menu (it offers only people, mail and cloud apps): read the event off the app's screens with `uiautomator dump`.
 
 ### Tests
 - A regression test per finding, from the anonymised recorded answer.

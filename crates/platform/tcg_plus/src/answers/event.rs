@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:49:41.370266
-+ Revised: 	2026/12/23 03:08:16.380605
++ Revised: 	2026/12/24 11:55:32.989741
 */
 
 //! The event's details (`event/{event}`): what kind of event it is and how it was set up.
@@ -9,12 +9,12 @@
 use serde::Deserialize;
 
 use super::event_list::{Place, place_of};
-use super::fields::{count, or_default, text_or_number};
+use super::fields::{count, or_default, series_or_own, text_or_number};
 
 /// An event's details.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct EventDetail {
-    /// The series title (its name on TCG+).
+    /// The series title (its name on TCG+), or the event's own title when its series has none.
     #[serde(default)]
     pub event_series_title: Option<String>,
     /// The series type (TCG+'s number or name for the kind of event).
@@ -60,8 +60,17 @@ pub struct EventDetail {
 }
 
 #[derive(Deserialize)]
+struct TitledDetail {
+    #[serde(flatten)]
+    detail: EventDetail,
+    /// The event's own title, beside its series'.
+    #[serde(default, deserialize_with = "text_or_number")]
+    event_title: Option<String>,
+}
+
+#[derive(Deserialize)]
 struct DetailAnswer {
-    event: EventDetail,
+    event: TitledDetail,
     #[serde(default, deserialize_with = "count")]
     count_applicants: Option<u32>,
 }
@@ -70,9 +79,11 @@ impl EventDetail {
     /// The details read from TCG+'s `success` part; `event` is required, there is nothing else to read without it.
     pub(crate) fn from_answer(value: serde_json::Value) -> Result<Self, serde_json::Error> {
         let answer: DetailAnswer = serde_json::from_value(value)?;
+        let TitledDetail { detail, event_title } = answer.event;
         Ok(Self {
+            event_series_title: series_or_own(detail.event_series_title.as_deref(), event_title.as_deref()),
             count_applicants: answer.count_applicants,
-            ..answer.event
+            ..detail
         })
     }
 }

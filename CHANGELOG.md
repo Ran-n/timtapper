@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/24 11:26:30.752204
++ Revised: 	2026/12/24 11:55:32.863958
 -->
 
 # Changelog
@@ -25,6 +25,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Fixed
 
+- A TCG+ event that has only its own title (such as a big organiser's Treasure Cup) is imported and listed with its type and name, not as Other under the organiser's name. Refresh an event imported before to correct it.
 - On Android, the app opened again within about a second of swiping it away no longer stays on its start screen.
 - On Android, the status and navigation bars have the app's colour, and follow the phone when it switches to dark mode with the app open: they stayed light, with white icons that couldn't be read (grey and black before Android 15).
 - On the web, a first visit shows the start screen's colour, light or dark, instead of a white page while the app downloads.

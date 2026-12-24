@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 03:00:00.000000
-+ Revised: 	2026/12/23 03:00:00.000000
++ Revised: 	2026/12/24 11:55:33.028096
 */
 
 //! The public event search (`user/event/list`): the events near a point in a date range, read without a sign-in.
@@ -9,7 +9,7 @@
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::fields::{count, or_default, text_or_number};
+use super::fields::{count, or_default, series_or_own, text_or_number};
 
 /// Where the search looks: a point, a date range (`YYYY-MM-DD`, both days included) and a radius in kilometres.
 #[derive(Debug, Clone, PartialEq)]
@@ -51,7 +51,7 @@ pub struct ListedEvent {
     pub id: i64,
     /// The store or organiser's name (empty when TCG+ gave none).
     pub store: String,
-    /// The series title (its name on TCG+), when given.
+    /// The series title (its name on TCG+), or the event's own title when its series has none.
     pub series_title: Option<String>,
     /// When it starts: TCG+'s wall time in the event's time zone, `YYYY-MM-DDTHH:MM:SS`.
     pub starts: String,
@@ -100,6 +100,8 @@ struct RawEvent {
     organizer_name: String,
     #[serde(default, deserialize_with = "text_or_number")]
     event_series_title: Option<String>,
+    #[serde(default, deserialize_with = "text_or_number")]
+    title: Option<String>,
     start_datetime: String,
     timezone: String,
     #[serde(default, deserialize_with = "text_or_number")]
@@ -188,10 +190,7 @@ impl RawEvent {
         Read::Listed(Box::new(ListedEvent {
             id: self.id,
             store: self.organizer_name.trim().to_owned(),
-            series_title: self
-                .event_series_title
-                .map(|title| title.trim().to_owned())
-                .filter(|t| !t.is_empty()),
+            series_title: series_or_own(self.event_series_title.as_deref(), self.title.as_deref()),
             starts: self.start_datetime,
             timezone: self.timezone,
             entry_opens: self.apply_start_datetime,

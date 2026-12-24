@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:49:42.725238
-+ Revised: 	2026/12/23 04:24:34.838982
++ Revised: 	2026/12/24 11:55:33.141865
 */
 
 //! The player's events and one event's details: the tabs and paging, the summaries, the details' fields and the
@@ -150,4 +150,40 @@ async fn a_fee_with_decimals_reads_as_written() {
     let detail = client(&base).event(4).await.expect("an answer");
     assert_eq!(detail.entry_fee.as_deref(), Some("10.000"));
     assert_eq!(detail.count_applicants, Some(23));
+}
+
+/// Regression: a big organiser's event came with no series title, only its own (`title` in the list), so it was listed
+/// and imported under the organiser's name. The series title still wins when both are given.
+#[tokio::test(flavor = "current_thread")]
+async fn a_listed_event_without_a_series_title_goes_by_its_own() {
+    let path = "/api/user/my/event?selected_tab=3&game_title_id=4&past_event_display_flg=1&limit=20&offset=0";
+    let body = r#"{"success":{"total":3,"events":[
+        {"id":1,"title":"Treasure Cup Springfield ","organizer_name":"Hall A"},
+        {"id":2,"title":"One Piece Springfield","event_series_title":"Regionals","organizer_name":"Hall A"},
+        {"id":3,"title":" ","event_series_title":null,"organizer_name":"Hall A"}]}}"#;
+    let (base, _) = serve(HashMap::from([(path, ok(body))])).await;
+    let page = client(&base)
+        .my_events(EventTab::History, Page { limit: 20, offset: 0 })
+        .await
+        .expect("an answer");
+    let titles: Vec<_> = page.events.iter().map(|e| e.event_series_title.as_deref()).collect();
+    assert_eq!(titles, [Some("Treasure Cup Springfield"), Some("Regionals"), None]);
+}
+
+/// Regression: the details call the same title `event_title`.
+#[tokio::test(flavor = "current_thread")]
+async fn an_events_details_without_a_series_title_give_its_own() {
+    let own = r#"{"success":{"event":{"event_title":"Treasure Cup Springfield ","max_join_count":768},"count_applicants":759}}"#;
+    let both = r#"{"success":{"event":{"event_title":"One Piece Springfield","event_series_title":"Regionals"}}}"#;
+    let (base, _) = serve(HashMap::from([
+        ("/api/user/event/5", ok(own)),
+        ("/api/user/event/6", ok(both)),
+    ]))
+    .await;
+    let tcg = client(&base);
+    let detail = tcg.event(5).await.expect("an answer");
+    assert_eq!(detail.event_series_title.as_deref(), Some("Treasure Cup Springfield"));
+    assert_eq!((detail.max_join_count, detail.count_applicants), (Some(768), Some(759)));
+    let named = tcg.event(6).await.expect("an answer");
+    assert_eq!(named.event_series_title.as_deref(), Some("Regionals"));
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:17.624866
-+ Revised: 	2026/12/22 17:46:56.066318
++ Revised: 	2026/12/24 11:56:50.195494
 */
 
 //! One event imported or refreshed: the mapped event, its rounds and their results, its standings table, and what TCG+
@@ -54,6 +54,30 @@ async fn an_event_is_stored_whole_with_its_rounds_standings_and_the_leader() {
     let table = store.borrow().standings(done.event_id, 4).expect("reads");
     assert_eq!(table.len(), 4, "the table is saved as round 4");
     assert!(table[0].is_self && table[0].player_name == "Player A");
+}
+
+/// Regression: a big organiser's event with no series title, only its own, was stored as `other` under the
+/// organiser's name.
+#[tokio::test]
+async fn an_event_with_only_its_own_title_gets_its_type_and_name_from_it() {
+    let mut routes = event_routes(1001);
+    routes.push(no_deck(1001));
+    let detail = DETAIL.replace(
+        r#""event_series_title":"Regionals""#,
+        r#""event_title":"Treasure Cup Springfield ""#,
+    );
+    assert_ne!(detail, DETAIL, "the fixture's series title is replaced");
+    routes[0].1 = vec![ok(&detail)];
+    let (base, _) = serve(routes).await;
+    let vault = Vault::default();
+    let store = store();
+    let mut importer = importer(tcg(&base), &vault, MemQueue::default());
+    let done = importer.import_one(&store, 1001).await.expect("imported");
+    let stored = store.borrow().event(done.event_id).expect("reads");
+    assert_eq!(
+        (stored.name.as_str(), stored.event_type.key()),
+        ("Springfield", "treasure_cup")
+    );
 }
 
 #[tokio::test]

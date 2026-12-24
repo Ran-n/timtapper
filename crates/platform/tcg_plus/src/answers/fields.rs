@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:49:41.594914
-+ Revised: 	2026/12/21 13:49:41.594914
++ Revised: 	2026/12/24 11:55:33.101337
 */
 
 //! How TCG+'s fields are read: a text sent as a number or as text, an integer or a count sent as a numeric string, a
@@ -58,6 +58,17 @@ pub(crate) fn percent<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Opti
         .filter(|percent| (0.0..=100.0).contains(percent))
         .map(|percent| Some(percent / 100.0))
         .ok_or_else(|| D::Error::custom("a percentage (a number and %) was expected"))
+}
+
+/// The title an event goes by: its series', or its own when it is in no named series (a big organiser's event may come
+/// with no series title, only its own: seen live on 2026-12-24). Trimmed; `None` when both are blank.
+pub(crate) fn series_or_own(series: Option<&str>, own: Option<&str>) -> Option<String> {
+    [series, own]
+        .into_iter()
+        .flatten()
+        .map(str::trim)
+        .find(|title| !title.is_empty())
+        .map(str::to_owned)
 }
 
 /// A field that may come as `null`, read as its default.

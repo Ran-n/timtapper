@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:49:41.471726
-+ Revised: 	2026/12/23 04:24:34.722248
++ Revised: 	2026/12/24 11:55:33.064601
 */
 
 //! The player's events (`my/event`): the tabs, the paging, and each event's summary.
 
 use serde::Deserialize;
 
-use super::fields::{count, int, or_default, text_or_number};
+use super::fields::{count, int, or_default, series_or_own, text_or_number};
 
 /// The list TCG+'s site shows for the player's events.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,7 +68,7 @@ pub struct EventSummary {
     /// The time zone the start is in.
     #[serde(default, deserialize_with = "text_or_number")]
     pub timezone: Option<String>,
-    /// The event's series title (its name on TCG+'s list, such as "Regionals").
+    /// The event's series title (its name on TCG+'s list, such as "Regionals"), or its own when its series has none.
     #[serde(default)]
     pub event_series_title: Option<String>,
     /// The store or organiser.
@@ -86,9 +86,27 @@ pub struct EventSummary {
 }
 
 #[derive(Deserialize)]
+struct TitledSummary {
+    #[serde(flatten)]
+    summary: EventSummary,
+    /// The event's own title, beside its series'.
+    #[serde(default, deserialize_with = "text_or_number")]
+    title: Option<String>,
+}
+
+impl TitledSummary {
+    fn named(self) -> EventSummary {
+        EventSummary {
+            event_series_title: series_or_own(self.summary.event_series_title.as_deref(), self.title.as_deref()),
+            ..self.summary
+        }
+    }
+}
+
+#[derive(Deserialize)]
 struct PageAnswer {
     #[serde(default, deserialize_with = "or_default")]
-    events: Vec<EventSummary>,
+    events: Vec<TitledSummary>,
     #[serde(default, deserialize_with = "count")]
     total: Option<u32>,
 }
@@ -99,7 +117,7 @@ impl EventPage {
         let answer: PageAnswer = serde_json::from_value(value)?;
         Ok(Self {
             total: answer.total,
-            events: answer.events,
+            events: answer.events.into_iter().map(TitledSummary::named).collect(),
         })
     }
 }

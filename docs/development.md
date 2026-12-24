@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/24 11:26:30.699607
++ Revised: 	2026/12/24 11:55:33.179644
 -->
 
 # Development guide
@@ -1192,8 +1192,8 @@ them and the fields it reads, the API base is in `/js/api_url.js`). All are unde
 
 | Call | Answer |
 |---|---|
-| `my/event?selected_tab=N&game_title_id=4` (`&past_event_display_flg=1` for tab 3) | the player's events (`events[]`: `id`, `start_datetime`, `timezone`, `event_series_title`, `organizer_name`, `team_count`, `team_status_id`; `total`); tab 1 entered, 2 lottery (Japan), 3 history. Without the flag tab 3 answers `total` 0 |
-| `event/{event}` | `event` (`event_series_title`, `event_series_type`, `event_format`, `game_format_ids`, `entry_type`, `max_join_count`, `entry_fee`, `entry_fee_currency_code`, `organizer_name`, `start_datetime`, `timezone`, `no_use_tcg_plus`) and `count_applicants` |
+| `my/event?selected_tab=N&game_title_id=4` (`&past_event_display_flg=1` for tab 3) | the player's events (`events[]`: `id`, `start_datetime`, `timezone`, `event_series_title`, `title` (the event's own), `organizer_name`, `team_count`, `team_status_id`; `total`); tab 1 entered, 2 lottery (Japan), 3 history. Without the flag tab 3 answers `total` 0 |
+| `event/{event}` | `event` (`event_series_title`, `event_title` (the event's own), `event_series_type`, `event_format`, `game_format_ids`, `entry_type`, `max_join_count`, `entry_fee`, `entry_fee_currency_code`, `organizer_name`, `start_datetime`, `timezone`, `no_use_tcg_plus`) and `count_applicants` |
 | `pairing/{event}` | the round being played (live only): `match`, `opponent_name` (`BYE@@@…` a bye, `LOSS@@@…` a loss), `your_win_count`, `opponent_win_count` |
 | `event/{event}/history` | the player's rounds: `rounds[]` (`round_no`, `table_no`, `opponent_users[]` with `player_name` and `membership_number`, `is_win`, `is_both_win`, `is_both_lose`, `is_win_ascendance`, `win_count`, `lose_count`, `draw_count`, `match_point`, `is_user_data_hidden`); `event.is_battle_royale` |
 | `event/{event}/standing` | `event`: `round_no` and the rules (`is_best_of_one`, `only_swiss`, `only_bracket_single`, `is_battle_royale`, `use_percentage`), `rankings[]` (`rank`, `display_name`, W/L/D counts, `match_point`, `game_win_percentage`, `opp_match_win_percentage`, `opp_game_win_percentage`, `opp_opp_match_win_percentage`, `users[]`, `is_own_team`, `users_count`, `is_user_data_hidden`) |
@@ -1351,6 +1351,10 @@ trigger first.
 counts of skipped and contradicted rounds; `standings_of(rows)` gives the `StandingRow`s. The input is the mapping's own
 plain types, so the model depends on no client: the importer converts the client's answers.
 
+- **An event with no series title** (a Treasure Cup by a big organiser, seen live on 2026-12-24) goes by its own title:
+  `title` in the lists, `event_title` in the details (`series_or_own`, `crates/platform/tcg_plus/src/answers/fields.rs`).
+  Type and name follow from it as from a series title, which wins when both are given. An event stored before the fix
+  gets them at its next refresh.
 - **Series title → event type**: the first rule that matches, in TODO 46's order, case-insensitively, each pattern
   starting a word (so "national" is not inside "International"). A blank or unknown title is `other`. "world" also
   matches "Worldwide": a known gap.
@@ -1573,8 +1577,15 @@ purpose.
 the row's team name when it isn't blank, else the player's, else `#` and the member number, else none (a hidden row, which
 the table shows as "Hidden player"). Events imported before the fix get their names at their next refresh.
 
+**Checked live on 2026-12-24** (two events stored on the user's phone, a 2-player and a 14-player store tournament, read
+off the app's screens and compared with TCG+'s answers): every round (table, opponent, result), the placement, the
+player count and the standings rows shown (record, points, OMW, OOMW) are the same. Once an event is over, `pairing/{event}`
+answers 400 `match_not_found` (`ECPairing001`), which the client reads as `NotPlayed`. The standings of 13 of the user's
+bigger past events (store championships and treasure cups, 10 to 771 players) all say `only_swiss`, so none could show
+a top cut. Neither stored event is known to have been followed while it ran.
+
 **Still unverified** (a running event, or a top cut the player plays, checks them): `event_result` on a running event,
-the live pairing, a top cut's rounds in `history`.
+the live pairing, whether the standings change after every round, a top cut's rounds in `history`.
 
 ### Entering and withdrawing (item 56)
 
