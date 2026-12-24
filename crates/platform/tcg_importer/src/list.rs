@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:07:09.642075
-+ Revised: 	2026/12/23 00:09:30.212131
++ Revised: 	2026/12/25 00:04:28.272638
 */
 
 //! The player's TCG+ events: the entered ones and the past ones, paged, each marked when it is already stored. A listing
@@ -177,7 +177,7 @@ impl ListingJob {
         let read = read_page(tcg, cursor).await?;
         self.pages_read += 1;
         for summary in read.events {
-            if self.seen.insert(summary.id) {
+            if self.seen.insert(summary.event()) {
                 self.found.push(summary);
             }
         }
@@ -207,8 +207,8 @@ pub(crate) fn listing(events: Vec<EventSummary>, stored: &BTreeSet<i64>) -> Vec<
     events
         .into_iter()
         .map(|event| Listing {
-            imported: stored.contains(&event.id),
-            id: event.id,
+            imported: stored.contains(&event.event()),
+            id: event.event(),
             series_title: event.event_series_title,
             organizer: event.organizer_name,
             start: event.start_datetime,

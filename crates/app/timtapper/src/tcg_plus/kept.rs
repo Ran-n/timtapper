@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 23:51:18.701873
-+ Revised: 	2026/12/23 03:06:42.959019
++ Revised: 	2026/12/25 00:04:26.400011
 */
 
 //! The kept TCG+ list (item 35): what the screen shows at once, and how a refresh's first page and an older page are
@@ -25,7 +25,7 @@ pub const PAST: u8 = 3;
 #[must_use]
 pub fn kept_event(summary: &EventSummary) -> KeptEvent {
     KeptEvent {
-        tcg_id: summary.id,
+        tcg_id: summary.event(),
         series_title: summary.event_series_title.clone(),
         organiser: summary.organizer_name.clone(),
         start: summary.start_datetime.clone(),

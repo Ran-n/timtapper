@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:01:11.978633
-+ Revised: 	2026/12/23 03:08:14.699313
++ Revised: 	2026/12/25 00:04:27.593179
 */
 
 //! The event: its name, type, date, store, players, placement, whether the player dropped, and the leader, mapped
 //! from what TCG+ answered. Its rounds come from `rounds`, its standings from `standings`.
 
-use timtapper_events::{EVENT_NAME_MAX, ImportedEvent, is_count, is_iso_date};
+use timtapper_events::{EVENT_NAME_MAX, ImportedEvent, STORE_MAX, is_count, is_iso_date};
 
 use crate::{
     input::{Outcome, Stages, TcgEvent},
@@ -40,6 +40,12 @@ fn name_of(input: &TcgEvent) -> String {
     let name = short_name(input.series_title.as_deref(), input.organizer.as_deref())
         .unwrap_or_else(|| format!("TCG+ event {}", input.id));
     name.chars().take(EVENT_NAME_MAX).collect()
+}
+
+/// The store: TCG+'s organiser, at most `STORE_MAX` characters (the database refuses a longer one, and the event with it).
+fn store_of(input: &TcgEvent) -> String {
+    let store = non_blank(input.organizer.as_deref()).unwrap_or_default();
+    store.chars().take(STORE_MAX).collect()
 }
 
 /// The text, trimmed, when it isn't blank.
@@ -120,7 +126,7 @@ pub fn map_event(
         date,
         leader: leader_of(input, known_leader),
         notes: String::new(),
-        store: non_blank(input.organizer.as_deref()).unwrap_or_default(),
+        store: store_of(input),
         place: input.place,
         placement: placement_of(input, players),
         players,

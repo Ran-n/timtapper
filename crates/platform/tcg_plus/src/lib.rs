@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 21:25:55.751938
-+ Revised: 	2026/12/23 04:24:34.632845
++ Revised: 	2026/12/25 00:04:28.440177
 */
 
 //! Bandai TCG+ for a signed-in player: their events, their rounds, the standings, the final results, the registered
@@ -14,7 +14,7 @@
 //! address, and a client can go only through a `socks5h://` proxy (`socks5h://127.0.0.1:9050` for Tor: the proxy
 //! resolves the names, so none leaves from this machine). Every call waits its turn at a pacer: one at a time, a
 //! pause between ([`DEFAULT_PAUSE`]), and once TCG+ blocks a call every later one fails at once with
-//! [`TcgPlusError::Blocked`] until [`TcgPlus::clear_block`]. Writing results is a later step.
+//! [`TcgPlusError::Blocked`] for two minutes, or until [`TcgPlus::clear_block`]. Writing results is a later step.
 
 mod answers;
 mod calls;

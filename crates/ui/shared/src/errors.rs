@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.972051
-+ Revised: 	2026/12/23 00:59:26.472726
++ Revised: 	2026/12/25 00:04:29.837375
 */
 
 //! The sentence a person reads when the store refuses or fails: one per [`Refusal`] and [`StoreError`] variant, in
@@ -12,7 +12,7 @@
 
 use std::cell::RefCell;
 
-use timtapper_events::{COUNT_MAX, EVENT_NAME_MAX, OPPONENT_NAME_MAX, Refusal, StoreError};
+use timtapper_events::{COUNT_MAX, EVENT_NAME_MAX, OPPONENT_NAME_MAX, Refusal, STORE_MAX, StoreError};
 use timtapper_i18n::{Translate, fill};
 
 /// What went wrong with a change, as one translated sentence: "Could not save: `<reason>`".
@@ -114,7 +114,7 @@ pub fn refusal_reason(refusal: &Refusal, tr: Translate<'_>) -> String {
     let max = COUNT_MAX.to_string();
     match refusal {
         Refusal::NameRequired => tr("event name is required"),
-        Refusal::NameTooLong | Refusal::OpponentNameTooLong => name_length_reason(refusal, tr),
+        Refusal::NameTooLong | Refusal::OpponentNameTooLong | Refusal::StoreTooLong => name_length_reason(refusal, tr),
         Refusal::InvalidDate => tr("date must be a date"),
         Refusal::InvalidPlacement => fill(
             &tr("placement must be a whole number from 1 to {max}"),
@@ -150,12 +150,16 @@ pub fn refusal_reason(refusal: &Refusal, tr: Translate<'_>) -> String {
     }
 }
 
-/// The text of a name past its limit: the event's, or the opponent's (the other name refusal is a plain sentence).
+/// The text of a name past its limit: the event's, the opponent's or the store's.
 fn name_length_reason(refusal: &Refusal, tr: Translate<'_>) -> String {
     match refusal {
         Refusal::OpponentNameTooLong => fill(
             &tr("opponent's name is longer than {max} characters"),
             &[("max", &OPPONENT_NAME_MAX.to_string())],
+        ),
+        Refusal::StoreTooLong => fill(
+            &tr("store is longer than {max} characters"),
+            &[("max", &STORE_MAX.to_string())],
         ),
         _ => fill(
             &tr("event name is longer than {max} characters"),

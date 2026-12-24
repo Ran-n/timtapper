@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:17.715569
-+ Revised: 	2026/12/23 07:25:12.518652
++ Revised: 	2026/12/25 00:04:28.304884
 */
 
 //! The player's list: entered and past events once each, each marked when stored, paged to the end.
@@ -80,6 +80,32 @@ async fn a_full_page_asks_for_the_next_until_the_total_is_reached() {
             .filter(|r| r.contains("selected_tab=3"))
             .count(),
         3
+    );
+}
+
+#[tokio::test]
+async fn an_entry_with_its_own_id_is_listed_as_its_event() {
+    let entered = r#"{"success":{"events":[{"id":900,"event_id":1002,"event_series_title":2026}],"total":1}}"#;
+    let routes = vec![
+        ("/api/user/my/event?selected_tab=1".into(), vec![ok(entered)]),
+        (
+            "/api/user/my/event?selected_tab=3".into(),
+            vec![ok(r#"{"success":{"events":[],"total":0}}"#)],
+        ),
+    ];
+    let (base, _) = serve(routes.into_iter().chain(played(1002)).collect()).await;
+    let vault = Vault::default();
+    *vault.0.borrow_mut() = Some("a-token".into());
+    let store = store();
+    let mut importer = importer(tcg(&base), &vault, MemQueue::default());
+    importer.import_one(&store, 1002).await.expect("imported");
+    let listed = importer.listing(&store).await.expect("listed");
+    let ids: Vec<(i64, bool)> = listed.iter().map(|l| (l.id, l.imported)).collect();
+    assert_eq!(ids, [(1002, true)], "the event's id, not the entry's 900");
+    assert_eq!(
+        listed[0].series_title.as_deref(),
+        Some("2026"),
+        "a title sent as a number is read"
     );
 }
 

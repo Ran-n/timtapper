@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:49:41.370266
-+ Revised: 	2026/12/24 11:55:32.989741
++ Revised: 	2026/12/25 00:04:28.371112
 */
 
 //! The event's details (`event/{event}`): what kind of event it is and how it was set up.
@@ -15,7 +15,7 @@ use super::fields::{count, or_default, series_or_own, text_or_number};
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct EventDetail {
     /// The series title (its name on TCG+), or the event's own title when its series has none.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "text_or_number")]
     pub event_series_title: Option<String>,
     /// The series type (TCG+'s number or name for the kind of event).
     #[serde(default, deserialize_with = "text_or_number")]

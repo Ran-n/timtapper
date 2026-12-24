@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.429634
-+ Revised: 	2026/12/23 07:48:06.005735
++ Revised: 	2026/12/25 00:04:31.372448
 */
 
 //! What the TCG+ screens ask of the app: the sign-in, the listing, the import run and the live refresh. The app does
@@ -202,6 +202,11 @@ pub trait TcgPlusPort {
     fn account(&self) -> Option<Account>;
     /// Whether TCG+ said the sign-in has expired and a renewal didn't renew it (until the next sign-in).
     fn expired(&self) -> Signal<bool>;
+    /// Whether a call can be made as the player now: a sign-in is saved and TCG+ hasn't said it expired. Read outside a
+    /// screen, so it subscribes to nothing.
+    fn usable(&self) -> bool {
+        self.signed_in() && !*self.expired().peek()
+    }
     /// Whether the live notices are on (a setting, kept on the device).
     fn live_notices(&self) -> bool;
     /// Turns the live notices on or off, and keeps the choice. Turning them on asks the system for the permission the

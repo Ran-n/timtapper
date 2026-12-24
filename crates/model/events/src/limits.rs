@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:04.516085
-+ Revised: 	2026/12/23 00:59:20.522291
++ Revised: 	2026/12/25 00:04:27.339030
 */
 
 //! What the database takes: the longest event name, the most rounds, the largest count, the date format.
@@ -11,6 +11,8 @@ pub const OPPONENT_NAME_MAX: usize = 120;
 
 /// The longest event name, in characters.
 pub const EVENT_NAME_MAX: usize = 120;
+/// The longest store of an event, in characters (the `event.store` column's check).
+pub const STORE_MAX: usize = 120;
 
 /// The most rounds an event can hold. A backup holds the same limit, so every event that can be written can be restored.
 pub const ROUNDS_MAX: usize = 64;

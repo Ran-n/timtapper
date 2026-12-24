@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.390177
-+ Revised: 	2026/12/20 12:27:08.378641
++ Revised: 	2026/12/25 00:04:30.032488
 */
 
 //! The update banner, in every screen's top area (the tabs' shell and the event page, where it stays on top as the
@@ -14,7 +14,9 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 use timtapper_i18n::{Lang, fill};
 
-use super::{UpdateActions, UpdateState, UpdateStatus, UpdateTask, error_sentence, progress_text, use_updates};
+use super::{
+    UpdateActions, UpdateError, UpdateState, UpdateStatus, UpdateTask, error_sentence, progress_text, use_updates,
+};
 use crate::{Appearance, IconView, icons};
 
 /// The banner, when there is something to say; in the app's language, or `fallback`'s before the workspace runs
@@ -91,7 +93,7 @@ fn hideable(state: &UpdateState) -> bool {
 }
 
 /// The buttons for the banner's task: cancel a download, restart, try the installer again, or install and skip the
-/// offer. Each is the way out a state needs. The hide button is drawn by the caller only when [`hideable`] says so.
+/// offer, or check again after a check that failed. Each is the way out a state needs. The hide button is drawn by the caller only when [`hideable`] says so.
 fn task_buttons(state: &UpdateState, actions: &Rc<dyn UpdateActions>, tr: impl Fn(&str) -> String + Copy) -> Element {
     match &state.task {
         UpdateTask::Downloading { .. } => rsx! {
@@ -110,8 +112,15 @@ fn task_buttons(state: &UpdateState, actions: &Rc<dyn UpdateActions>, tr: impl F
         UpdateTask::Idle if matches!(state.status, UpdateStatus::Available { .. }) => rsx! {
             button { class: "filled-button", "data-testid": "update-install",
                 onclick: { let a = actions.clone(); move |_| a.install() }, {tr("Update and restart")} }
-            button { class: "text-button", "data-testid": "update-skip",
-                onclick: { let a = actions.clone(); move |_| a.skip() }, {tr("Skip this version")} }
+            if !state.newer_data {
+                button { class: "text-button", "data-testid": "update-skip",
+                    onclick: { let a = actions.clone(); move |_| a.skip() }, {tr("Skip this version")} }
+            }
+        },
+        // the start screen has no other way to check: a copy that can't open newer data tries again from here
+        UpdateTask::Idle if matches!(state.error, Some(UpdateError::Check { .. })) => rsx! {
+            button { class: "text-button", "data-testid": "update-check-again",
+                onclick: { let a = actions.clone(); move |_| a.check_now() }, {tr("Try again")} }
         },
         UpdateTask::Installing { .. } | UpdateTask::Idle => rsx! {},
     }
@@ -171,6 +180,7 @@ mod tests {
             task,
             automatic: false,
             hidden: None,
+            newer_data: false,
             error,
         }
     }
@@ -232,6 +242,32 @@ mod tests {
             version: "2.0.1".into(),
         };
         assert!(!shown(state(installed, None)).contains("data-testid=\"update-hide\""));
+    }
+
+    #[test]
+    fn an_update_that_newer_data_needs_cannot_be_skipped() {
+        let offered = |newer_data| {
+            shown(UpdateState {
+                status: UpdateStatus::Available {
+                    version: "2.0.1".into(),
+                    at: "10:00".into(),
+                },
+                newer_data,
+                ..state(UpdateTask::Idle, None)
+            })
+        };
+        assert!(offered(false).contains("data-testid=\"update-skip\""));
+        let html = offered(true);
+        assert!(!html.contains("data-testid=\"update-skip\""), "{html}");
+        assert!(html.contains("data-testid=\"update-install\""), "{html}");
+    }
+
+    #[test]
+    fn a_failed_check_can_be_tried_again_from_the_banner() {
+        let failed = UpdateError::Check { reasons: Vec::new() };
+        let html = shown(state(UpdateTask::Idle, Some(failed)));
+        assert!(html.contains("data-testid=\"update-check-again\""), "{html}");
+        assert!(html.contains("role=\"alert\""), "{html}");
     }
 
     #[test]

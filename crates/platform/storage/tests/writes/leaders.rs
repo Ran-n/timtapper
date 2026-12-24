@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:27.232295
-+ Revised: 	2026/12/20 17:15:19.279555
++ Revised: 	2026/12/25 00:04:28.198334
 */
 
 //! The leader catalogue's tables: installing the bundled list, updating it, release days, and the picker's order.
@@ -45,6 +45,24 @@ fn installing_the_bundled_list_over_the_python_database_adds_only_the_leaders_re
     assert_eq!(store.leaders().expect("reads").len(), bundled.leaders.len());
     let stored = store.release_dates().expect("reads");
     assert!(bundled.releases.iter().all(|(code, day)| stored.get(code) == Some(day)));
+}
+
+#[test]
+fn a_source_without_a_name_keeps_the_stored_one() {
+    let (_dir, mut store) = fresh();
+    let named = record("OP99-001", "Future Leader", Some("The Future"), &["Purple"]);
+    store.upsert_leaders(&[named]).expect("upserts");
+    // a source that gives no name sends the code in its place; its other changes are kept
+    let nameless = record("OP99-001", "OP99-001", Some("The Future"), &["Yellow"]);
+    let upserted = store.upsert_leaders(std::slice::from_ref(&nameless)).expect("upserts");
+    assert_eq!(upserted, Upserted { added: 0, updated: 1 });
+    let leaders = store.leaders().expect("reads");
+    let kept = leaders.iter().find(|l| l.code == "OP99-001").expect("kept");
+    assert_eq!(
+        (kept.name.as_str(), kept.colors.as_slice()),
+        ("Future Leader", &["Yellow".to_owned()][..])
+    );
+    assert_eq!(store.upsert_leaders(&[nameless]).expect("again"), Upserted::default());
 }
 
 #[test]

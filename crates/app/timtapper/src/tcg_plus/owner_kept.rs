@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 23:51:13.418055
-+ Revised: 	2026/12/23 03:06:43.013811
++ Revised: 	2026/12/25 00:04:26.646187
 */
 
 //! The owner's kept TCG+ list (item 35): shown at once from the store, refreshed behind it (the first page of each tab,
@@ -15,6 +15,9 @@ use timtapper_ui_tcg_plus::ListingView;
 use super::kept::{self, ENTERED, Extent, PAST};
 use super::owner::Owner;
 use super::rows;
+
+/// The most pages read of the entered events (5,000 of them): a bound, so a list that never ends can't hold the app.
+const ENTERED_PAGES: u32 = 100;
 
 /// The local time to the minute, as the kept tabs record when they were read (`YYYY-MM-DD HH:MM`).
 fn read_at() -> String {
@@ -35,26 +38,37 @@ impl Owner {
         ))
     }
 
-    /// Reads the first page of each tab and merges it into the kept list. Each tab is written only after its page is
-    /// read, so a refused page leaves that tab as it was.
+    /// Reads the entered events and the first page of the past ones, and merges them into the kept list. Each tab is
+    /// written only after it is read, so a refused page leaves that tab as it was.
     pub(super) async fn refresh_kept(&mut self) -> Result<ListingView, ImportError> {
-        let at = read_at();
         for (tab, number) in [(EventTab::Entered, ENTERED), (EventTab::History, PAST)] {
-            let read = self.importer()?.page_of(Cursor::start(tab, 1)).await?;
-            let kept = self.store.kept_tab(number).map_err(ImportError::Store)?;
-            let fresh = read.events.iter().map(kept::kept_event).collect();
-            let extent = if read.more { Extent::Start } else { Extent::Whole };
-            let events = kept::merge_first_page(&kept.events, fresh, extent);
-            let total = if read.more { read.total } else { count(&events) };
-            let kept = KeptTab {
-                events,
-                total,
-                refreshed_at: Some(at.clone()),
-            };
-            self.store.replace_kept_tab(number, &kept).map_err(ImportError::Store)?;
+            self.refresh_tab(tab, number).await?;
         }
+        self.entered_stale = false;
         self.keep_store().await?;
         self.kept_view()
+    }
+
+    /// Reads `tab` and merges it into its kept list (TCG+'s `number` for the tab): the entered events whole, so one
+    /// withdrawn from goes wherever it was, and the first page of the past ones.
+    pub(super) async fn refresh_tab(&mut self, tab: EventTab, number: u8) -> Result<(), ImportError> {
+        let pages = if number == ENTERED { ENTERED_PAGES } else { 1 };
+        let mut read = self.importer()?.page_of(Cursor::start(tab, pages)).await?;
+        let mut fresh: Vec<_> = read.events.iter().map(kept::kept_event).collect();
+        while let Some(next) = read.next {
+            read = self.importer()?.page_of(next).await?;
+            fresh = kept::append_page(fresh, read.events.iter().map(kept::kept_event).collect());
+        }
+        let kept = self.store.kept_tab(number).map_err(ImportError::Store)?;
+        let extent = if read.more { Extent::Start } else { Extent::Whole };
+        let events = kept::merge_first_page(&kept.events, fresh, extent);
+        let total = if read.more { read.total } else { count(&events) };
+        let kept = KeptTab {
+            events,
+            total,
+            refreshed_at: Some(read_at()),
+        };
+        self.store.replace_kept_tab(number, &kept).map_err(ImportError::Store)
     }
 
     /// Loads the next page of older past events into the kept list.
@@ -91,7 +105,7 @@ impl Owner {
         self.keep_store().await
     }
 
-    async fn keep_store(&self) -> Result<(), ImportError> {
+    pub(super) async fn keep_store(&self) -> Result<(), ImportError> {
         self.store.keep().await.map_err(ImportError::Store)
     }
 }

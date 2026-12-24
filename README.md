@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.910831
-+ Revised: 	2026/12/23 23:29:32.133263
++ Revised: 	2026/12/25 00:04:26.124732
 -->
 
 <div align="center">
@@ -221,7 +221,8 @@ guide's [Troubleshooting](docs/user-guide.md#troubleshooting).
 
 That is Google Play Protect, which warns about every app installed from outside the Play Store that it hasn't seen
 before; Timtapper is new and each version is a new file, so it is "unknown" to it. The app asks for no sensitive
-permission (only the internet, for leader updates, and installing its own updates). A new version can even show
+permission (only the internet, installing its own updates, and notifications, which it asks for when it first follows a
+TCG+ event). A new version can even show
 **Harmful app blocked** until Google has looked at it (it did for 2.2.0 and 2.5.1). Tap **Scan app** or **Install
 anyway** (under **More details**). If there is only **Got it**, you can turn off **Scan apps with Play Protect** (Play
 Store › your picture › Play Protect › the gear), install, and turn it on again straight after. Before that, you can check the file against the BLAKE3 checksum and
@@ -276,6 +277,7 @@ Contributions are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) explains how. Cont
 |--------------------------------------------|----------------------------------------------------------------------|
 | [User guide](docs/user-guide.md)           | Every screen in detail, troubleshooting and where to get help       |
 | [Development guide](docs/development.md)   | Building, testing and releasing on every platform                   |
+| [Design decisions](docs/design-decisions.md) | Why the app is built the way it is                                 |
 | [TODO.md](TODO.md)                         | Planned work, in order                                               |
 | [CONTRIBUTING.md](CONTRIBUTING.md)         | How to report bugs, suggest features and send changes                |
 | [CHANGELOG.md](CHANGELOG.md)               | What changed in each version                                         |

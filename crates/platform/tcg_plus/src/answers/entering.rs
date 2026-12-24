@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 06:05:00.000000
-+ Revised: 	2026/12/23 06:05:00.000000
++ Revised: 	2026/12/25 00:04:28.339696
 */
 
 //! What an entry answers (entered, on the waiting list, or no address yet), and which ids a withdrawal tries, read
@@ -45,25 +45,18 @@ impl Entry {
 /// entered event's id), so a withdrawal never hits another entry. Empty entries leave the event's id alone.
 #[must_use]
 pub fn withdraw_targets(event: i64, entries: &[EventSummary]) -> Vec<i64> {
-    let events: BTreeSet<i64> = entries.iter().map(entry_event).collect();
+    let events: BTreeSet<i64> = entries.iter().map(EventSummary::event).collect();
     let own: BTreeSet<i64> = entries
         .iter()
-        .filter(|entry| entry_event(entry) == event)
+        .filter(|entry| entry.event() == event)
         .map(|entry| entry.id)
         .collect();
     let mut targets: Vec<i64> = own.into_iter().filter(|id| *id != 0 && !events.contains(id)).collect();
-    let is_another_entry = entries
-        .iter()
-        .any(|entry| entry_event(entry) != event && entry.id == event);
+    let is_another_entry = entries.iter().any(|entry| entry.event() != event && entry.id == event);
     if !is_another_entry {
         targets.push(event);
     }
     targets
-}
-
-/// The event an entry in the list is for: its `event_id` when it has one, else its own `id`.
-fn entry_event(entry: &EventSummary) -> i64 {
-    entry.event_id.filter(|id| *id != 0).unwrap_or(entry.id)
 }
 
 #[cfg(test)]

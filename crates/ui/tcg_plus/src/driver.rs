@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 03:25:37.635285
-+ Revised: 	2026/12/23 15:00:25.207380
++ Revised: 	2026/12/25 00:04:30.355085
 */
 
 //! The live follower's decisions (item 52), as plain steps: what is read and when, and what is posted. The component
@@ -10,7 +10,6 @@
 
 use std::rc::Rc;
 
-use timtapper_tcg_import::ImportReason;
 use timtapper_ui_shared::LocalFuture;
 
 use crate::port::{ImportAnswer, LiveNotices, LiveUpdate, TcgPlusPort, TcgRow};
@@ -91,9 +90,10 @@ impl<S: Surface, C: Clock> Follower<S, C> {
         self.schedule.hurry();
     }
 
-    /// One step: the checks due now, then the wait until the next one is due. Nothing is read while signed out.
+    /// One step: the checks due now, then the wait until the next one is due. Nothing is read while signed out
+    /// or once the sign-in has expired.
     pub(crate) async fn step(&mut self) -> std::time::Duration {
-        if !self.port.signed_in() {
+        if !self.port.usable() {
             self.surface.publish(Vec::new());
             return IDLE;
         }
@@ -176,8 +176,6 @@ impl<S: Surface, C: Clock> Follower<S, C> {
                     self.schedule.live_checked(event, self.clock.now());
                 }
             }
-            // the sign-in is gone: the next step sees it, and nothing is called
-            Err(ImportReason::SignedOut) => {}
             Err(reason) => {
                 tracing::warn!(?reason, "TCG+ live check failed; trying again");
                 self.schedule.live_checked(event, self.clock.now());

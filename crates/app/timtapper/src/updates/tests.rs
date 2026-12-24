@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:16:46.734101
-+ Revised: 	2026/12/24 10:49:09.889723
++ Revised: 	2026/12/25 00:04:27.235414
 */
 
 //! The remembered update settings: a saved value is read, a cleared or absent one is nothing, and a malformed one is
@@ -17,7 +17,7 @@ use timtapper_updater::install::InstallError;
 use timtapper_updater::target::{Abi, Target};
 
 use super::actions::{downloading, restart_failed, stop_then_start};
-use super::{initial_state, remembered, updates_itself};
+use super::{Why, check_failed, initial_state, remembered, skipped_version, updates_itself};
 
 /// A settings store kept in memory.
 #[derive(Default)]
@@ -52,6 +52,15 @@ fn a_saved_value_is_read_as_its_type() {
 }
 
 #[test]
+fn a_copy_that_cannot_open_newer_data_skips_no_version() {
+    let memory = saved("update_skipped_version", "1.6.1");
+    let mut state = initial_state(None, &memory);
+    assert_eq!(skipped_version(&state, &memory), Some(semver::Version::new(1, 6, 1)));
+    state.newer_data = true;
+    assert_eq!(skipped_version(&state, &memory), None);
+}
+
+#[test]
 fn nothing_saved_or_cleared_is_nothing() {
     let memory = Memory::default();
     assert_eq!(remembered::<i64>(&memory, "update_last_check"), None);
@@ -80,6 +89,31 @@ fn google_plays_copy_starts_no_updater_and_says_who_updates_it() {
             UpdateStatus::NotChecked
         );
     }
+}
+
+#[test]
+fn a_failed_check_is_shown_to_whoever_waits_for_it_and_keeps_a_known_offer() {
+    let after = |why, status| {
+        let mut state = initial_state(Some(Target::Windows), &Memory::default());
+        state.status = status;
+        check_failed(&mut state, Vec::new(), why);
+        state
+    };
+    for why in [Why::Asked, Why::NewerData] {
+        let state = after(why, UpdateStatus::Checking);
+        assert_eq!(state.error, Some(UpdateError::Check { reasons: Vec::new() }), "{why:?}");
+        assert_eq!(state.status, UpdateStatus::Failed { reasons: Vec::new() });
+    }
+    assert_eq!(
+        after(Why::Scheduled, UpdateStatus::Checking).error,
+        None,
+        "nobody waits for it"
+    );
+    let offer = UpdateStatus::Available {
+        version: "9.0.0".into(),
+        at: "10:00".into(),
+    };
+    assert_eq!(after(Why::Asked, offer.clone()).status, offer);
 }
 
 #[test]
@@ -193,6 +227,7 @@ fn a_program_that_will_not_start_leaves_the_update_installed_and_says_why() {
         },
         automatic: true,
         hidden: None,
+        newer_data: false,
         error: None,
     };
     restart_failed(&mut state, "the connection failed".into());

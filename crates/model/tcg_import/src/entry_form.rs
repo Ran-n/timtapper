@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 07:00:00.000000
-+ Revised: 	2026/12/23 07:00:00.000000
++ Revised: 	2026/12/25 00:04:27.565236
 */
 
 //! The questions before an entry and the player's answers, as the entry panel shows and sends them, and what a
@@ -64,4 +64,6 @@ pub enum WithdrawAnswer {
     Withdrawn,
     /// TCG+ has no route for the withdrawal from the app: it is done on TCG+'s page.
     OnSite,
+    /// TCG+ turned the withdrawal down (such as after its deadline): the player is still entered.
+    Declined,
 }

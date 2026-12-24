@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:00:00.000000
-+ Revised: 	2026/12/21 17:00:00.000000
++ Revised: 	2026/12/25 00:04:28.831710
 */
 
 //! The Standings section of a linked event: Bandai TCG+'s table after a round, a round picker when more than one
@@ -68,40 +68,45 @@ pub(crate) fn unreadable(error: &StoreError, appearance: &Appearance) -> Element
 fn Opened(event_id: i64, rounds: usize) -> Element {
     let services = use_services();
     let appearance = use_appearance();
+    // the settings only keep the choice: the signal is what draws the table again
+    let picked = use_signal(|| {
+        let kept = services.settings.get(STANDINGS_ROUND);
+        kept.and_then(|t| t.parse::<Round>().ok())
+    });
     let tabled = match services.read(|store| tabled_rounds(store, event_id, rounds)) {
         Ok(list) => list,
         Err(error) => return unreadable(&error, &appearance),
     };
-    let kept = services
-        .settings
-        .get(STANDINGS_ROUND)
-        .and_then(|t| t.parse::<Round>().ok());
-    let Some(picked) = kept.filter(|r| tabled.contains(r)).or(tabled.last().copied()) else {
+    let Some(shown) = picked().filter(|r| tabled.contains(r)).or(tabled.last().copied()) else {
         return rsx! {};
     };
     rsx! {
         if tabled.len() > 1 {
-            RoundPicker { rounds: tabled, picked }
+            RoundPicker { rounds: tabled, shown, picked }
         }
-        Table { event_id, round: picked }
+        Table { event_id, round: shown }
     }
 }
 
-/// One button per round with a stored table; the picked one is marked. A tap remembers the round.
+/// One button per round with a stored table; the `shown` one is marked. A tap shows its round and remembers it.
 #[component]
-fn RoundPicker(rounds: Vec<Round>, picked: Round) -> Element {
+fn RoundPicker(rounds: Vec<Round>, shown: Round, picked: Signal<Option<Round>>) -> Element {
     let services = use_services();
     let appearance = use_appearance();
     rsx! {
         div { class: "row standings-rounds", role: "group", "aria-label": appearance.tr("Standings"),
             for round in rounds {
                 button {
-                    class: if round == picked { "chip selected" } else { "chip" },
-                    "aria-current": "{round == picked}",
+                    class: if round == shown { "chip selected" } else { "chip" },
+                    "aria-current": "{round == shown}",
                     "data-testid": "standings-round-{round}",
                     onclick: {
                         let settings = services.settings.clone();
-                        move |_| remember_setting(settings.as_ref(), STANDINGS_ROUND, &round.to_string())
+                        move |_| {
+                            let mut picked = picked;
+                            picked.set(Some(round));
+                            remember_setting(settings.as_ref(), STANDINGS_ROUND, &round.to_string());
+                        }
                     },
                     {fill(&appearance.tr("R{round_no}"), &[("round_no", &round.to_string())])}
                 }

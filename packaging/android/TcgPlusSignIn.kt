@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:58:09.960591
-+ Revised: 	2026/12/22 19:45:41.816398
++ Revised: 	2026/12/25 00:04:31.831437
 */
 
 // timtapper's Bandai TCG+ sign-in window, copied beside MainActivity.kt (packaging/activity.py) before Gradle runs.
@@ -188,7 +188,8 @@ class TcgPlusSignIn(private val activity: Activity) {
             val seen = try {
                 JSONObject(raw ?: "null")
             } catch (e: org.json.JSONException) {
-                Log.e(TAG, "the page's answer couldn't be read", e)
+                // never the exception itself: its message quotes the answer, which can hold the token
+                Log.e(TAG, "the page's answer couldn't be read (${e.javaClass.simpleName})")
                 tick()
                 return
             }

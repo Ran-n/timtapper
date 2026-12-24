@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.543277
-+ Revised: 	2026/12/22 19:47:45.506688
++ Revised: 	2026/12/25 00:04:27.944443
 */
 
 //! Adding, changing and deleting events, as `EventRepository.create`, `update` and `delete` do in the Python app.
@@ -9,7 +9,7 @@
 use rusqlite::{Connection, ToSql, params};
 use timtapper_events::{
     Event, EventChange, NewEvent, StoreError, check_place_in_field, check_placement, check_players, checked_date,
-    checked_name,
+    checked_name, checked_store,
 };
 
 use crate::lookup::{event_type_id, existing_event, optional_leader_id, optional_set_id};
@@ -89,7 +89,7 @@ fn own_fields(change: &EventChange) -> Result<Vec<Set>, StoreError> {
         sets.push(("finished", Box::new(finished)));
     }
     if let Some(store) = &change.store {
-        sets.push(("store", Box::new(store.clone())));
+        sets.push(("store", Box::new(checked_store(store)?)));
     }
     Ok(sets)
 }

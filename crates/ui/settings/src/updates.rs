@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.294859
-+ Revised: 	2026/12/24 10:49:10.123172
++ Revised: 	2026/12/25 00:04:29.149172
 */
 
 //! Settings › Updates: the running version, the last check's line, the daily check (remembered), "Check now",
@@ -168,6 +168,7 @@ mod tests {
                 task: UpdateTask::Idle,
                 automatic: true,
                 hidden: None,
+                newer_data: false,
                 error: None,
             }),
             actions: Rc::new(Quiet),
@@ -232,6 +233,7 @@ mod tests {
             },
             automatic: true,
             hidden: None,
+            newer_data: false,
             error: None,
         };
         let english = |text: &str| text.to_owned();

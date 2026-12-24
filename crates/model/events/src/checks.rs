@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:04.235792
-+ Revised: 	2026/12/23 00:59:20.259520
++ Revised: 	2026/12/25 00:04:27.268898
 */
 
 //! The checks a change passes before any storage sees it. Ported from `events/repository.py`; the checks that need
 //! the catalogue (does this leader or set exist) are the storage's.
 
-use crate::{EVENT_NAME_MAX, Kind, OPPONENT_NAME_MAX, Refusal, Round, is_count, is_iso_date};
+use crate::{EVENT_NAME_MAX, Kind, OPPONENT_NAME_MAX, Refusal, Round, STORE_MAX, is_count, is_iso_date};
 
 /// A checked event name: trimmed, not blank, not too long.
 ///
@@ -34,6 +34,17 @@ pub fn checked_opponent_name(name: &str) -> Result<Option<String>, Refusal> {
         return Err(Refusal::OpponentNameTooLong);
     }
     Ok((!name.is_empty()).then(|| name.to_owned()))
+}
+
+/// A checked store: as given (an empty one clears it), not too long.
+///
+/// # Errors
+/// [`Refusal::StoreTooLong`] past [`crate::STORE_MAX`] characters.
+pub fn checked_store(store: &str) -> Result<String, Refusal> {
+    if store.chars().count() > STORE_MAX {
+        return Err(Refusal::StoreTooLong);
+    }
+    Ok(store.to_owned())
 }
 
 /// A checked date.

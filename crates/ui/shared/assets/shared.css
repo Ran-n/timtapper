@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.741561
-+ Revised: 	2026/12/24 09:45:31.359721
++ Revised: 	2026/12/25 00:04:29.216163
 */
 
 /*
@@ -179,7 +179,7 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 .field input { flex: 1; min-width: 0; height: 52px; border: 0; outline: 0; background: transparent; }
 .field.dense { min-height: 48px; }
 .leader-field { cursor: pointer; text-align: left; background: transparent; }
-.leader-field-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: 8px; }
+.leader-field-name { flex: 1; min-width: 0; overflow-wrap: anywhere; margin-left: 8px; }
 /* a chevron drawn in CSS: a rotated corner, so the field needs no icon glyph */
 .field-chevron { flex-shrink: 0; width: 7px; height: 7px; margin: 0 4px 0 10px; border-right: 2px solid var(--fg-muted);
                  border-bottom: 2px solid var(--fg-muted); transform: rotate(45deg); }
@@ -187,7 +187,7 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 /* the app's own dropdown (dropdown.rs): the field is a focusable box; its list is a popover, a bottom sheet under 600 px */
 .dropdown { cursor: pointer; }
 .dropdown:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.dropdown-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 8px; }
+.dropdown-value { flex: 1; min-width: 0; overflow-wrap: anywhere; padding-left: 8px; }
 .dropdown-scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; }
 .dropdown-list { position: absolute; top: calc(100% + 4px); left: -1px; right: -1px; z-index: 41; margin: 0; padding: 6px;
                  list-style: none; max-height: 320px; overflow-y: auto; background: var(--surface-high); border-radius: 18px;
@@ -373,10 +373,12 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
 .switch input:focus + .switch-track { outline: 2px solid var(--primary); outline-offset: 2px; }
 .switch input:focus:not(:focus-visible) + .switch-track { outline: 0; }
 
-/* the "TCG+" tag on data gathered from Bandai TCG+ (not on the person's own): a small outlined pill beside the field */
-.state-tag { display: inline-block; margin-inline-start: 6px; padding: 0 6px; border-radius: 999px;
-             background: var(--surface-variant); color: var(--on-surface-variant); font-size: 10px; font-weight: 700;
+/* "Finished", "In progress", "Possible duplicate": a small filled pill, as wide as its text also in a column, which
+   would stretch it */
+.state-tag { display: inline-block; width: fit-content; margin-inline-start: 6px; padding: 0 6px; border-radius: 999px;
+             background: var(--surface-highest); color: var(--fg); font-size: 10px; font-weight: 700;
              letter-spacing: 0.04em; line-height: 16px; vertical-align: middle; white-space: nowrap; }
+/* the "TCG+" tag on data gathered from Bandai TCG+ (not on the person's own): a small outlined pill beside the field */
 .tcg-tag { display: inline-block; margin-inline-start: 6px; padding: 0 6px; border: 1px solid var(--outline); border-radius: 999px;
            color: var(--primary); font-size: 10px; font-weight: 700; letter-spacing: 0.04em; line-height: 16px;
            vertical-align: middle; white-space: nowrap; }

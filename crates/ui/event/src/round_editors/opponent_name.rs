@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 00:48:48.001742
-+ Revised: 	2026/12/23 08:21:37.378265
++ Revised: 	2026/12/25 00:04:28.791945
 */
 
 //! The opponent's name field of an opened round (item 47): saved when it is left changed, with suggestions from the
@@ -34,8 +34,10 @@ pub fn OpponentNameField(round: Round, edits: Edits) -> Element {
     );
     // the field's value is the text as typed: a value bound to the stored name alone is reset by each re-render
     let typed = saved.text();
-    let options = match services.read(EventStore::opponent_names) {
-        Ok(counts) => name_suggestions(&counts, &typed, SUGGESTIONS),
+    // read when the store changes, not at every key
+    let names = use_memo(move || services.read(EventStore::opponent_names));
+    let options = match &*names.read() {
+        Ok(counts) => name_suggestions(counts, &typed, SUGGESTIONS),
         Err(error) => {
             tracing::warn!(target: "timtapper::store", %error, "opponent name suggestions not read");
             Vec::new()

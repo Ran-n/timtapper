@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:45.877386
-+ Revised: 	2026/12/23 00:59:24.471419
++ Revised: 	2026/12/25 00:04:28.137131
 */
 
 //! Creating an event gathered from TCG+, finding it again, and merging a refresh into it: the fields and rounds the
@@ -12,7 +12,7 @@ use timtapper_events::{
 };
 use timtapper_storage::SqliteStore;
 
-use super::harness::{LEADER, OTHER, REFRESHED, TCG_ID, gathered, manual, round, store_in};
+use super::harness::{LEADER, OTHER, REFRESHED, TCG_ID, gathered, manual, round, row, store_in};
 
 fn stored(store: &mut SqliteStore, rounds: u32) -> i64 {
     store.create_imported_event(&gathered(rounds)).expect("created").id
@@ -266,4 +266,206 @@ fn a_refresh_keeps_the_opponent_name_the_person_typed_and_takes_tcg_plus_s_other
         Some("TCG Spelling 2"),
         "an unmarked name is TCG+'s"
     );
+}
+
+/// Four gathered rounds, each against an opponent of its own.
+fn four_opponents() -> timtapper_events::ImportedEvent {
+    let mut event = gathered(4);
+    for round in &mut event.rounds {
+        round.opponent_name = Some(format!("Player {}", round.round_no));
+        round.opponent_member = Some(format!("100000{}", round.round_no));
+    }
+    event
+}
+
+fn at(event_id: i64, round_no: u32) -> RoundAt {
+    RoundAt { event_id, round_no }
+}
+
+/// Each round's number, opponent and notes.
+fn told(store: &SqliteStore, id: i64) -> Vec<(u32, String, String)> {
+    let rounds = store.event(id).expect("reads").rounds;
+    rounds
+        .into_iter()
+        .map(|r| (r.round_no, r.opponent_name.unwrap_or_default(), r.notes))
+        .collect()
+}
+
+#[test]
+fn a_refresh_after_a_deleted_round_keeps_each_note_with_its_opponent() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let mut store = store_in(dir.path());
+    let id = store.create_imported_event(&four_opponents()).expect("imported").id;
+    let note = RoundChange {
+        notes: Some("note on 3".into()),
+        ..RoundChange::default()
+    };
+    store.update_round(at(id, 3), &note).expect("noted");
+    for number in 1..=4 {
+        let table = [row(1, 1, &format!("After {number}"))];
+        store.replace_standings(id, number, &table).expect("saved");
+    }
+    store.delete_round(at(id, 2)).expect("deleted");
+    let table = |store: &SqliteStore, number| -> Vec<String> {
+        let rows = store.standings(id, number).expect("reads");
+        rows.into_iter().map(|r| r.player_name).collect()
+    };
+    assert_eq!(table(&store, 2), ["After 3"], "the tables follow their rounds");
+    assert!(table(&store, 4).is_empty(), "no table is left for a round that is gone");
+
+    store.merge_imported_event(id, &four_opponents()).expect("refreshed");
+    let want: Vec<_> = (1..=4)
+        .map(|n| {
+            let notes = if n == 3 { "note on 3" } else { "" };
+            (n, format!("Player {n}"), notes.to_owned())
+        })
+        .collect();
+    assert_eq!(told(&store, id), want);
+    assert_eq!(table(&store, 3), ["After 3"]);
+    assert!(table(&store, 2).is_empty(), "round 2's own table went with it");
+}
+
+/// Round `number` of event `id` gets a note that names it.
+fn note(store: &mut SqliteStore, id: i64, number: u32) {
+    let change = RoundChange {
+        notes: Some(format!("note {number}")),
+        ..RoundChange::default()
+    };
+    store.update_round(at(id, number), &change).expect("noted");
+}
+
+fn notes(store: &SqliteStore, id: i64) -> Vec<String> {
+    told(store, id).into_iter().map(|(_, _, notes)| notes).collect()
+}
+
+#[test]
+fn a_bye_or_a_rematch_after_a_deleted_round_moves_with_the_rest() {
+    let mut with_bye = four_opponents();
+    with_bye.rounds[3] = timtapper_events::ImportedRound {
+        kind: Kind::Bye,
+        games: Vec::new(),
+        opponent_name: None,
+        opponent_member: None,
+        ..with_bye.rounds[3].clone()
+    };
+    let mut with_rematch = four_opponents();
+    with_rematch.rounds[3].opponent_name = Some("Player 1".into());
+    with_rematch.rounds[3].opponent_member = Some("1000001".into());
+    for event in [with_bye, with_rematch] {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let mut store = store_in(dir.path());
+        let id = store.create_imported_event(&event).expect("imported").id;
+        note(&mut store, id, 3);
+        note(&mut store, id, 4);
+        store.delete_round(at(id, 2)).expect("deleted");
+        store.merge_imported_event(id, &event).expect("refreshed");
+        assert_eq!(notes(&store, id), ["", "", "note 3", "note 4"]);
+    }
+}
+
+/// Regression: a rematch right after the deleted round took the shift of the round before it (none), so its note
+/// landed on the deleted round's opponent.
+#[test]
+fn a_rematch_or_a_second_bye_right_after_the_deleted_round_keeps_its_note() {
+    let mut rematch = gathered(5);
+    for (round, who) in rematch.rounds.iter_mut().zip([1, 2, 3, 1, 5]) {
+        round.opponent_name = Some(format!("Player {who}"));
+        round.opponent_member = Some(format!("100000{who}"));
+    }
+    let mut byes = rematch.clone();
+    for index in [0, 3] {
+        byes.rounds[index].kind = Kind::Bye;
+        byes.rounds[index].games = Vec::new();
+        byes.rounds[index].opponent_name = None;
+        byes.rounds[index].opponent_member = None;
+    }
+    for event in [rematch, byes] {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let mut store = store_in(dir.path());
+        let id = store.create_imported_event(&event).expect("imported").id;
+        note(&mut store, id, 4);
+        note(&mut store, id, 5);
+        store.delete_round(at(id, 3)).expect("deleted");
+        store.merge_imported_event(id, &event).expect("refreshed");
+        assert_eq!(notes(&store, id), ["", "", "", "note 4", "note 5"]);
+    }
+}
+
+#[test]
+fn a_round_added_by_hand_after_a_deleted_one_moves_with_the_rest() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let mut store = store_in(dir.path());
+    let mut event = four_opponents();
+    event.rounds.truncate(3);
+    let id = store.create_imported_event(&event).expect("imported").id;
+    let by_hand = NewRound {
+        opponent: Some(OTHER.into()),
+        kind: Kind::Swiss,
+        best_of: Some(1),
+    };
+    store.add_round(id, &by_hand).expect("added");
+    note(&mut store, id, 3);
+    note(&mut store, id, 4);
+    store.delete_round(at(id, 2)).expect("deleted");
+    store.merge_imported_event(id, &event).expect("refreshed");
+    assert_eq!(notes(&store, id), ["", "", "note 3", "note 4"]);
+    let last = &store.event(id).expect("reads").rounds[3];
+    assert_eq!(last.source, Source::Manual);
+}
+
+/// Regression: a round the person made a bye was taken for TCG+'s later one, and moved there with its notes.
+#[test]
+fn a_round_the_person_made_a_bye_is_not_taken_for_tcg_plus_s_own_bye() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let mut store = store_in(dir.path());
+    let mut event = four_opponents();
+    event.rounds.truncate(2);
+    event.rounds[1].kind = Kind::Bye;
+    event.rounds[1].games = Vec::new();
+    event.rounds[1].opponent_name = None;
+    event.rounds[1].opponent_member = None;
+    let mut first = event.clone();
+    first.rounds.truncate(1);
+    let id = store.create_imported_event(&first).expect("imported").id;
+    let bye = RoundChange {
+        kind: Some(Kind::Bye),
+        drop_noted: true, // its won game goes
+        ..RoundChange::default()
+    };
+    store.update_round(at(id, 1), &bye).expect("made a bye");
+    note(&mut store, id, 1);
+    store.merge_imported_event(id, &event).expect("refreshed");
+    assert_eq!(notes(&store, id), ["note 1", ""]);
+}
+
+/// Regression: 2.7.0 left the saved tables on TCG+'s numbers when a round was deleted, and the first refresh after an
+/// update moved them up once more.
+#[test]
+fn tables_left_on_tcg_plus_s_numbers_by_an_older_version_stay_there() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let mut store = store_in(dir.path());
+    let id = store.create_imported_event(&four_opponents()).expect("imported").id;
+    store.delete_round(at(id, 2)).expect("deleted");
+    // as 2.7.0 left them: after the deletion, still under 1 to 4
+    for number in 1..=4 {
+        let table = [row(1, 1, &format!("After {number}"))];
+        store.replace_standings(id, number, &table).expect("saved");
+    }
+    store.merge_imported_event(id, &four_opponents()).expect("refreshed");
+    for number in 1..=4 {
+        let rows = store.standings(id, number).expect("reads");
+        assert_eq!(rows[0].player_name, format!("After {number}"));
+    }
+}
+
+#[test]
+fn rounds_that_do_not_line_up_are_never_guessed_at() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let mut store = store_in(dir.path());
+    // the same opponent in every round: nothing tells which one was deleted
+    let id = store.create_imported_event(&gathered(3)).expect("imported").id;
+    store.delete_round(at(id, 1)).expect("deleted");
+    store.merge_imported_event(id, &gathered(3)).expect("refreshed");
+    let numbers: Vec<u32> = told(&store, id).into_iter().map(|(n, ..)| n).collect();
+    assert_eq!(numbers, [1, 2, 3]);
 }

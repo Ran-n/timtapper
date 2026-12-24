@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:24:53.047847
-+ Revised: 	2026/12/23 15:00:23.081252
++ Revised: 	2026/12/25 00:04:27.623508
 */
 
 //! Why an import, or an import run, stopped or failed: the sentence the screen shows for it, in the reader's language.
@@ -50,6 +50,13 @@ impl ImportReason {
             Self::Network => tr("TCG+ couldn't be reached. Check the connection and try again."),
             _ => tr("TCG+ didn't answer as expected. Try again later."),
         }
+    }
+
+    /// Whether a call that writes (an entry, a withdrawal) may have gone through all the same: TCG+ was asked, and its
+    /// answer didn't come or couldn't be read.
+    #[must_use]
+    pub fn may_have_gone_through(self) -> bool {
+        matches!(self, Self::Network | Self::Other)
     }
 
     /// The sentence the screen shows for this reason, in the reader's language.

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:05:00.000000
-+ Revised: 	2026/12/22 17:02:10.694026
++ Revised: 	2026/12/25 00:04:28.869108
 */
 
 //! The picked round's standings table of a linked event: the header, the window of rows (the own row highlighted),
@@ -49,12 +49,12 @@ pub fn Table(event_id: i64, round: Round) -> Element {
     rsx! {
         div { class: "standings-table", "data-testid": "standings-table", "data-round": "{round}", role: "table",
             div { class: "standings-head", role: "row",
-                span { "#" }
-                span { {appearance.tr("Player")} }
-                span { {appearance.tr("Record")} }
-                span { {appearance.tr("Points")} }
-                span { "OMW" }
-                span { "OOMW" }
+                span { role: "columnheader", "#" }
+                span { role: "columnheader", {appearance.tr("Player")} }
+                span { role: "columnheader", {appearance.tr("Record")} }
+                span { role: "columnheader", {appearance.tr("Points")} }
+                span { role: "columnheader", "OMW" }
+                span { role: "columnheader", "OOMW" }
             }
             for slot in slots {
                 {slot_view(slot, &rows, &appearance)}
@@ -71,8 +71,15 @@ fn slot_view(slot: Slot, rows: &[StandingRow], appearance: &timtapper_ui_shared:
     match slot {
         Slot::Row(index) => rsx! { StandingLine { row: rows[index].clone() } },
         Slot::Gap(hidden) => {
-            let text = appearance.with_tr(|t| fill(&t("{n} players not shown"), &[("n", &hidden.to_string())]));
-            rsx! { p { class: "standings-gap", "data-testid": "standings-gap", "{text}" } }
+            let text = appearance.with_tr(|t| match hidden {
+                1 => t("1 player not shown"),
+                n => fill(&t("{n} players not shown"), &[("n", &n.to_string())]),
+            });
+            rsx! {
+                div { class: "standings-gap", "data-testid": "standings-gap", role: "row",
+                    span { role: "cell", "aria-colspan": "6", "{text}" }
+                }
+            }
         }
     }
 }
@@ -95,12 +102,12 @@ fn StandingLine(row: StandingRow) -> Element {
     let testid = if row.is_self { "standings-own" } else { "standings-row" };
     rsx! {
         div { class, "data-testid": testid, role: "row",
-            span { class: "standings-rank", "{row.rank}" }
-            span { class: "standings-name", "{name}" }
-            span { class: "standings-record", {record_text(&row)} }
-            span { class: "standings-points", "{row.points}" }
-            span { class: "standings-pct", {percent(row.omw)} }
-            span { class: "standings-pct", {percent(row.oomw)} }
+            span { class: "standings-rank", role: "cell", "{row.rank}" }
+            span { class: "standings-name", role: "cell", "{name}" }
+            span { class: "standings-record", role: "cell", {record_text(&row)} }
+            span { class: "standings-points", role: "cell", "{row.points}" }
+            span { class: "standings-pct", role: "cell", {percent(row.omw)} }
+            span { class: "standings-pct", role: "cell", {percent(row.oomw)} }
         }
     }
 }

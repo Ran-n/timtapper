@@ -1,11 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 03:25:38.450166
-+ Revised: 	2026/12/23 03:25:38.450166
++ Revised: 	2026/12/25 00:04:30.867620
 */
 
 //! The follower's reads and questions with a fake clock: the start-up import, the once-per-session question, the
 //! sign-in gone, and the system notice permission.
+
+use timtapper_tcg_import::ImportReason;
 
 use super::fakes::{rig, row};
 use crate::port::{ImportAnswer, MergeQuestion};
@@ -51,6 +53,23 @@ fn nothing_is_read_while_signed_out() {
     assert!(rig.port.entered_at.borrow().is_empty());
     assert!(rig.port.live_at.borrow().is_empty());
     assert_eq!(*rig.screen.published.borrow(), vec![Vec::<i64>::new()]);
+}
+
+#[test]
+fn an_expired_sign_in_stops_the_calls_until_the_next_sign_in() {
+    let mut rig = rig();
+    *rig.screen.running.borrow_mut() = vec![7];
+    rig.port.live.borrow_mut().push_back(Err(ImportReason::SignedOut));
+    rig.run_for(10);
+    assert_eq!(
+        rig.port.live_at.borrow().len(),
+        1,
+        "the refused check, and none after it"
+    );
+    assert_eq!(rig.follower_step(), IDLE);
+    rig.port.expired.set(false);
+    rig.follower_step();
+    assert_eq!(rig.port.live_at.borrow().len(), 2, "signed in again: followed again");
 }
 
 #[test]

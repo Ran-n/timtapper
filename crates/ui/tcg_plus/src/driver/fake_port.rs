@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 03:25:38.312220
-+ Revised: 	2026/12/23 07:57:34.898031
++ Revised: 	2026/12/25 00:04:30.533042
 */
 
 //! The follower's fake clock and fake port: the port answers from queues (an empty queue answers the quiet default)
@@ -44,6 +44,8 @@ impl Clock for Rc<FakeClock> {
 pub(super) struct FakePort {
     pub(super) clock: Rc<FakeClock>,
     pub(super) signed: Cell<bool>,
+    /// TCG+ said the sign-in has expired.
+    pub(super) expired: Cell<bool>,
     pub(super) notices: Cell<bool>,
     pub(super) set_calls: Cell<u32>,
     pub(super) entered: RefCell<VecDeque<Result<Vec<TcgRow>, ImportReason>>>,
@@ -60,6 +62,7 @@ impl FakePort {
         Self {
             clock,
             signed: Cell::new(true),
+            expired: Cell::new(false),
             notices: Cell::new(false),
             set_calls: Cell::new(0),
             entered: RefCell::default(),
@@ -89,6 +92,10 @@ impl TcgPlusPort for FakePort {
 
     fn expired(&self) -> Signal<bool> {
         not_called()
+    }
+
+    fn usable(&self) -> bool {
+        self.signed.get() && !self.expired.get()
     }
 
     fn live_notices(&self) -> bool {
@@ -231,6 +238,9 @@ impl TcgPlusPort for FakePort {
     fn live_check(&self, event_id: i64) -> LocalFuture<Result<Vec<LiveUpdate>, ImportReason>> {
         self.live_at.borrow_mut().push((event_id, self.clock.now()));
         let answer = self.live.borrow_mut().pop_front().unwrap_or(Ok(Vec::new()));
+        if matches!(answer, Err(ImportReason::SignedOut)) {
+            self.expired.set(true);
+        }
         Box::pin(async move { answer })
     }
 

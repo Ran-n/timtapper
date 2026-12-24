@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:49:41.471726
-+ Revised: 	2026/12/24 11:55:33.064601
++ Revised: 	2026/12/25 00:04:28.405999
 */
 
 //! The player's events (`my/event`): the tabs, the paging, and each event's summary.
@@ -60,7 +60,8 @@ pub struct EventPage {
 /// One of the player's events (an entry in `my/event`).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct EventSummary {
-    /// TCG+'s event id, the one every other call takes.
+    /// TCG+'s id of this row: the event's, or an entry's own when `event_id` says which event it is for. Every other
+    /// call takes [`EventSummary::event`].
     pub id: i64,
     /// When it starts, as TCG+ writes it.
     #[serde(default, deserialize_with = "text_or_number")]
@@ -69,7 +70,7 @@ pub struct EventSummary {
     #[serde(default, deserialize_with = "text_or_number")]
     pub timezone: Option<String>,
     /// The event's series title (its name on TCG+'s list, such as "Regionals"), or its own when its series has none.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "text_or_number")]
     pub event_series_title: Option<String>,
     /// The store or organiser.
     #[serde(default)]
@@ -83,6 +84,14 @@ pub struct EventSummary {
     /// The event this entry is for, when the entry has its own `id` (a withdrawal tells the two apart).
     #[serde(default, deserialize_with = "int")]
     pub event_id: Option<i64>,
+}
+
+impl EventSummary {
+    /// The event this row is for, the id every other call takes: its `event_id` when it has one, else its own `id`.
+    #[must_use]
+    pub fn event(&self) -> i64 {
+        self.event_id.filter(|id| *id != 0).unwrap_or(self.id)
+    }
 }
 
 #[derive(Deserialize)]

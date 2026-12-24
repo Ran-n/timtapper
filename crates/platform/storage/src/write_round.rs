@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.609677
-+ Revised: 	2026/12/23 00:59:24.265669
++ Revised: 	2026/12/25 00:04:28.066719
 */
 
 //! Adding, changing and deleting rounds and changing games, as `EventRepository.add_round`, `update_round`,
@@ -174,24 +174,26 @@ pub(crate) fn update_game(
     Ok(())
 }
 
-/// Deletes the round at `at` and renumbers the later ones, so rounds stay 1 to n.
+/// Deletes the round at `at` with its saved standings, and renumbers the later ones (and theirs), so rounds stay 1 to n.
 pub(crate) fn delete(conn: &Connection, at: RoundAt) -> Result<(), StoreError> {
     let id = round_id(conn, at)?;
     conn.execute("DELETE FROM \"match\" WHERE id = ?1", [id])
         .map_err(|e| db_error(&e))?;
-    let later: Vec<i64> = {
+    crate::standings::clear(conn, at.event_id, at.round_no)?;
+    let later: Vec<(i64, u32)> = {
         let mut stmt = conn
-            .prepare("SELECT id FROM \"match\" WHERE event_id = ?1 AND round_no > ?2 ORDER BY round_no")
+            .prepare("SELECT id, round_no FROM \"match\" WHERE event_id = ?1 AND round_no > ?2 ORDER BY round_no")
             .map_err(|e| db_error(&e))?;
         let ids = stmt
-            .query_map(params![at.event_id, at.round_no], |r| r.get(0))
+            .query_map(params![at.event_id, at.round_no], |r| Ok((r.get(0)?, r.get(1)?)))
             .map_err(|e| db_error(&e))?;
         ids.collect::<Result<_, _>>().map_err(|e| db_error(&e))?
     };
     // one at a time, lowest first: each number is free when it's taken (round numbers are unique per event)
-    for id in later {
+    for (id, number) in later {
         conn.execute("UPDATE \"match\" SET round_no = round_no - 1 WHERE id = ?1", [id])
             .map_err(|e| db_error(&e))?;
+        crate::standings::renumber(conn, at.event_id, (number, number - 1))?;
     }
     tracing::info!(event_id = at.event_id, round_no = at.round_no, "round deleted");
     Ok(())

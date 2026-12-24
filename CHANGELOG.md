@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/24 11:55:32.863958
++ Revised: 	2026/12/25 00:04:25.688708
 -->
 
 # Changelog
@@ -31,11 +31,14 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Fixed
 
-- A TCG+ event that has only its own title (such as a big organiser's Treasure Cup) is imported and listed with its type and name, not as Other under the organiser's name. Refresh an event imported before to correct it.
 - Refreshing a TCG+ event after deleting one of its rounds puts your notes, leaders and dice back on the right opponents: they moved one round down before. The standings saved for each round now move with it too.
+- Merging an imported TCG+ event you had deleted a round from puts its later rounds on the ones with the same opponents, when you had typed their names or picked their leaders.
 - Merging an imported TCG+ event into one you added by hand keeps what you had changed on the imported one (the placement, a round's notes, a corrected result), and the opponent names you had typed.
 - Pressing **Enter this event** or **Withdraw** twice in a row sends it to TCG+ once.
 - When TCG+'s answer to an entry or a withdrawal doesn't arrive, the list is read again with your entries and the app says to check it before you try again. A withdrawal TCG+ turns down says that you're still entered. When the upcoming events can't be read again, the list stays with the reason over it, and there is **Try again**.
+- After TCG+ blocks the calls (its rate limit), trying again works on every screen once two minutes have passed: until now only resuming an import, signing in again or restarting the app let calls through.
+- An entry no longer fails because the TCG+ sign-in expired while you answered the event's questions: it is renewed first.
+- With more than 50 entered events, one you withdrew from no longer stays marked as entered.
 - Signing out of TCG+ during **Import all** no longer leaves its progress bar stuck, and a sign-in being renewed at that moment is forgotten too.
 - When your TCG+ sign-in expires during an event, the app stops asking TCG+ until you sign in again: it asked every five seconds.
 - After you enter or withdraw, the upcoming events show it at once: they went by the entries last read.
@@ -52,6 +55,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Counts of one read "1 player not shown", "1 of 1 event" and "1 picture could not be downloaded".
 - Galician: "rolda", "chave", "lapela" and "copia de seguranza" are used everywhere.
 - A leader update without a leader's name keeps the name the app has.
+- A TCG+ event that has only its own title (such as a big organiser's Treasure Cup) is imported and listed with its type and name, not as Other under the organiser's name. Refresh an event imported before to correct it.
 - On Android, the app opened again within about a second of swiping it away no longer stays on its start screen.
 - On Android, the status and navigation bars have the app's colour, and follow the phone when it switches to dark mode with the app open: they stayed light, with white icons that couldn't be read (grey and black before Android 15).
 - On the web, a first visit shows the start screen's colour, light or dark, instead of a white page while the app downloads.

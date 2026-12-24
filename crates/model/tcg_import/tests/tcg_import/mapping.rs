@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:16.633659
-+ Revised: 	2026/12/22 20:51:15.055952
++ Revised: 	2026/12/25 00:04:27.654749
 */
 
 //! The event's fields: name, type, date, store, players, placement, dropped, leader, and the rounds' kinds.
@@ -60,6 +60,14 @@ fn a_long_name_is_cut_to_the_names_limit_on_a_character_boundary() {
     event.series_title = Some("é".repeat(300));
     let name = map_event(&event, &no_leader, &no_set).expect("maps").event.name;
     assert_eq!(name.chars().count(), timtapper_events::EVENT_NAME_MAX);
+}
+
+#[test]
+fn a_long_store_is_cut_to_the_limit_the_database_takes() {
+    let mut event = running(1);
+    event.organizer = Some("é".repeat(300));
+    let store = map_event(&event, &no_leader, &no_set).expect("maps").event.store;
+    assert_eq!(store.chars().count(), timtapper_events::STORE_MAX);
 }
 
 #[test]

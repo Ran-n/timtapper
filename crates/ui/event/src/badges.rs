@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.542269
-+ Revised: 	2026/12/22 17:46:29.570488
++ Revised: 	2026/12/25 00:04:28.663168
 */
 
 //! A game's badges on a round row (the Python app's (1.5.0) `ui/event_view.py`'s `_game_badges`, `_cycler`,
@@ -25,15 +25,18 @@ pub const RESULT_CYCLE: [Option<GameResult>; 3] = [None, Some(GameResult::Win), 
 /// What a yes/no badge steps through, back to unknown.
 pub const TRISTATE_CYCLE: [Option<bool>; 3] = [None, Some(true), Some(false)];
 
-/// A badge that saves its next value on a tap; the tap never reaches the row.
+/// A badge that saves its next value on a tap; the tap never reaches the row. `said` is the value it shows, in words
+/// (none while unknown).
 #[component]
-fn Cycler(children: Element, tip: String, testid: String, on_tap: EventHandler<()>) -> Element {
+fn Cycler(children: Element, tip: String, said: Option<String>, testid: String, on_tap: EventHandler<()>) -> Element {
+    // the name replaces what the badge draws for a screen reader, so it starts with the value shown
+    let name = said.map_or_else(|| tip.clone(), |value| format!("{value} · {tip}"));
     rsx! {
         button {
             class: "cycler",
             title: "{tip}",
             // the title is a tooltip only: a screen reader needs the full name the badge's tap does
-            "aria-label": "{tip}",
+            "aria-label": "{name}",
             "data-testid": "{testid}",
             onclick: move |e| {
                 e.stop_propagation();
@@ -88,20 +91,24 @@ pub fn GameBadges(round: Round, game_no: u8, edits: Edits, #[props(default)] tag
     rsx! {
         if round.die_decided(game_no) {
             Cycler { tip: tr("Die roll — tap to change"), testid: "{tag}die-cycle",
+                said: game.chose_turn.map(|won| if won { tr("Won die roll") } else { tr("Lost die roll") }),
                 on_tap: move |()| save(&e1, GameChange { chose_turn: Some(chose), ..GameChange::default() }),
                 DieBadge { won: game.chose_turn }
             }
         } else {
             Cycler { tip: chooser_tip, testid: "{tag}chooser-cycle",
+                said: round.chose_turn(game_no).map(|you| if you { tr("You") } else { tr("Opponent") }),
                 on_tap: move |()| save(&e1, GameChange { chose_turn: Some(chose), ..GameChange::default() }),
                 ChooserBadge { chose: round.chose_turn(game_no), you: tr("You"), them: tr("Opp") }
             }
         }
         Cycler { tip: tr("Turn order — tap to change"), testid: "{tag}turn-cycle",
+            said: game.went_first.map(|first| if first { tr("Went 1st") } else { tr("Went 2nd") }),
             on_tap: move |()| save(&e2, GameChange { went_first: Some(went), ..GameChange::default() }),
             TurnBadge { went_first: game.went_first, first: tr("1st"), second: tr("2nd") }
         }
         Cycler { tip: tr("Result — tap to change"), testid: "{tag}result-cycle",
+            said: game.result.map(|r| if r == GameResult::Win { tr("Win") } else { tr("Loss") }),
             on_tap: move |()| save(&e3, GameChange { result: Some(result), ..GameChange::default() }),
             ResultBadge { result: game.result }
         }

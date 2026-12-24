@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 06:40:00.000000
-+ Revised: 	2026/12/23 06:40:00.000000
++ Revised: 	2026/12/25 00:04:27.531220
 */
 
 //! What an entry or a withdrawal answered, in the app's words: TCG+'s message codes and fields are read into one
 //! reason, and each reason has the app's own sentence in every language (TCG+'s own text is never shown). Pure: the
 //! platform client sends the write, and the screen shows what this returns.
 
-use timtapper_i18n::{Translate, fill};
+use timtapper_i18n::Translate;
 
 /// Why TCG+ turned an entry down.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -107,10 +107,7 @@ impl EntryReason {
             Self::NewTerms => tr("Accept TCG+'s new terms on the TCG+ page, then enter again."),
             Self::AnswersMissing => tr("Answer every question before you enter."),
             Self::Suspended => tr("TCG+ doesn't let your account enter events right now."),
-            Self::Other(status) => fill(
-                &tr("TCG+ turned the entry down (HTTP {status})."),
-                &[("status", &status.to_string())],
-            ),
+            Self::Other(_) => tr("TCG+ turned the entry down. Its page for this event may say why."),
         }
     }
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 19:37:28.420959
-+ Revised: 	2026/12/23 00:17:59.767016
++ Revised: 	2026/12/25 00:04:29.349046
 */
 
 //! The app's own dropdown, drawn in its colours and fonts on every target (a native `select`'s list is the system's).
@@ -59,18 +59,21 @@ impl Choices {
         let mut active = self.active;
         let state = KeyState {
             alt: e.modifiers().alt(),
+            shortcut: e.modifiers().ctrl() || e.modifiers().meta(),
             open: (self.open)(),
         };
         let action = action_for(&e.key(), state);
-        if action != KeyAction::Ignore {
+        if !matches!(action, KeyAction::Ignore | KeyAction::Leave) {
             e.prevent_default();
+            // used here: an Escape that closes the list must not close the sheet around it too
+            e.stop_propagation();
         }
         match action {
             KeyAction::Open => {
                 active.set(self.chosen.unwrap_or(0));
                 open.set(true);
             }
-            KeyAction::Close => open.set(false),
+            KeyAction::Close | KeyAction::Leave => open.set(false),
             KeyAction::Pick => self.pick((self.active)()),
             KeyAction::Move(step) => active.set(moved((self.active)(), self.options.len(), step)),
             KeyAction::Type(typed) => self.type_to(typed),

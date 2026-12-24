@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.232856
-+ Revised: 	2026/12/23 04:25:05.476327
++ Revised: 	2026/12/25 00:04:26.442198
 */
 
 //! The one owner of the TCG+ client, the importer and the jobs: every command the screens send is handled here, on one
@@ -18,7 +18,7 @@ use futures_util::StreamExt;
 use timtapper_events::EventSnapshot;
 use timtapper_storage::SharedStore;
 use timtapper_tcg_import::{EntryAnswer, EntryForm, FormAnswer, ImportReason, WithdrawAnswer};
-use timtapper_tcg_importer::{ImportError, Importer, connect};
+use timtapper_tcg_importer::{ImportError, Importer, TokenVault, connect};
 use timtapper_tcg_plus::TcgPlus;
 use timtapper_ui_shared::SettingsStore;
 use timtapper_ui_tcg_plus::{
@@ -100,6 +100,9 @@ pub struct Owner {
     pub(super) listing_turn: bool,
     /// The events as they stood before the last link or merge, for its undo.
     pub(super) undo: Option<Vec<EventSnapshot>>,
+    /// Whether an entry or a withdrawal was sent since the kept entered events were read: they are read again before
+    /// the Upcoming tab says who is entered.
+    pub(super) entered_stale: bool,
 }
 
 /// Runs the owner until the screens are gone. Commands that have arrived are served first; then one unit of background
@@ -138,6 +141,7 @@ impl Owner {
             running: false,
             listing_turn: false,
             undo: None,
+            entered_stale: false,
         }
     }
 
@@ -155,7 +159,7 @@ impl Owner {
                 let result = self.account().await;
                 answer(reply, self.settle(result));
             }
-            Command::Listing(reply) => answer(reply, self.settle(self.kept_view())),
+            Command::Listing(reply) => answer(reply, self.settle_kept(self.kept_view())),
             Command::RefreshListing(reply) => {
                 let result = self.refresh_kept().await;
                 answer(reply, self.settle(result));
@@ -188,16 +192,38 @@ impl Owner {
     }
 
     fn drop_client(&mut self) {
+        if self.running {
+            // the run goes with its importer: left on Running, the screen would offer only a Cancel that reaches nobody
+            self.link.reporter.progress(RunView::idle());
+        }
         self.client = None;
         self.importer = None;
         self.running = false;
     }
 
+    /// Forgets the sign-in again when a renewal that was under way as the person signed out saved it back. A newer
+    /// sign-in is another token, and stays.
+    fn forget_renewed(&self) {
+        let Some(client) = &self.client else {
+            return;
+        };
+        if TokenVault::load(&self.wiring.vault).is_some_and(|saved| saved == client.token())
+            && let Err(why) = self.wiring.vault.forget()
+        {
+            tracing::error!(%why, "the renewed TCG+ sign-in could not be forgotten");
+        }
+    }
+
     /// The sign-in was forgotten: the queue, the cached account and any listing go too (the importer's queue is in its
     /// memory until dropped, so the client goes with them).
     async fn signed_out(&mut self) {
+        self.forget_renewed();
         self.drop_client();
-        self.listing = None;
+        self.entered_stale = false;
+        if self.listing.take().is_some() {
+            // the bar was counting the pages being read
+            self.link.reporter.progress(RunView::idle());
+        }
         if let Err(why) = self.forget_kept().await {
             tracing::error!(?why, "the TCG+ kept list was not forgotten");
         }
@@ -212,7 +238,7 @@ impl Owner {
         }
     }
 
-    /// Reads an answer: a success clears the expiry flag; a refusal reads as its reason, and an expired sign-in sets it.
+    /// Reads a signed-in call's answer: a success clears the expiry flag; a refusal reads as its reason, and an expired sign-in sets it.
     pub(super) fn settle<T>(&self, result: Result<T, ImportError>) -> Result<T, ImportReason> {
         match result {
             Ok(value) => {
@@ -221,6 +247,11 @@ impl Owner {
             }
             Err(error) => Err(self.reason_of(&error)),
         }
+    }
+
+    /// Reads an answer that needed no signed-in call: a success says nothing about the sign-in, so the expiry flag stays.
+    pub(super) fn settle_kept<T>(&self, result: Result<T, ImportError>) -> Result<T, ImportReason> {
+        result.map_err(|error| self.reason_of(&error))
     }
 
     /// The reason an error stops at for the screens (an expired sign-in sets the flag).
@@ -263,7 +294,7 @@ impl Owner {
     }
 
     async fn account(&mut self) -> Result<Account, ImportError> {
-        let profile = self.connect_client()?.profile().await?;
+        let profile = self.importer()?.profile().await?;
         let account = Account {
             name: profile.player_name,
             member: profile.membership_number,

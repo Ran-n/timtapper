@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:14:51.467936
-+ Revised: 	2026/12/23 15:00:24.571471
++ Revised: 	2026/12/25 00:04:30.138734
 */
 
 //! The look the stylesheets and the screens' Rust give, checked as text. Pills and badges are tinted with the theme's own
@@ -313,4 +313,39 @@ fn no_stylesheet_puts_a_selector_list_inside_not_which_chrome_83_lacks() {
         offenders.is_empty(),
         "Chrome 83 has no list inside :not(): {offenders:#?}"
     );
+}
+
+#[test]
+fn no_text_is_cut_off_with_an_ellipsis() {
+    let cut: Vec<_> = stylesheets()
+        .into_iter()
+        .filter(|(_, css)| without_comments(css).contains("ellipsis"))
+        .map(|(path, _)| path)
+        .collect();
+    assert!(cut.is_empty(), "long text wraps, it is never cut: {cut:?}");
+}
+
+#[test]
+fn every_colour_variable_a_stylesheet_uses_exists() {
+    // an unknown one drops its declaration: the state tags lost their background that way
+    let themes = themes();
+    let known = themes[0].scheme(Brightness::Dark).css_vars();
+    let mut unknown = Vec::new();
+    for (path, css) in stylesheets() {
+        let css = without_comments(&css);
+        for name in css
+            .split("var(--")
+            .skip(1)
+            .filter_map(|rest| rest.split([')', ',']).next())
+        {
+            let defined = known.contains(&format!("--{name}:")) || css.contains(&format!("--{name}:"));
+            // the Settings' theme previews set theirs in Rust: light, dark and system
+            let preview = ["l-", "d-", "s-"].iter().any(|prefix| name.starts_with(prefix));
+            // a surface that holds fields sets it, and its use has a default
+            if !defined && !preview && name != "field-bg" {
+                unknown.push(format!("{}: --{name}", path.display()));
+            }
+        }
+    }
+    assert!(unknown.is_empty(), "{unknown:?}");
 }

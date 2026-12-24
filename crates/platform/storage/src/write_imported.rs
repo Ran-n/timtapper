@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:44.362478
-+ Revised: 	2026/12/23 03:08:15.592438
++ Revised: 	2026/12/25 00:04:27.974165
 */
 
 //! Storing events gathered from Bandai TCG+: a new one with its rounds, or a refresh merged into the one already stored,
@@ -15,7 +15,7 @@ use timtapper_events::{
 
 use crate::lookup::{event_type_id, optional_leader_id, optional_set_id};
 use crate::store::db_error;
-use crate::{read, store_place, write_event, write_imported_rounds};
+use crate::{read, realign, store_place, write_event, write_imported_rounds};
 
 /// Stores `new` as a new event with its rounds; returns its id.
 pub(crate) fn create(conn: &Connection, new: &ImportedEvent) -> Result<i64, StoreError> {
@@ -34,13 +34,18 @@ pub(crate) fn create(conn: &Connection, new: &ImportedEvent) -> Result<i64, Stor
 
 /// Merges the refresh `incoming` into event `id`, which must have come from TCG+ (the caller finds it by its TCG+ id).
 pub(crate) fn merge(conn: &Connection, id: i64, incoming: &ImportedEvent) -> Result<(), StoreError> {
-    let now = read::event(conn, id)
+    let mut now = read::event(conn, id)
         .map_err(|e| db_error(&e))?
         .ok_or(Refusal::EventNotFound(id))?;
     if now.source == Source::Manual {
         return Err(Refusal::NotFromTcgPlus(id).into());
     }
     check_rounds(incoming)?;
+    if realign::realign(conn, &now, &incoming.rounds)? {
+        now = read::event(conn, id)
+            .map_err(|e| db_error(&e))?
+            .ok_or(Refusal::EventNotFound(id))?;
+    }
     write_event::apply(conn, &now, &EventChange::from_import(incoming, &now.user_set))?;
     for round in &incoming.rounds {
         match now.rounds.iter().find(|r| r.round_no == round.round_no) {

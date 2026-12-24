@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/24 11:55:33.179644
++ Revised: 	2026/12/25 00:04:31.664408
 -->
 
 # Development guide
@@ -1222,8 +1222,8 @@ then OOMW; OMW floors each opponent's match-win rate at 33 %.
   isn't JSON), `Unsupported` (battle royale: detected, not misread), `Refused` (anything else TCG+ refuses),
   `Network`, `Unexpected` (an answer that isn't read).
 - The pacer: every call waits its turn, one at a time, with a pause after each (`DEFAULT_PAUSE`, 2 s; `with_pause`
-  for another, zero in tests). After a `Blocked` every later call fails at once until `clear_block`, so an import
-  stops at the first refusal.
+  for another, zero in tests). After a `Blocked` every later call fails at once for two minutes, or until
+  `clear_block`, so an import stops at the first refusal and **Try again** works after a while on any screen.
 - Logs go to the `timtapper::tcg_plus` target: the call's path (no query values), status and duration. The token and
   names or member numbers are never logged.
 - The web build: the pause is the browser's timer and the duration its clock (`std::time::Instant` panics there);
@@ -1417,13 +1417,18 @@ plain types, so the model depends on no client: the importer converts the client
 adds rounds the event lacks. A round the person added by hand (`source = manual`) is never written over, even where
 TCG+ has a round with the same number, so that TCG+ round is not imported (a known, rare limit). A new round after
 gathered ones takes the next number after the last (`MAX(round_no) + 1`), so a gap in TCG+'s numbers is kept and
-nothing collides.
+nothing collides. Deleting a round renumbers the later ones with their saved standings, so before a refresh `realign.rs` puts
+the rounds back on TCG+'s numbers: each is recognised by its opponent (member number, else name) or as a bye, and one met
+twice by the order of the rounds, so what the person entered stays with its opponent. One that can't be recognised (a round
+added by hand) moves with the round before it.
 
 **Linking a hand-made event** (item 48, `link_imported_event`; item 49, `merge_into_manual`): one transaction in
 `crates/platform/storage/src/write_link.rs`. The event's filled fields (name, type, date, and each optional field the
-person set) and the round parts they filled (opponent, notes, a result TCG+ doesn't give, turn order and dice) are
+person set) and the round parts they filled (opponent, the name they typed for them, notes, a result TCG+ doesn't give, turn order and dice) are
 marked in `user_edit` first, then TCG+'s values are written with `EventChange::from_import` and the usual round merge,
-so a later refresh finds nothing it may not write. The event takes TCG+'s id and source; the rounds become TCG+'s.
+so a later refresh finds nothing it may not write. What the person entered on a merged copy fills what the hand-made event
+lacks and keeps its marks, notes of both are kept, and a round they added by hand on it stays theirs (`carry_over`). The
+event takes TCG+'s id and source; the rounds become TCG+'s.
 Candidates are the hand-made events of the same day (`candidates_for`), ranked in `crates/model/tcg_import/src/link.rs`
 (`rank_candidates`, `link_changes`). The importer (`crates/platform/tcg_importer/src/ask.rs`) answers an import with
 `ImportAnswer::Ask` when a candidate exists and stores nothing; the mapped event waits in `Importer::pending` so the

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 05:10:00.000000
-+ Revised: 	2026/12/23 05:10:00.000000
++ Revised: 	2026/12/25 00:04:27.126849
 */
 
 //! The owner's Upcoming tab (item 55): the stores the person has played at, and TCG+'s public search for the events
@@ -10,6 +10,7 @@
 
 use timtapper_prefs::{TCG_PLUS_UPCOMING_KM, TCG_PLUS_UPCOMING_STORE};
 use timtapper_tcg_importer::{Found, ImportError};
+use timtapper_tcg_plus::EventTab;
 use timtapper_ui_tcg_plus::UpcomingView;
 
 use super::kept::ENTERED;
@@ -20,7 +21,7 @@ impl Owner {
     /// Serves the Upcoming command: the view, or the refusal in words.
     pub(super) async fn answer_upcoming(&mut self, reply: Reply<UpcomingView>) {
         let result = self.upcoming().await;
-        answer(reply, self.settle(result));
+        answer(reply, self.settle_kept(result));
     }
 
     /// The Upcoming tab as it stands: the choices, and the events near the chosen store. A search that TCG+ refuses is
@@ -43,6 +44,11 @@ impl Owner {
             Some(centre) => self.importer()?.search_events(&search_of(centre, km, window)).await?,
             None => Found::default(),
         };
+        if self.entered_stale {
+            self.refresh_tab(EventTab::Entered, ENTERED).await?;
+            self.keep_store().await?;
+            self.entered_stale = false;
+        }
         let entered = self.entered_ids()?;
         Ok(view(
             &Pick {

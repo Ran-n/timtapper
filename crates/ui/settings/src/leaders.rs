@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.426142
-+ Revised: 	2026/12/20 17:15:19.973921
++ Revised: 	2026/12/25 00:04:29.059638
 */
 
 //! Settings' Leaders section (the Python app's (1.5.0) `ui/settings_view.py`): how many leaders the catalogue has, and
@@ -140,10 +140,10 @@ fn update_notice(outcome: &Result<LeadersUpdated, LeaderUpdateError>, tr: Transl
                 return (text, NoticeKind::Info);
             }
             text.push_str(" · ");
-            text.push_str(&fill(
-                &tr("{n} pictures could not be downloaded"),
-                &[("n", &done.failed_portraits.to_string())],
-            ));
+            text.push_str(&match done.failed_portraits {
+                1 => tr("1 picture could not be downloaded"),
+                n => fill(&tr("{n} pictures could not be downloaded"), &[("n", &n.to_string())]),
+            });
             (text, NoticeKind::Error)
         }
         Err(LeaderUpdateError::Network(_)) => (

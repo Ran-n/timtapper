@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 18:30:00.000000
-+ Revised: 	2026/12/23 03:08:17.066116
++ Revised: 	2026/12/25 00:04:28.939954
 */
 
 //! Where the data came from, on the event screen: the TCG+ tags, the "last updated" line, the leader prompt, the
@@ -175,6 +175,11 @@ fn an_open_standings_section_shows_the_own_row_highlighted_and_the_window_around
     assert!(html.contains("Player 20"), "{html}");
     assert!(html.contains("data-testid=\"standings-gap\""), "{html}");
     assert!(!html.contains("Player 30<"), "{html}");
+    // a screen reader moves by column: every row holds cells, the header row their names
+    assert_eq!(html.matches("role=\"columnheader\"").count(), 6, "{html}");
+    let rows = html.matches("data-testid=\"standings-row\"").count() + 1;
+    let gaps = html.matches("data-testid=\"standings-gap\"").count();
+    assert_eq!(html.matches("role=\"cell\"").count(), rows * 6 + gaps, "{html}");
 }
 
 #[test]

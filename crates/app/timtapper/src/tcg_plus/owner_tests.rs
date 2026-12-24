@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:42:14.088250
-+ Revised: 	2026/12/23 15:00:22.532137
++ Revised: 	2026/12/25 00:04:27.061887
 */
 
 //! The owner against a local fake of TCG+ (the importer's own fake server and the client crate's anonymised answers),
@@ -319,6 +319,63 @@ fn a_401_renews_the_sign_in_once_and_keeps_the_new_token() {
             .await
             .expect("the import after the renewal");
         assert_eq!(rig.keep.token.borrow().as_deref(), Some("a-refreshed-token"));
+    });
+}
+
+#[test]
+fn a_sign_out_forgets_a_token_renewed_meanwhile_and_ends_the_run() {
+    let rt = runtime();
+    rt.block_on(async {
+        let mut routes = vec![
+            ("/api/user/register/refresh_token".into(), vec![ok(REFRESH)]),
+            (format!("/api/user/event/{FIRST}"), vec![status(401, "{}"), ok(DETAIL)]),
+        ];
+        routes.extend(played(FIRST).into_iter().skip(1));
+        let (base, _seen) = serve(routes).await;
+        let mut rig = make_rig(base, Some("a-session-token"));
+        // the person signs out while the owner renews: the renewal saves its token after the port forgot the old one
+        ask(&mut rig.owner, |reply| Command::ImportOne(FIRST, reply))
+            .await
+            .expect("the import after the renewal");
+        rig.owner.running = true;
+        rig.owner.handle(Command::SignedOut).await;
+        assert_eq!(*rig.keep.token.borrow(), None, "nobody is signed in any more");
+        assert_eq!(
+            last_phase(&rig.record),
+            Some(RunPhase::Idle),
+            "the bar offers the import again"
+        );
+    });
+}
+
+#[test]
+fn a_sign_out_while_the_list_is_read_ends_its_progress_line() {
+    runtime().block_on(async {
+        let (base, _seen) = serve(lists()).await;
+        let mut rig = make_rig(base, TOKEN);
+        rig.owner.handle(Command::RunAll).await;
+        assert!(
+            rig.owner.listing.is_some() && !rig.owner.running,
+            "the pages come first"
+        );
+        rig.owner.handle(Command::SignedOut).await;
+        assert_eq!(last_phase(&rig.record), Some(RunPhase::Idle));
+        assert!(!rig.owner.busy());
+    });
+}
+
+#[test]
+fn a_sign_out_leaves_a_newer_sign_in_alone() {
+    let rt = runtime();
+    rt.block_on(async {
+        let (base, _seen) = serve(played(FIRST)).await;
+        let mut rig = make_rig(base, Some("a-session-token"));
+        ask(&mut rig.owner, |reply| Command::ImportOne(FIRST, reply))
+            .await
+            .expect("imported");
+        *rig.keep.token.borrow_mut() = Some("a-newer-token".into());
+        rig.owner.handle(Command::SignedOut).await;
+        assert_eq!(rig.keep.token.borrow().as_deref(), Some("a-newer-token"));
     });
 }
 

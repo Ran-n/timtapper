@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 00:37:40.875088
-+ Revised: 	2026/12/23 04:25:05.506216
++ Revised: 	2026/12/25 00:04:26.597674
 */
 
 //! The owner's answer to the live follower's entered-events read (item 52): the entered events that start today, as the
@@ -22,15 +22,15 @@ impl Owner {
         match command {
             Command::Link(tcg_id, event_id, reply) => {
                 let result = self.link_into(tcg_id, event_id).await;
-                answer(reply, self.settle(result));
+                answer(reply, self.settle_kept(result));
             }
             Command::KeepBoth(tcg_id, reply) => {
                 let result = self.keep_both(tcg_id).await;
-                answer(reply, self.settle(result));
+                answer(reply, self.settle_kept(result));
             }
             Command::UndoLink(reply) => {
                 let result = self.undo_link().await;
-                answer(reply, self.settle(result));
+                answer(reply, self.settle_kept(result));
             }
             Command::Entered(reply) => {
                 let result = self.entered_today().await;
@@ -41,7 +41,7 @@ impl Owner {
             Command::Withdraw(event, reply) => self.answer_withdraw(event, reply).await,
             Command::MergeCopy(imported, manual, reply) => {
                 let result = self.merge_copy(imported, manual).await;
-                answer(reply, self.settle(result));
+                answer(reply, self.settle_kept(result));
             }
             _ => tracing::error!("a TCG+ command reached the wrong handler"),
         }

@@ -1,14 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/08 16:08:37.775260
-+ Revised: 	2026/12/21 14:27:53.980567
++ Revised: 	2026/12/25 00:04:27.400620
 */
 
 //! The checks a change passes before storage sees it, and the database's limits, at each edge and one past it.
 
 use timtapper_events::{
-    COUNT_MAX, EVENT_NAME_MAX, Game, Kind, LeaderRef, Refusal, Round, check_best_of, check_game, check_place_in_field,
-    check_placement, check_players, checked_date, checked_name, is_count, is_iso_date, numbered,
+    COUNT_MAX, EVENT_NAME_MAX, Game, Kind, LeaderRef, Refusal, Round, STORE_MAX, check_best_of, check_game,
+    check_place_in_field, check_placement, check_players, checked_date, checked_name, checked_store, is_count,
+    is_iso_date, numbered,
 };
 
 #[test]
@@ -62,6 +63,14 @@ fn a_name_is_trimmed_required_and_at_most_its_limit_in_characters() {
     let longest = "é".repeat(EVENT_NAME_MAX); // characters, not bytes
     assert_eq!(checked_name(&longest), Ok(longest.clone()));
     assert_eq!(checked_name(&format!("{longest}e")), Err(Refusal::NameTooLong));
+}
+
+#[test]
+fn a_store_is_at_most_its_limit_in_characters_and_may_be_empty() {
+    assert_eq!(checked_store(""), Ok(String::new()));
+    let longest = "é".repeat(STORE_MAX);
+    assert_eq!(checked_store(&longest), Ok(longest.clone()));
+    assert_eq!(checked_store(&format!("{longest}e")), Err(Refusal::StoreTooLong));
 }
 
 #[test]

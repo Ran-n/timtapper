@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.324644
-+ Revised: 	2026/12/24 10:49:10.219887
++ Revised: 	2026/12/25 00:04:29.997501
 */
 
 //! The in-app updater as the screens see it: its state (a signal the app's updater keeps current), the actions
@@ -162,6 +162,8 @@ pub struct UpdateState {
     pub automatic: bool,
     /// The version whose banner the person hid until the next start.
     pub hidden: Option<String>,
+    /// Whether this copy met data a newer version saved: it can't open it, so no version may be skipped.
+    pub newer_data: bool,
     /// The latest failure to show (cleared by the next action).
     pub error: Option<UpdateError>,
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:58:11.493646
-+ Revised: 	2026/12/21 14:43:18.689474
++ Revised: 	2026/12/25 00:04:31.893687
 */
 
 // timtapper's secret store for the Bandai TCG+ session token, copied beside MainActivity.kt (packaging/activity.py).
@@ -32,10 +32,11 @@ class TokenVault(private val context: Context) {
         val sealed = cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8))
         file.parentFile?.mkdirs()
         val temporary = File(file.parentFile, "${file.name}.tmp")
-        temporary.writeBytes(sealed)
-        if (!temporary.renameTo(file)) {
-            temporary.delete()
-            throw IOException("the secret $name couldn't be replaced")
+        try {
+            temporary.writeBytes(sealed)
+            if (!temporary.renameTo(file)) throw IOException("the secret $name couldn't be replaced")
+        } finally {
+            temporary.delete() // gone already once it was renamed; a failed write leaves nothing behind
         }
     }
 

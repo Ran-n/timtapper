@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 12:42:13.372367
-+ Revised: 	2026/12/19 23:22:40.222025
++ Revised: 	2026/12/25 00:04:26.306819
 */
 
 //! The daily check's state, remembered in the settings: the time of the last check, the set list it saw and the
@@ -40,13 +40,15 @@ pub(super) fn recall(settings: &dyn SettingsStore) -> CheckState {
 }
 
 pub(super) fn remember(settings: &dyn SettingsStore, state: &CheckState) -> Result<(), String> {
-    if let Some(checked) = state.checked {
-        settings.set(LEADERS_CHECKED, &checked.to_string())?;
-    }
     let sources: Vec<&str> = state.sources.iter().map(String::as_str).collect();
     settings.set(LEADER_SOURCES, &sources.join(","))?;
     settings.set(LEADER_PORTRAIT_RETRIES, &state.portrait_retries.to_string())?;
-    settings.set(LEADERS_RESYNC, if state.resync { "1" } else { "0" })
+    settings.set(LEADERS_RESYNC, if state.resync { "1" } else { "0" })?;
+    // last: a write refused before it leaves the check due
+    if let Some(checked) = state.checked {
+        settings.set(LEADERS_CHECKED, &checked.to_string())?;
+    }
+    Ok(())
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -60,6 +62,34 @@ mod tests {
 
     #[derive(Default)]
     struct Memory(RefCell<BTreeMap<String, String>>);
+
+    /// Settings that refuse to keep the set list.
+    #[derive(Default)]
+    struct NoSources(Memory);
+
+    impl SettingsStore for NoSources {
+        fn get(&self, key: &str) -> Option<String> {
+            self.0.get(key)
+        }
+
+        fn set(&self, key: &str, value: &str) -> Result<(), String> {
+            if key == timtapper_prefs::LEADER_SOURCES {
+                return Err("refused".into());
+            }
+            self.0.set(key, value)
+        }
+    }
+
+    #[test]
+    fn a_state_only_half_kept_leaves_the_check_due() {
+        let settings = NoSources::default();
+        let state = CheckState {
+            checked: Some(1_800_000_000),
+            ..CheckState::default()
+        };
+        assert!(remember(&settings, &state).is_err());
+        assert_eq!(recall(&settings).checked, None);
+    }
 
     impl SettingsStore for Memory {
         fn get(&self, key: &str) -> Option<String> {

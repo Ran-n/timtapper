@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:57.959684
-+ Revised: 	2026/12/15 15:01:54.390643
++ Revised: 	2026/12/25 00:04:28.902233
 */
 
 //! The rounds: rows, cycling badges, adding and deleting (the Python app's (1.5.0) `tests/ui/test_event_view.py`).
@@ -64,6 +64,27 @@ fn next_steps_and_wraps_and_restarts_on_unknown() {
     assert_eq!(next_in(Some(GameResult::Loss), &RESULT_CYCLE), None);
     assert_eq!(next_in(Some(false), &TRISTATE_CYCLE), None);
     assert_eq!(next_in(7, &[1, 2, 3]), 1, "an unknown value starts over");
+}
+
+#[test]
+fn a_known_badge_says_its_value_before_what_a_tap_does() {
+    let (setup, id) = with_event("Locals");
+    add(&setup, id, Kind::Swiss, Some("OP01-060"));
+    let html = after(&setup, id, |h| {
+        let change = GameChange {
+            result: Some(Some(GameResult::Win)),
+            went_first: Some(Some(false)),
+            chose_turn: Some(Some(true)),
+        };
+        h.edits.game(1, 1, &change);
+    });
+    for name in [
+        "Win · Result — tap to change",
+        "Went 2nd · Turn order — tap to change",
+        "Won die roll · Die roll — tap to change",
+    ] {
+        assert!(html.contains(&format!("aria-label=\"{name}\"")), "{name}: {html}");
+    }
 }
 
 #[test]

@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 23:51:14.720606
-+ Revised: 	2026/12/23 00:14:26.449354
++ Revised: 	2026/12/25 00:04:26.926486
 */
 //! The owner's kept TCG+ list (item 35) against the same fake TCG+ as the owner's other tests: shown at once with no
-//! call, a refresh reads each tab's first page once and merges it, an older page adds only what isn't kept, a refused
+//! call, the entered events are read whole and the past ones by their first page, an older page adds only what isn't kept, a refused
 //! refresh keeps the list, and sign-out forgets it. No test touches the network.
 
 use futures_channel::oneshot;
@@ -12,9 +12,10 @@ use timtapper_storage::{KeptEvent, KeptTab};
 use timtapper_ui_tcg_plus::ListingView;
 
 use super::owner::Command;
-use super::owner_tests::server::{Seen, serve, status};
+use super::owner_tests::server::{Seen, ok, serve, status};
 use super::owner_tests::{FIRST, SECOND, ask, finish_jobs, lists, make_rig, played, runtime, stored};
 
+const ENTERED: u8 = 1;
 const PAST: u8 = 3;
 
 /// The page calls the fake TCG+ has answered so far.
@@ -75,6 +76,25 @@ fn a_refresh_reads_each_tab_once_and_the_kept_list_after_it_makes_no_call() {
         let shown = ask(&mut rig.owner, Command::Listing).await.expect("the kept list");
         assert_eq!(shown, refreshed);
         assert_eq!(page_calls(&seen), 2, "the kept list made no call");
+    });
+}
+
+/// Regression: with more entered events than one page, one the player had withdrawn from stayed listed as entered.
+#[test]
+fn a_refresh_reads_every_entered_page_so_a_withdrawn_event_goes() {
+    let rt = runtime();
+    rt.block_on(async {
+        let page = |id: i64| ok(&format!(r#"{{"success":{{"events":[{{"id":{id}}}],"total":"2"}}}}"#));
+        let mut routes = lists();
+        routes.retain(|(key, _)| !key.contains("selected_tab=1"));
+        routes.push(("/api/user/my/event?selected_tab=1".into(), vec![page(2001), page(2002)]));
+        let (base, _seen) = serve(routes).await;
+        let mut rig = make_rig(base, Some("a-session-token"));
+        rig.store
+            .replace_kept_tab(ENTERED, &seeded(&[kept(2003), kept(2001)], Some(2), "2026-12-22 10:00"))
+            .expect("seeds the kept list");
+        let refreshed = ask(&mut rig.owner, Command::RefreshListing).await.expect("a refresh");
+        assert_eq!(ids(&refreshed), vec![2001, 2002, FIRST, SECOND]);
     });
 }
 

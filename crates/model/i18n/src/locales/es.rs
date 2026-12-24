@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/24 10:49:09.920351
++ Revised: 	2026/12/25 00:04:27.431706
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -16,6 +16,8 @@ pub static ES: &[(&str, &str)] = &[
     ("#{place} of {players}", "#{place} de {players}"),
     ("+{n} more", "+{n} más"),
     ("1 event", "1 evento"),
+    ("1 picture could not be downloaded", "1 imagen no se pudo descargar"),
+    ("1 player not shown", "1 jugador sin mostrar"),
     ("1 round", "1 ronda"),
     ("1st", "1º"),
     ("1st place", "1.º puesto"),
@@ -80,6 +82,10 @@ pub static ES: &[(&str, &str)] = &[
         "Buscar actualizaciones automáticamente",
     ),
     ("Check now", "Comprobar ahora"),
+    (
+        "Check the list before you try again: TCG+ may have taken it.",
+        "Mira la lista antes de volver a intentarlo: puede que TCG+ sí lo recibiera.",
+    ),
     ("Check these", "Revisar estos"),
     ("Checking for updates…", "Buscando actualizaciones…"),
     ("Classic", "Clásico"),
@@ -574,8 +580,12 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("TCG+ sign-in", "Inicio de sesión en TCG+"),
     (
-        "TCG+ turned the entry down (HTTP {status}).",
-        "TCG+ rechazó la inscripción (HTTP {status}).",
+        "TCG+ turned the entry down. Its page for this event may say why.",
+        "TCG+ rechazó la inscripción. Quizá la página del evento diga por qué.",
+    ),
+    (
+        "TCG+ turned the withdrawal down, so you're still entered. Its page for this event may say why.",
+        "TCG+ rechazó la baja, así que sigues con la inscripción. Puede que su página de este evento diga por qué.",
     ),
     ("Table {table}", "Mesa {table}"),
     ("Tap to choose your leader", "Toca para elegir tu líder"),
@@ -659,6 +669,10 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("This event is full.", "Este evento está completo."),
     (
+        "This record can't be worked out for {n} players. Try fewer rounds or another field size.",
+        "Este récord no se puede calcular con {n} jugadores. Prueba con menos rondas u otro número de jugadores.",
+    ),
+    (
         "This round and its notes will be removed.",
         "Se eliminarán esta ronda y sus notas.",
     ),
@@ -668,10 +682,6 @@ pub static ES: &[(&str, &str)] = &[
     ),
     (
         "Timtapper couldn't read its settings file, so it started with the default settings. Close any other copy of Timtapper, then start it again.",
-    (
-        "This record can't be worked out for {n} players. Try fewer rounds or another field size.",
-        "Este récord no se puede calcular con {n} jugadores. Prueba con menos rondas u otro número de jugadores.",
-    ),
         "Timtapper no pudo leer su archivo de ajustes, así que se inició con los ajustes predeterminados. Cierra cualquier otra copia de Timtapper y luego vuelve a abrirlo.",
     ),
     (
@@ -1114,6 +1124,10 @@ pub static ES: &[(&str, &str)] = &[
         "el resultado tiene que ser uno de {results} o ninguno",
     ),
     ("round {round_id} not found", "no se encontró la ronda {round_id}"),
+    (
+        "store is longer than {max} characters",
+        "el nombre de la tienda pasa de {max} caracteres",
+    ),
     ("the answer was too large", "la respuesta era demasiado grande"),
     (
         "the backup couldn't be written",
@@ -1237,6 +1251,7 @@ pub static ES: &[(&str, &str)] = &[
         "{record} from here makes it only on tiebreakers",
         "{record} desde aquí llega solo por desempate",
     ),
+    ("{shown} of 1 event", "{shown} de 1 evento"),
     ("{shown} of {total} events", "{shown} de {total} eventos"),
     (
         "{shown} of {total} leaders — search to find the rest",

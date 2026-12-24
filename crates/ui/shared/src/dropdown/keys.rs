@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 19:37:28.897377
-+ Revised: 	2026/12/23 00:17:59.948386
++ Revised: 	2026/12/25 00:04:29.477271
 */
 
 //! What a key asks of an open or closed dropdown, and where the highlight moves. Pure, so the keyboard rules are tested
@@ -14,12 +14,14 @@ use dioxus::prelude::Key;
 pub enum KeyAction {
     /// Open the list, its highlight on the chosen option.
     Open,
-    /// Close the list without a change (Escape, Tab).
+    /// Close the list without a change (Escape).
     Close,
     /// Pick the highlighted option and close (Enter, Space while open).
     Pick,
     /// Move the highlight.
     Move(Step),
+    /// Close the list and let the focus move on (Tab while open), as a native select does.
+    Leave,
     /// Jump to the next option whose label starts with this character, and pick it when the list is closed.
     Type(char),
     /// Nothing (any other key).
@@ -39,11 +41,13 @@ pub enum Step {
     Last,
 }
 
-/// Whether the list is open and whether Alt is held, as a key is pressed.
+/// Whether the list is open and which modifiers are held, as a key is pressed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KeyState {
     /// Alt is held.
     pub alt: bool,
+    /// Ctrl or the system key is held: a shortcut (select all, copy), not a letter typed.
+    pub shortcut: bool,
     /// The list is open.
     pub open: bool,
 }
@@ -53,14 +57,19 @@ pub struct KeyState {
 pub fn action_for(key: &Key, state: KeyState) -> KeyAction {
     let open = state.open;
     match key {
+        _ if state.shortcut => KeyAction::Ignore,
         Key::ArrowDown if state.alt => KeyAction::Open,
+        // a highlight moved in a closed list would show nothing
+        Key::ArrowDown | Key::ArrowUp if !open => KeyAction::Open,
+        Key::Home | Key::End if !open => KeyAction::Ignore,
         Key::ArrowDown => KeyAction::Move(Step::Down),
         Key::ArrowUp => KeyAction::Move(Step::Up),
         Key::Home => KeyAction::Move(Step::First),
         Key::End => KeyAction::Move(Step::Last),
         Key::Enter if open => KeyAction::Pick,
         Key::Enter => KeyAction::Open,
-        Key::Escape | Key::Tab if open => KeyAction::Close,
+        Key::Escape if open => KeyAction::Close,
+        Key::Tab if open => KeyAction::Leave,
         Key::Character(text) if text == " " && open => KeyAction::Pick,
         Key::Character(text) if text == " " => KeyAction::Open,
         Key::Character(text) => text.chars().next().map_or(KeyAction::Ignore, KeyAction::Type),
@@ -124,14 +133,22 @@ mod tests {
     fn the_arrows_and_enter_do_what_a_list_does() {
         let closed = KeyState {
             alt: false,
+            shortcut: false,
             open: false,
         };
-        let open = KeyState { alt: false, open: true };
+        let open = KeyState { open: true, ..closed };
         assert_eq!(
             action_for(&Key::ArrowDown, KeyState { alt: true, ..closed }),
             KeyAction::Open
         );
-        assert_eq!(action_for(&Key::ArrowDown, closed), KeyAction::Move(Step::Down));
+        assert_eq!(action_for(&Key::ArrowDown, open), KeyAction::Move(Step::Down));
+        assert_eq!(
+            action_for(&Key::ArrowDown, closed),
+            KeyAction::Open,
+            "a closed list shows no highlight to move"
+        );
+        assert_eq!(action_for(&Key::ArrowUp, closed), KeyAction::Open);
+        assert_eq!(action_for(&Key::End, closed), KeyAction::Ignore);
         assert_eq!(action_for(&Key::Enter, open), KeyAction::Pick);
         assert_eq!(action_for(&Key::Enter, closed), KeyAction::Open);
         assert_eq!(action_for(&Key::Home, open), KeyAction::Move(Step::First));
@@ -142,13 +159,23 @@ mod tests {
         let text = |s: &str| Key::Character(s.to_owned());
         let closed = KeyState {
             alt: false,
+            shortcut: false,
             open: false,
         };
-        let open = KeyState { alt: false, open: true };
+        let open = KeyState { open: true, ..closed };
         assert_eq!(action_for(&text(" "), open), KeyAction::Pick);
         assert_eq!(action_for(&text(" "), closed), KeyAction::Open);
         assert_eq!(action_for(&Key::Escape, open), KeyAction::Close);
-        assert_eq!(action_for(&Key::Tab, open), KeyAction::Close);
+        assert_eq!(action_for(&Key::Tab, open), KeyAction::Leave);
+        let shortcut = KeyState {
+            shortcut: true,
+            ..closed
+        };
+        assert_eq!(
+            action_for(&text("a"), shortcut),
+            KeyAction::Ignore,
+            "Ctrl+A picks nothing"
+        );
         assert_eq!(action_for(&Key::Escape, closed), KeyAction::Ignore);
         assert_eq!(action_for(&text("o"), closed), KeyAction::Type('o'));
         assert_eq!(action_for(&Key::Shift, open), KeyAction::Ignore);

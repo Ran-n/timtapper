@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.920703
-+ Revised: 	2026/12/23 04:33:36.209857
++ Revised: 	2026/12/25 00:04:29.006702
 */
 
 //! The events behind a search field whose filter button opens the leader, type and set dropdowns in place (the Python
@@ -57,7 +57,12 @@ fn duplicate_pairs(services: &timtapper_ui_shared::Services) -> Vec<(i64, i64)> 
             .get(timtapper_prefs::TCG_PLUS_NOT_SAME)
             .unwrap_or_default(),
     );
-    let events = services.read(|store| store.events().unwrap_or_default());
+    let events = services.read(|store| {
+        store.events().unwrap_or_else(|error| {
+            tracing::warn!(%error, "events unreadable: no possible duplicate is marked");
+            Vec::new()
+        })
+    });
     possible_duplicates(&events, &not_same)
 }
 
@@ -182,8 +187,13 @@ fn Results(shown: Vec<Event>, total: usize, filters: Filters, on_clear: EventHan
     let services = use_services();
     let pairs = duplicate_pairs(&services);
     let tr = |s: &str| appearance.tr(s);
+    let of_total = if total == 1 {
+        tr("{shown} of 1 event")
+    } else {
+        tr("{shown} of {total} events")
+    };
     let count = fill(
-        &tr("{shown} of {total} events"),
+        &of_total,
         &[("shown", &shown.len().to_string()), ("total", &total.to_string())],
     );
     rsx! {

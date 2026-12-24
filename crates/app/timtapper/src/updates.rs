@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.366145
-+ Revised: 	2026/12/24 10:49:09.854369
++ Revised: 	2026/12/25 00:04:27.201795
 */
 
 //! The in-app updater, wired into the app: it keeps the screens' [`UpdateState`] current and does what Settings
@@ -103,8 +103,17 @@ fn initial_state(target: Option<Target>, settings: &dyn SettingsStore) -> Update
         task: UpdateTask::Idle,
         automatic: automatic(settings),
         hidden: None,
+        newer_data: false,
         error: None,
     }
+}
+
+/// The version the person skipped, unless this copy met data it can't open: then no version is skipped.
+fn skipped_version(state: &UpdateState, settings: &dyn SettingsStore) -> Option<semver::Version> {
+    if state.newer_data {
+        return None;
+    }
+    remembered(settings, SKIPPED)
 }
 
 /// The daily check's setting: on unless turned off; always off under the test driver.
@@ -131,12 +140,26 @@ struct Inner {
 #[derive(Clone)]
 pub(crate) struct Handle(Rc<Inner>);
 
-/// Why a check runs: a person asked (a failure is shown), the schedule, or newer data (skips nothing).
+/// Why a check runs: a person asked, the schedule, or newer data (skips nothing). Only the schedule's failure isn't
+/// shown: nobody waits for it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Why {
     Asked,
     Scheduled,
     NewerData,
+}
+
+/// The state after a check that failed: an offer already known stays, and the failure is shown unless only the schedule
+/// asked.
+fn check_failed(state: &mut UpdateState, reasons: Vec<(String, String)>, why: Why) {
+    if !matches!(state.status, UpdateStatus::Available { .. }) {
+        state.status = UpdateStatus::Failed {
+            reasons: reasons.clone(),
+        };
+    }
+    if why != Why::Scheduled {
+        state.error = Some(UpdateError::Check { reasons });
+    }
 }
 
 impl Handle {
@@ -161,19 +184,16 @@ impl Handle {
         let Some(target) = self.0.target.filter(|target| updates_itself(Some(*target))) else {
             return;
         };
-        let skipped = if why == Why::NewerData {
-            None
-        } else {
-            remembered::<semver::Version>(self.0.settings.as_ref(), SKIPPED)
-        };
         self.set_state(|s| {
+            s.newer_data |= why == Why::NewerData;
             if !matches!(s.status, UpdateStatus::Available { .. }) {
                 s.status = UpdateStatus::Checking;
             }
-            if why == Why::Asked {
+            if why != Why::Scheduled {
                 s.error = None;
             }
         });
+        let skipped = skipped_version(&self.0.state.peek(), self.0.settings.as_ref());
         let handle = self.clone();
         // spawn_forever, not spawn: the check Settings asked for must still land when Settings is left
         spawn_forever(async move {
@@ -187,19 +207,7 @@ impl Handle {
         let at = timtapper_clock::local_time_hm(now);
         if let Status::Failed(reasons) = status {
             tracing::warn!(target: "timtapper::update", ?reasons, "the update check failed");
-            // a failed check never takes away an offer already known
-            let status = match &self.0.state.peek().status {
-                offer @ UpdateStatus::Available { .. } => offer.clone(),
-                _ => UpdateStatus::Failed {
-                    reasons: reasons.clone(),
-                },
-            };
-            self.set_state(|s| {
-                s.status = status;
-                s.error = (why == Why::Asked)
-                    .then_some(UpdateError::Check { reasons })
-                    .or(s.error.take());
-            });
+            self.set_state(|s| check_failed(s, reasons, why));
             schedule::after(self, schedule::AFTER_FAILURE);
             return;
         }
@@ -211,6 +219,9 @@ impl Handle {
                 s.hidden = None;
             }
             s.status = shown;
+            if matches!(s.error, Some(UpdateError::Check { .. })) {
+                s.error = None;
+            }
         });
         schedule::after(self, schedule::AFTER_SUCCESS);
     }

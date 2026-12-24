@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:25.727379
-+ Revised: 	2026/12/15 11:36:57.701946
++ Revised: 	2026/12/25 00:04:28.004846
 */
 
 //! Writing the leader catalogue: new and changed leaders with their colours, new and renamed sets, set release
@@ -42,6 +42,12 @@ fn wanted_colors(code: &str, names: &[String], ids: &HashMap<String, i64>) -> Ve
         .collect()
 }
 
+/// The name a stored leader has after `rec`: a source that gives no name sends the code in its place, which never
+/// replaces the name already stored.
+fn name_to_keep<'a>(row: &'a Row, rec: &'a LeaderRecord) -> &'a str {
+    if rec.name == rec.code { &row.name } else { &rec.name }
+}
+
 pub(crate) fn upsert(conn: &Connection, records: &[LeaderRecord]) -> Result<Upserted, StoreError> {
     let colors = color_ids(conn)?;
     let mut existing = stored_leaders(conn)?;
@@ -65,13 +71,13 @@ pub(crate) fn upsert(conn: &Connection, records: &[LeaderRecord]) -> Result<Upse
                 upserted.added += 1;
             }
             Some(row)
-                if row.name != rec.name
+                if row.name != name_to_keep(row, rec)
                     || row.set_id != Some(set_id)
                     || row.colors != wanted.iter().copied().collect() =>
             {
                 conn.execute(
                     "UPDATE leader SET name = ?1, set_id = ?2 WHERE id = ?3",
-                    params![rec.name, set_id, row.id],
+                    params![name_to_keep(row, rec), set_id, row.id],
                 )
                 .map_err(|e| db_error(&e))?;
                 write_colors(conn, row.id, &wanted)?;

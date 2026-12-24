@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.038173
-+ Revised: 	2026/12/23 02:48:30.090150
++ Revised: 	2026/12/25 00:04:27.687815
 */
 
 //! The events model's [`EventStore`] on SQLite. Every write runs in one transaction: a refused or failed change
 //! leaves the database as it was.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use timtapper_events::{
@@ -212,7 +212,7 @@ impl EventStore for SqliteStore {
 
     fn link_imported_event(&mut self, id: i64, incoming: &ImportedEvent) -> Result<Event, StoreError> {
         self.in_transaction(|tx| {
-            write_link::link(tx, id, incoming, &BTreeSet::new())?;
+            write_link::link(tx, id, incoming, None)?;
             load_event(tx, id)
         })
     }

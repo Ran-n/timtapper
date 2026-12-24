@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:39:26.869196
-+ Revised: 	2026/12/22 17:06:09.460390
++ Revised: 	2026/12/25 00:04:28.166460
 */
 
 //! Adding, changing and deleting events.
@@ -44,6 +44,23 @@ fn a_bad_new_event_is_refused_and_nothing_is_written() {
         assert_eq!(refusal(store.create_event(&new)), expected);
     }
     assert!(store.events().expect("reads").is_empty());
+}
+
+#[test]
+fn a_store_past_its_limit_is_refused_and_the_event_keeps_the_one_it_had() {
+    let (_dir, mut store) = fresh();
+    let ev = sample_event(&mut store);
+    let set = |name: &str| EventChange {
+        store: Some(name.into()),
+        ..EventChange::default()
+    };
+    store.update_event(ev.id, &set("Sample Cards")).expect("saved");
+    let too_long = "x".repeat(timtapper_events::STORE_MAX + 1);
+    assert_eq!(
+        refusal(store.update_event(ev.id, &set(&too_long))),
+        Refusal::StoreTooLong
+    );
+    assert_eq!(store.event(ev.id).expect("reads").store, "Sample Cards");
 }
 
 #[test]

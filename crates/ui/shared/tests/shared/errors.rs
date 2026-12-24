@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.487685
-+ Revised: 	2026/12/23 00:59:26.602018
++ Revised: 	2026/12/25 00:04:30.066618
 */
 
 //! Every refusal and store failure reads as a translated sentence, never the raw English error.
@@ -15,6 +15,7 @@ fn every_refusal() -> Vec<Refusal> {
         Refusal::NameRequired,
         Refusal::NameTooLong,
         Refusal::OpponentNameTooLong,
+        Refusal::StoreTooLong,
         Refusal::InvalidDate,
         Refusal::InvalidPlacement,
         Refusal::InvalidPlayers,

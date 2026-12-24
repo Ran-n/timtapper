@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:27:42.621662
-+ Revised: 	2026/12/21 14:27:42.621662
++ Revised: 	2026/12/25 00:04:27.907781
 */
 
 //! A round's standings table as Bandai TCG+ showed it: replaced whole for a round, read back in TCG+'s order.
@@ -20,16 +20,43 @@ pub(crate) fn replace(conn: &Connection, event_id: i64, round_no: u32, rows: &[S
     if round_no == 0 {
         return Err(Refusal::RoundNotFound { event_id, round_no }.into());
     }
-    conn.execute(
-        "DELETE FROM standing WHERE event_id = ?1 AND round_no = ?2",
-        params![event_id, round_no],
-    )
-    .map_err(|e| db_error(&e))?;
+    clear(conn, event_id, round_no)?;
     for row in rows {
         insert(conn, event_id, round_no, row).map_err(|e| db_error(&e))?;
     }
     tracing::info!(event_id, round_no, rows = rows.len(), "standings saved");
     Ok(())
+}
+
+/// Moves the standings saved for round `from` to round `to`, in place of any saved there.
+pub(crate) fn renumber(conn: &Connection, event_id: i64, (from, to): (u32, u32)) -> Result<(), StoreError> {
+    clear(conn, event_id, to)?;
+    conn.execute(
+        "UPDATE standing SET round_no = ?1 WHERE event_id = ?2 AND round_no = ?3",
+        params![to, event_id, from],
+    )
+    .map(|_| ())
+    .map_err(|e| db_error(&e))
+}
+
+/// The highest round with saved standings, if any.
+pub(crate) fn last_round(conn: &Connection, event_id: i64) -> Result<Option<u32>, StoreError> {
+    conn.query_row(
+        "SELECT MAX(round_no) FROM standing WHERE event_id = ?1",
+        [event_id],
+        |r| r.get(0),
+    )
+    .map_err(|e| db_error(&e))
+}
+
+/// Removes the standings saved for a round, if any.
+pub(crate) fn clear(conn: &Connection, event_id: i64, round_no: u32) -> Result<(), StoreError> {
+    conn.execute(
+        "DELETE FROM standing WHERE event_id = ?1 AND round_no = ?2",
+        params![event_id, round_no],
+    )
+    .map(|_| ())
+    .map_err(|e| db_error(&e))
 }
 
 pub(crate) fn insert(conn: &Connection, event_id: i64, round_no: u32, row: &StandingRow) -> rusqlite::Result<()> {

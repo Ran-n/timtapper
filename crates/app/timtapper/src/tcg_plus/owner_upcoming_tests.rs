@@ -1,20 +1,26 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 12:45:09.839612
-+ Revised: 	2026/12/23 13:40:56.917049
++ Revised: 	2026/12/25 00:04:27.162988
 */
 
 //! The owner's Upcoming command (item 55) against the same fake TCG+ as the owner's other tests: the search around the
 //! store of an imported event, no search without one, and a refused search. No test touches the network.
 
 use timtapper_prefs::TCG_PLUS_UPCOMING_KM;
+use timtapper_tcg_import::ImportReason;
 use timtapper_ui_tcg_plus::UpcomingState;
 
 use super::owner::Command;
 use super::owner_tests::server::{Reply, Seen, ok, serve, status};
 use super::owner_tests::{DETAIL, FIRST, Rig, TOKEN, ask, make_rig, played, route, runtime, sent};
 
+const MASTER: &str = r#"{"success":{"master":{"app_version":[{"value":"2.64.1"}]}}}"#;
+/// The first event of the search's fixture.
+const LISTED: i64 = 700_001;
 const SEARCH: &str = include_str!("../../../../platform/tcg_plus/tests/tcg_plus/fixtures/event_list.json");
+
+const QUESTIONS: &str = include_str!("../../../../platform/tcg_plus/tests/tcg_plus/fixtures/questionnaire.json");
 
 /// An owner whose one imported event was played at a store with a place, and TCG+'s answer to the search.
 async fn rig_with_a_store(search: Reply) -> (Rig, Seen) {
@@ -78,4 +84,65 @@ fn a_refused_search_is_an_error_not_an_empty_list() {
         let (mut rig, _seen) = rig_with_a_store(status(500, "{}")).await;
         assert!(ask(&mut rig.owner, Command::Upcoming).await.is_err());
     });
+}
+
+/// Regression: after an entry whose answer never came, the list the person was told to check still said "Open now".
+#[test]
+fn the_list_read_after_an_entry_asks_tcg_plus_who_is_entered() {
+    runtime().block_on(async {
+        let (mut rig, seen, listed) = rig_that_lists_an_entry().await;
+        let before = ask(&mut rig.owner, Command::Upcoming).await.expect("a view");
+        assert!(before.rows.iter().all(|row| row.state != UpcomingState::Entered));
+        assert!(sent(&seen, "GET /api/user/my/event").is_empty(), "nothing was sent yet");
+
+        let outcome = ask(&mut rig.owner, |reply| Command::Enter(listed, Vec::new(), reply)).await;
+        assert_eq!(outcome, Err(ImportReason::Other), "an answer that can't be read");
+        assert_eq!(sent(&seen, "POST ").len(), 1);
+        assert!(
+            ask(&mut rig.owner, Command::Upcoming).await.is_err(),
+            "the entered events can't be read"
+        );
+        let after = ask(&mut rig.owner, Command::Upcoming).await.expect("a view");
+        let row = after.rows.iter().find(|row| row.tcg_id == listed).expect("the event");
+        assert_eq!(row.state, UpcomingState::Entered);
+        ask(&mut rig.owner, Command::Upcoming).await.expect("a view");
+        assert_eq!(sent(&seen, "GET /api/user/my/event").len(), 2, "read once it is known");
+    });
+}
+
+/// An owner near a store whose search lists an event; its entry gets no readable answer, and TCG+'s entered events
+/// fail once and then hold it. The event's id comes last.
+async fn rig_that_lists_an_entry() -> (Rig, Seen, i64) {
+    let listed = LISTED;
+    let entered = format!(
+        r#"{{"success":{{"events":[{{"id":900,"event_id":{listed},"start_datetime":"2026-12-28 09:30:00"}}],"total":"1"}}}}"#
+    );
+    let placed = DETAIL.replacen(
+        "\"event\":{",
+        "\"event\":{\"event_place_geo\":{\"x\":0.0113,\"y\":0.0581},",
+        1,
+    );
+    let mut routes = played(FIRST);
+    routes[0].1 = vec![ok(&placed)];
+    routes.push(route("/api/user/event/list", ok(SEARCH)));
+    routes.push(route("/masterdata", ok(MASTER)));
+    routes.push(route(
+        &format!("/api/user/event/{listed}/before_application_questionnaire"),
+        ok(QUESTIONS),
+    ));
+    routes.push(route(&format!("/api/user/event/apply/{listed}"), ok("{}")));
+    routes.push((
+        "/api/user/my/event?selected_tab=1".into(),
+        vec![status(500, "{}"), ok(&entered)],
+    ));
+    let (base, seen) = serve(routes).await;
+    let mut rig = make_rig(base, TOKEN);
+    ask(&mut rig.owner, |reply| Command::ImportOne(FIRST, reply))
+        .await
+        .expect("an import");
+    rig.owner
+        .settings
+        .set(TCG_PLUS_UPCOMING_KM, "50")
+        .expect("the radius is kept");
+    (rig, seen, listed)
 }

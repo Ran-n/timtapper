@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/20 02:24:00.559188
-+ Revised: 	2026/12/23 03:42:16.759898
++ Revised: 	2026/12/25 00:04:28.750340
 */
 
 //! The event screen when the store can't read the event: the real read path (a database file that a second connection
@@ -47,6 +47,7 @@ fn failed_update() -> UpdateState {
         task: UpdateTask::Idle,
         automatic: false,
         hidden: None,
+        newer_data: false,
         error: Some(UpdateError::Checksum {
             version: "2.0.1".into(),
         }),

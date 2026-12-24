@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/24 10:49:09.955344
++ Revised: 	2026/12/25 00:04:27.465521
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -16,6 +16,8 @@ pub static GL: &[(&str, &str)] = &[
     ("#{place} of {players}", "#{place} de {players}"),
     ("+{n} more", "+{n} máis"),
     ("1 event", "1 evento"),
+    ("1 picture could not be downloaded", "1 imaxe non se puido descargar"),
+    ("1 player not shown", "1 xogador non amosado"),
     ("1 round", "1 rolda"),
     ("1st", "1º"),
     ("1st place", "1.º posto"),
@@ -80,6 +82,10 @@ pub static GL: &[(&str, &str)] = &[
         "Buscar actualizacións automaticamente",
     ),
     ("Check now", "Comprobar agora"),
+    (
+        "Check the list before you try again: TCG+ may have taken it.",
+        "Mira a lista antes de tentalo de novo: pode que TCG+ si o recibise.",
+    ),
     ("Check these", "Revisar estes"),
     ("Checking for updates…", "Buscando actualizacións…"),
     ("Classic", "Clásico"),
@@ -448,26 +454,26 @@ pub static GL: &[(&str, &str)] = &[
         "Round {round} is added from TCG+",
         "A rolda {round} engádese desde TCG+",
     ),
-    ("Round {round} is paired", "A ronda {round} está emparellada"),
+    ("Round {round} is paired", "A rolda {round} está emparellada"),
     (
         "Round {round} is paired: a bye",
-        "A ronda {round} está emparellada: un bye",
+        "A rolda {round} está emparellada: un bye",
     ),
     (
         "Round {round} is paired: an automatic loss",
-        "A ronda {round} está emparellada: unha derrota automática",
+        "A rolda {round} está emparellada: unha derrota automática",
     ),
     (
         "Round {round} is paired: table {table}",
-        "A ronda {round} está emparellada: mesa {table}",
+        "A rolda {round} está emparellada: mesa {table}",
     ),
     (
         "Round {round} is paired: table {table} vs. {name}",
-        "A ronda {round} está emparellada: mesa {table} vs. {name}",
+        "A rolda {round} está emparellada: mesa {table} vs. {name}",
     ),
     (
         "Round {round} is paired: vs. {name}",
-        "A ronda {round} está emparellada: vs. {name}",
+        "A rolda {round} está emparellada: vs. {name}",
     ),
     ("Round {round}, table {table}", "Rolda {round}, mesa {table}"),
     ("Round {round}, {name}", "Rolda {round}, {name}"),
@@ -574,8 +580,12 @@ pub static GL: &[(&str, &str)] = &[
     ),
     ("TCG+ sign-in", "Inicio de sesión en TCG+"),
     (
-        "TCG+ turned the entry down (HTTP {status}).",
-        "TCG+ rexeitou a inscrición (HTTP {status}).",
+        "TCG+ turned the entry down. Its page for this event may say why.",
+        "TCG+ rexeitou a inscrición. Quizais a páxina do evento diga por que.",
+    ),
+    (
+        "TCG+ turned the withdrawal down, so you're still entered. Its page for this event may say why.",
+        "TCG+ rexeitou a baixa, así que segues coa inscrición. Pode que a súa páxina deste evento diga por que.",
     ),
     ("Table {table}", "Mesa {table}"),
     ("Tap to choose your leader", "Toca para escoller o teu líder"),
@@ -597,7 +607,7 @@ pub static GL: &[(&str, &str)] = &[
     ),
     (
         "The download of Timtapper {version} isn't signed with Timtapper's release key, so it wasn't installed.",
-        "A descarga de Timtapper {version} non está asinada coa clave de publicación de Timtapper, así que non se instalou.",
+        "A descarga de Timtapper {version} non está asinada coa chave de publicación de Timtapper, así que non se instalou.",
     ),
     (
         "The event and all its rounds will be removed. This can't be undone.",
@@ -659,6 +669,10 @@ pub static GL: &[(&str, &str)] = &[
     ),
     ("This event is full.", "Este evento está completo."),
     (
+        "This record can't be worked out for {n} players. Try fewer rounds or another field size.",
+        "Este récord non se pode calcular con {n} xogadores. Proba con menos roldas ou outro número de xogadores.",
+    ),
+    (
         "This round and its notes will be removed.",
         "Eliminaranse esta rolda e as súas notas.",
     ),
@@ -668,10 +682,6 @@ pub static GL: &[(&str, &str)] = &[
     ),
     (
         "Timtapper couldn't read its settings file, so it started with the default settings. Close any other copy of Timtapper, then start it again.",
-    (
-        "This record can't be worked out for {n} players. Try fewer rounds or another field size.",
-        "Este récord non se pode calcular con {n} xogadores. Proba con menos roldas ou outro número de xogadores.",
-    ),
         "Timtapper non puido ler o seu ficheiro de axustes, así que iniciouse cos axustes predeterminados. Pecha calquera outra copia de Timtapper e despois ábreo de novo.",
     ),
     (
@@ -827,7 +837,7 @@ pub static GL: &[(&str, &str)] = &[
     ),
     (
         "Your data changed in another tab, so this tab stopped saving. Reload this tab to see it; changes made here since are not kept.",
-        "Os teus datos cambiaron noutra pestana, así que esta pestana deixou de gardar. Recarga esta pestana para velos; os cambios feitos aquí desde entón non se gardan.",
+        "Os teus datos cambiaron noutra lapela, así que esta lapela deixou de gardar. Recarga esta lapela para velos; os cambios feitos aquí desde entón non se gardan.",
     ),
     (
         "Your data is from an old version of timtapper (revision {revision}). Open it once in timtapper 1.5 first, then here.",
@@ -1114,10 +1124,14 @@ pub static GL: &[(&str, &str)] = &[
         "o resultado ten que ser un de {results} ou ningún",
     ),
     ("round {round_id} not found", "non se atopou a rolda {round_id}"),
+    (
+        "store is longer than {max} characters",
+        "o nome da tenda pasa de {max} caracteres",
+    ),
     ("the answer was too large", "a resposta era demasiado grande"),
     (
         "the backup couldn't be written",
-        "non se puido escribir a copia de seguridade",
+        "non se puido escribir a copia de seguranza",
     ),
     (
         "the backup file is larger than {megabytes} MB, so it is not read",
@@ -1126,7 +1140,7 @@ pub static GL: &[(&str, &str)] = &[
     ("the built-in key is malformed", "a chave integrada está mal formada"),
     (
         "the change drops games that hold a result or a turn order",
-        "o cambio quita partidas que teñen resultado ou orde de turno",
+        "o cambio quita partidas que teñen resultado ou orde de quenda",
     ),
     ("the check crashed", "a comprobación fallou de xeito inesperado"),
     (
@@ -1237,6 +1251,7 @@ pub static GL: &[(&str, &str)] = &[
         "{record} from here makes it only on tiebreakers",
         "{record} desde aquí chega só por desempate",
     ),
+    ("{shown} of 1 event", "{shown} de 1 evento"),
     ("{shown} of {total} events", "{shown} de {total} eventos"),
     (
         "{shown} of {total} leaders — search to find the rest",

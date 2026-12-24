@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 02:00:25.229046
-+ Revised: 	2026/12/23 15:00:26.280355
++ Revised: 	2026/12/25 00:04:31.235738
 */
 
 //! The event menu's "Merge with an event I added by hand…" (item 49): an imported event's menu lists the hand-made events
@@ -15,7 +15,7 @@ use timtapper_events::{Event, EventStore};
 use timtapper_i18n::fill;
 use timtapper_prefs::TCG_PLUS_NOT_SAME;
 use timtapper_tcg_import::{decode_pairs, encode_pairs, rank_candidates};
-use timtapper_ui_shared::{Services, use_appearance, use_notifier, use_services};
+use timtapper_ui_shared::{InFlight, Services, use_appearance, use_notifier, use_services};
 
 use crate::merge::facts_line;
 use crate::port::port;
@@ -75,11 +75,17 @@ fn MergeOption(imported_id: i64, option: Event, on_done: Callback<i64>) -> Eleme
     let title = option.name.clone();
     let merge_port = Rc::clone(&port);
     let merge_services = services.clone();
+    let busy = InFlight::new(use_signal(|| false));
     let merge = move |_| {
+        // a second click would merge a copy that is gone by then, and say the merge failed
+        let Some(claim) = busy.claim() else {
+            return;
+        };
         let port = Rc::clone(&merge_port);
         let services = merge_services.clone();
         let title = title.clone();
         spawn_forever(async move {
+            let _claim = claim;
             match port.merge_copy(imported_id, target).await {
                 Ok(id) => {
                     services.refresh();

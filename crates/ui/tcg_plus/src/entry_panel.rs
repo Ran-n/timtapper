@@ -1,17 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 07:30:00.000000
-+ Revised: 	2026/12/23 15:00:25.335192
++ Revised: 	2026/12/25 00:04:31.101106
 */
 
 //! The entry panel (item 56), inline on an Upcoming row: **Enter** opens TCG+'s questions under the row, and **Enter
 //! this event** sends the answers once and shows TCG+'s answer in words. A form the panel can't answer in full, or a
 //! refusal the app can't make sense of, opens the event's TCG+ page instead. Nothing here is a dialog, and nothing is
-//! sent twice: a failed write is shown, not repeated. The withdrawal is in `withdraw_panel`.
+//! sent twice: a failed write is shown, not repeated, and one that may have gone through re-reads the list. The withdrawal is in `withdraw_panel`.
 
 use std::{collections::BTreeMap, rc::Rc};
 
 use dioxus::prelude::*;
+use timtapper_i18n::to_translate;
 use timtapper_tcg_import::{EntryAnswer, EntryForm, FormAnswer, FormKind, FormQuestion, ImportReason, event_page};
 use timtapper_ui_shared::use_appearance;
 
@@ -31,12 +32,16 @@ enum Form {
     Failed(ImportReason),
 }
 
+/// Said under a write whose answer didn't come: it isn't known whether TCG+ took it, and the list is read again.
+pub(crate) const UNCLEAR: &str = to_translate("Check the list before you try again: TCG+ may have taken it.");
+
 /// TCG+'s answer to an entry, or why it couldn't be sent.
 type Outcome = Option<Result<EntryAnswer, ImportReason>>;
 
-/// The entry panel under an Upcoming row: its questions, the send, and TCG+'s answer.
+/// The entry panel under an Upcoming row: its questions, the send, and TCG+'s answer. `again`: the row, read since, is
+/// still open, so an entry that failed can be sent again.
 #[component]
-pub fn EntryPanel(tcg_id: i64, title: String, reload: Signal<u64>) -> Element {
+pub fn EntryPanel(tcg_id: i64, title: String, reload: Signal<u64>, again: bool) -> Element {
     let Some(port) = port() else {
         return rsx! {};
     };
@@ -52,7 +57,7 @@ pub fn EntryPanel(tcg_id: i64, title: String, reload: Signal<u64>) -> Element {
             rsx! { p { class: "text error", role: "alert", "{why}" } }
         }
         Form::Ready(read) => rsx! {
-            Questions { tcg_id, form: read, picked, outcome, reload }
+            Questions { tcg_id, form: read, picked, outcome, reload, again }
         },
     };
     rsx! {
@@ -84,6 +89,7 @@ fn Questions(
     picked: Signal<Picked>,
     outcome: Signal<Outcome>,
     reload: Signal<u64>,
+    again: bool,
 ) -> Element {
     let appearance = use_appearance();
     let page = event_page(tcg_id);
@@ -99,7 +105,7 @@ fn Questions(
                 a { href: "{page}", target: "_blank", rel: "noopener", {appearance.tr("Open the TCG+ page")} }
             }
         }
-        EnterButton { tcg_id, form: form.clone(), picked, outcome, reload }
+        EnterButton { tcg_id, form: form.clone(), picked, outcome, reload, again }
         if let Some(result) = outcome() {
             OutcomeLine { result }
         }
@@ -171,6 +177,25 @@ fn remove_choice(mut picked: Signal<Picked>, id: i64, value: &str) {
     });
 }
 
+/// When an entry may be sent, by what came of the last one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Sending {
+    /// Now: none was sent, or TCG+ turned it down (its reason may be put right).
+    Now,
+    /// Once the row, read again, is still open: it failed, and may have gone through all the same.
+    OnceStillOpen,
+    /// Not again: the player is in, or on the waiting list.
+    Never,
+}
+
+fn sending_after(outcome: Outcome) -> Sending {
+    match outcome {
+        None | Some(Ok(EntryAnswer::Declined(_) | EntryAnswer::NeedsAddress)) => Sending::Now,
+        Some(Err(_)) => Sending::OnceStillOpen,
+        Some(Ok(EntryAnswer::Entered | EntryAnswer::Waitlisted)) => Sending::Never,
+    }
+}
+
 /// The primary button: sends the picked answers once, with each question's title as TCG+ sends it back, and keeps
 /// TCG+'s answer. A success re-reads the Upcoming tab.
 #[component]
@@ -180,23 +205,36 @@ fn EnterButton(
     picked: Signal<Picked>,
     outcome: Signal<Outcome>,
     reload: Signal<u64>,
+    again: bool,
 ) -> Element {
     let Some(port) = port() else {
         return rsx! {};
     };
     let appearance = use_appearance();
+    let mut sending = use_signal(|| false);
+    let allowed = match sending_after(outcome()) {
+        Sending::Now => true,
+        Sending::OnceStillOpen => again,
+        Sending::Never => false,
+    };
     rsx! {
-        button { class: "filled-button", "data-testid": "tcg-plus-enter", disabled: outcome().is_some(),
+        button { class: "filled-button", "data-testid": "tcg-plus-enter", disabled: sending() || !allowed,
             onclick: move |_| {
+                // a second click can come before the button is drawn disabled
+                if sending.replace(true) {
+                    return;
+                }
                 let answers = answers_of(&form, &picked.read());
                 let port = Rc::clone(&port);
                 spawn(async move {
                     let result = port.enter(tcg_id, answers).await;
-                    if matches!(result, Ok(EntryAnswer::Entered | EntryAnswer::Waitlisted)) {
+                    let entered = matches!(result, Ok(EntryAnswer::Entered | EntryAnswer::Waitlisted));
+                    if entered || result.is_err_and(ImportReason::may_have_gone_through) {
                         reload.with_mut(|n| *n += 1);
                     }
                     let mut outcome = outcome;
                     outcome.set(Some(result));
+                    sending.set(false);
                 });
             },
             {appearance.tr("Enter this event")}
@@ -230,15 +268,20 @@ fn OutcomeLine(result: Result<EntryAnswer, ImportReason>) -> Element {
         }
         Err(reason) => {
             let why = appearance.with_tr(|tr| reason.call_label(tr));
-            rsx! { p { class: "text error", role: "alert", "data-testid": "tcg-plus-entry-result", "{why}" } }
+            rsx! {
+                p { class: "text error", role: "alert", "data-testid": "tcg-plus-entry-result", "{why}" }
+                if reason.may_have_gone_through() {
+                    p { class: "text", "data-testid": "tcg-plus-unclear", {appearance.tr(UNCLEAR)} }
+                }
+            }
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Picked, answers_of};
-    use timtapper_tcg_import::{EntryForm, FormKind, FormQuestion};
+    use super::{Picked, Sending, answers_of, sending_after};
+    use timtapper_tcg_import::{EntryAnswer, EntryForm, EntryReason, FormKind, FormQuestion, ImportReason};
 
     fn question(id: i64, title: &str) -> FormQuestion {
         FormQuestion {
@@ -248,6 +291,16 @@ mod tests {
             options: Vec::new(),
             required: false,
         }
+    }
+
+    #[test]
+    fn an_entry_is_sent_again_only_when_it_is_known_not_to_have_gone_through() {
+        assert_eq!(sending_after(None), Sending::Now);
+        let unanswered = EntryAnswer::Declined(EntryReason::AnswersMissing);
+        assert_eq!(sending_after(Some(Ok(unanswered))), Sending::Now);
+        assert_eq!(sending_after(Some(Ok(EntryAnswer::Entered))), Sending::Never);
+        assert_eq!(sending_after(Some(Ok(EntryAnswer::Waitlisted))), Sending::Never);
+        assert_eq!(sending_after(Some(Err(ImportReason::Network))), Sending::OnceStillOpen);
     }
 
     #[test]

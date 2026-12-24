@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 23:38:44.016670
-+ Revised: 	2026/12/23 02:35:08.326258
++ Revised: 	2026/12/25 00:04:27.000619
 */
 
 //! The owner's answers to the merge question (item 48): a TCG+ event linked into a hand-made one, imported as a new event
@@ -62,9 +62,12 @@ impl Owner {
     pub(super) async fn link_into(&mut self, tcg_id: i64, event_id: i64) -> Result<i64, ImportError> {
         let store = self.store.clone();
         let before = self.importer()?.link(&store, tcg_id, event_id).await?;
-        self.importer()?.check_done(tcg_id)?;
         let id = before.event.id;
+        // the link is stored by now, so what fails after it is not the link's failure
         self.undo = Some(vec![before]);
+        if let Err(why) = self.importer()?.check_done(tcg_id) {
+            tracing::warn!(?why, "a linked event stays in the check list: the list was not saved");
+        }
         Ok(id)
     }
 

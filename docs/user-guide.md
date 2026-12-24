@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/24 10:49:10.347003
++ Revised: 	2026/12/25 00:04:31.736299
 -->
 
 # User guide
@@ -47,8 +47,8 @@ and turn order you enter never remove a result's tag, and never stop TCG+'s resu
 title, "Last updated from TCG+ 2 h ago" says when the event was last gathered.
 
 - **The opponent's name leads**: a round TCG+ gave shows the opponent's name as its title, beside the portrait; under it
-  come the leader and the table ("· Table 4"), in smaller muted text. A long name is cut with "…" so the badges keep
-  their place. The toggle reads "Round 1, Alex Tester, table 4" to a screen reader.
+  come the leader and the table ("· Table 4"), in smaller muted text. A long name wraps, so the badges keep their
+  place. The toggle reads "Round 1, Alex Tester, table 4" to a screen reader.
 - **Leader to fill**: a round TCG+ gave has no opponent's leader (TCG+ doesn't tell it). Tap **Leader to fill** under the
   name to pick it in the leader picker, as on any round.
 - **Standings**: a collapsed section, when TCG+ gave a table. Open it for the table of the latest round, with a button
@@ -259,7 +259,7 @@ leader's portrait framed in its colors.
 
 ## Leader catalogue
 
-147 leaders up to OP18 and ST38 ship with the app, each with a small portrait cropped from its card art, so it works offline.
+Every leader released so far ships with the app, each with a small portrait cropped from its card art, so it works offline.
 
 Leaders that site doesn't have yet come from Timtapper's own list, read by the same daily check and the same button, so
 they need no new version of the app.
@@ -299,7 +299,8 @@ from source never checks: update it with `git pull` and a new build. The web ver
 installed from Google Play is updated by Google Play: it never checks by itself, and *Settings → Updates* says so.
 
 If timtapper meets data saved by a newer version (after you went back to an older one), it checks for an update at
-once, so the banner offers the version that can open it.
+once, so the banner offers the version that can open it. If that check fails (you're offline, for one), the banner says
+why and has *Try again*.
 
 ## In the browser
 

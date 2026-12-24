@@ -1,12 +1,12 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 11:08:24.982110
-+ Revised: 	2026/12/23 23:29:32.096760
++ Revised: 	2026/12/25 00:04:25.880814
 -->
 
 # Privacy policy
 
-Effective 21 December 2026. Applies to the timtapper app on Android and desktop, and to its web version.
+Effective 23 December 2026. Applies to the timtapper app on Android and desktop, and to its web version.
 
 ## What timtapper collects
 
