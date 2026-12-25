@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:38:29.061520
-+ Revised: 	2026/12/15 12:49:58.122932
++ Revised: 	2026/12/25 02:45:58.137725
 */
 
 //! Starting the UI on each platform: on the desktop a phone-shaped window like the Python app's (412 x 892 with
@@ -91,19 +91,21 @@ fn launch_desktop(app: fn() -> Element, start: Start) {
         .with_min_inner_size(LogicalSize::new(MIN_CLIENT.0, MIN_CLIENT.1))
         .with_visible(start.visible); // Dioxus shows it once the webview has loaded
     let config = Config::new()
-        .with_window(window)
         .with_menu(None)
         .with_custom_index(INDEX.to_owned())
         .with_disable_context_menu(!start.devtools);
+    #[cfg(target_os = "android")]
+    let config = config.with_window(window);
     #[cfg(not(target_os = "android"))]
     let config = {
         // opened once here, before the webview: the app takes these settings rather than reading the file again
         let settings = crate::settings::AppSettings::open();
-        let config = config
-            .with_background_color(crate::start_colour::background(&settings))
-            .with_on_window(crate::start_window::on_built(start)); // cloaked until the page has painted
+        let colour = crate::start_colour::background(&settings);
         crate::settings::keep_for_app(settings);
         config
+            .with_window(coloured(window, colour))
+            .with_background_color(colour)
+            .with_on_window(crate::start_window::on_built(start)) // cloaked until the page has painted
     };
     let mut config = config.with_custom_event_handler(|event, _| {
         if matches!(event, dioxus::desktop::tao::event::Event::LoopDestroyed) {
@@ -114,6 +116,13 @@ fn launch_desktop(app: fn() -> Element, start: Start) {
         config = config.with_data_directory(folder);
     }
     dioxus::LaunchBuilder::desktop().with_cfg(config).launch(app);
+}
+
+/// `window` in `colour`, the webview's own: Windows shows the window itself for a frame or two once it is uncloaked,
+/// before the webview is over it, and that was a white flash on a dark theme.
+#[cfg(all(feature = "desktop", not(target_os = "android")))]
+fn coloured(window: dioxus::desktop::WindowBuilder, colour: (u8, u8, u8, u8)) -> dioxus::desktop::WindowBuilder {
+    window.with_background_color(colour)
 }
 
 #[cfg(test)]

@@ -60,6 +60,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - On Android, the status and navigation bars have the app's colour, and follow the phone when it switches to dark mode with the app open: they stayed light, with white icons that couldn't be read (grey and black before Android 15).
 - On the web, a first visit shows the start screen's colour, light or dark, instead of a white page while the app downloads.
 - CI: GitHub's Android build links with the NDK's own compiler (the project's linker wrappers run on Windows only) and finds Gradle and the signing tools on Linux, and its check for the builder's name passes over GitHub's own account. Nothing changes for you.
+- On Windows, opening the app in dark mode no longer flashes white for a moment.
 - CI: the Android check looks at the screen only once the app says it is ready and its start screen is gone, so an app that stays blank fails it. Nothing changes for you.
 - Tests: the Windows tests that open a file dialog skip where another program replaces Windows' own, whose window stayed on the screen, and the web upgrade test opens the old app's language menu until it is there. Nothing changes for you.
 
