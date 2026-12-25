@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/25 00:04:25.688708
++ Revised: 	2026/12/25 03:56:41.641937
 -->
 
 # Changelog
@@ -33,6 +33,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Fixed
 
+- Android: opening the app on a phone in dark mode no longer flashes a light screen, or a grey and a black bar, before the first page.
 - Refreshing a TCG+ event after deleting one of its rounds puts your notes, leaders and dice back on the right opponents: they moved one round down before. The standings saved for each round now move with it too.
 - Merging an imported TCG+ event you had deleted a round from puts its later rounds on the ones with the same opponents, when you had typed their names or picked their leaders.
 - Merging an imported TCG+ event into one you added by hand keeps what you had changed on the imported one (the placement, a round's notes, a corrected result), and the opponent names you had typed.

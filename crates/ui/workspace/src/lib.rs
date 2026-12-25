@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.859612
-+ Revised: 	2026/12/23 05:53:53.907067
++ Revised: 	2026/12/25 03:56:41.468122
 */
 
 //! The shell every screen sits in (the Python app's (1.5.0) `ui/app.py`): it provides the appearance, notices and the
@@ -110,7 +110,8 @@ fn Look() -> Element {
 }
 
 /// Android's web view takes `prefers-color-scheme` from the app's light theme, not the phone: the page root's
-/// `data-system` says the phone's dark mode at start, and the activity keeps it current (`packaging/android/
+/// `data-system` says the phone's dark mode. The start page already carries it (`launch.rs`); it is asked again here for
+/// a change made while the page loaded, and from then on the activity keeps it current (`packaging/android/
 /// MainActivity.kt`). Other platforms' `prefers-color-scheme` already follows the system.
 fn say_system_brightness() {
     #[cfg(target_os = "android")]

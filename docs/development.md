@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/25 00:04:31.664408
++ Revised: 	2026/12/25 03:56:41.529065
 -->
 
 # Development guide
@@ -903,10 +903,12 @@ font size aborted the app (seen at start on a freshly booted emulator, when the 
 theme overlay (`assetsPaths`: new wallpaper colours, the navigation style, or Android's own just after a boot).
 `packaging/android/activity.py` declares them all (`CONFIG_CHANGES`). Dark mode then needs telling: the WebView takes
 `prefers-color-scheme` from the app's light theme, never the phone, so the page root's `data-system` carries the
-phone's setting (the activity's `systemDark`, read at start by `crates/platform/android/src/system.rs`, and set again
-by its `onConfigurationChanged`), and System mode's CSS follows it (`Theme::css`).
-The bars take the start screen's colour for the phone's mode, set again on each change (`MainActivity.paintBars`): the
-window keeps the background it opened with.
+phone's setting (the activity's `systemDark`, read at start by `crates/platform/android/src/system.rs`, written into the
+page before it loads by `crates/app/timtapper/src/launch.rs`, and set again by its `onConfigurationChanged`), and System
+mode's CSS follows it (`Theme::css`).
+The bars take the start screen's colour for the phone's mode as the activity is created, set again on each change
+(`MainActivity.paintBars`): the window keeps the background it opened with. `packaging/tests/test_android_start_colours.py`
+records a cold start in each mode and checks every frame.
 
 Android can still destroy the activity without a configuration change: swiped away in Recents, low memory, or
 Developer options' "Don't keep activities". tao 0.34 can't outlive its activity: once `WryActivity.onDestroy` tears

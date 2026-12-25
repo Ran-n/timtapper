@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 22:32:19.188909
-+ Revised: 	2026/12/25 02:45:58.170158
++ Revised: 	2026/12/25 03:56:41.422562
 */
 
 //! The start page every webview loads.
 
-use super::INDEX;
+use super::{INDEX, start_page};
 
 /// Where `part` starts in the page; it must be there.
 fn at(part: &str) -> usize {
@@ -33,6 +33,15 @@ fn the_stand_ins_run_before_dioxus_scripts() {
         assert!(stand_in < at("<!-- CUSTOM HEAD -->"));
         assert!(stand_in < at("<!-- MODULE LOADER -->"));
     }
+}
+
+/// Regression: the page learned the phone's dark mode from a script after its first render, so a dark start flashed the
+/// light theme.
+#[test]
+fn the_start_page_says_the_phones_brightness_before_anything_is_drawn() {
+    assert!(start_page(Some(true)).starts_with("<!DOCTYPE html>\n<html data-system=\"dark\">\n"));
+    assert!(start_page(Some(false)).starts_with("<!DOCTYPE html>\n<html data-system=\"light\">\n"));
+    assert_eq!(start_page(None), INDEX, "elsewhere prefers-color-scheme decides");
 }
 
 /// Regression: only the webview had the theme's colour, so a dark start showed the window white for a frame or two.

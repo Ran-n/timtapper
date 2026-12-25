@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:48:24.764701
-+ Revised: 	2026/12/24 19:27:24.060091
++ Revised: 	2026/12/25 11:40:00.921068
 */
 
 //! The best and worst finish a record can still reach, exactly, under the Swiss pairing rules.
@@ -76,7 +76,7 @@ impl Outlook {
 
 /// The best and worst ranks for every reachable final of `race`; `None` for a race that cannot be (more wins than
 /// rounds played, more rounds than [`MAX_ROUNDS`], no players, or played past the rounds), for a record no pairing
-/// reaches, and for a field too big to search ([`MOST_OUTCOMES`]).
+/// reaches, and for a field too big to search (`MOST_OUTCOMES`).
 #[must_use]
 pub fn outlook(race: Race) -> Option<Outlook> {
     if !check(race) {

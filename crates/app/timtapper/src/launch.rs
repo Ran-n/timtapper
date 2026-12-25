@@ -1,14 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:38:29.061520
-+ Revised: 	2026/12/25 02:45:58.137725
++ Revised: 	2026/12/25 03:56:41.388213
 */
 
 //! Starting the UI on each platform: on the desktop a phone-shaped window like the Python app's (412 x 892 with
 //! its frame, at least 360 x 640) without Dioxus's default menu bar, kept off the screen until the page's first
 //! frame (`start_window.rs`) and painted in the opening theme's background (`start_colour.rs`); elsewhere the
 //! platform's own surface. The webview always loads [`INDEX`]: Dioxus's own page for debug builds imports a web font
-//! from Google, so a debug build would neither look nor behave like a release.
+//! from Google, so a debug build would neither look nor behave like a release. On Android that page already says
+//! whether the phone is in dark mode ([`start_page`]).
 
 use dioxus::prelude::*;
 
@@ -62,6 +63,33 @@ const INDEX: &str = r#"<!DOCTYPE html>
 </html>
 "#;
 
+/// [`INDEX`], with the phone's brightness on its root (`data-system`, which System mode's CSS follows) when the
+/// platform has to say it itself. Set by a script after the first render, it came a frame too late: a dark phone
+/// flashed the light theme at every start.
+#[cfg(any(feature = "desktop", feature = "mobile", test))]
+fn start_page(phone_dark: Option<bool>) -> String {
+    let root = match phone_dark {
+        None => return INDEX.to_owned(),
+        Some(true) => r#"<html data-system="dark">"#,
+        Some(false) => r#"<html data-system="light">"#,
+    };
+    INDEX.replacen("<html>", root, 1)
+}
+
+/// Whether the phone is in dark mode; none when it can't be asked (the workspace asks again once it is up).
+#[cfg(all(any(feature = "desktop", feature = "mobile"), target_os = "android"))]
+fn phone_dark() -> Option<bool> {
+    timtapper_android::system_dark()
+        .inspect_err(|error| tracing::warn!(%error, "the phone's dark mode is unknown at start"))
+        .ok()
+}
+
+/// None: a desktop webview's `prefers-color-scheme` already follows the system.
+#[cfg(all(any(feature = "desktop", feature = "mobile"), not(target_os = "android")))]
+fn phone_dark() -> Option<bool> {
+    None
+}
+
 /// Starts `app`.
 pub fn launch(app: fn() -> Element, start: Start) {
     #[cfg(feature = "desktop")]
@@ -70,7 +98,7 @@ pub fn launch(app: fn() -> Element, start: Start) {
     {
         let _ = start.visible; // a phone always shows the app's surface
         let config = dioxus::mobile::Config::new()
-            .with_custom_index(INDEX.to_owned())
+            .with_custom_index(start_page(phone_dark()))
             .with_disable_context_menu(!start.devtools);
         dioxus::LaunchBuilder::mobile().with_cfg(config).launch(app);
     }
@@ -92,7 +120,7 @@ fn launch_desktop(app: fn() -> Element, start: Start) {
         .with_visible(start.visible); // Dioxus shows it once the webview has loaded
     let config = Config::new()
         .with_menu(None)
-        .with_custom_index(INDEX.to_owned())
+        .with_custom_index(start_page(phone_dark()))
         .with_disable_context_menu(!start.devtools);
     #[cfg(target_os = "android")]
     let config = config.with_window(window);

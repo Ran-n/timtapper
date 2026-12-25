@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/02 08:35:22.872691
-#+ Revised: 	2026/12/21 21:22:25.508760
+#+ Revised: 	2026/12/25 03:56:41.354977
 # ------------------------------------------------------------------------------
 
 # The app: entry point per platform, logging, and the wiring of model, storage and screens.
@@ -52,6 +52,10 @@ futures-util.workspace = true
 semver = "1"
 tracing-subscriber.workspace = true
 tracing-appender.workspace = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+# the phone's dark mode, for the start page
+timtapper-android.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 # DWM cloaking: the start window (src/start_window.rs) and the driven build's (src/driver/window.rs)

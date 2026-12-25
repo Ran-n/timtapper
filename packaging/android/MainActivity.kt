@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:18.632521
-+ Revised: 	2026/12/24 10:49:10.377575
++ Revised: 	2026/12/25 03:56:41.584837
 */
 
 // timtapper's Android activity, copied over the one dx generates (packaging/android/activity.py) before Gradle runs.
@@ -14,8 +14,8 @@
 //
 // Dark mode: the activity takes configuration changes in place (activity.py sets its configChanges), and the
 // WebView takes `prefers-color-scheme` from the app's light theme, not the phone, so the page root's `data-system`
-// carries the phone's setting: `systemDark` answers it at start (crates/platform/android/src/system.rs) and
-// `onConfigurationChanged` sets it on every change.
+// carries the phone's setting: `systemDark` answers it at start (crates/platform/android/src/system.rs), before the
+// page loads (crates/app/timtapper/src/launch.rs), and `onConfigurationChanged` sets it on every change.
 //
 // `pickFile` (crates/platform/android/src/picker.rs) opens Android's document picker: Dioxus 0.7.10's mobile
 // build answers every file input with no file (its picker is desktop-only), so the page asks for a file this way
@@ -77,6 +77,8 @@ class MainActivity : WryActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         processUsed = true
         super.onCreate(savedInstanceState)
+        // before the first frame: the web view comes later, and until then the bars showed dx's grey and black
+        paintBars(isDark(resources.configuration))
         if (runsApp) {
             appShown = true
         } else {
@@ -107,8 +109,7 @@ class MainActivity : WryActivity() {
 
     /**
      * Targeting API 35+ draws the app edge to edge (packaging/android/sdk_level.py): the page is padded clear of the
-     * status and navigation bars, a display cutout and the keyboard (which no longer resizes the window), and the
-     * bars' icons follow the phone's dark mode, on the window's own background (start_screen.py).
+     * status and navigation bars, a display cutout and the keyboard (which no longer resizes the window).
      */
     private fun keepClearOfSystemBars() {
         val content = findViewById<View>(android.R.id.content)
@@ -119,7 +120,6 @@ class MainActivity : WryActivity() {
             view.setPadding(clear.left, clear.top, clear.right, clear.bottom)
             WindowInsetsCompat.CONSUMED
         }
-        paintBars(isDark(resources.configuration))
     }
 
     /**
