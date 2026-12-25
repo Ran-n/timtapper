@@ -12,6 +12,8 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-25
+
 ### Changed
 
 - The license is now PBL v2.1; earlier releases stay under v2.0.
@@ -58,9 +60,9 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - A TCG+ event that has only its own title (such as a big organiser's Treasure Cup) is imported and listed with its type and name, not as Other under the organiser's name. Refresh an event imported before to correct it.
 - On Android, the app opened again within about a second of swiping it away no longer stays on its start screen.
 - On Android, the status and navigation bars have the app's colour, and follow the phone when it switches to dark mode with the app open: they stayed light, with white icons that couldn't be read (grey and black before Android 15).
+- On Windows, opening the app in dark mode no longer flashes white for a moment.
 - On the web, a first visit shows the start screen's colour, light or dark, instead of a white page while the app downloads.
 - CI: GitHub's Android build links with the NDK's own compiler (the project's linker wrappers run on Windows only) and finds Gradle and the signing tools on Linux, and its check for the builder's name passes over GitHub's own account. Nothing changes for you.
-- On Windows, opening the app in dark mode no longer flashes white for a moment.
 - CI: the Android check looks at the screen only once the app says it is ready and its start screen is gone, so an app that stays blank fails it. Nothing changes for you.
 - Tests: the Windows tests that open a file dialog skip where another program replaces Windows' own, whose window stayed on the screen, and the web upgrade test opens the old app's language menu until it is there. Nothing changes for you.
 
