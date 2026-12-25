@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/10 21:25:38.669288
-Revised: 2026/12/23 23:29:32.458813
+Revised: 2026/12/25 01:15:02.321115
 
 A visitor of the Python web app (1.5.0, its release zip) meets the Rust release, in headless Chromium: the Python site
 makes an event and is set to Nord, Dark and Español through its own screens; then the Rust site is published in its
@@ -204,10 +204,21 @@ def use_python_app(page, url: str) -> None:
     page.get_by_role("tab", name="Settings").click()
     page.get_by_role("button", name="Nord").click()
     page.get_by_role("button", name="Dark").click()
-    page.mouse.click(640, 149)  # the language menu (it has no accessible name) at the top of Settings
-    page.get_by_role("button", name="Español").click()
+    choose_spanish(page)
     page.get_by_role("tab", name="Eventos").click()
     page.wait_for_function("() => document.documentElement.innerHTML.includes('Local #1')", timeout=60_000)
+
+
+def choose_spanish(page) -> None:
+    """The language menu, at the top of Settings, has no accessible name, so it is clicked by its place; a click while
+    the theme is still changing opens nothing, so it is made again until the menu is there."""
+    spanish = page.get_by_role("button", name="Español")
+    for _ in range(12):
+        page.mouse.click(640, 149)
+        page.wait_for_timeout(5_000)
+        if spanish.count():
+            return spanish.click()
+    raise AssertionError("the Python app's language menu didn't open")
 
 
 def until(page, script: str, what: str, *, timeout: float = 60) -> None:

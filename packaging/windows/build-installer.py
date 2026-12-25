@@ -2,9 +2,9 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 02:40:51.615776
-Revised: 2026/12/13 21:16:44.910915
+Revised: 2026/12/25 00:20:00.595490
 
-Build the Windows release: the portable exe (one file, installs nothing) and the per-user installer, each scanned
+Build the Windows release: the portable exe (one file, installs nothing) and the installer, each scanned
 for build-machine paths, with its BLAKE3 checksum and release signature.
 
 The exe is dx's release build with `TIMTAPPER_RELEASE_TARGET=windows-x86_64` (so its updater knows which file to
