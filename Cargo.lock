@@ -5919,7 +5919,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "base64 0.22.1",
  "dioxus",
@@ -5962,7 +5962,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-android"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "jni 0.21.1",
  "ndk-context",
@@ -5971,7 +5971,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-backup"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -5983,7 +5983,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-bounded-body"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "reqwest",
  "thiserror 2.0.21",
@@ -5992,7 +5992,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-catalog"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "image",
  "proptest",
@@ -6005,7 +6005,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-catalog-fetch"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "base64 0.22.1",
  "futures-util",
@@ -6024,14 +6024,14 @@ dependencies = [
 
 [[package]]
 name = "timtapper-clock"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "jiff",
 ]
 
 [[package]]
 name = "timtapper-events"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "proptest",
  "thiserror 2.0.21",
@@ -6039,7 +6039,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-i18n"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "timtapper-catalog",
  "timtapper-events",
@@ -6047,7 +6047,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-leaders"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "image",
  "imageproc",
@@ -6064,11 +6064,11 @@ dependencies = [
 
 [[package]]
 name = "timtapper-lifecycle"
-version = "2.8.0"
+version = "2.9.0"
 
 [[package]]
 name = "timtapper-paths"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "blake3",
  "jni 0.21.1",
@@ -6079,7 +6079,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-platform-notify"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "jni 0.21.1",
  "thiserror 2.0.21",
@@ -6090,7 +6090,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-prefs"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "serde_json",
  "tempfile",
@@ -6101,7 +6101,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-share"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "ab_glyph_rasterizer",
  "image",
@@ -6116,7 +6116,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-share-sheet"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "jni 0.21.1",
  "js-sys",
@@ -6132,7 +6132,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-sign"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "minisign-verify",
  "rpassword",
@@ -6144,7 +6144,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-standings"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "proptest",
  "tracing",
@@ -6152,7 +6152,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-stats"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "proptest",
  "timtapper-events",
@@ -6160,7 +6160,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-storage"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "futures-channel",
  "futures-util",
@@ -6182,7 +6182,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-tcg-import"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "thiserror 2.0.21",
  "timtapper-events",
@@ -6191,7 +6191,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-tcg-importer"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "tempfile",
  "thiserror 2.0.21",
@@ -6207,7 +6207,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-tcg-plus"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "futures-channel",
  "futures-util",
@@ -6228,7 +6228,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-tcg-plus-session"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "futures-channel",
  "jni 0.21.1",
@@ -6249,7 +6249,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-ui-event"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "dioxus",
  "dioxus-ssr",
@@ -6269,7 +6269,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-ui-events"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "dioxus",
  "dioxus-ssr",
@@ -6287,7 +6287,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-ui-settings"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "base64 0.22.1",
  "dioxus",
@@ -6309,7 +6309,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-ui-shared"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "dioxus",
  "dioxus-ssr",
@@ -6331,7 +6331,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-ui-simulator"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "dioxus",
  "dioxus-ssr",
@@ -6346,7 +6346,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-ui-stats"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "dioxus",
  "dioxus-ssr",
@@ -6362,7 +6362,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-ui-tcg-plus"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "dioxus",
  "dioxus-ssr",
@@ -6381,7 +6381,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-ui-workspace"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "base64 0.22.1",
  "dioxus",
@@ -6406,7 +6406,7 @@ dependencies = [
 
 [[package]]
 name = "timtapper-updater"
-version = "2.8.0"
+version = "2.9.0"
 dependencies = [
  "base64 0.22.1",
  "blake2",
