@@ -1,41 +1,35 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 19:48:10.788572
-+ Revised: 	2026/12/24 19:27:48.195617
++ Revised: 	2026/12/25 18:00:02.137085
 */
 
-//! The Simulator tab: type how many players there are and step a Swiss record (4-1, 3-3 …); it shows the top that
-//! record finishes in and the best and worst ranks it can still finish at (exact, by wins only), and every record of
-//! as many rounds, best first, the one asked about marked (tap one to ask about it). The field size and the record
-//! are remembered.
+//! The Simulator tab. First the quick check: type how many players there are, and every record the event can end on shows
+//! the top it makes, the top percentage that is and its ranks (exact, by wins only). Under it, a record so far: step the
+//! wins and losses to see which tops it can still reach, as an event's own screen shows them. The field size, the rounds
+//! and the record are remembered.
 
-mod answer;
 mod controls;
 mod fields;
 mod finish;
-mod outcome;
 mod record;
 mod steppers;
 mod table;
 
 use dioxus::prelude::*;
-use timtapper_events::{COUNT_MAX, Projection, Refusal, StoreError};
-use timtapper_i18n::{fill, ranks_label, simulated_top};
-use timtapper_prefs::{SIMULATOR_CUT, SIMULATOR_PLAYERS, SIMULATOR_RECORD, SIMULATOR_ROUNDS, SIMULATOR_TARGET};
-use timtapper_standings::{Race, format_for};
+use timtapper_events::{COUNT_MAX, Refusal, StoreError};
+use timtapper_i18n::fill;
+use timtapper_prefs::{SIMULATOR_PLAYERS, SIMULATOR_RECORD, SIMULATOR_ROUNDS};
+use timtapper_standings::{Ask, Race, format_for, general_chance};
 use timtapper_ui_shared::{
-    CountText, SettingsStore, not_whole_count, read_count, remember_setting, show_text_in_field, store_error_sentence,
-    use_appearance, use_notifier, use_services,
+    CountText, Reach, Section, SettingsStore, Tops, not_whole_count, read_count, remember_setting, show_text_in_field,
+    store_error_sentence, use_appearance, use_history, use_notifier, use_services,
 };
 
 pub use record::{Side, SimRecord};
 
-use crate::answer::Answer;
-use crate::controls::{Defaults, Limits, kept};
-use crate::fields::{cut_typed, rounds_typed, target_typed};
-use crate::finish::finish_of;
-use crate::outcome::assess;
-
+use crate::controls::{RoundsField, kept_rounds};
+use crate::finish::finishes;
 use crate::{steppers::Steppers, table::RecordTable};
 
 /// The Simulator tab's stylesheet; the shell loads it up front, so the tab never shows unstyled.
@@ -102,8 +96,8 @@ fn too_many_players(tr: timtapper_i18n::Translate<'_>) -> String {
 }
 
 /// The field size as typed: a count is kept and shown at once; anything else is refused with a notice, and the field
-/// shows the kept size again, in place.
-fn use_players_typed(mut players: Signal<Option<u32>>) -> Callback<String> {
+/// shows the kept size again, in place. A new size goes back to the rules' `rounds`.
+fn use_players_typed(mut players: Signal<Option<u32>>, mut rounds: Signal<Option<usize>>) -> Callback<String> {
     let services = use_services();
     let appearance = use_appearance();
     let notifier = use_notifier();
@@ -125,6 +119,11 @@ fn use_players_typed(mut players: Signal<Option<u32>>) -> Callback<String> {
             SIMULATOR_PLAYERS,
             &count.map(|n| n.to_string()).unwrap_or_default(),
         );
+        if count != *players.peek() {
+            // rounds typed for another field size would quietly give wrong records for this one
+            remember_setting(services.settings.as_ref(), SIMULATOR_ROUNDS, "");
+            rounds.set(None);
+        }
         players.set(count);
     })
 }
@@ -136,84 +135,106 @@ pub fn SimulatorTab() -> Element {
     let services = use_services();
     let tr = |s: &str| appearance.tr(s);
     let players = use_signal(|| kept_players(services.settings.as_ref()));
+    let typed_rounds = use_signal(|| kept_rounds(services.settings.as_ref()));
+    let type_players = use_players_typed(players, typed_rounds);
+    let field = players().map(|n| n.to_string()).unwrap_or_default();
+    let usual = players().and_then(format_for).map(|format| format.rounds);
+    let rounds = typed_rounds().or(usual);
+    rsx! {
+        document::Stylesheet { href: SIMULATOR_CSS }
+        div { class: "sim-event",
+            label { class: "field", "data-testid": "sim-players",
+                span { class: "field-label", {tr("Players")} }
+                // text, not a number field: a number field reads "1e" or "-" as no value, which would clear the size silently
+                input { r#type: "text", inputmode: "numeric", value: "{field}", "aria-label": tr("Players"),
+                    onchange: move |e| type_players.call(e.value()) }
+            }
+            RoundsField { rounds: typed_rounds, usual }
+        }
+        match (players(), rounds) {
+            (None, _) => rsx! {
+                p { class: "text", "data-testid": "sim-prompt",
+                    {tr("Type how many players there are to see where each record finishes.")}
+                }
+            },
+            (Some(_), None) => rsx! {
+                p { class: "text", "data-testid": "sim-prompt",
+                    {tr("The rules give no number of rounds for this many players. Type the rounds.")}
+                }
+            },
+            (Some(players), Some(rounds)) => rsx! { Finishes { players, rounds } },
+        }
+    }
+}
+
+/// The two answers for an event of `rounds` rounds among `players`: every record's finish, and a record so far.
+#[component]
+fn Finishes(players: u32, rounds: usize) -> Element {
+    let appearance = use_appearance();
+    let whole = finishes(Race {
+        players,
+        rounds,
+        played: 0,
+        wins: 0,
+    });
+    let Some(outlook) = whole else {
+        return rsx! {
+            p { class: "text", role: "status", "data-testid": "sim-no-answer",
+                {appearance.with_tr(|t| fill(
+                    &t("{rounds} rounds can't be worked out for {n} players. Try fewer rounds or another field size."),
+                    &[("rounds", &rounds.to_string()), ("n", &players.to_string())],
+                ))}
+            }
+        };
+    };
+    rsx! {
+        RecordTable { players, rounds, outlook }
+        SoFar { players, rounds }
+    }
+}
+
+/// A record so far, stepped, and the tops it can still reach.
+#[component]
+fn SoFar(players: u32, rounds: usize) -> Element {
+    let appearance = use_appearance();
+    let services = use_services();
+    let history = use_history();
     let mut record = use_signal(|| kept_record(services.settings.as_ref()));
     let settings = services.settings.clone();
     let choose = use_callback(move |next: SimRecord| {
         remember_setting(settings.as_ref(), SIMULATOR_RECORD, &next.key());
         record.set(next);
     });
-    let type_players = use_players_typed(players);
-    let field = players().map(|n| n.to_string()).unwrap_or_default();
     let current = record();
-    let rounds = use_signal(|| kept(services.settings.as_ref(), SIMULATOR_ROUNDS, rounds_typed));
-    let cut = use_signal(|| kept(services.settings.as_ref(), SIMULATOR_CUT, cut_typed));
-    let target = use_signal(|| kept(services.settings.as_ref(), SIMULATOR_TARGET, target_typed));
-    let table = players().and_then(format_for);
-    let defaults = Defaults {
-        rounds: table.map(|f| f.rounds),
-        cut: table.and_then(|f| f.cut),
-    };
-    let cut_now = cut().unwrap_or(defaults.cut);
-    let target_now = target().or(cut_now);
-    let race = rounds().or(defaults.rounds).zip(players()).map(|(total, field)| Race {
-        players: field,
-        rounds: total,
+    let race = Race {
+        players,
+        rounds,
         played: current.rounds(),
         wins: current.wins,
+    };
+    let overall = history.read().as_ref().map(|h| h.overall);
+    let reach = finishes(race).map(|outlook| Reach {
+        ask: Ask {
+            race,
+            table: None,
+            chances: vec![overall.map_or(0.5, |o| general_chance(o.wins, o.games()))],
+        },
+        outlook,
+        overall,
+        standings_unread: false,
+        against: None,
     });
-    let answer = race.and_then(|r| assess(r, cut_now, target_now).map(|a| (a, r)));
-    // the record's own finish (and the records of as many rounds) only once it is final: with rounds still to play,
-    // the answer is the one that holds, and a card treating the record as final contradicted it
-    let last = race.is_none_or(|r| current.rounds() >= r.rounds);
-    let result = players().filter(|_| last).and_then(|n| finish_of(n, current));
-    let nothing = answer.is_none() && result.is_none();
     rsx! {
-        document::Stylesheet { href: SIMULATOR_CSS }
-        label { class: "field", "data-testid": "sim-players",
-            span { class: "field-label", {tr("Players")} }
-            // text, not a number field: a number field reads "1e" or "-" as no value, which would clear the size silently
-            input { r#type: "text", inputmode: "numeric", value: "{field}", "aria-label": tr("Players"),
-                onchange: move |e| type_players.call(e.value()) }
-        }
-        Limits { rounds, cut, target, defaults }
-        Steppers { record: current, on_change: choose }
-        if let Some((assessment, race)) = answer {
-            Answer { assessment, race }
-        }
-        if let Some(projection) = result {
-            Projected { projection, record: current, on_pick: choose }
-        }
-        if let Some(field) = players() {
-            if nothing {
-                p { class: "text", role: "status", "data-testid": "sim-no-answer",
-                    {appearance.with_tr(|t| fill(
-                        &t("This record can't be worked out for {n} players. Try fewer rounds or another field size."),
-                        &[("n", &field.to_string())],
-                    ))}
+        Section { title: appearance.tr("From a record so far") }
+        Steppers { record: current, rounds, on_change: choose }
+        match reach {
+            Some(reach) => rsx! { div { class: "card", Tops { reach } } },
+            None => rsx! {
+                p { class: "text", role: "status", "data-testid": "sim-no-record",
+                    {appearance.tr("This record can't happen in this event.")}
                 }
-            }
-        } else {
-            p { class: "text", "data-testid": "sim-prompt",
-                {tr("Type how many players there are to see where each record finishes.")}
-            }
+            },
         }
-    }
-}
-
-/// What a record finishes as in a field: its top and ranks, every record of the same rounds, and the note on the
-/// tiebreakers.
-#[component]
-fn Projected(projection: Projection, record: SimRecord, on_pick: Callback<SimRecord>) -> Element {
-    let appearance = use_appearance();
-    let tr = |s: &str| appearance.tr(s);
-    rsx! {
-        div { class: "card sim-result", "data-testid": "sim-result",
-            span { class: "muted", "{record.key()}" }
-            span { class: "sim-top", "data-testid": "sim-top", {appearance.with_tr(|t| simulated_top(t, projection))} }
-            span { class: "text", "data-testid": "sim-ranks", {appearance.with_tr(|t| ranks_label(t, projection))} }
-        }
-        RecordTable { players: projection.players, record, on_pick }
-        p { class: "text sim-note", {tr("By wins only: the best and worst rank still possible, as tiebreakers aren't known.")} }
     }
 }
 
@@ -301,7 +322,7 @@ mod tests {
     #[component]
     fn Types(text: &'static str) -> Element {
         let players = use_signal(|| Some(4_u32));
-        let typed = use_players_typed(players);
+        let typed = use_players_typed(players, use_signal(|| None));
         use_hook(move || typed.call(text.to_owned()));
         let kept = players();
         rsx! { span { "data-testid": "kept", "{kept:?}" } }
@@ -347,7 +368,7 @@ mod tests {
 
     #[test]
     fn a_stepper_at_its_limit_keeps_the_default_cursor_over_the_button_rule() {
-        let css = include_str!("../assets/simulator.css");
+        let css = include_str!("../../shared/assets/shared.css");
         assert!(css.contains(".stepper button.at-limit { cursor: default; }"), "{css}");
         assert!(css.contains(".stepper button {"), "{css}");
     }

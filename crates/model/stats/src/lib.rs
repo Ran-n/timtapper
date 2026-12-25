@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 11:02:26.713109
-+ Revised: 	2026/12/23 00:59:22.799226
++ Revised: 	2026/12/25 17:59:58.953592
 */
 
 //! Derived statistics, ported from `stats/compute.py`. Pure functions over events, so the stats screen and the
@@ -12,6 +12,8 @@
 
 mod filters;
 mod format;
+mod history;
+mod listing;
 mod matchups;
 mod name_suggestions;
 mod opponents;
@@ -20,6 +22,8 @@ mod summary;
 
 pub use filters::{Filters, filter_events};
 pub use format::percent;
+pub use history::History;
+pub use listing::{ListKey, Listing, Order, arranged};
 pub use matchups::{Matchup, best_and_worst, matchups};
 pub use name_suggestions::name_suggestions;
 pub use opponents::{

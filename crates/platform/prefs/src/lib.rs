@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.240194
-+ Revised: 	2026/12/23 03:55:02.686639
++ Revised: 	2026/12/25 17:59:59.455738
 */
 
 //! Small remembered values (the leader check's state now; every setting later): text by key, kept in
@@ -43,10 +43,6 @@ pub const TAB: &str = "tab";
 pub const SIMULATOR_PLAYERS: &str = "simulator_players";
 /// The key the simulator's Swiss rounds are kept under (digits; empty follows the rules' table for the field size).
 pub const SIMULATOR_ROUNDS: &str = "simulator_rounds";
-/// The key the simulator's top cut is kept under (a power of two, `0` for no cut; empty follows the table).
-pub const SIMULATOR_CUT: &str = "simulator_cut";
-/// The key the simulator's target rank is kept under (digits; empty means the cut).
-pub const SIMULATOR_TARGET: &str = "simulator_target";
 /// The key the rank simulator's record is kept under (`"<wins>-<losses>"`).
 pub const SIMULATOR_RECORD: &str = "simulator_record";
 /// The key the leader picker's search is kept under.
@@ -57,6 +53,10 @@ pub const PICKER_COLORS: &str = "picker_colors";
 pub const PICKER_SET: &str = "picker_set";
 /// The key the rounds left open on the last 30 events shown are kept under (`"<event id>:<round>,<round>…;…"`).
 pub const OPEN_ROUNDS: &str = "open_rounds";
+/// The key whether an event's "Tops you can reach" section is open is kept under (`"true"` or `"false"`; open when unset).
+pub const TOPS_OPEN: &str = "tops_open";
+/// The key the Swiss rounds set on the last 30 events they were changed on are kept under (`"<event id>:<rounds>;…"`).
+pub const EVENT_SWISS_ROUNDS: &str = "event_swiss_rounds";
 /// The key whether an event's Standings section is open is kept under (`"true"` or `"false"`).
 pub const STANDINGS_OPEN: &str = "standings_open";
 /// The key the round whose standings table an event shows was last picked at (a round number).
@@ -82,6 +82,16 @@ pub const STATS_FILTER_TYPE: &str = "stats_filter_type";
 pub const STATS_FILTER_QUERY: &str = "stats_filter_query";
 /// The key the Stats tab's set filter is kept under (a set code, empty for all sets).
 pub const STATS_FILTER_SET: &str = "stats_filter_set";
+/// The key the view the Stats tab was left on is kept under (`"overview"`, `"matchups"` or `"opponents"`).
+pub const STATS_VIEW: &str = "stats_view";
+/// The key the matchups' order is kept under (`"most"`, `"best"` or `"worst"`).
+pub const STATS_MATCHUPS_ORDER: &str = "stats_matchups_order";
+/// The key the fewest matches a matchup needs to be listed is kept under (empty for any number).
+pub const STATS_MATCHUPS_MIN: &str = "stats_matchups_min";
+/// The key the opponents' order is kept under (`"most"`, `"best"`, `"worst"` or `"recent"`).
+pub const STATS_OPPONENTS_ORDER: &str = "stats_opponents_order";
+/// The key the fewest matches an opponent needs to be listed is kept under (empty for any number).
+pub const STATS_OPPONENTS_MIN: &str = "stats_opponents_min";
 /// The key the Bandai TCG+ import queue is kept under (the ids still to import, comma-joined).
 pub const TCG_PLUS_QUEUE: &str = "tcg_plus_queue";
 /// The TCG+ events set aside to be checked before Import all imports them (item 49).

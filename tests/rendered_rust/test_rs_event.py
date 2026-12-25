@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.888813
-Revised: 2026/12/23 08:58:59.768093
+Revised: 2026/12/25 18:00:04.407346
 
 The event screen, tapped and typed as a person does (posted input), checked on screen and in the database: the
 cases of the Python app's tests/rendered/test_rendered_event.py and tests/ui/test_event_view.py. The demo's newest
@@ -189,19 +189,18 @@ def test_placement_and_players_are_typed_in_place(shown):
     assert (stored["placement"], stored["players"]) == (2, 40)
 
 
-def test_the_projection_follows_each_result_while_the_event_is_played(shown):
+def test_the_tops_follow_each_result_while_the_event_is_played(shown):
     # Store championship, 32 players: W W L W and a fifth round with nothing noted; no placement yet
     shown.show("/event/{newest}")
     type_into(shown, "placement", "")
-    line = shown.page.locator("[data-testid=projection]")
-    assert line.inner_text() == "On track for Top 16 · about #2–#16 of 32", (
-        "3-1 after four of five rounds: the exact range"
-    )
+    ends = shown.page.locator("[data-testid=tops-ends]")
+    assert ends.inner_text() == "You will finish between #2 and #16 of 32", "3-1 after four of five rounds"
     round_box(shown, 5).locator("[data-testid=result-cycle]").click()
     shown.settle()
-    assert line.inner_text() == "On track for Top 4 · about #2–#6 of 32", "4-1 after the fifth round's win"
+    assert ends.inner_text() == "You will finish between #2 and #6 of 32", "4-1 after the fifth round's win"
+    assert "Guaranteed" in shown.page.locator("[data-testid=top-8]").inner_text()
     type_into(shown, "placement", "4")
-    assert line.count() == 0, "the placement replaces it"
+    assert shown.page.locator("[data-testid=tops-section]").count() == 0, "the placement replaces them"
 
 
 def test_changing_the_type_from_its_dropdown(shown):
@@ -491,16 +490,6 @@ def test_leaving_unchanged_round_notes_saves_nothing(shown):
     box.press("Tab")
     shown.settle()
     assert shown.state()["writes"] == writes
-
-
-def test_simulate_this_event_opens_the_simulator_with_its_field_and_record(shown):
-    # the newest demo event: 32 players, W W L W (3-1 so far) and a fifth round with nothing noted
-    shown.show("/event/{newest}")
-    shown.tap("simulate-event")
-    shown.settle()
-    assert shown.page.locator("[data-testid=sim-players] input").input_value() == "32"
-    assert shown.page.locator("[data-testid=sim-wins-value]").inner_text().strip() == "3"
-    assert shown.page.locator("[data-testid=sim-losses-value]").inner_text().strip() == "1"
 
 
 def test_the_set_shows_its_stage_after_a_structure_deck(shown):

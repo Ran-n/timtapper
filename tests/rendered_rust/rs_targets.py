@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.832787
-Revised: 2026/12/25 00:04:32.030783
+Revised: 2026/12/25 18:00:04.268712
 
 The Rust app on each platform it ships to, behind one interface, so every rendered case runs on all of them:
 
@@ -174,7 +174,7 @@ class Target:
         """Until the on-screen keyboard is gone (none here)."""
 
     def settle(self) -> None:
-        """Stylesheets and fonts loaded, pictures decoded and two frames drawn."""
+        """Stylesheets and fonts loaded, pictures decoded, estimates worked out and two frames drawn."""
         self.page.evaluate(
             """async () => {
                 const sheets = [...document.querySelectorAll('link[rel=stylesheet]')].filter(l => !l.sheet);
@@ -186,6 +186,10 @@ class Target:
                 await Promise.all([...document.fonts].map(f => f.load()));
                 await document.fonts.ready;
                 await Promise.all([...document.images].map(i => i.decode().catch(() => {})));
+                // the chance of each top is worked out after the rows are drawn (crates/ui/shared/src/tops.rs)
+                while (document.querySelector('[data-testid=tops][data-ready=false]')) {
+                    await new Promise(r => setTimeout(r, 20));
+                }
                 await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
             }"""
         )

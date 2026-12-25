@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 23:40:00.000000
-+ Revised: 	2026/12/23 15:00:23.881436
++ Revised: 	2026/12/25 18:00:00.171353
 */
 
 //! The head of a round TCG+ gave a name or a table for (item 45): the name leads, the leader or its button and the
@@ -232,4 +232,28 @@ fn between<'a>(html: &'a str, from: &str, to: &str) -> &'a str {
     let start = at(html, from);
     let end = at(html, to);
     &html[start..end]
+}
+
+#[test]
+fn a_round_shows_your_record_against_that_person_once_you_have_met_before() {
+    let setup = Setup::new();
+    let id = imported_with(
+        &setup,
+        vec![
+            gathered(1, Some("Alex Tester"), None, None),
+            gathered(2, Some("alex tester"), None, None),
+            gathered(3, Some("Sam Sample"), None, None),
+        ],
+    );
+    let html = page(&setup, id);
+    assert_eq!(
+        text_of(&html, "opponent-record").as_deref(),
+        Some("Against them: 2-0, 100%"),
+        "{html}"
+    );
+    assert_eq!(
+        html.matches("data-testid=\"opponent-record\"").count(),
+        2,
+        "not on Sam's round: {html}"
+    );
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.833804
-+ Revised: 	2026/12/22 23:32:22.572586
++ Revised: 	2026/12/25 17:59:59.831928
 */
 
 //! The event screen (the Python app's (1.5.0) `ui/event_view.py`): everything edited in place. The header holds the
@@ -18,13 +18,12 @@ mod fixtures;
 mod header;
 mod named_opponent;
 mod notes;
-mod on_track;
 mod open_rounds;
 mod page;
+mod reach;
 mod round_editors;
 mod round_tile;
 mod share;
-mod simulate_event;
 mod standings_read;
 mod standings_section;
 mod standings_table;

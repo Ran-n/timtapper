@@ -1,17 +1,19 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:20:27.037789
-+ Revised: 	2026/12/23 02:16:43.226251
++ Revised: 	2026/12/25 18:00:02.677649
 */
 
 //! The Stats tab (the Python app's (1.5.0) `ui/stats_view.py`): the filters of the Events tab (remembered apart), the
-//! summary, the matchups, the opponents, and the buttons that share the summary and matchups cards with the scope in
-//! words. With no games the numbers show dashes and sharing is off.
+//! summary, the matchups and the opponents, each a view of its own behind one switch (one long page hid the opponents
+//! under every leader faced), and the buttons that share the summary and matchups cards with the scope in words. With no games the numbers show dashes and sharing is off.
 
 mod matchups;
 mod opponents;
 mod scope;
 mod summary;
+mod tools;
+mod views;
 
 use std::rc::Rc;
 
@@ -19,15 +21,19 @@ use dioxus::{core::spawn_forever, prelude::*};
 use timtapper_events::EventStore;
 use timtapper_stats::{Filters, Matchup, matchups, summarize};
 use timtapper_ui_shared::{
-    FailureOnce, FilterDropdowns, FilterScope, IconView, InFlight, ReadError, Reporter, Section, StatsCardKind,
-    StatsCardRequest, hand_over, icons, narrowed_events, read_error_sentence, remember_filters, remembered_filters,
-    use_appearance, use_leaders, use_release_dates, use_services,
+    FailureOnce, FilterDropdowns, FilterScope, IconView, InFlight, ReadError, Reporter, StatsCardKind,
+    StatsCardRequest, events_shown, hand_over, icons, narrowed_events, read_error_sentence, remember_filters,
+    remembered_filters, use_appearance, use_leaders, use_release_dates, use_services,
 };
 
 pub use opponents::OpponentsSection;
 pub use scope::scope_label;
 
-use crate::{matchups::MatchupList, summary::SummaryTiles};
+use crate::{
+    matchups::MatchupList,
+    summary::SummaryTiles,
+    views::{View, ViewSwitch, kept_view},
+};
 
 /// The Stats tab's stylesheet; the shell loads it up front, so the tab never shows unstyled.
 pub const STATS_CSS: Asset = asset!("/assets/stats.css");
@@ -42,6 +48,7 @@ pub fn StatsTab(on_open: Callback<i64>) -> Element {
     let settings = services.settings.clone();
     let filters = use_signal(|| remembered_filters(settings.as_ref(), FilterScope::Stats));
     let apply = use_stats_apply(filters);
+    let view = use_signal(|| kept_view(settings.as_ref()));
     let failures: Rc<FailureOnce> = use_hook(Rc::default);
     let read = services.read(EventStore::events);
     if let Some(error) = failures.record(&read) {
@@ -69,21 +76,38 @@ pub fn StatsTab(on_open: Callback<i64>) -> Element {
     };
     rsx! {
         document::Stylesheet { href: STATS_CSS }
+        ViewSwitch { view }
         FilterDropdowns { events: events.clone(), filters: current.clone(), on_change: apply }
-        SummaryTiles { summary }
-        ShareCard { kind: StatsCardKind::Summary, request: has_games.then(|| card(StatsCardKind::Summary)) }
-        MatchupsSection { matchups: table, request: has_games.then(|| card(StatsCardKind::Matchups)) }
-        OpponentsSection { events: shown.clone(), filters: current.clone(), on_open }
+        if current.active() {
+            Coverage { shown: shown.len(), total: events.len() }
+        }
+        match view() {
+            View::Overview => rsx! {
+                SummaryTiles { summary }
+                ShareCard { kind: StatsCardKind::Summary, request: has_games.then(|| card(StatsCardKind::Summary)) }
+            },
+            View::Matchups => rsx! {
+                MatchupsView { matchups: table, request: has_games.then(|| card(StatsCardKind::Matchups)) }
+            },
+            View::Opponents => rsx! {
+                OpponentsSection { events: shown.clone(), filters: current.clone(), on_open }
+            },
+        }
     }
+}
+
+/// How many of the events the filters keep.
+#[component]
+fn Coverage(shown: usize, total: usize) -> Element {
+    let appearance = use_appearance();
+    let count = appearance.with_tr(|tr| events_shown(tr, shown, total));
+    rsx! { span { class: "caption", "data-testid": "stats-count", "{count}" } }
 }
 
 /// The matchups, and the button that shares their card.
 #[component]
-fn MatchupsSection(matchups: Vec<Matchup>, request: Option<StatsCardRequest>) -> Element {
-    let appearance = use_appearance();
-    let tr = |s: &str| appearance.tr(s);
+fn MatchupsView(matchups: Vec<Matchup>, request: Option<StatsCardRequest>) -> Element {
     rsx! {
-        Section { title: tr("Matchups") }
         MatchupList { matchups }
         div { class: "centered",
             ShareCard { kind: StatsCardKind::Matchups, request }

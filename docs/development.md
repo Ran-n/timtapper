@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/25 03:56:41.529065
++ Revised: 	2026/12/25 18:00:03.609366
 -->
 
 # Development guide
@@ -82,7 +82,7 @@ Each crate, and the part of the Python app (tag `v1.5.0`) it was ported from, wi
 | `crates/ui/settings`      | `ui/settings_view.py` (language, theme and mode, leader update, backup) |
 | `crates/ui/events`        | `ui/events_view.py`, `ui/filters.py` (the Events tab: search, filters, new event) |
 | `crates/ui/stats`         | `ui/stats_view.py` (the Stats tab and its two share cards) |
-| `crates/ui/simulator`     | the Simulator tab (new in the Rust app): a record's top and ranks in a field of a given size |
+| `crates/ui/simulator`     | the Simulator tab (new in the Rust app): where each record finishes in a field of a given size, and the tops one so far can reach |
 | `crates/ui/event`         | `ui/event_view.py` (the event screen, edited in place); the leader picker (`ui/leader_picker.py`) is in `crates/ui/shared` |
 
 Build (from `crates/app/timtapper`):
@@ -754,7 +754,7 @@ The app's `test-driver` feature (never in a release) makes this possible:
   own answer), `permission_asks` (how often the notification permission was asked for, `timtapper-platform-notify`'s
   recorder under feature `test-driver`) and `#timtapper-state` holds the screen, its generation, the events, the
   language, theme, mode, the latest notice and a count of store writes, so a test can prove an unchanged field saved
-  nothing (`crates/ui/workspace/src/driver/`). `reset` forgets the simulator's and the standings' settings too, and the
+  nothing (`crates/ui/workspace/src/driver/`). `reset` forgets the simulator's, the Stats lists' and the standings' settings too, and the
   live state of every event it deletes (an id can come back), so one test's settings never reach the next's pictures.
 
 ```sh
@@ -1154,11 +1154,23 @@ a migrated one are the same (`crates/platform/storage/tests/schema/upgrade.rs`).
 - **Leader to fill**: a non-bye round may have no opponent leader (`ck_match_bye_has_no_opponent` now reads "a bye has
   no opponent"). Only a gathered round can be left so; a manual round still needs one in the app. Stats count such a
   round in the records and no matchup; the share cards and round tiles say "Leader to fill".
-- **Opponents** (`timtapper_stats::opponents`, the Stats tab's section): one row per person. `opponent_key` makes the
+- **Opponents** (`timtapper_stats::opponents`, the Stats tab's Opponents view): one row per person. `opponent_key` makes the
   identity: the round's member number when it has one; otherwise the folded name (`fold_name`: `fold`, trimmed and
   collapsed), joined to the member number when that name belongs to exactly one member number (`members_by_name`,
   over every event, so a filter never changes who a person is). Built on `matches()`, so a best of 3 counts once and
-  byes and nameless rounds stay out. The section is not on share cards and its names are never logged.
+  byes and nameless rounds stay out. The view is not on share cards and its names are never logged; its search
+  isn't kept, being a name. `timtapper_stats::arranged` searches, narrows and orders both this list and the matchups.
+- **Tops you can reach** (`timtapper_ui_shared::Tops`, on the event's page and in the Simulator). What is certain comes
+  from `FinalRank::sure` (the exact bounds), never from the simulation: a simulated 100 % reads "over 99 %". The estimate
+  (`timtapper_standings::simulate`) plays the rest of the event up to 500 times, fewer for big fields
+  (`MOST_RESULTS`), from the last standings table when there is one, in steps so the page stays live. The player's own
+  chance is `general_chance` (their record mixed with 20 even matches) or, in a round whose opponent is known,
+  `chance_against` (their record against that person mixed with 8 matches at the general chance); every other match is
+  even. The mixing keeps a 1-0 from reading as a certain win; the text gives the chance used beside the win rate it
+  comes from. A table's opponents' win rates are settled first (`Field::settled`): those opponents still play the rounds
+  left, and as they stand after round 1 every winner would keep the 33 % floor for good. The bounds count every player
+  in every round, so the page says they hold as long as nobody drops. The Swiss rounds stepped to on an event are kept
+  with its player count (`EVENT_SWISS_ROUNDS`): another count brings the rules' number back.
 - **Name suggestions** (`timtapper_stats::name_suggestions`, the round editor's "Opponent's name" list): the stored names
   (`EventStore::opponent_names`: name, member number, round count, byes out) grouped by the same `opponent_key`, the most
   played spelling shown, the most played person first, filtered by the typed text folded like `fold_name`, at most 8. The

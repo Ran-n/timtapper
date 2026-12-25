@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.942497
-Revised: 2026/12/22 18:35:55.246711
+Revised: 2026/12/25 18:00:04.469361
 
 Every screen as rendered, against reviewed baselines (rs_checks.py), in light and dark, at the narrowest window and in
 the longest locales (Spanish and Galician); and every text on each at a 4.5:1 contrast or better.
@@ -112,36 +112,57 @@ def test_the_simulator_with_a_field(shown, mode, width, lang, tmp_path):
     box = shown.page.locator("[data-testid=sim-players] input")
     box.fill("32")
     box.evaluate("el => el.blur()")  # kept on leaving, with no field focused in the picture
-    shown.page.wait_for_selector("[data-testid=sim-answer]")  # 3-1 of five rounds: the answer, no final finish yet
+    shown.page.wait_for_selector("[data-testid=sim-table]")
+    shown.page.wait_for_selector("[data-testid=tops]")  # 3-1 of five rounds so far
+    shown.settle()
     narrow = "-narrow" if width else ""
     check(shown, f"simulator-{mode}{narrow}-{lang}", tmp_path)
 
 
-@pytest.mark.parametrize("mode", ["light", "dark"])
-def test_the_simulator_with_a_final_record(shown, mode, tmp_path):
-    """3-2 of five rounds is final: the record's own finish and the table of five-round records show with the answer."""
-    shown.show("/simulator", mode=mode, width=360, lang="en")
+@pytest.mark.parametrize(("mode", "width", "lang"), SIMULATOR)
+def test_the_tops_of_a_record_so_far(shown, mode, width, lang, tmp_path):
+    """The lower half of the tab: a big field, its last row and what the answer rests on."""
+    shown.show("/simulator", mode=mode, width=width, lang=lang)
     box = shown.page.locator("[data-testid=sim-players] input")
-    box.fill("32")
+    box.fill("300")
     box.evaluate("el => el.blur()")
-    shown.tap("sim-losses-more")  # 3-1 to 3-2: five rounds, final
-    shown.page.wait_for_selector("[data-testid=sim-table]")
+    shown.page.wait_for_selector("[data-testid=tops]")
     shown.settle()
-    check(shown, f"simulator-final-{mode}-narrow-en", tmp_path)
+    shown.page.locator("[data-testid=tops]").evaluate("el => el.scrollIntoView({block: 'end'})")
+    narrow = "-narrow" if width else ""
+    check(shown, f"simulator-tops-{mode}{narrow}-{lang}", tmp_path)
 
 
-PROJECTION = [("light", "en"), ("dark", "en"), ("dark", "es"), ("light", "gl")]
+STATS_VIEWS = [("light", 0, "en"), ("dark", 0, "en"), ("light", 360, "gl"), ("dark", 360, "es")]
 
 
-@pytest.mark.parametrize(("mode", "lang"), PROJECTION)
-def test_the_projection_while_the_event_is_played(shown, mode, lang, tmp_path):
-    shown.show("/event/{newest}", mode=mode, width=360, lang=lang)
+@pytest.mark.parametrize(("mode", "width", "lang"), STATS_VIEWS)
+def test_the_matchups_view(shown, mode, width, lang, tmp_path):
+    shown.show("/stats", mode=mode, width=width, lang=lang)
+    shown.tap("stats-view-matchups")
+    shown.settle()
+    narrow = "-narrow" if width else ""
+    check(shown, f"stats-matchups-{mode}{narrow}-{lang}", tmp_path)
+
+
+TOPS = [("light", 0, "en"), ("dark", 0, "en"), ("light", 360, "en"), ("dark", 360, "es"), ("light", 360, "gl")]
+
+
+@pytest.mark.parametrize(("mode", "width", "lang"), TOPS)
+def test_the_tops_while_the_event_is_played(shown, mode, width, lang, tmp_path):
+    shown.show("/event/{newest}", mode=mode, width=width, lang=lang)
     box = shown.page.locator("[data-testid=placement] input").first
     box.fill("")
     box.evaluate("el => el.blur()")  # saved on leaving, with no other field focused in the picture
+    shown.page.wait_for_selector("[data-testid=tops]")
     shown.settle()
-    shown.page.wait_for_selector("[data-testid=projection]")
-    check(shown, f"projection-{mode}-narrow-{lang}", tmp_path)
+    # scrolled to the section, below the top bar that stays over the page
+    shown.page.locator("[data-testid=tops-section]").evaluate(
+        "el => { el.style.scrollMarginTop = '76px'; el.scrollIntoView({block: 'start'}); "
+        "el.style.scrollMarginTop = ''; }"
+    )
+    narrow = "-narrow" if width else ""
+    check(shown, f"event-tops-{mode}{narrow}-{lang}", tmp_path)
 
 
 @pytest.mark.parametrize("mode", MODES)

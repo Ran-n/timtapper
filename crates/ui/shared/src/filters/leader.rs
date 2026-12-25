@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 19:32:17.664290
-+ Revised: 	2026/12/23 00:18:00.614974
++ Revised: 	2026/12/25 18:00:00.869047
 */
 
 //! Your leader's filter field: a button, with the chosen leader's portrait, that opens the leader picker (the same
@@ -10,8 +10,8 @@
 use dioxus::prelude::*;
 use timtapper_catalog::Leader;
 
-use super::Filters;
-use crate::{Action, IconView, LeaderPortrait, PickRequest, PickScope, icons, use_appearance, use_leaders, use_picker};
+use super::{Filters, pill_class};
+use crate::{Action, LeaderPortrait, PickRequest, PickScope, use_appearance, use_leaders, use_picker};
 
 /// Your leader's field. A tap opens the picker over the leaders the person has played; its "All leaders" row clears
 /// the filter, and dismissing the sheet changes nothing.
@@ -26,21 +26,22 @@ pub(super) fn LeaderField(codes: Vec<String>, filters: Filters, on_change: Event
         None => tr("All leaders"),
         Some(code) => leaders.get(code).map_or_else(|| code.clone(), Leader::label),
     };
+    let resting = filters.own_leader.is_none().then(|| tr("Your leader"));
+    let class = pill_class(resting.as_deref());
+    let shown = resting.unwrap_or_else(|| name.clone());
     let (title, all_label) = (tr("Your leader"), tr("All leaders"));
     rsx! {
-        button { r#type: "button", class: "field dense leader-field", "data-testid": "filter-leader",
+        button { r#type: "button", class: "field dense leader-field {class}", "data-testid": "filter-leader",
+            "aria-label": "{title}: {name}",
             "aria-haspopup": "dialog",
             onclick: move |_| {
                 let request = leader_request((&title, &all_label), &codes, &filters, on_change);
                 picker.open(request);
             },
-            span { class: "field-label", {tr("Your leader")} }
             if let Some(leader) = picked_leader {
-                LeaderPortrait { leader, size: 28.0 }
-            } else {
-                IconView { icon: icons::GROUPS_OUTLINED, size: 22.0, color: "var(--fg-muted)" }
+                LeaderPortrait { leader, size: 24.0 }
             }
-            span { class: "leader-field-name", "{name}" }
+            span { class: "leader-field-name", "{shown}" }
             span { class: "field-chevron", "aria-hidden": "true" }
         }
     }

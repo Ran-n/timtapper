@@ -2,10 +2,10 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/13 19:49:13.817160
-Revised: 2026/12/22 08:24:28.297168
+Revised: 2026/12/25 18:00:04.597496
 
-The Simulator tab, tapped and typed as a person does (posted input): the field size, the record's steppers and their
-bounds, a tapped row becoming the record, and both remembered after leaving the tab.
+The Simulator tab, tapped and typed as a person does (posted input): the field size and what every record finishes as,
+the rounds, the record so far with its steppers' bounds and its tops, and all remembered after leaving the tab.
 """
 
 import pytest
@@ -24,32 +24,38 @@ def text_of(app, testid):
     return app.page.locator(f"[data-testid={testid}]").inner_text().strip()
 
 
-def test_typing_the_field_and_stepping_the_record_shows_its_top(shown):
+def test_typing_the_field_shows_where_every_record_finishes(shown):
     shown.show("/simulator")
     assert shown.page.locator("[data-testid=sim-prompt]").count() == 1, "no field size yet: it asks for one"
     type_players(shown, "32")
-    # 3-1 of five rounds: a round is still to play, so the answer is shown and the record's own finish is not
-    assert shown.page.locator("[data-testid=sim-answer]").count() == 1, "3-1 by default: the answer"
-    assert shown.page.locator("[data-testid=sim-result]").count() == 0, "no finish while rounds are left"
+    assert shown.page.locator("[data-testid=sim-table] .sim-row").count() == 6, "every record of five rounds"
+    row = shown.page.locator("[data-testid=sim-row-4-1]").inner_text().split()
+    assert " ".join(row) == "4-1 Top 8 top 19 % #2–#6"
+
+
+def test_a_new_field_size_goes_back_to_the_rules_rounds(shown):
+    shown.show("/simulator")
+    type_players(shown, "32")
+    box = shown.page.locator("[data-testid=sim-rounds] input")
+    box.fill("4")
+    box.press("Tab")
+    shown.settle()
+    assert shown.page.locator("[data-testid=sim-row-4-0]").count() == 1
+    type_players(shown, "64")
+    assert box.input_value() == ""
+    assert shown.page.locator("[data-testid=sim-row-6-0]").count() == 1
+
+
+def test_stepping_the_record_changes_the_tops_it_can_reach(shown):
+    shown.show("/simulator")
+    type_players(shown, "32")
+    status = shown.page.locator("[data-testid=top-8] [data-testid=top-status]")
+    assert status.inner_text().startswith("about "), "3-1 with a round to play: an estimate"
     shown.tap("sim-wins-more")
     shown.settle()
     assert text_of(shown, "sim-wins-value") == "4"
-    assert (text_of(shown, "sim-top"), text_of(shown, "sim-ranks")) == ("Top 4", "about #2–#6 of 32"), "4-1 is final"
-    rows = shown.page.locator("[data-testid=sim-table] .sim-row")
-    assert rows.count() == 6, "every record of five rounds"
-
-
-def test_a_tapped_row_becomes_the_record(shown):
-    shown.show("/simulator")
-    type_players(shown, "64")  # six rounds: the table lists the records of six rounds, once 5-1 makes one final
-    shown.tap("sim-wins-more")
-    shown.tap("sim-wins-more")
-    shown.settle()
-    assert (text_of(shown, "sim-wins-value"), text_of(shown, "sim-losses-value")) == ("5", "1")
-    shown.tap("sim-row-2-4")
-    shown.settle()
-    assert (text_of(shown, "sim-wins-value"), text_of(shown, "sim-losses-value")) == ("2", "4")
-    assert shown.page.locator("[data-testid=sim-row-2-4]").get_attribute("aria-current") == "true"
+    assert status.inner_text() == "Guaranteed", "4-1 ends sixth at worst"
+    assert at_limit(shown, "sim-wins-more") and at_limit(shown, "sim-losses-more"), "the five rounds are played"
 
 
 def at_limit(app, testid):

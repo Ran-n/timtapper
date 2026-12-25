@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:17:38.893920
-Revised: 2026/12/23 00:18:08.628224
+Revised: 2026/12/25 18:00:04.533511
 
 Sharing, backups and coming back: every share card is drawn and handed over, a backup goes out and comes back in,
 and the app reopens as it was left. The cases of the Python app's tests/ui/test_stats_settings.py and
@@ -41,6 +41,8 @@ def shared_after(app, testid):
 )
 def test_every_card_is_drawn_and_shared(shown, route, button, name):
     shown.show(route)
+    if button == "share-matchups":
+        shown.tap("stats-view-matchups")
     shared, index = shared_after(shown, button)
     assert re.fullmatch(name, shared["name"]) and shared["size"] > 10_000, shared
     png = base64.b64decode(shown.call("shared_file", index=index))

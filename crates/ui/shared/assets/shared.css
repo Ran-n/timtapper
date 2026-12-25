@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.741561
-+ Revised: 	2026/12/25 00:04:29.216163
++ Revised: 	2026/12/25 18:00:00.497424
 */
 
 /*
@@ -386,3 +386,45 @@ button:disabled, .disabled { opacity: 0.38; cursor: default; pointer-events: non
    360 px phone the event's type was not shown at all) */
 .field > .tcg-tag, .outlined-button.date > .tcg-tag { position: absolute; top: -9px; right: 10px; margin: 0;
                                                        background: var(--field-bg, var(--bg)); }
+
+/* ---- fields as pills: a tab's filters, a list's order (filters.rs) ------------------------------------------- */
+/* half the gap on each side of every pill, the other half from the row (no flex `gap` on WebView 83) */
+/* the top adds the space to the block above, which the shorthand would take away from the screen's own rule */
+.pills { display: flex; flex-wrap: wrap; align-items: center; margin: 9px -3px -3px; }
+.pills > * { margin: 3px; }
+.field.pill-field { width: auto; max-width: calc(100% - 6px); min-height: 40px; padding: 0 7px 0 11px; border-radius: 20px;
+                    font-size: 13px; font-weight: 600; }
+.field.pill-field:focus-within { border: 1px solid var(--outline); padding: 0 7px 0 11px; }
+.field.pill-field.picked, .field.pill-field.picked:focus-within { background: var(--primary-container);
+                                                                  border-color: var(--primary-container); }
+.pill-field > .field-label { display: none; }
+.pill-field > .dropdown-value, .pill-field > .leader-field-name { flex: 0 1 auto; padding: 0; margin: 0; }
+.pill-field > .portrait-frame + .leader-field-name { margin-left: 6px; }
+.pill-field > .field-chevron { margin: -4px 4px 0 2px; }
+.pill-field > .dropdown-list { font-size: 14px; font-weight: 400; }
+@media (min-width: 600px) { .pill-field > .dropdown-list { right: auto; min-width: 220px; } }
+.pill-clear { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0;
+              border: 0; border-radius: 20px; background: none; color: var(--primary); cursor: pointer; }
+
+/* ---- a count stepped by one (widgets/stepper.rs) ------------------------------------------------------------ */
+.stepper { display: flex; align-items: center; justify-content: space-between;
+           /* more room above than below: the label sits on the top border and would cover the buttons' tops */
+           padding: 10px 6px 6px; border: 1px solid var(--outline); border-radius: 14px; position: relative;
+           min-height: 60px; }
+.stepper-value { font-size: 22px; font-weight: 800; min-width: 2ch; text-align: center; }
+.stepper button { width: 44px; height: 44px; border-radius: 22px; border: 0; background: var(--primary-container);
+                  color: var(--fg); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+/* more specific than the button rule above (and `.at-limit` alone loses to it): at its limit a step does nothing */
+.stepper button.at-limit { cursor: default; }
+/* the field label is absolute, so the space goes after the first in-flow child */
+.stepper > :not(.field-label) ~ :not(.field-label) { margin-left: 6px; }
+
+/* ---- the tops a record can still reach (tops.rs) ------------------------------------------------------------ */
+.top-row { padding: 8px 2px; border-top: 1px solid var(--outline-variant); }
+.top-line { display: flex; align-items: center; }
+.top-status { margin-left: auto; padding-left: 10px; font-weight: 700; text-align: right; }
+.top-row.sure .top-status { color: var(--primary); }
+.top-row.lost { color: var(--fg-muted); }
+.top-row.lost .top-status { font-weight: 400; }
+.tops > .text { margin-bottom: 8px; }
+.tops > .caption { margin: 6px 0 0; }

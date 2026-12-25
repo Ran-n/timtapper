@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.444535
-+ Revised: 	2026/12/25 00:04:28.630324
++ Revised: 	2026/12/25 17:59:59.529060
 */
 
 /* The event screen (ui/event_view.py): the header's fields, the round tiles and their editors. */
@@ -23,7 +23,6 @@
 .own-leader-who { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .own-leader-record { display: flex; flex-direction: column; align-items: flex-end; }
 /* after the rows above, which the screen's spacing (`.screen > * + *`) puts 10 px from it: 2 + 10 */
-.projection { margin: 12px 4px 8px; }
 .round-tile { --field-bg: var(--surface); background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 18px; }
 .round-head { position: relative; padding: 6px 8px 6px 6px; display: flex; flex-direction: column; }
 .round-title { display: flex; align-items: center; flex-wrap: wrap; } /* a narrow screen wraps the badges below the opponent */
@@ -72,11 +71,11 @@
   .round-title > .named-opponent + * { margin-left: auto; }
 }
 /* the Standings section: collapsed to its title, the table folded to a window around the own row */
-.standings-section { margin-top: 10px; padding: 4px 8px 8px; background: var(--surface); border: 1px solid var(--outline-variant);
+.standings-section, .fold-section { margin-top: 10px; padding: 4px 8px 8px; background: var(--surface); border: 1px solid var(--outline-variant);
                      border-radius: 18px; }
-.standings-toggle { width: 100%; min-height: 44px; display: flex; align-items: center; background: none; border: 0;
+.standings-toggle, .fold-toggle { width: 100%; min-height: 44px; display: flex; align-items: center; background: none; border: 0;
                     color: var(--fg); font: inherit; text-align: start; padding: 0 4px; }
-.standings-toggle .chevron { margin-inline-start: auto; color: var(--fg-muted); }
+.standings-toggle .chevron, .fold-toggle .chevron { margin-inline-start: auto; color: var(--fg-muted); }
 .standings-rounds { flex-wrap: wrap; padding: 4px 0 8px; }
 .standings-rounds > * { margin: 0 6px 6px 0; }
 .standings-toggle > * + * { margin-inline-start: 8px; }
@@ -89,3 +88,8 @@
 .standings-row.own { background: var(--surface-high); border-radius: 8px; font-weight: 700; }
 .standings-name { overflow-wrap: break-word; } /* a name breaks between words; a word too long for the column only then */
 .standings-gap { margin: 4px 0; text-align: center; color: var(--fg-muted); font-size: 13px; }
+
+/* the "Tops you can reach" section: the rounds' stepper under the title, with room for its label on the border */
+.fold-section { --field-bg: var(--surface); }
+.fold-section > .stepper { margin: 10px 4px 12px; }
+.fold-section > .tops, .fold-section > .text { margin: 0 4px 6px; }

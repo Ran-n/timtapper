@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:00:00.000000
-+ Revised: 	2026/12/24 19:27:24.409460
++ Revised: 	2026/12/25 17:59:57.942241
 */
 
 //! The exact bounds of a field as it stands: the real win distribution after the rounds played (from a standings table
@@ -25,6 +25,8 @@ pub struct Field {
     pub rounds: usize,
     /// The tracked player's wins after `played` rounds (byes count).
     pub wins: usize,
+    /// The tracked player's record when it holds results the counts don't yet: the rounds it has played, and its wins.
+    pub since: Option<(usize, usize)>,
 }
 
 /// The best and worst rank of every final the field can still reach, as [`outlook`] gives them for a fresh race.
@@ -38,14 +40,10 @@ pub fn field_outlook(field: &Field) -> Option<Outlook> {
         counts: &counts,
         played: field.played,
         wins: field.wins,
-        held: None,
+        held: field.since,
     };
-    final_ranks(
-        players,
-        field.rounds,
-        &start,
-        field.wins..=field.wins + field.rounds - field.played,
-    )
+    let (played, wins) = field.since.unwrap_or((field.played, field.wins));
+    final_ranks(players, field.rounds, &start, wins..=wins + field.rounds - played)
 }
 
 /// The counts padded to one entry per win count of the rounds, or `None` when the field can't be read so.
@@ -59,7 +57,11 @@ fn padded(field: &Field) -> Option<Vec<u32>> {
             .counts
             .iter()
             .enumerate()
-            .all(|(w, n)| *n == 0 || w <= field.played);
+            .all(|(w, n)| *n == 0 || w <= field.played)
+        && field.since.is_none_or(|(played, wins)| {
+            (field.played..=field.rounds).contains(&played)
+                && (field.wins..=field.wins + played - field.played).contains(&wins)
+        });
     if !valid {
         return None;
     }
@@ -132,6 +134,7 @@ mod tests {
             played: 0,
             rounds: 5,
             wins: 0,
+            since: None,
         };
         let race = Race {
             players: 40,
@@ -150,6 +153,7 @@ mod tests {
             played: 2,
             rounds: 3,
             wins: 2,
+            since: None,
         };
         let found = field_outlook(&field).expect("a field");
         // one round left: a loss keeps the tracked player on 2 wins, and the other 2-win player may win on to 3 (best
@@ -166,6 +170,7 @@ mod tests {
             played: 1,
             rounds: 2,
             wins: 1,
+            since: None,
         };
         assert_eq!(field_outlook(&zero_on_tracked), None);
         let too_long = Field {
@@ -173,6 +178,7 @@ mod tests {
             played: 1,
             rounds: 2,
             wins: 0,
+            since: None,
         };
         assert_eq!(field_outlook(&too_long), None);
     }
@@ -184,6 +190,7 @@ mod tests {
             played: 4,
             rounds: 6,
             wins: 3,
+            since: None,
         };
         let mut memo = Memo::default();
         let first = memo.outlook(&field);

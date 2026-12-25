@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.805668
-Revised: 2026/12/25 00:04:32.172620
+Revised: 2026/12/25 18:00:04.332539
 
 The driven Windows build in its cloaked WebView2 window, driven through WebView2's debugging port.
 """
@@ -93,7 +93,9 @@ class WindowsTarget(Target):
 
     def _connect(self) -> None:
         self.browser = self.playwright.chromium.connect_over_cdp(f"http://127.0.0.1:{self.port}")
-        self.page = self.browser.contexts[0].pages[0]
+        # on a busy machine WebView2 answers on its port before it has made its page
+        context = self.browser.contexts[0]
+        self.page = context.pages[0] if context.pages else context.wait_for_event("page", timeout=BOOT_TIMEOUT * 1000)
 
     def find_page_again(self) -> None:
         """WebView2 on a busy machine can swap its first page for another after Playwright has connected: the app is

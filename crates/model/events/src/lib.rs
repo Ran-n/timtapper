@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:24.756448
-+ Revised: 	2026/12/25 00:04:27.301810
++ Revised: 	2026/12/25 17:59:57.366736
 */
 
 //! timtapper's events domain: an event holds rounds, a round holds games, and a round's result and an event's
@@ -17,7 +17,6 @@ mod limits;
 mod marks;
 mod name_count;
 mod naming;
-mod projection;
 mod provenance;
 mod record;
 mod refusal;
@@ -39,7 +38,6 @@ pub use imported::{ImportedEvent, ImportedRound, Place};
 pub use limits::{COUNT_MAX, EVENT_NAME_MAX, OPPONENT_NAME_MAX, ROUNDS_MAX, STORE_MAX, is_count, is_iso_date};
 pub use name_count::NameCount;
 pub use naming::{numbered, suggest_name};
-pub use projection::{MAX_SWISS_ROUNDS, Projection};
 pub use provenance::{EventField, RoundField, Source};
 pub use record::Record;
 pub use refusal::Refusal;

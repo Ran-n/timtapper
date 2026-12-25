@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 19:37:28.420959
-+ Revised: 	2026/12/25 00:04:29.349046
++ Revised: 	2026/12/25 18:00:00.681761
 */
 
 //! The app's own dropdown, drawn in its colours and fonts on every target (a native `select`'s list is the system's).
@@ -97,7 +97,8 @@ impl Choices {
 
 /// The dropdown: its field, and the list while it is open. Its inputs are the field's label, the value chosen now and
 /// the options as (value, label) pairs; `on_change` runs with the value picked. `class` adds classes to the field
-/// (`grow` and the like), and `children` is shown after the label (a tag, a flag).
+/// (`grow` and the like), `resting` is the text shown in place of the chosen option's (a filter's name while it
+/// filters nothing), and `children` is shown after the label (a tag, a flag).
 #[component]
 pub fn Dropdown(
     label: String,
@@ -106,6 +107,7 @@ pub fn Dropdown(
     on_change: EventHandler<String>,
     testid: String,
     #[props(default)] class: String,
+    resting: Option<String>,
     #[props(default)] children: Element,
 ) -> Element {
     let open = use_signal(|| false);
@@ -121,6 +123,7 @@ pub fn Dropdown(
     let key_choices = choices.clone();
     let tap_choices = choices.clone();
     let highlight = format!("{testid}-option-{}", active());
+    let shown = resting.unwrap_or_else(|| choices.shown());
     rsx! {
         div { class: "field dense dropdown {class}", role: "combobox", tabindex: "0",
             "aria-haspopup": "listbox", "aria-expanded": "{open()}", "aria-controls": "{testid}-list",
@@ -130,7 +133,7 @@ pub fn Dropdown(
             onkeydown: move |e| key_choices.on_key(&e),
             span { class: "field-label", "{label}" }
             {children}
-            span { class: "dropdown-value", "{choices.shown()}" }
+            span { class: "dropdown-value", "{shown}" }
             span { class: "field-chevron", "aria-hidden": "true" }
             OptionList { choices, label: label.clone(), testid: testid.clone() }
         }

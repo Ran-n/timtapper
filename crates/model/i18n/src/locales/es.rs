@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/25 00:04:27.431706
++ Revised: 	2026/12/25 17:59:57.577036
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -33,6 +33,10 @@ pub static ES: &[(&str, &str)] = &[
     ("Add round", "Añadir ronda"),
     ("Add the opponent's name", "Añade el nombre del rival"),
     ("Add the store", "Añade la tienda"),
+    (
+        "Against them: {record}, {rate}",
+        "Contra esta persona: {record}, {rate}",
+    ),
     ("All event types", "Todos los tipos de evento"),
     ("All leaders", "Todos los líderes"),
     ("All sets", "Todos los sets"),
@@ -48,6 +52,7 @@ pub static ES: &[(&str, &str)] = &[
         "Answer this event's questions on TCG+",
         "Responde las preguntas de este evento en TCG+",
     ),
+    ("Any number of matches", "Cualquier número de partidas"),
     ("Appearance", "Apariencia"),
     ("Automatic win", "Victoria automática"),
     ("Back", "Atrás"),
@@ -59,13 +64,13 @@ pub static ES: &[(&str, &str)] = &[
     ("Best of", "Al mejor de"),
     ("Best of 1", "Al mejor de 1"),
     ("Best of 3", "Al mejor de 3"),
-    ("Best still possible: #{n}", "Mejor puesto aún posible: #{n}"),
+    ("Best win rate", "Mejor % de victorias"),
     ("Black", "Negro"),
     ("Blue", "Azul"),
     ("Built from source", "Compilada desde el código fuente"),
     (
-        "By wins only: the best and worst rank still possible, as tiebreakers aren't known.",
-        "Solo por victorias: el mejor y el peor puesto aún posibles, porque los desempates no se conocen.",
+        "By wins alone: tiebreakers decide the place inside each range. The percentage is the worst place of the range.",
+        "Solo por victorias: los desempates deciden el puesto dentro de cada rango. El porcentaje es el del peor puesto del rango.",
     ),
     ("By {author}", "Por {author}"),
     ("Bye", "Bye"),
@@ -160,6 +165,14 @@ pub static ES: &[(&str, &str)] = &[
         "Descargando Timtapper {version}… {progress}",
     ),
     ("Dropped", "Abandonado"),
+    (
+        "Each of your rounds counts as {chance}: your {rate} win rate over {count} matches, moved towards 50 %.",
+        "Cada ronda tuya cuenta como un {chance}: tu {rate} de victorias en {count} partidas, acercado al 50 %.",
+    ),
+    (
+        "Each of your rounds counts as {chance}: your {rate} win rate, moved towards 50 % because you have few matches ({count}).",
+        "Cada ronda tuya cuenta como un {chance}: tu {rate} de victorias, acercado al 50 % porque tienes pocas partidas ({count}).",
+    ),
     ("Enter", "Inscribirse"),
     ("Enter this event", "Inscribirse en este evento"),
     ("Entered", "Inscrito"),
@@ -180,7 +193,6 @@ pub static ES: &[(&str, &str)] = &[
         "Events you imported stay on this device after you sign out.",
         "Los eventos que importaste siguen en este dispositivo después de cerrar sesión.",
     ),
-    ("Every record after {n} rounds", "Cada récord tras {n} rondas"),
     ("Export backup", "Exportar copia"),
     ("Extra Battle #{n}", "Extra Battle #{n}"),
     ("Extra Grand Battle", "Extra Grand Battle"),
@@ -189,6 +201,7 @@ pub static ES: &[(&str, &str)] = &[
         "Tracker hecho por fans. Sin relación ni respaldo de Bandai, Eiichiro Oda o Shueisha.",
     ),
     ("Fewer losses", "Menos derrotas"),
+    ("Fewer rounds", "Menos rondas"),
     ("Fewer wins", "Menos victorias"),
     ("Filters", "Filtros"),
     ("Finish event", "Terminar evento"),
@@ -198,6 +211,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Following live", "Siguiendo en directo"),
     ("From TCG+", "Desde TCG+"),
     ("From TCG+ · {name}", "De TCG+ · {name}"),
+    ("From a record so far", "Con el récord hasta ahora"),
     ("Full", "Completo"),
     ("Game {n}", "Partida {n}"),
     ("Games", "Partidas"),
@@ -213,6 +227,11 @@ pub static ES: &[(&str, &str)] = &[
         "El inicio de sesión con Google o Apple no funciona dentro de las apps. Usa tu correo y contraseña de Bandai Namco ID.",
     ),
     ("Green", "Verde"),
+    ("Guaranteed", "Garantizado"),
+    (
+        "Guaranteed and out of reach are exact as long as nobody drops. A percentage is an estimate.",
+        "«Garantizado» y «Fuera de alcance» son exactos mientras nadie abandone. Un porcentaje es una estimación.",
+    ),
     ("Heroines Battle", "Heroines Battle"),
     ("Heroines Battle #{n}", "Heroines Battle #{n}"),
     ("Hidden player", "Jugador oculto"),
@@ -300,14 +319,18 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("Merged into {title}", "Unido con {title}"),
     ("MiB", "MiB"),
+    ("Minimum matches", "Mínimo de partidas"),
     ("Mode", "Modo"),
     ("More losses", "Más derrotas"),
     ("More options", "Más opciones"),
+    ("More rounds", "Más rondas"),
     ("More wins", "Más victorias"),
     (
         "Most likely: #{from}–#{to}, median #{median} ({trials} simulated)",
         "Más probable: #{from}–#{to}, mediana #{median} ({trials} simulados)",
     ),
+    ("Most played", "Más jugados"),
+    ("Most recent", "Más recientes"),
     ("Name, code or color", "Nombre, código o color"),
     ("National", "Nacional"),
     ("National #{n}", "Nacional #{n}"),
@@ -348,24 +371,15 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("Not noted", "Sin anotar"),
     (
-        "Not saved: the top cut is 0 for none, or a power of two",
-        "No guardado: el top cut es 0 si no hay, o una potencia de dos",
-    ),
-    (
         "Not saved: type a whole number from 1 up, or leave the field empty",
         "No se guardó: escribe un número entero desde 1, o deja el campo vacío",
     ),
     ("Not the same", "No es el mismo"),
     ("Notes", "Notas"),
+    ("Nothing matches", "Nada coincide"),
     (
         "Notifications are off in the system settings: allow them for Timtapper to see live notices outside the app.",
         "Las notificaciones están desactivadas en los ajustes del sistema: permítelas para Timtapper para ver los avisos en directo fuera de la app.",
-    ),
-    ("On track for Top {n}", "En camino al Top {n}"),
-    ("On track for the final", "En camino a la final"),
-    (
-        "On track to finish outside the top {n}",
-        "En camino a quedar fuera del top {n}",
     ),
     (
         "Only your e-mail is kept, in this device's secure store. Your password is never kept.",
@@ -382,8 +396,10 @@ pub static ES: &[(&str, &str)] = &[
     ("Opponents", "Rivales"),
     ("Other", "Otro"),
     ("Other leader", "Otro líder"),
+    ("Out of reach", "Fuera de alcance"),
     ("Outside the top {n}", "Fuera del top {n}"),
     ("Overall record", "Récord total"),
+    ("Overview", "Resumen"),
     ("Pirates Party", "Pirates Party"),
     ("Pirates Party #{n}", "Pirates Party #{n}"),
     ("Placement", "Puesto"),
@@ -400,6 +416,7 @@ pub static ES: &[(&str, &str)] = &[
         "Poppins font: SIL Open Font License 1.1",
         "Fuente Poppins: SIL Open Font License 1.1",
     ),
+    ("Possible", "Posible"),
     ("Possible duplicate", "Posible duplicado"),
     ("Press back again to exit", "Pulsa atrás otra vez para salir"),
     ("Purple", "Morado"),
@@ -497,6 +514,8 @@ pub static ES: &[(&str, &str)] = &[
     ("Sealed #{n}", "Sellado #{n}"),
     ("Search around", "Buscar alrededor de"),
     ("Search events", "Buscar eventos"),
+    ("Search leaders", "Buscar líderes"),
+    ("Search opponents", "Buscar rivales"),
     ("Search radius", "Radio de búsqueda"),
     ("Searching TCG+…", "Buscando en TCG+…"),
     ("See above:", "Ver arriba:"),
@@ -505,6 +524,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Share matchups", "Compartir enfrentamientos"),
     ("Share result", "Compartir resultado"),
     ("Share summary", "Compartir resumen"),
+    ("Show all", "Mostrar todo"),
     ("Show all ({count})", "Mostrar todos ({count})"),
     ("Show all {n} players", "Mostrar los {n} jugadores"),
     ("Show fewer", "Mostrar menos"),
@@ -523,9 +543,9 @@ pub static ES: &[(&str, &str)] = &[
         "Iniciar sesión en TCG+ no está disponible en esta plataforma.",
     ),
     ("Signing in…", "Iniciando sesión…"),
-    ("Simulate this event", "Simular este evento"),
     ("Simulator", "Simulador"),
     ("Skip this version", "Omitir esta versión"),
+    ("Sort by", "Ordenar por"),
     ("Source code", "Código fuente"),
     ("Standings", "Clasificación"),
     ("Stats", "Estadísticas"),
@@ -536,6 +556,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Store Treasure Cup", "Store Treasure Cup"),
     ("Store Treasure Cup #{n}", "Store Treasure Cup #{n}"),
     ("Swiss", "Suiza"),
+    ("Swiss rounds", "Rondas suizas"),
     ("System", "Sistema"),
     ("TC", "TC"),
     (
@@ -589,7 +610,6 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("Table {table}", "Mesa {table}"),
     ("Tap to choose your leader", "Toca para elegir tu líder"),
-    ("Target", "Objetivo"),
     ("Team battle", "Por equipos"),
     ("Team battle #{n}", "Equipos #{n}"),
     ("Testing", "Testeo"),
@@ -600,6 +620,10 @@ pub static ES: &[(&str, &str)] = &[
         "Ese archivo supera los {megabytes} MB, así que no se lee",
     ),
     ("That's all", "Eso es todo"),
+    (
+        "The chances can't be worked out for this many players and rounds.",
+        "No se pueden calcular las probabilidades con estos jugadores y rondas.",
+    ),
     ("The date is required", "La fecha es obligatoria"),
     (
         "The download of Timtapper {version} didn't match its checksum, so it wasn't installed.",
@@ -621,7 +645,6 @@ pub static ES: &[(&str, &str)] = &[
         "The event has ended: you finished #{place} of {players}",
         "El evento ha terminado: quedaste #{place} de {players}",
     ),
-    ("The final", "La final"),
     (
         "The import couldn't save its progress on this device. Free some space, then resume.",
         "La importación no pudo guardar su progreso en este dispositivo. Libera espacio y reanuda.",
@@ -631,6 +654,14 @@ pub static ES: &[(&str, &str)] = &[
         "The new event you left untouched could not be deleted, so it stays in your events.",
         "El evento nuevo que dejaste sin tocar no se pudo borrar, así que sigue en tus eventos.",
     ),
+    (
+        "The rest of the field is as it stood after round {n}.",
+        "Los demás jugadores están como quedaron tras la ronda {n}.",
+    ),
+    (
+        "The rules give no number of rounds for this many players. Type the rounds.",
+        "El reglamento no da un número de rondas para este número de jugadores. Escribe las rondas.",
+    ),
     ("The sign-in failed.", "No se pudo iniciar sesión."),
     (
         "The sign-in took too long and was stopped.",
@@ -639,6 +670,14 @@ pub static ES: &[(&str, &str)] = &[
     (
         "The sign-in window was closed before the sign-in finished.",
         "Se cerró la ventana antes de terminar el inicio de sesión.",
+    ),
+    (
+        "The standings couldn't be read, so the rest of the field is simulated from round 1.",
+        "No se pudo leer la clasificación, así que los demás jugadores se simulan desde la ronda 1.",
+    ),
+    (
+        "The tops can't be worked out for this many players and rounds.",
+        "No se pueden calcular los tops con estos jugadores y rondas.",
     ),
     (
         "The web engine the sign-in window needs is missing.",
@@ -669,8 +708,12 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("This event is full.", "Este evento está completo."),
     (
-        "This record can't be worked out for {n} players. Try fewer rounds or another field size.",
-        "Este récord no se puede calcular con {n} jugadores. Prueba con menos rondas u otro número de jugadores.",
+        "This record can't happen in this event.",
+        "Este récord no puede darse en este evento.",
+    ),
+    (
+        "This round also counts your {record} against {name}.",
+        "Esta ronda también cuenta tu {record} contra {name}.",
     ),
     (
         "This round and its notes will be removed.",
@@ -735,14 +778,8 @@ pub static ES: &[(&str, &str)] = &[
     ),
     ("Today", "Hoy"),
     ("Top cut", "Top cut"),
-    (
-        "Top cut: win {n} in a row from #{seed}",
-        "Top cut: gana {n} seguidas desde el #{seed}",
-    ),
     ("Top {n}", "Top {n}"),
-    ("Top {n} is guaranteed", "El Top {n} está asegurado"),
-    ("Top {n} is out of reach", "El Top {n} queda fuera de alcance"),
-    ("Top {n} is still possible", "El Top {n} sigue siendo posible"),
+    ("Tops you can reach", "Tops que puedes alcanzar"),
     (
         "Tracked with timtapper · One Piece TCG",
         "Registrado con timtapper · One Piece TCG",
@@ -750,6 +787,10 @@ pub static ES: &[(&str, &str)] = &[
     ("Treasure Cup", "Treasure Cup"),
     ("Treasure Cup #{n}", "Treasure Cup #{n}"),
     ("Try again", "Reintentar"),
+    (
+        "Try another search or fewer matches.",
+        "Prueba otra búsqueda o menos partidas.",
+    ),
     ("Try another search or filter.", "Prueba otra búsqueda u otro filtro."),
     ("Turn order", "Orden de turno"),
     ("Turn order — tap to change", "Orden de turno — toca para cambiar"),
@@ -757,6 +798,10 @@ pub static ES: &[(&str, &str)] = &[
     (
         "Type how many players there are to see where each record finishes.",
         "Escribe cuántos jugadores hay para ver dónde acaba cada récord.",
+    ),
+    (
+        "Type how many players there are to see which tops you can reach.",
+        "Escribe cuántos jugadores hay para ver qué tops puedes alcanzar.",
     ),
     ("Undo merge", "Deshacer la unión"),
     ("Unknown leader", "Líder desconocido"),
@@ -774,6 +819,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Waiting for your answer", "Esperando tu respuesta"),
     ("Went 1st", "Fui 1º"),
     ("Went 2nd", "Fui 2º"),
+    ("Where each record finishes", "Dónde acaba cada récord"),
     ("Who chose the turn", "Quién eligió el turno"),
     (
         "Who chose the turn order — tap to change",
@@ -787,6 +833,10 @@ pub static ES: &[(&str, &str)] = &[
     ("Win %", "% Vict."),
     ("Win rate", "% de victorias"),
     ("Wins", "Victorias"),
+    (
+        "With no standings table, the rest of the field is simulated from round 1.",
+        "Sin tabla de clasificación, los demás jugadores se simulan desde la ronda 1.",
+    ),
     ("Withdraw", "Darse de baja"),
     ("Withdraw from {title}?", "¿Darte de baja de {title}?"),
     ("Won die roll", "Gané el dado"),
@@ -794,7 +844,7 @@ pub static ES: &[(&str, &str)] = &[
     ("World Championship", "Mundial"),
     ("Worlds #{n}", "Mundial #{n}"),
     ("Worst matchup", "Peor enfrentamiento"),
-    ("Worst still possible: #{n}", "Peor puesto aún posible: #{n}"),
+    ("Worst win rate", "Peor % de victorias"),
     ("Yellow", "Amarillo"),
     ("You", "Tú"),
     (
@@ -807,7 +857,19 @@ pub static ES: &[(&str, &str)] = &[
         "No jugaste este evento en TCG+, así que no se puede importar.",
     ),
     ("You have no events on TCG+ yet.", "Todavía no tienes eventos en TCG+."),
+    (
+        "You have no matches yet, so each of your rounds counts as a coin flip.",
+        "Aún no tienes partidas, así que cada ronda tuya cuenta como un cara o cruz.",
+    ),
     ("You need {record} from here", "Necesitas {record} desde aquí"),
+    (
+        "You will finish #{place} of {players}",
+        "Acabarás en el #{place} de {players}",
+    ),
+    (
+        "You will finish between #{best} and #{worst} of {players}",
+        "Acabarás entre el #{best} y el #{worst} de {players}",
+    ),
     (
         "You're already entered in this event.",
         "Ya estás inscrito en este evento.",
@@ -854,14 +916,17 @@ pub static ES: &[(&str, &str)] = &[
     ("Your events", "Tus eventos"),
     ("Your leader", "Tu líder"),
     (
+        "Your matches couldn't be read, so each of your rounds counts as a coin flip.",
+        "No se pudieron leer tus partidas, así que cada ronda tuya cuenta como un cara o cruz.",
+    ),
+    (
         "Your settings file couldn't be read, so Timtapper started with the default settings. The unreadable file is kept as {file}.",
         "No se pudo leer tu archivo de ajustes, así que Timtapper se inició con los ajustes predeterminados. El archivo no legible se guardó como {file}.",
     ),
     ("a bye has no games", "un bye no tiene partidas"),
     ("a bye has no opponent", "un bye no tiene rival"),
     ("a played round needs an opponent", "una ronda jugada necesita un rival"),
-    ("about #{from}–#{to} of {players}", "aprox. #{from}–#{to} de {players}"),
-    ("about #{place} of {players}", "aprox. #{place} de {players}"),
+    ("about {n} %", "aprox. {n} %"),
     (
         "allow Timtapper to install apps, then try again",
         "permite que Timtapper instale aplicaciones y vuelve a intentarlo",
@@ -1106,6 +1171,7 @@ pub static ES: &[(&str, &str)] = &[
         "opponent's name is longer than {max} characters",
         "el nombre del rival pasa de {max} caracteres",
     ),
+    ("over 99 %", "más del 99 %"),
     ("place", "puesto"),
     (
         "placement must be a whole number from 1 to {max}",
@@ -1196,6 +1262,8 @@ pub static ES: &[(&str, &str)] = &[
         "timtapper could not open its database.",
         "timtapper no pudo abrir su base de datos.",
     ),
+    ("top {n} %", "top {n} %"),
+    ("under 1 %", "menos del 1 %"),
     (
         "unknown event fields: {fields}",
         "campos de evento desconocidos: {fields}",
@@ -1219,6 +1287,7 @@ pub static ES: &[(&str, &str)] = &[
         "el turno tiene que ser sí, no o desconocido",
     ),
     ("{count} to check", "{count} por revisar"),
+    ("{count}+ matches", "{count}+ partidas"),
     ("{done} of {total}", "{done} de {total}"),
     (
         "{done} of {total} imported · {skipped} skipped",
@@ -1248,8 +1317,16 @@ pub static ES: &[(&str, &str)] = &[
     ("{players} players", "{players} jugadores"),
     ("{rate} win rate", "{rate} de victorias"),
     (
+        "{record} from here can be enough, {sure} always is",
+        "Con {record} desde aquí puede bastar; con {sure}, seguro",
+    ),
+    (
         "{record} from here makes it only on tiebreakers",
         "{record} desde aquí llega solo por desempate",
+    ),
+    (
+        "{rounds} rounds can't be worked out for {n} players. Try fewer rounds or another field size.",
+        "No se pueden calcular {rounds} rondas para {n} jugadores. Prueba con menos rondas u otro número de jugadores.",
     ),
     ("{shown} of 1 event", "{shown} de 1 evento"),
     ("{shown} of {total} events", "{shown} de {total} eventos"),

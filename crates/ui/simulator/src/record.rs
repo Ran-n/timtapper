@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 19:48:10.813962
-+ Revised: 	2026/12/13 19:48:10.813962
++ Revised: 	2026/12/25 18:00:02.230544
 */
 
-//! The record the simulator asks about: wins and losses, at least one round and at most [`MAX_SWISS_ROUNDS`], kept as
+//! The record the simulator asks about: wins and losses, at least one round and at most [`MAX_ROUNDS`], kept as
 //! `"<wins>-<losses>"`.
 
-use timtapper_events::MAX_SWISS_ROUNDS;
+use timtapper_standings::MAX_ROUNDS;
 
 /// A Swiss record of `wins` and `losses`; the rounds played are their sum.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,7 +49,7 @@ impl SimRecord {
             wins: wins.trim().parse().ok()?,
             losses: losses.trim().parse().ok()?,
         };
-        (1..=MAX_SWISS_ROUNDS).contains(&record.rounds()).then_some(record)
+        (1..=MAX_ROUNDS).contains(&record.rounds()).then_some(record)
     }
 
     /// The record as it is kept and shown: `"4-1"`.
@@ -58,10 +58,10 @@ impl SimRecord {
         format!("{}-{}", self.wins, self.losses)
     }
 
-    /// One more round of `side`: `None` past [`MAX_SWISS_ROUNDS`].
+    /// One more round of `side`: `None` past [`MAX_ROUNDS`].
     #[must_use]
     pub fn more(self, side: Side) -> Option<Self> {
-        (self.rounds() < MAX_SWISS_ROUNDS).then(|| self.with(side, self.count(side) + 1))
+        (self.rounds() < MAX_ROUNDS).then(|| self.with(side, self.count(side) + 1))
     }
 
     /// One round fewer of `side`: `None` below zero or with no rounds left.
@@ -85,18 +85,5 @@ impl SimRecord {
             Side::Wins => Self { wins: count, ..self },
             Side::Losses => Self { losses: count, ..self },
         }
-    }
-
-    /// Every record of this many rounds, best first: 4-0, 3-1 … 0-4.
-    #[must_use]
-    pub fn same_rounds(self) -> Vec<Self> {
-        let rounds = self.rounds();
-        (0..=rounds)
-            .rev()
-            .map(|wins| Self {
-                wins,
-                losses: rounds - wins,
-            })
-            .collect()
     }
 }

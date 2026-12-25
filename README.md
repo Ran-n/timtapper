@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.910831
-+ Revised: 	2026/12/25 00:04:26.124732
++ Revised: 	2026/12/25 17:59:57.284232
 -->
 
 <div align="center">
@@ -48,10 +48,10 @@ into numbers you can act on: which matchups you lose, whether you should choose 
 
 - **Logs a round in a few taps.** Tap the die roll, the turn order or the result to change it; there are no forms.
 - **Knows the formats.** Swiss rounds, best-of-3 top cut and byes, for every official event type and your testing
-  sessions; while you play, it tells you which top your record is on track for, and the **Simulator** tab says
-  where any record (4-1, 3-3 …) finishes in a field of any size.
+  sessions; while you play, it tells you which tops you can still reach and how likely each is, and the
+  **Simulator** tab says where every record finishes in a field of any size.
 - **Shows what to fix.** Win rate, going first or second, the die roll and every matchup, filtered by leader, event
-  type and set.
+  type and set, and your win rate against each person you've played.
 - **Keeps up with new sets.** Every leader up to the newest set ships with the app, and new sets arrive on their own.
 - **Shares your results.** Event, matchup and summary pictures, ready for your group chat.
 - **Reads your Bandai TCG+ events.** On Windows and Android, sign in to Bandai TCG+ and import your events, rounds and
@@ -73,12 +73,12 @@ An event opens on its own screen, where its rounds are edited in place.
     <td width="50%"><img src="assets/screenshots/round.svg" alt="A top-cut round played best of 3, with each game's turn order and result, and a bye shown with a jester" width="100%"><br><b>Rounds</b><br>Swiss rounds, a best-of-3 top cut with each game, and byes.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="assets/screenshots/stats.svg" alt="The stats tab: win rate, going first or second, die roll and the matchup table" width="100%"><br><b>Stats</b><br>Win rate, first or second, die roll and every matchup.</td>
+    <td width="50%"><img src="assets/screenshots/stats.svg" alt="The stats tab: win rate, recent form, going first or second, die roll and turn choice, under its filters" width="100%"><br><b>Stats</b><br>Win rate, first or second, die roll, every matchup and every opponent.</td>
     <td width="50%"><img src="assets/screenshots/picker.svg" alt="The leader picker narrowed to one colour and one set" width="100%"><br><b>Leader picker</b><br>Find a leader by name, code, colour or set; your usual opponents come first.</td>
   </tr>
   <tr>
     <td width="50%"><img src="assets/screenshots/settings.svg" alt="Settings: language, eight themes, light or dark mode, leader updates and backups" width="100%"><br><b>Settings</b><br>Three languages, eight themes in light and dark, backups.</td>
-    <td width="50%"><img src="assets/screenshots/simulator.svg" alt="The simulator: 32 players and a 3-1 record finishing in the top 8, with every record of four rounds" width="100%"><br><b>Simulator</b><br>Type the field size and a record (4-1, 3-3 …): see the top it finishes in, and the best and worst finish still possible.</td>
+    <td width="50%"><img src="assets/screenshots/simulator.svg" alt="The simulator: 32 players, and the top, the percentage and the places each final record finishes in" width="100%"><br><b>Simulator</b><br>Type the field size: see the top and the top % each record finishes in, and the tops yours can still reach.</td>
   </tr>
 </table>
 
@@ -92,8 +92,8 @@ computer: on Windows its window opens phone-shaped and resizes freely.
 1. Before round one, tap **New event**. It's named "Local #4" and starts in the set that's out today; pick your leader.
 2. After each round, add it and pick your opponent's leader: the ones you meet most are at the top.
 3. Tap the die to say whether you won the roll, then the turn order and the result. That's the round logged.
-   With the number of players typed in, the event shows the top your record is on track for ("On track for Top 8 ·
-   about #5–#12 of 32") and updates it with every result.
+   With the number of players typed in, the event shows which tops you can still reach, the record each needs
+   and your chance of it, and updates them with every result.
 4. You make the cut: switch the round to best of 3 and log each game. Who chooses the turn order is filled in for you.
 5. Enter your final standing ("Top 4 · #3 of 32") and share the event's picture with your group.
 6. At home, open **Stats** and filter by this leader to see which matchups to practise.

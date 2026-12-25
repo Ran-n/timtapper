@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:48:26.690145
-+ Revised: 	2026/12/21 14:20:49.697190
++ Revised: 	2026/12/25 17:59:58.388654
 */
 
 //! A small seeded generator (SplitMix64): the same seed gives the same numbers on every target, wasm included.
@@ -42,6 +42,13 @@ impl SplitMix {
     /// A fair coin.
     pub fn coin(&mut self) -> bool {
         self.next_u64() & 1 == 1
+    }
+
+    /// True with the chance `share` (0.0 never, 1.0 always).
+    pub fn chance(&mut self, share: f64) -> bool {
+        // 32 random bits are exact in an f64
+        let drawn = (self.next_u64() >> 32) as u32;
+        f64::from(drawn) < share * 4_294_967_296.0
     }
 
     /// Shuffles `items` in place (Fisher–Yates).

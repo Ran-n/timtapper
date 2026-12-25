@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.784322
-+ Revised: 	2026/12/23 02:16:43.096935
++ Revised: 	2026/12/25 18:00:00.957316
 */
 
 //! What every screen shares, as the Python app's (1.5.0) `ui/theme.py` and the Python app's (1.5.0) `ui/widgets.py`:
@@ -42,6 +42,7 @@ mod stale;
 #[cfg(feature = "test-support")]
 pub mod test_support;
 mod theme;
+mod tops;
 mod updates;
 mod widgets;
 
@@ -53,14 +54,17 @@ pub use color::{contrast, mix};
 pub use confirm::{ConfirmDialog, Confirmer, Question, use_confirmer};
 pub use count::{CountText, not_whole_count, read_count};
 pub use delivery::hand_over;
-pub use draft::{Draft, SIMULATOR_PATH, event_path, use_draft};
+pub use draft::{Draft, event_path, use_draft};
 pub use dropdown::Dropdown;
 pub use errors::{
     FailureOnce, join_sentences, open_error_sentence, open_failed_sentence, read_error_sentence, refusal_reason,
     store_error_sentence,
 };
 pub use facts::{AppFacts, Build, use_app_facts};
-pub use filters::{FilterDropdowns, FilterScope, event_stage, narrowed_events, remember_filters, remembered_filters};
+pub use filters::{
+    FilterDropdowns, FilterScope, event_stage, events_shown, narrowed_events, pill_class, remember_filters,
+    remembered_filters,
+};
 pub use fonts::font_faces;
 pub use icon::IconView;
 pub use icons::Icon;
@@ -82,6 +86,7 @@ pub use services::{
 pub use showcase::{SHOWCASE, Showcase, ShowcaseView, use_showcase};
 pub use stale::StaleBanner;
 pub use theme::{AppTheme, Brightness, DEFAULT_THEME, Mode, Scheme, ThemeName, get_theme, themes};
+pub use tops::{Reach, Tops, use_history};
 pub use updates::{
     Schedule, UpdateActions, UpdateBanner, UpdateError, UpdateState, UpdateStatus, UpdateTask, Updates, error_sentence,
     progress_text, reason_text, status_line, use_updates,

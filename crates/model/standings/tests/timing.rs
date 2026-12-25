@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:21:03.802798
-+ Revised: 	2026/12/24 19:27:26.434566
++ Revised: 	2026/12/25 17:59:58.796735
 */
 
 //! Native timings of the bounds and the simulation at real field sizes (printed, not asserted; run with
@@ -9,7 +9,7 @@
 
 use std::time::Instant;
 
-use timtapper_standings::{Race, outlook, simulate};
+use timtapper_standings::{Ask, Race, outlook, simulate};
 
 #[test]
 #[ignore = "timing only, run in release"]
@@ -33,12 +33,19 @@ fn bounds_and_simulation_at_real_sizes() {
         let bounds = outlook(race);
         let bounds_time = start.elapsed();
         let start = Instant::now();
-        let sim = simulate(race, &[64], 20, 7);
+        let sim = simulate(
+            &Ask {
+                race,
+                table: None,
+                chances: Vec::new(),
+            },
+            7,
+        );
         let sim_time = start.elapsed();
         println!(
-            "{players} players, {rounds} rounds, {wins} of {played}: bounds {bounds_time:?} ({} finals), 20 trials {sim_time:?} (median {:?})",
+            "{players} players, {rounds} rounds, {wins} of {played}: bounds {bounds_time:?} ({} finals), {:?} trials {sim_time:?}",
             bounds.map_or(0, |o| o.finals.len()),
-            sim.map(|e| e.median)
+            sim.map(|e| e.trials())
         );
     }
 }

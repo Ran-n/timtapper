@@ -1,31 +1,32 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.738257
-+ Revised: 	2026/12/23 00:17:57.188905
++ Revised: 	2026/12/25 17:59:59.644233
 */
 
 //! The event's header, edited in place (the Python app's (1.5.0) `ui/event_view.py`'s `_header`, `_standing_fields`,
 //! `_format_row`): name, type and date, placement and players (not for unranked types), the set and whether you
-//! dropped, your leader with the record and, while the event is played, which top it is on track for, notes, and the
+//! dropped, your leader with the record and, while the event is played, which tops you can still reach, notes, and the
 //! share button. Text fields save when they lose focus and when the screen goes away with them changed; only a changed
 //! text is saved.
 
 mod format;
 mod own_leader;
-mod projection;
 mod standing;
+mod tops;
 
 use dioxus::prelude::*;
 use timtapper_events::{Event, EventChange, EventField, EventType};
 use timtapper_i18n::{UNRANKED_EVENT_TYPES, event_type_label};
 use timtapper_ui_shared::{Dropdown, IconView, icons, use_appearance, use_saved_text, use_services, verbatim};
 
-use self::{format::Format, own_leader::OwnLeader, projection::Projection, standing::Standing};
+pub(crate) use tops::forget_rounds;
+
+use self::{format::Format, own_leader::OwnLeader, standing::Standing, tops::TopsSection};
 use crate::{
     edits::Edits,
     notes::NotesField,
     share::ShareButton,
-    simulate_event::SimulateEvent,
     standings_section::StandingsSection,
     tcg::{Refreshed, TcgTag, event_field},
 };
@@ -48,11 +49,8 @@ pub fn Header(event: Event, edits: Edits) -> Element {
         }
         Format { event: event.clone(), edits: edits.clone() }
         OwnLeader { event: event.clone(), edits: edits.clone() }
-        if ranked && !event.finished {
-            Projection { event: event.clone() }
-        }
         if ranked {
-            SimulateEvent { event: event.clone() }
+            TopsSection { event: event.clone() }
         }
         Refreshed { refreshed_at: event.refreshed_at.clone() }
         if event.tcg_plus_event_id.is_some() {

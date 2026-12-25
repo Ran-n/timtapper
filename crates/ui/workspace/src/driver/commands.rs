@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:41:56.652485
-+ Revised: 	2026/12/21 21:22:27.388778
++ Revised: 	2026/12/25 18:00:03.535114
 */
 
 //! The command channel: a script on the page queues each `window.timtapperDriver(command)` call and sends it to
@@ -20,8 +20,8 @@ use serde_json::{Value, json};
 use timtapper_events::EventStore;
 use timtapper_i18n::Lang;
 use timtapper_prefs::{
-    OPEN_ROUNDS, PICKER_COLORS, PICKER_QUERY, PICKER_SET, SIMULATOR_CUT, SIMULATOR_PLAYERS, SIMULATOR_RECORD,
-    SIMULATOR_ROUNDS, SIMULATOR_TARGET, STANDINGS_ALL, STANDINGS_OPEN, STANDINGS_ROUND, TAB, TCG_PLUS_LIVE_PREFIX,
+    EVENT_SWISS_ROUNDS, OPEN_ROUNDS, PICKER_COLORS, PICKER_QUERY, PICKER_SET, SIMULATOR_PLAYERS, SIMULATOR_RECORD,
+    SIMULATOR_ROUNDS, STANDINGS_ALL, STANDINGS_OPEN, STANDINGS_ROUND, STATS_VIEW, TAB, TCG_PLUS_LIVE_PREFIX, TOPS_OPEN,
 };
 use timtapper_share_sheet::Handover;
 use timtapper_ui_shared::{
@@ -179,8 +179,13 @@ impl Hands {
             SIMULATOR_PLAYERS,
             SIMULATOR_RECORD,
             SIMULATOR_ROUNDS,
-            SIMULATOR_CUT,
-            SIMULATOR_TARGET,
+            EVENT_SWISS_ROUNDS,
+            STATS_VIEW,
+            timtapper_prefs::STATS_MATCHUPS_ORDER,
+            timtapper_prefs::STATS_MATCHUPS_MIN,
+            timtapper_prefs::STATS_OPPONENTS_ORDER,
+            timtapper_prefs::STATS_OPPONENTS_MIN,
+            TOPS_OPEN,
             STANDINGS_OPEN,
             STANDINGS_ROUND,
             STANDINGS_ALL,

@@ -1,21 +1,54 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:48:25.970374
-+ Revised: 	2026/12/24 19:27:24.937359
++ Revised: 	2026/12/25 17:59:58.214781
 */
 
 //! The likely finish of a record in progress: seeded simulation of the rounds left, with the same pairing rules as
-//! `band` and a coin for every match. The tracked player's played rounds are drawn to hold its record (a random
-//! order of its wins and losses); the rest of the field's results are coins.
+//! `band`. It starts from a standings table when there is one, else from a fresh field whose tracked player's played
+//! rounds are drawn to hold its record. The tracked player wins each round to come with the chance it is given (a coin
+//! when none is); every match between others is a coin, since nothing is known about them beyond their record.
 //!
-//! Every simulated finish lies inside the exact bounds of [`crate::outlook`]: the simulation only plays what the
-//! rules allow, and its ranks break ties the way the tiebreakers do, which the bounds allow either way.
+//! The trials run in steps ([`Simulation::step`]), so a screen can draw between them. Every simulated finish of a fresh
+//! field lies inside the exact bounds of [`crate::outlook`], and of a table inside those of [`crate::field_outlook`].
 
 use tracing::debug;
 
 use crate::bounds::{Race, check};
-use crate::play::one_finish;
+use crate::play::{Field, one_finish};
 use crate::rng::SplitMix;
+
+/// A player of a standings table, as the simulation starts from it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Seat {
+    /// Rounds won (byes count).
+    pub wins: usize,
+    /// The opponents' match-win rate so far (0.0 to 1.0), when the table has it.
+    pub omw: Option<f64>,
+}
+
+/// The field after a round, from its standings table.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Table {
+    /// The round the table is of.
+    pub round: usize,
+    /// The tracked player's row.
+    pub own: Seat,
+    /// Everyone else's.
+    pub others: Vec<Seat>,
+}
+
+/// What to simulate.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Ask {
+    /// The tracked record. With a table, it may hold more rounds than the table does (results known since).
+    pub race: Race,
+    /// The field to start from; `None` for a fresh one.
+    pub table: Option<Table>,
+    /// The tracked player's chance (0.0 to 1.0) of winning each round to come, the next first. The last one stands for
+    /// every round after it; empty means a coin.
+    pub chances: Vec<f64>,
+}
 
 /// The tracked player's place in the field: the band between the 10th and 90th percentile of the simulated finishes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,75 +59,117 @@ pub struct Band {
     pub to: u32,
 }
 
-/// The chance of finishing at or above a threshold rank.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Within {
-    /// The threshold rank: finishing this or better.
-    pub top: u32,
-    /// The share of trials that finish that high (0.0 to 1.0).
-    pub chance: f64,
-}
-
-/// The simulated finishes: the median, the 10th to 90th percentile band, and the chance of each threshold.
-#[derive(Debug, Clone, PartialEq)]
+/// The simulated finishes, best first.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Estimate {
+    ranks: Vec<u32>,
+}
+
+impl Estimate {
     /// Trials run.
-    pub trials: u32,
+    #[must_use]
+    pub fn trials(&self) -> usize {
+        self.ranks.len()
+    }
+
     /// The median finish.
-    pub median: u32,
+    #[must_use]
+    pub fn median(&self) -> u32 {
+        self.at(50)
+    }
+
     /// The 10th to 90th percentile.
-    pub band: Band,
-    /// One chance per threshold asked for, in the order asked.
-    pub within: Vec<Within>,
-}
-
-/// Simulates `trials` finishes of `race` from `seed`; `thresholds` are the ranks to report a chance for. `None` for
-/// zero trials or a race that cannot be (see [`crate::outlook`]), or when the record can't be drawn in the rounds
-/// played.
-#[must_use]
-pub fn simulate(race: Race, thresholds: &[u32], trials: u32, seed: u64) -> Option<Estimate> {
-    if trials == 0 || !check(race) {
-        return None;
+    #[must_use]
+    pub fn band(&self) -> Band {
+        Band {
+            from: self.at(10),
+            to: self.at(90),
+        }
     }
-    let mut rng = SplitMix::new(seed);
-    let mut ranks = Vec::with_capacity(trials as usize);
-    for _ in 0..trials {
-        ranks.push(one_finish(race, &mut rng)?);
-    }
-    ranks.sort_unstable();
-    let estimate = summarise(&ranks, thresholds);
-    debug!(trials, median = estimate.median, "simulated a record's finish");
-    Some(estimate)
-}
 
-/// The estimate of the sorted finishes.
-fn summarise(ranks: &[u32], thresholds: &[u32]) -> Estimate {
-    let at = |share: usize| ranks[(ranks.len() * share / 100).min(ranks.len() - 1)];
-    let trials = u32::try_from(ranks.len()).unwrap_or(u32::MAX);
-    let within = thresholds
-        .iter()
-        .map(|top| {
-            let hits = ranks.iter().filter(|r| *r <= top).count();
-            Within {
-                top: *top,
-                chance: share_of(hits, ranks.len()),
-            }
-        })
-        .collect();
-    Estimate {
-        trials,
-        median: at(50),
-        band: Band {
-            from: at(10),
-            to: at(90),
-        },
-        within,
+    /// The share of trials (0.0 to 1.0) that finish at `top` or better.
+    #[must_use]
+    pub fn chance(&self, top: u32) -> f64 {
+        share_of(self.ranks.partition_point(|rank| *rank <= top), self.ranks.len())
+    }
+
+    fn at(&self, percent: usize) -> u32 {
+        self.ranks[(self.ranks.len() * percent / 100).min(self.ranks.len() - 1)]
     }
 }
 
 /// `hits` out of `total` as a fraction.
 fn share_of(hits: usize, total: usize) -> f64 {
-    let hits = u32::try_from(hits).unwrap_or(u32::MAX);
-    let total = u32::try_from(total).unwrap_or(u32::MAX);
-    f64::from(hits) / f64::from(total)
+    let count = |n: usize| f64::from(u32::try_from(n).unwrap_or(u32::MAX));
+    count(hits) / count(total)
+}
+
+/// A simulation in progress.
+#[derive(Debug, Clone)]
+pub struct Simulation {
+    field: Field,
+    rng: SplitMix,
+    ranks: Vec<u32>,
+    trials: usize,
+}
+
+/// The trials of one answer: enough for a chance to settle within about four points.
+pub const TRIALS: usize = 500;
+/// The fewest trials worth showing a chance from.
+const FEWEST_TRIALS: usize = 50;
+/// The most results played for one answer (players × rounds × trials): about half a second on a PC in all.
+const MOST_RESULTS: usize = 5_000_000;
+/// The results played between two looks at the screen: about a frame or two on a phone.
+const STEP_RESULTS: usize = 40_000;
+
+impl Simulation {
+    /// A simulation of `ask` from `seed`: [`TRIALS`] trials, fewer for a very big field. `None` for a record that can't be
+    /// (see [`crate::outlook`]), a table that doesn't fit it, or a field too big for a useful number of trials.
+    #[must_use]
+    pub fn new(ask: &Ask, seed: u64) -> Option<Self> {
+        if !check(ask.race) {
+            return None;
+        }
+        let field = Field::of(ask)?;
+        let trials = (MOST_RESULTS / field.results().max(1)).min(TRIALS);
+        (trials >= FEWEST_TRIALS).then(|| Self {
+            field,
+            rng: SplitMix::new(seed),
+            ranks: Vec::with_capacity(trials),
+            trials,
+        })
+    }
+
+    /// Runs a few more trials; whether there are more to run. `None` when the record can't be drawn in the rounds played.
+    pub fn step(&mut self) -> Option<bool> {
+        let some = (STEP_RESULTS / self.field.results().max(1)).max(1);
+        for _ in 0..some.min(self.trials - self.ranks.len()) {
+            self.ranks.push(one_finish(&self.field, &mut self.rng)?);
+        }
+        Some(self.ranks.len() < self.trials)
+    }
+
+    /// The estimate of the trials run so far; `None` before the first.
+    #[must_use]
+    pub fn finish(mut self) -> Option<Estimate> {
+        if self.ranks.is_empty() {
+            return None;
+        }
+        self.ranks.sort_unstable();
+        let estimate = Estimate { ranks: self.ranks };
+        debug!(
+            trials = estimate.trials(),
+            median = estimate.median(),
+            "simulated a record's finish"
+        );
+        Some(estimate)
+    }
+}
+
+/// The whole simulation of `ask` at once, for callers with no screen to keep drawing.
+#[must_use]
+pub fn simulate(ask: &Ask, seed: u64) -> Option<Estimate> {
+    let mut simulation = Simulation::new(ask, seed)?;
+    while simulation.step()? {}
+    simulation.finish()
 }

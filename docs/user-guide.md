@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/25 00:04:31.736299
++ Revised: 	2026/12/25 18:00:03.827209
 -->
 
 # User guide
@@ -31,14 +31,22 @@ them back. Events dated before today finish by themselves when the app opens, un
 event you reopened stays open until you finish it again.
 Standings read the way players say them ("Top 4 · #3 of 32", "1st place", "Dropped"); testing sessions have none.
 
-While the event is being played, once you've typed in how many players there are, the event shows which top your
-Swiss record so far is on track for and the ranks it stands for, e.g. "On track for Top 64 · about #20–#94 of 300"
-after going 3-1 in four rounds. It updates with every result; byes count as wins, top-cut rounds don't count. The range
-is exact by wins only: the best and worst rank the record can still finish at, given every result the Swiss pairing
-rules allow. Tiebreakers aren't known while the event runs, hence "about". On an event gathered from TCG+ with a
-standings table stored, the field is the real win count of every player after the last table's round; otherwise it is
-the field size with the rules' Swiss rounds. The top named is the smallest one (4, 8 … 512) that holds the middle of
-the range; once you enter your placement, or drop, it gives way.
+**Tops you can reach**: while the event is being played, it shows for each top the field is big enough for (256
+down to 4, and down to 1st place up to 64 players) whether you can still make it:
+
+- **Guaranteed** and **Out of reach** are exact: they hold whatever results come and however the tiebreakers fall, as long
+  as nobody drops.
+- **about 71 %** is an estimate, with the record that gets you there under it ("2-1 from here can be enough, 3-0 always
+  is"). It simulates the rest of the event from your record. Your own rounds use your win rate over all your matches,
+  moved towards 50 % (the fewer you have, the more; the line under the list gives the number used), and a round against someone you have played before also counts your
+  record against them. Every other match is a coin flip. The lines under the list say what it rests on.
+- Above the list, the best and the worst place you can still finish in.
+
+On the event's day it asks for the number of players if you haven't typed it. The Swiss rounds follow the table under
+[Simulator](#simulator); step them when your event plays a different number. Byes count as wins and top-cut rounds don't
+count. With a TCG+ standings table the other players start from their real records and tiebreakers, otherwise from round
+1. Tap the heading to fold it. It goes once you enter your placement, drop, finish the event or add a top-cut
+round.
 
 **Events gathered from Bandai TCG+** carry a small **TCG+** tag beside each field and round that came from TCG+ (the
 name, type, date, placement and players, each game's result, its table and opponent's name). A value you change by hand
@@ -55,8 +63,7 @@ title, "Last updated from TCG+ 2 h ago" says when the event was last gathered.
   for each round that has one (**R1**, **R2** …). Your row is highlighted; the top rows and the rows around yours are
   drawn, and **Show all** draws the rest (a 1,280-player table folds to about 40 rows). Open or closed, the round picked
   and Show all stay as you left them.
-- **Simulate this event**: opens the simulator with this event's field size, its Swiss rounds and top cut (the
-  table below, since TCG+'s own round count isn't kept) and your record so far.
+- **Against them**: a round against someone you have played before shows your record and win rate against them.
 
 - **Search and filters**: search the list by name, or narrow it by your leader, event type and set. Filters stay set
   while you open an event and come back.
@@ -183,43 +190,43 @@ clears the search, so filling round after round needs no clearing; a search you 
 
 ## Stats
 
-- Overall record and win rate (a best of 3 counts once; byes stay out), plus the games behind it.
-- Splits per game: going 1st vs 2nd, won vs lost die roll, and who chose the turn order.
-- Best and worst matchup (3+ matches; no worst when it would win as often as the best), recent form and a full
-  matchup table.
-- Opponents: each person you played, with how often, your record and win rate against them and the day you last
-  played. A person is one row even when the name is spelt differently, and imported rounds recognise them by their TCG+
-  member number. A tap opens their rounds in place (their leader, the event, the result), and a tap on a round opens its
-  event. Names stay on this device: they are not on share cards.
-- Filter by your leader (each shown with its portrait; tap its field for the leader picker, "All leaders" first),
-  event type and set (each a list in the app's colours). A set that structure decks came out during lists its stages under
-  it: OP18.1 is the stage after the structure decks of OP18 (ST37 and ST38, out on 2026-12-18), OP18.2 the next. OP18
-  picks every stage of OP18; OP18.1 only that stage.
+Three views, and the tab opens on the one you left:
+
+- **Overview**: your win rate, record (a best of 3 counts once; byes stay out), events and recent form; then, per game,
+  going 1st against 2nd, won against lost die roll and who chose the turn order, with the games and byes; then your
+  best and worst matchup (3+ matches; no worst when it would win as often as the best).
+- **Matchups**: your record against each leader, going first and second too.
+- **Opponents**: your record and win rate against each person, and the day you last played. A person is one row even
+  when the name is spelt differently, and imported rounds recognise them by their TCG+ member number. A tap opens their
+  rounds in place (their leader, the event, the result), and a tap on a round opens its event. Names stay on this
+  device: they are not on share cards.
+
+Matchups and Opponents have a **search**, an order (**Most played**, **Best win rate**, **Worst win rate**, and **Most
+recent** for people) and **Minimum matches**, which leaves out the ones you have hardly played: a 1-0 is a 100 % that
+says little. The order and the minimum are remembered.
+
+The row of filters on top narrows all three views: **Your leader** (the leader picker, "All leaders" first), **Event
+type** and **Set**. One that is on is filled and shows its value, a line under them says how many of your events count,
+and the cross clears them. A set that structure decks came out during lists its stages under it: OP18.1 is the stage
+after the structure decks of OP18 (ST37 and ST38, out on 2026-12-18), OP18.2 the next. OP18 picks every stage of OP18;
+OP18.1 only that stage.
 
 ## Simulator
 
-Where a Swiss record finishes, before or after an event: type how many players there are, then step the wins and
-losses (4-1, 3-3 …; up to 20 rounds). The field size fills in the rules' Swiss rounds and top cut (the table below);
-type your own **Rounds**, **Top cut** (a power of two, `0` for no cut) or **Target** (a rank such as `64`, blank for
-the cut) to change them. Blank fields follow the table.
+Type how many **players** there are. The **Swiss rounds** fill in from the table below; type your own if the event plays
+a different number (another number of players brings the table's rounds back).
 
-The answer under the record:
-
-- **Best still possible** and **Worst still possible**: the exact best and worst finish any remaining results allow
-  (ties won for the best, lost for the worst). They come from every result the Swiss pairing rules allow.
-- **Most likely**: the middle of 300 simulated finishes (the 10th to 90th percentile, and the median).
-  Fields of a thousand or more use fewer (the line says how many), and far bigger ones leave this line out.
-- **Top N is guaranteed / still possible / out of reach** for the target, with the record you need from here ("You
-  need 3-1 from here"); "only on tiebreakers" when that record is enough only if the tiebreakers go your way.
-- **Top cut**: the rounds to win the cut and the first opponent from your seat ("win 4 in a row from #1").
+- **Where each record finishes**: every final record, with the top it is sure of, the percentage of the field it
+  finishes in and its places (4-1 of 32 players: Top 8, top 19 %, #2–#6). The places are exact, by wins only: tiebreakers
+  decide the place inside each range, and the percentage is that of its worst place.
+- **From a record so far**: step the wins and losses you have, and see which tops you can still reach, as on an
+  event's page. In an event of your own, use the event's page: it knows your record, the round's opponent and the
+  standings.
 
 A record that can't happen, or a field too big for the exact answer (thousands of players over many rounds), says so
 instead.
 
-Once the record is final (all its rounds played), below it come the top it finishes in ("Top 8", "The final") and
-the ranks it stands for ("about #3–#10 of 32"), then every record of as many rounds, best first; tap one to ask about it. Each record's ranks are the exact best and
-worst still possible, by wins only (the same bounds as the event screen's "On track for" line); the tiebreakers aren't
-known while the event runs. Swiss rounds and top cut by registered players (Bandai Tournament Rules Manual, October 2025):
+Swiss rounds and top cut by registered players (Bandai Tournament Rules Manual, October 2025):
 
 | Players | Swiss rounds | Top cut |
 | ------- | ------------ | ------- |

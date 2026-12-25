@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:05:00.000000
-+ Revised: 	2026/12/21 16:05:00.000000
++ Revised: 	2026/12/25 17:59:58.551874
 */
 
 //! Properties of the exact bounds of a field as it stands (a real win distribution), on random fields.
@@ -37,6 +37,7 @@ fn field_strategy() -> impl Strategy<Value = Field> {
                 played,
                 rounds,
                 wins,
+                since: None,
             })
         })
     })
@@ -56,7 +57,7 @@ proptest! {
 
     #[test]
     fn a_field_before_round_one_agrees_with_the_race_bounds(players in 2_u32..=300, rounds in 1_usize..=8) {
-        let field = Field { counts: vec![players], played: 0, rounds, wins: 0 };
+        let field = Field { counts: vec![players], played: 0, rounds, wins: 0, since: None };
         let race = Race { players, rounds, played: 0, wins: 0 };
         prop_assert_eq!(field_outlook(&field), outlook(race));
     }

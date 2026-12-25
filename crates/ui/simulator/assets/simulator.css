@@ -1,43 +1,25 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/13 19:48:10.891726
-+ Revised: 	2026/12/21 16:09:35.754354
++ Revised: 	2026/12/25 18:00:01.593077
 */
 
-/* The Simulator tab: the field size, the record's steppers, the result and every record of as many rounds. */
+/* The Simulator tab: the event's players and rounds, every record it can end on, and a record so far. */
+.sim-event { display: flex; }
+.sim-event > * { flex: 1; min-width: 0; }
 .sim-steppers { display: flex; }
-.stepper { flex: 1; display: flex; align-items: center; justify-content: space-between;
-           /* more room above than below: the label sits on the top border and would cover the buttons' tops */
-           padding: 10px 6px 6px; border: 1px solid var(--outline); border-radius: 14px; position: relative;
-           min-height: 60px; }
-.stepper .field-label { position: absolute; top: -9px; left: 10px; }
-.stepper-value { font-size: 22px; font-weight: 800; min-width: 2ch; text-align: center; }
-.stepper button { width: 44px; height: 44px; border-radius: 22px; border: 0; background: var(--primary-container);
-                  color: var(--fg); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-/* more specific than the button rule above (and `.at-limit` alone loses to it): at its limit a step does nothing */
-.stepper button.at-limit { cursor: default; }
-.sim-result { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 18px; }
-.sim-top { font-size: 28px; font-weight: 800; line-height: 1.2; color: var(--primary); }
+.sim-steppers > .stepper { flex: 1; }
 .sim-table { display: flex; flex-direction: column; }
-.sim-row { display: flex; align-items: center; width: 100%; padding: 10px 12px; border-radius: 12px;
-           border: 0; background: var(--surface); color: var(--fg); text-align: left; cursor: pointer; font: inherit; }
-.sim-row.selected { background: var(--primary-container); }
-.sim-row-record { width: 3.5em; font-weight: 800; }
+.sim-row { display: flex; align-items: center; padding: 8px 12px; border-radius: 12px; background: var(--surface); }
+.sim-row-record { width: 3.2em; font-weight: 800; font-size: 17px; }
 .sim-row-top { flex: 1; font-weight: 600; }
-.sim-row-ranks { color: var(--fg-muted); font-size: 13px; white-space: nowrap; }
-.sim-row.selected .sim-row-ranks { color: var(--fg); }  /* muted text on the marked row reads below 4.5:1 */
-.sim-note { margin: 14px 4px 0; font-size: 12px; }
+.sim-row-numbers { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.sim-row-percent { font-weight: 700; color: var(--primary); }
+.sim-note { margin: 10px 4px 0; font-size: 12px; }
 
 /* flex spacing without `gap` (Android 11's WebView 83 has none): a margin on each child after the first, as in
-   shared.css. The steppers' field label is absolute, so the space goes after the first in-flow child. */
+   shared.css */
+.sim-event > * + * { margin-left: 10px; }
 .sim-steppers > * + * { margin-left: 10px; }
-.stepper > :not(.field-label) ~ :not(.field-label) { margin-left: 6px; }
-.sim-result > * + * { margin-top: 4px; }
 .sim-table > * + * { margin-top: 4px; }
 .sim-row > * + * { margin-left: 12px; }
-/* the rounds, top cut and target fields sit in one block, so the screen's own spacing doesn't reach between them:
-   the same 10px here, or the boxes touch and each label covers the box above */
-.sim-limits > * + * { margin-top: 10px; }
-/* the answer's lines are paragraphs: no browser margins (they left a blank band at the card's top), even spacing */
-.sim-answer p { margin: 0; }
-.sim-answer > * + * { margin-top: 8px; }

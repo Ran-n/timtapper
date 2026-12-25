@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:21.920703
-+ Revised: 	2026/12/25 00:04:29.006702
++ Revised: 	2026/12/25 18:00:00.419903
 */
 
 //! The events behind a search field whose filter button opens the leader, type and set dropdowns in place (the Python
@@ -13,13 +13,12 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 use timtapper_events::Event;
 use timtapper_events::EventStore;
-use timtapper_i18n::fill;
 use timtapper_stats::Filters;
 use timtapper_tcg_import::{decode_pairs, is_duplicate_half, possible_duplicates};
 use timtapper_ui_shared::{
-    EmptyState, FilterDropdowns, FilterScope, IconView, Reporter, SavedText, SettingsStore, icons, narrowed_events,
-    remember_filters, remember_setting, remembered_filters, use_appearance, use_release_dates, use_saved_text,
-    use_services, verbatim,
+    EmptyState, FilterDropdowns, FilterScope, IconView, Reporter, SavedText, SettingsStore, events_shown, icons,
+    narrowed_events, remember_filters, remember_setting, remembered_filters, use_appearance, use_release_dates,
+    use_saved_text, use_services, verbatim,
 };
 
 use crate::tile::{EventTile, Twin};
@@ -187,15 +186,7 @@ fn Results(shown: Vec<Event>, total: usize, filters: Filters, on_clear: EventHan
     let services = use_services();
     let pairs = duplicate_pairs(&services);
     let tr = |s: &str| appearance.tr(s);
-    let of_total = if total == 1 {
-        tr("{shown} of 1 event")
-    } else {
-        tr("{shown} of {total} events")
-    };
-    let count = fill(
-        &of_total,
-        &[("shown", &shown.len().to_string()), ("total", &total.to_string())],
-    );
+    let count = appearance.with_tr(|t| events_shown(t, shown.len(), total));
     rsx! {
         div { class: "event-results", "data-testid": "event-results",
             if filters.active() {

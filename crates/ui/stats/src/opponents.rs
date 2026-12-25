@@ -1,38 +1,53 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 19:20:20.205429
-+ Revised: 	2026/12/22 19:33:20.192335
++ Revised: 	2026/12/25 18:00:02.829938
 */
 
-//! The Opponents section: one row per person you played, with your record against them. A tap opens a row in place to
+//! The Opponents view: one row per person you played, with your record against them. A tap opens a row in place to
 //! every round against them, and a tap on a round opens its event. Which rows are open lasts for the visit only.
 //! Other people's names stay on the device: they are never logged and never on a share card.
 
 use dioxus::prelude::*;
 use timtapper_events::{Event, GameResult};
 use timtapper_i18n::fill;
-use timtapper_stats::{Filters, OpponentKey, OpponentRound, OpponentStats, any_named, opponents};
-use timtapper_ui_shared::{Card, LeaderRow, RecordBadges, RowLook, Section, leader_of, use_appearance, use_leaders};
+use timtapper_stats::{Filters, ListKey, OpponentKey, OpponentRound, OpponentStats, any_named, arranged, opponents};
+use timtapper_ui_shared::{
+    Card, LeaderRow, RecordBadges, RowLook, leader_of, use_appearance, use_leaders, use_services,
+};
+
+use crate::tools::{ListKind, ListTools, NothingListed, kept_listing};
 
 /// How many people show before "Show all".
 const FIRST_ROWS: usize = 10;
 
-/// The Opponents section for the events and filters the Stats tab shows.
+/// The Opponents view for the events and filters the Stats tab shows.
 #[component]
 pub fn OpponentsSection(events: Vec<Event>, filters: Filters, on_open: Callback<i64>) -> Element {
     let appearance = use_appearance();
+    let services = use_services();
+    let listing = use_signal(|| kept_listing(services.settings.as_ref(), ListKind::Opponents));
     let people = opponents(&events, &filters);
     let empty = if any_named(&events) {
         appearance.tr("No opponents match these filters.")
     } else {
         appearance.tr("No opponents' names yet: import events from TCG+ or add names to your rounds.")
     };
+    let nobody = people.is_empty();
+    let shown = arranged(people, &listing.read(), |person| ListKey {
+        text: person.name.clone(),
+        record: person.record,
+        last_played: person.last_played.clone(),
+    });
     rsx! {
-        Section { title: appearance.tr("Opponents") }
-        if people.is_empty() {
+        if nobody {
             p { class: "text", "{empty}" }
         } else {
-            OpponentList { people, on_open }
+            ListTools { kind: ListKind::Opponents, listing }
+            if shown.is_empty() {
+                NothingListed { kind: ListKind::Opponents, listing }
+            }
+            OpponentList { people: shown, on_open }
         }
     }
 }

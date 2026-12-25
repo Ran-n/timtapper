@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:21:01.861807
-+ Revised: 	2026/12/21 14:21:01.861807
++ Revised: 	2026/12/25 17:59:58.626458
 */
 
 //! Properties of the exact bounds, the target answer and the simulation on random fields.
 
 use proptest::prelude::*;
-use timtapper_standings::{Race, Status, outlook, reach, simulate};
+use timtapper_standings::{Ask, Race, Status, outlook, reach, simulate};
 
 fn race_strategy() -> impl Strategy<Value = Race> {
     (2_u32..=300, 1_usize..=8).prop_flat_map(|(players, rounds)| {
@@ -50,9 +50,8 @@ proptest! {
 
     #[test]
     fn a_simulated_finish_lies_inside_the_exact_bounds(race in race_strategy(), seed in any::<u64>()) {
-        if let (Some(o), Some(est)) = (outlook(race), simulate(race, &[1], 40, seed)) {
-            prop_assert!(est.band.from >= o.best() && est.band.to <= o.worst(), "{race:?} {est:?} {o:?}");
-            prop_assert!(est.median >= o.best() && est.median <= o.worst());
+        if let (Some(o), Some(est)) = (outlook(race), simulate(&Ask { race, table: None, chances: vec![0.7] }, seed)) {
+            prop_assert!(est.chance(o.best() - 1) < f64::EPSILON && est.chance(o.worst()) > 1.0 - f64::EPSILON, "{race:?} {est:?} {o:?}");
         }
     }
 }

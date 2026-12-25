@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/25 03:56:41.641937
++ Revised: 	2026/12/25 17:59:57.171150
 -->
 
 # Changelog
@@ -11,6 +11,26 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+
+- Events: **Tops you can reach**. While you play, the event shows for each top whether it is guaranteed, out of reach or your estimated chance, and the record it needs. The estimate uses your win rate, your record against the round's opponent and, on a TCG+ event, the real standings.
+- Events: a round against someone you have played before shows your record and win rate against them.
+- Stats: Matchups and Opponents can be searched, sorted (most played, best or worst win rate; most recent for people) and limited to a minimum number of matches.
+
+### Changed
+
+- Stats is redesigned: Overview, Matchups and Opponents are separate views, so your win rate against each person is one tap away instead of at the bottom of the page. The filters are one row that shows what is on, how many events count, and a button to clear them; the Events tab uses the same row.
+- The Simulator is redesigned: type the number of players and it lists every final record with its top, its top percentage and its places. Below, a record so far shows the tops it can still reach.
+
+### Removed
+
+- Events: "On track for Top N" and **Simulate this event**, replaced by Tops you can reach.
+- The Simulator's Target and Top cut fields: every top is now shown at once.
+
+### Fixed
+
+- The Simulator and the event page named the top from the middle of a record's possible places, so 4-1 of 32 players read "Top 4" though it can finish #6. They now name only the top it is sure of.
 
 ## [2.8.0] - 2026-12-25
 

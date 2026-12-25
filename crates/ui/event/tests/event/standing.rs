@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:58.055025
-+ Revised: 	2026/12/23 00:17:57.700595
++ Revised: 	2026/12/25 18:00:00.257249
 */
 
 //! The header's standing, set and dropped, and the set following the date (the Python app's (1.5.0)
@@ -9,6 +9,7 @@
 
 use timtapper_catalog::LeaderStore;
 use timtapper_events::{EventChange, EventStore, EventType, Kind};
+use timtapper_ui_shared::SettingsStore as _;
 use timtapper_ui_shared::test_support::chosen_option;
 
 use crate::harness::{after, page, stored, with_event};
@@ -178,19 +179,36 @@ fn a_set_no_leader_comes_from_still_shows() {
     assert!(chosen_option(&page(&setup, id), "set-option-OP09"));
 }
 
-#[test]
-fn the_record_so_far_shows_the_top_it_is_on_track_for() {
-    let (setup, id) = with_event("Sunday locals");
-    let html = after(&setup, id, |h| {
+/// The status of the row of `top` in `html`.
+fn status(html: &str, top: u32) -> &str {
+    let row = &html[html.find(&format!("data-testid=\"top-{top}\"")).expect("a row")..];
+    let text = &row[row.find("data-testid=\"top-status\">").expect("a status") + 25..];
+    &text[..text.find('<').expect("closed")]
+}
+
+fn with_players(setup: &timtapper_ui_shared::test_support::Setup, id: i64, players: u32) -> String {
+    after(setup, id, move |h| {
         h.edits.event(&EventChange {
-            players: Some(Some(32)),
+            players: Some(Some(players)),
             ..EventChange::default()
         });
-        h.edits.add_round(Kind::Bye, None);
-    });
+    })
+}
+
+#[test]
+fn an_event_in_progress_shows_which_tops_are_still_open() {
+    let (setup, id) = with_event("Sunday locals");
+    let before = with_players(&setup, id, 32);
     assert!(
-        html.contains("data-testid=\"projection\"") && html.contains("On track for Top 16 · about #1–#31 of 32"),
-        "a bye is a win: a 1-0 of 32 can finish from #1 to #31: {html}"
+        before.contains("between #1 and #32 of 32"),
+        "before any round: {before}"
+    );
+    let html = after(&setup, id, |h| h.edits.add_round(Kind::Bye, None));
+    assert!(html.contains("between #1 and #31 of 32"), "a bye is a win: {html}");
+    assert!(status(&html, 1).starts_with("about "), "an estimate: {html}");
+    assert!(
+        html.contains("data-testid=\"swiss-rounds-value\">5<"),
+        "the rules' rounds: {html}"
     );
     let placed = after(&setup, id, |h| {
         h.edits.event(&EventChange {
@@ -198,14 +216,36 @@ fn the_record_so_far_shows_the_top_it_is_on_track_for() {
             ..EventChange::default()
         });
     });
+    assert!(!placed.contains("data-testid=\"tops-section\""), "it is over: {placed}");
+}
+
+#[test]
+fn the_rounds_set_for_an_event_change_its_answer() {
+    let (setup, id) = with_event("Sunday locals");
+    with_players(&setup, id, 32);
+    setup
+        .settings
+        .set(timtapper_prefs::EVENT_SWISS_ROUNDS, &format!("{id}:3201"))
+        .expect("kept");
+    let html = after(&setup, id, |h| h.edits.add_round(Kind::Bye, None));
+    // one round in all, and it is won: the top half for sure
+    assert!(html.contains("data-testid=\"swiss-rounds-value\">1<"), "{html}");
+    assert_eq!(status(&html, 16), "Guaranteed", "{html}");
+}
+
+#[test]
+fn the_section_stays_closed_once_closed() {
+    let (setup, id) = with_event("Sunday locals");
+    setup.settings.set(timtapper_prefs::TOPS_OPEN, "false").expect("kept");
+    let html = with_players(&setup, id, 32);
     assert!(
-        !placed.contains("data-testid=\"projection\""),
-        "the placement replaces it: {placed}"
+        html.contains("data-testid=\"tops-toggle\"") && !html.contains("data-testid=\"tops\""),
+        "{html}"
     );
 }
 
 #[test]
-fn a_testing_session_has_no_projection() {
+fn a_testing_session_has_no_tops() {
     let (setup, id) = with_event("Sunday locals");
     let html = after(&setup, id, |h| {
         h.edits.event(&EventChange {
@@ -215,17 +255,15 @@ fn a_testing_session_has_no_projection() {
         });
         h.edits.add_round(Kind::Bye, None);
     });
-    let event = stored(&setup, id);
-    assert_eq!(
-        (event.event_type.key(), event.players, event.rounds.len()),
-        ("testing", Some(8), 1)
-    );
-    assert!(!html.contains("data-testid=\"projection\""), "{html}");
+    assert_eq!(stored(&setup, id).event_type.key(), "testing");
+    assert!(!html.contains("data-testid=\"tops"), "{html}");
 }
 
 #[test]
-fn no_player_count_no_projection() {
+fn no_player_count_asks_for_it_only_on_the_day() {
     let (setup, id) = with_event("Sunday locals");
     let html = after(&setup, id, |h| h.edits.add_round(Kind::Bye, None));
-    assert!(!html.contains("data-testid=\"projection\""), "{html}");
+    let today = stored(&setup, id).date == timtapper_clock::today_local();
+    assert_eq!(html.contains("data-testid=\"tops-prompt\""), today, "{html}");
+    assert!(!html.contains("data-testid=\"tops-section\""), "{html}");
 }

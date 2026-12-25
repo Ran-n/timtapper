@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/05 21:44:44.669809
-#+ Revised: 	2026/12/20 02:24:04.803204
+#+ Revised: 	2026/12/25 16:33:19.491003
 # ------------------------------------------------------------------------------
 
 # What every screen shares: the themes, the icons and the small building blocks of `ui/widgets.py`.
@@ -22,6 +22,7 @@ timtapper-i18n.workspace = true
 timtapper-prefs.workspace = true
 timtapper-share.workspace = true
 timtapper-share-sheet.workspace = true
+timtapper-standings.workspace = true
 timtapper-stats.workspace = true
 timtapper-storage.workspace = true
 tracing.workspace = true

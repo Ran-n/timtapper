@@ -1,16 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 23:32:22.221749
-+ Revised: 	2026/12/23 15:00:23.631536
++ Revised: 	2026/12/25 17:59:59.911928
 */
 
 //! The head of a round TCG+ gave a name or a table for: the opponent's name is the round's title, beside the portrait;
-//! under it, the leader (or the "Leader to fill" button) and the table, in caption style. The button and the table
+//! under it, the leader (or the "Leader to fill" button) and the table, in caption style, and your record against that
+//! person once you have met more than this once. The button and the table
 //! sit beside the round's toggle, never inside it (a button may hold no other control).
 
 use dioxus::prelude::*;
-use timtapper_events::{Kind, Round};
+use timtapper_events::{Kind, Record, Round};
 use timtapper_i18n::fill;
+use timtapper_stats::{History, percent};
 use timtapper_ui_shared::{Appearance, ColorBar, LeaderPortrait, leader_of, use_appearance, use_leaders};
 
 use crate::{edits::Edits, round_tile::LeaderToFill, tcg::TcgTag, tcg::name_provenance};
@@ -53,6 +55,12 @@ pub fn toggle_label(round: &Round, appearance: Appearance) -> Option<String> {
     }
 }
 
+/// Your record against the round's opponent, when there is more to it than this round.
+fn met_before(history: &History, round: &Round) -> Option<Record> {
+    let here = usize::from(round.result().is_some());
+    history.against(round).filter(|record| record.games() > here)
+}
+
 /// The opponent's name (or the leader, or "Opponent" when neither is known) beside the portrait, with the leader or
 /// its button and the table under it.
 #[component]
@@ -78,6 +86,14 @@ pub fn NamedOpponent(round: Round, edits: Edits) -> Element {
     let colors = leader.as_ref().map(|l| l.colors.clone()).unwrap_or_default();
     let fill_leader = leader.is_none();
     let provenance = name_provenance(&round);
+    let met =
+        try_use_context::<Memo<Option<History>>>().and_then(|history| met_before(history.read().as_ref()?, &round));
+    let met = met.map(|record| {
+        fill(
+            &appearance.tr("Against them: {record}, {rate}"),
+            &[("record", &record.label()), ("rate", &percent(record.win_rate()))],
+        )
+    });
     rsx! {
         span { class: "leader-row named-opponent", "data-testid": "named-opponent",
             ColorBar { colors, height: PORTRAIT }
@@ -96,6 +112,9 @@ pub fn NamedOpponent(round: Round, edits: Edits) -> Element {
                     }
                     // under the name, not beside it: there it took half of the name's room on a phone
                     TcgTag { provenance }
+                }
+                if let Some(met) = met {
+                    span { class: "opponent-detail", "data-testid": "opponent-record", "{met}" }
                 }
             }
         }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:53:22.449622
-+ Revised: 	2026/12/25 00:04:28.973254
++ Revised: 	2026/12/25 18:00:00.342152
 */
 
 /* The Events tab: the search row, the filter dropdowns and the event tiles (ui/events_view.py). */
@@ -14,7 +14,6 @@
    only this wrapper, not the blocks inside it */
 .events-tab > * + * { margin-top: 10px; }
 .icon-button.picked { color: var(--primary); }
-.filters { display: flex; flex-direction: column; padding-top: 6px; }
 .event-results { display: flex; flex-direction: column; }
 .event-tile { position: relative; padding: 12px 8px 12px 30px; display: flex; flex-direction: column;
               overflow: hidden; }
@@ -38,7 +37,6 @@
    half its gap on each side of every child and the other half from its own negative margin (`.tile-top`,
    `.tile-facts`). `.tile-date` and `.tile-standing` put their gap after the icon, the text being no element. */
 .search-row > * + * { margin-left: 4px; }
-.filters > * + * { margin-top: 14px; }
 .event-results > * + * { margin-top: 8px; }
 .event-tile > :not(.tile-edge) ~ :not(.tile-edge) { margin-top: 8px; }
 .tile-top { margin: -2px -4px; }

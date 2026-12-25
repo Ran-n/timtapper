@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/05 22:20:26.845536
-#+ Revised: 	2026/12/05 22:20:26.845536
+#+ Revised: 	2026/12/25 16:33:23.016667
 # ------------------------------------------------------------------------------
 
 # The Stats tab: the record, the splits, recent form and the matchups, and their share cards.
@@ -19,6 +19,7 @@ publish.workspace = true
 timtapper-catalog.workspace = true
 timtapper-events.workspace = true
 timtapper-i18n.workspace = true
+timtapper-prefs.workspace = true
 timtapper-share-sheet.workspace = true
 timtapper-stats.workspace = true
 timtapper-ui-shared.workspace = true
