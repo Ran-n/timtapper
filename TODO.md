@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/25 00:04:26.230357
++ Revised: 	2026/12/26 21:15:46.933295
 -->
 
 # TODO
@@ -224,6 +224,14 @@ assumption above is confirmed or fixed.
   when the user plays one. A release keeps its log in its private folder, out of adb's reach, and `logcat` holds hours at
   most, so connect the phone that ran the event the same day. The backup can't be saved to the phone's storage from the
   share menu (it offers only people, mail and cloud apps): read the event off the app's screens with `uiautomator dump`.
+- Set up on 2026-12-26: the released 2.9.1 (arm64-v8a) is installed on the test phone that stays plugged into the PC, for
+  the user to sign in to TCG+ there and say when the next event starts. It is a real, signed-in copy: never uninstall,
+  clear or replace it with a test build.
+- How to follow it: before round 1, unlock the phone, open Timtapper and keep it in front with the screen on for the whole
+  event (on Android the checks stop in the background). A release does write its log to `logcat`, seen on 2026-12-26
+  (tag `RustStdoutStderr`), so stream it to a file on the PC from the start, because the phone's buffer is small:
+  `adb -s <serial> logcat -s RustStdoutStderr:V`. The log has no answer bodies: read the table, opponent and standings
+  off the screens with `uiautomator dump`.
 
 ### Tests
 - A regression test per finding, from the anonymised recorded answer.
