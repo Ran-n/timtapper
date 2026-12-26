@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:21:02.309808
-+ Revised: 	2026/12/25 17:59:58.703798
++ Revised: 	2026/12/26 02:25:14.269281
 */
 
 //! The seeded simulation against cases whose answer is known: a coin per round, a sure winner, a field small enough to
@@ -9,7 +9,7 @@
 
 use proptest::prelude::*;
 use timtapper_standings::{
-    Ask, Estimate, Field, Race, Seat, Status, Table, field_outlook, outlook, reach, simulate, tops,
+    Ask, Estimate, Field, Race, Seat, Simulation, Status, Table, field_outlook, outlook, reach, simulate, tops,
 };
 
 fn fresh(race: Race, chances: &[f64]) -> Ask {
@@ -232,4 +232,30 @@ fn a_table_of_round_1_says_what_a_field_from_scratch_says() {
             );
         }
     }
+}
+
+#[test]
+fn a_record_hard_to_draw_stops_at_its_budget() {
+    // the only winless player of an odd field must get the bye, so nearly every draw is thrown away
+    for (players, rounds) in [(257, 9), (1025, 11)] {
+        let ask = fresh(race(players, rounds, rounds - 1, 0), &[]);
+        let mut simulation = Simulation::new(&ask, 7).expect("a simulation");
+        let mut steps = 1;
+        while simulation.step().unwrap_or(false) {
+            steps += 1;
+        }
+        assert!(
+            steps <= 126,
+            "{players} players: {steps} steps of 40,000 results, of 5 million in all"
+        );
+    }
+}
+
+#[test]
+fn players_tied_on_everything_share_the_places_evenly() {
+    // one round, won: 16 of 32 are 1-0, each over a 0-1, with nothing to tell them apart
+    let ask = fresh(race(32, 1, 1, 1), &[]);
+    let estimate = run(&ask);
+    assert!(near(estimate.chance(8), 0.5), "{}", estimate.chance(8));
+    assert!(near(estimate.chance(1), 1.0 / 16.0), "{}", estimate.chance(1));
 }

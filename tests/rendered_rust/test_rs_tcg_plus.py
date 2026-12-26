@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:10:00.000000
-Revised: 2026/12/25 00:04:32.324027
+Revised: 2026/12/26 02:25:16.434527
 
 Bandai TCG+ as rendered (TODO 46), against a local fake of TCG+ (fake_tcg_plus.py), never the real site: the From
 TCG+ list (imported or not, the kept list offline), one event imported with its TCG+ tags, rounds and standings, a run
@@ -85,6 +85,29 @@ def test_a_tap_on_a_round_shows_its_standings_at_once(tcg, fake):
     third.click()
     expect(table).to_have_attribute("data-round", "3")
     expect(third).to_have_attribute("aria-current", "true")
+
+
+def test_a_past_event_imported_with_no_names_gets_them_from_its_refresh(tcg, fake):
+    """What an import before 2.7.0 left: every row of the standings nameless, on an event whose day is long gone."""
+    path = f"/api/user/event/{PLAYED}/standing"
+    nameless = default_answer(path, {})
+    for row in nameless["success"]["event"]["rankings"]:
+        row["display_name"] = ""
+        row["users"] = [{"player_name": None, "membership_number": None}]
+    fake.answer_with(path, nameless)
+    tcg.show("/settings")
+    sign_in(tcg)
+    open_list(tcg)
+    import_row(tcg, PLAYED)
+    row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-open]").click()
+    tcg.wait_state(lambda s: s["screen"].startswith("/event/"))
+    tcg.page.locator("[data-testid=standings-toggle]").click()
+    table = tcg.page.locator("[data-testid=standings-table]")
+    expect(table).to_contain_text("Hidden player")
+    del fake.overrides[path]
+    tcg.tap("tcg-plus-refresh")
+    expect(table).to_contain_text("Player A")
+    expect(tcg.page.locator("body")).to_contain_text("Updated from TCG+")
 
 
 def test_a_single_import_keeps_the_list_and_makes_no_second_listing(tcg, fake, tmp_path):

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.533016
-+ Revised: 	2026/12/23 15:00:26.420805
++ Revised: 	2026/12/26 02:25:15.993624
 */
 
 //! One TCG+ event on the "From TCG+" list: its date, name, store and state, and the actions that apply to it (Import,
@@ -17,6 +17,7 @@ use timtapper_ui_shared::{Appearance, Notifier, Services, use_appearance, use_se
 
 use crate::merge::{MergeAsk, UndoMerge};
 use crate::port::{ImportAnswer, MergeQuestion, RunPhase, TcgPlusPort, TcgRow, port};
+use crate::refresh::RefreshEvent;
 use crate::screen::Load;
 
 /// Where one row's import is, while it has no answer yet or has been refused.
@@ -92,7 +93,7 @@ pub fn EventRow(row: TcgRow, ui: Ui, on_open: Callback<i64>) -> Element {
     }
 }
 
-/// The buttons of one row: Open or Import, and Refresh for a running stored event.
+/// The buttons of one row: Open or Import, and Refresh for a stored event.
 #[component]
 fn RowActions(row: TcgRow, ui: Ui, on_open: Callback<i64>) -> Element {
     let Some(port) = port() else {
@@ -103,8 +104,7 @@ fn RowActions(row: TcgRow, ui: Ui, on_open: Callback<i64>) -> Element {
     let pending = ui.states.read().get(&row.tcg_id) == Some(&RowState::Pending);
     // the merge question carries its own answers
     let asking = matches!(ui.states.read().get(&row.tcg_id), Some(RowState::Asking(_)));
-    let import = import_action(Rc::clone(&port), row.tcg_id, ui, services.clone());
-    let refresh = refresh_action(port, row.stored, ui, services);
+    let import = import_action(port, row.tcg_id, ui, services);
     let stored = row.stored;
     rsx! {
         div { class: "buttons",
@@ -125,10 +125,8 @@ fn RowActions(row: TcgRow, ui: Ui, on_open: Callback<i64>) -> Element {
             if matches!(ui.states.read().get(&row.tcg_id), Some(RowState::Merged(_))) {
                 UndoMerge { tcg_id: row.tcg_id, ui }
             }
-            if row.today && stored.is_some() {
-                button { class: "tonal-button", "data-testid": "tcg-plus-refresh", onclick: refresh,
-                    {appearance.tr("Refresh")}
-                }
+            if let Some(event_id) = stored {
+                RefreshEvent { event_id }
             }
         }
     }
@@ -200,30 +198,5 @@ pub(crate) fn clear_stored(mut load: Signal<Load>, tcg_id: i64) {
     };
     if let Some(row) = view.rows.iter_mut().find(|row| row.tcg_id == tcg_id) {
         row.stored = None;
-    }
-}
-
-/// "Refresh" for a stored event: the port refreshes it, and the Events tab is refreshed when it lands.
-fn refresh_action(
-    port: Rc<dyn TcgPlusPort>,
-    stored: Option<i64>,
-    ui: Ui,
-    services: Services,
-) -> impl FnMut(Event<MouseData>) {
-    move |_| {
-        let Some(event_id) = stored else {
-            return;
-        };
-        let port = Rc::clone(&port);
-        let services = services.clone();
-        spawn_forever(async move {
-            match port.refresh(event_id).await {
-                Ok(()) => services.refresh(),
-                Err(reason) => {
-                    tracing::warn!(?reason, "TCG+ event not refreshed");
-                    ui.notifier.error(ui.appearance.with_tr(|tr| reason.label(tr)));
-                }
-            }
-        });
     }
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 14:21:03.802798
-+ Revised: 	2026/12/25 17:59:58.796735
++ Revised: 	2026/12/26 02:25:14.340694
 */
 
 //! Native timings of the bounds and the simulation at real field sizes (printed, not asserted; run with
@@ -21,6 +21,9 @@ fn bounds_and_simulation_at_real_sizes() {
         (2048, 11, 8, 6),
         (9999, 18, 18, 9),
         (31, 20, 0, 0),
+        // an odd field's only winless player must get the bye, so nearly every draw is thrown away
+        (257, 9, 8, 0),
+        (1025, 11, 10, 0),
         (100_000, 10, 0, 0),
     ] {
         let race = Race {

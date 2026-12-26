@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.924350
-+ Revised: 	2026/12/25 17:59:59.992307
++ Revised: 	2026/12/26 02:25:15.065519
 */
 
 //! The event's screen (the Python app's (1.5.0) `ui/app.py`'s `/event/<id>` view and the Python app's (1.5.0)
@@ -25,8 +25,8 @@ use timtapper_events::{Event, EventStore, Refusal, Source, StoreError};
 use timtapper_prefs::OPEN_ROUNDS;
 use timtapper_ui_shared::{
     Action, BackBar, FailureOnce, IconView, Question, ReadError, Services, StaleBanner, UpdateBanner, focus_into,
-    handle_key, icons, read_error_sentence, remember_setting, restore_focus, use_appearance, use_confirmer,
-    use_history, use_notifier, use_services,
+    forget_rounds, handle_key, icons, read_error_sentence, remember_setting, restore_focus, use_appearance,
+    use_confirmer, use_history, use_notifier, use_services,
 };
 use timtapper_ui_tcg_plus::MergeCopyPanel;
 
@@ -191,7 +191,7 @@ fn ask_delete(edits: &Edits, id: i64, leave: Navigator) {
         cancel: appearance.tr("Cancel"),
         on_yes: Action::new(move |()| {
             if yes.guard(|store| store.delete_event(id)) {
-                crate::header::forget_rounds(yes.services.settings.as_ref(), id);
+                forget_rounds(yes.services.settings.as_ref(), id);
                 yes.notifier.info(yes.appearance.tr("Event deleted"));
                 // named as a screen of the app: a bare path is looked up in the scope's router, and the dialog has none,
                 // so it would be taken for another site and the app would show the router's failure page

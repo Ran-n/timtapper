@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/25 16:12:42.140665
-+ Revised: 	2026/12/25 18:00:01.510002
++ Revised: 	2026/12/26 02:25:15.641331
 */
 
 //! A count changed by one at a time: its label, a button for one fewer and one for one more, and the count between.
@@ -31,7 +31,7 @@ pub fn Stepper(
                 onclick: move |_| if let Some(step) = fewer { step.call(()) },
                 IconView { icon: icons::REMOVE, size: 22.0 }
             }
-            span { class: "stepper-value", "data-testid": "{testid}-value", "{value}" }
+            span { class: "stepper-value", "aria-live": "polite", "data-testid": "{testid}-value", "{value}" }
             button { "data-testid": "{testid}-more", "aria-label": "{more_label}", "aria-disabled": "{more.is_none()}",
                 class: if more.is_none() { "at-limit" } else { "" },
                 onclick: move |_| if let Some(step) = more { step.call(()) },

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:58.055025
-+ Revised: 	2026/12/25 18:00:00.257249
++ Revised: 	2026/12/26 02:25:15.315035
 */
 
 //! The header's standing, set and dropped, and the set following the date (the Python app's (1.5.0)
@@ -225,7 +225,7 @@ fn the_rounds_set_for_an_event_change_its_answer() {
     with_players(&setup, id, 32);
     setup
         .settings
-        .set(timtapper_prefs::EVENT_SWISS_ROUNDS, &format!("{id}:3201"))
+        .set(timtapper_prefs::EVENT_SWISS_ROUNDS, &format!("{id}:32:1"))
         .expect("kept");
     let html = after(&setup, id, |h| h.edits.add_round(Kind::Bye, None));
     // one round in all, and it is won: the top half for sure

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/25 16:12:42.174595
-+ Revised: 	2026/12/25 18:00:01.065083
++ Revised: 	2026/12/26 02:25:15.572987
 */
 
 //! The tops a record can still reach, as the event screen and the Simulator tab show them: one row per top (1st, top 2,
@@ -272,9 +272,9 @@ fn rate_line(tr: Translate<'_>, overall: Option<Record>) -> String {
 #[cfg(test)]
 mod tests {
     use timtapper_events::Record;
-    use timtapper_standings::{Status, Target};
+    use timtapper_standings::{Ask, Race, Status, Target, outlook};
 
-    use super::{chance_text, need_text, no_estimate_lines, rate_line, top_name};
+    use super::{Reach, basis_lines, chance_text, need_text, no_estimate_lines, rate_line, top_name};
 
     fn english(text: &str) -> String {
         text.to_owned()
@@ -330,5 +330,32 @@ mod tests {
         );
         assert!(rate_line(&english, None).contains("couldn't be read"));
         assert_eq!(no_estimate_lines(&english).len(), 2, "no win rate with no estimate");
+    }
+
+    #[test]
+    fn standings_that_could_not_be_read_are_said() {
+        let race = Race {
+            players: 32,
+            rounds: 5,
+            played: 1,
+            wins: 1,
+        };
+        let lines = |standings_unread| {
+            let reach = Reach {
+                ask: Ask {
+                    race,
+                    table: None,
+                    chances: vec![0.5],
+                },
+                outlook: outlook(race).expect("a record"),
+                overall: None,
+                against: None,
+                standings_unread,
+            };
+            basis_lines(&english, &reach, None).join(" ")
+        };
+        assert!(lines(true).contains("standings couldn't be read"), "{}", lines(true));
+        assert!(!lines(false).contains("standings couldn't be read"));
+        assert!(lines(false).contains("Your matches couldn't be read"));
     }
 }

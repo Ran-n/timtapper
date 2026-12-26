@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/25 18:00:03.609366
++ Revised: 	2026/12/26 02:25:16.171789
 -->
 
 # Development guide
@@ -1161,7 +1161,7 @@ a migrated one are the same (`crates/platform/storage/tests/schema/upgrade.rs`).
   byes and nameless rounds stay out. The view is not on share cards and its names are never logged; its search
   isn't kept, being a name. `timtapper_stats::arranged` searches, narrows and orders both this list and the matchups.
 - **Tops you can reach** (`timtapper_ui_shared::Tops`, on the event's page and in the Simulator). What is certain comes
-  from `FinalRank::sure` (the exact bounds), never from the simulation: a simulated 100 % reads "over 99 %". The estimate
+  from `timtapper_standings::reach` (the exact bounds), never from the simulation: a simulated 100 % reads "over 99 %". The estimate
   (`timtapper_standings::simulate`) plays the rest of the event up to 500 times, fewer for big fields
   (`MOST_RESULTS`), from the last standings table when there is one, in steps so the page stays live. The player's own
   chance is `general_chance` (their record mixed with 20 even matches) or, in a round whose opponent is known,
@@ -1413,7 +1413,7 @@ plain types, so the model depends on no client: the importer converts the client
   (unverified on a running event). **Dropped**: only in a Swiss-only event, over, with fewer rounds than its Swiss
   count. In an event with a top cut the count is not verified, so a player out of the cut is never read as dropped.
 - **Stages and kinds**: the standings' `only_swiss` / `only_bracket_single`. In a mixed event, rounds past the
-  standings' `round_no` are top cut: **unverified** (is `round_no` the Swiss count or the total? to check at a Regional
+  standings' `round_no` are top cut (while it runs, past the rules' number too, as the standings can be a round behind): **unverified** (is `round_no` the Swiss count or the total? to check at a Regional
   with a cut). Without standings every round is Swiss.
 - **Games**: best of one when the standings say `is_best_of_one`, else three; without standings, three when a round
   has more than one game. TCG+ gives counts, not order: wins are written first, then losses and draws. The round's
@@ -1599,7 +1599,7 @@ purpose.
 `display_name` (a team's row carries its name there), and the player sits under `users[0]` (`player_name`,
 `membership_number`). The import read that empty text as the name, so imported standings had no names. The name is now
 the row's team name when it isn't blank, else the player's, else `#` and the member number, else none (a hidden row, which
-the table shows as "Hidden player"). Events imported before the fix get their names at their next refresh.
+the table shows as "Hidden player"). Events imported before the fix get their names when they are refreshed, which every stored event can be.
 
 **Checked live on 2026-12-24** (two events stored on the user's phone, a 2-player and a 14-player store tournament, read
 off the app's screens and compared with TCG+'s answers): every round (table, opponent, result), the placement, the

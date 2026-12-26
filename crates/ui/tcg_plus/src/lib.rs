@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.172109
-+ Revised: 	2026/12/23 07:48:05.979896
++ Revised: 	2026/12/26 02:25:15.796482
 */
 
 //! The Bandai TCG+ screens (TODO 46, step 8): the Settings section, Events › "From TCG+" (the list and the import
@@ -20,6 +20,7 @@ mod merge;
 mod merge_copy;
 mod older;
 mod port;
+mod refresh;
 mod remember;
 mod rows;
 mod schedule;
@@ -43,6 +44,7 @@ pub use port::{
     Account, ImportAnswer, ListingView, LiveNotices, LiveUpdate, MergeOption, MergeQuestion, PairedWith, PreviewLine,
     RememberEmail, RunPhase, RunView, TcgPlusPort, TcgRow, port,
 };
+pub use refresh::RefreshEvent;
 pub use screen::TcgPlusScreen;
 pub use section::TcgPlusSection;
 pub use tabs::{MINE, UPCOMING};

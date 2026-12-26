@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.359408
-+ Revised: 	2026/12/21 14:27:57.517600
++ Revised: 	2026/12/26 02:25:15.382693
 */
 
 //! Settings' Backup section (the Python app's (1.5.0) `ui/settings_view.py`): export every event as a JSON backup
@@ -16,8 +16,9 @@ use timtapper_events::EventStore;
 use timtapper_i18n::fill;
 use timtapper_storage::ImportError;
 use timtapper_ui_shared::{
-    Action, Appearance, IconView, InFlight, Notifier, Question, Reporter, Section, Services, hand_over, icons,
-    read_error_sentence, store_error_sentence, use_appearance, use_confirmer, use_notifier, use_services,
+    Action, Appearance, IconView, InFlight, Notifier, Question, Reporter, Section, Services, forget_all_rounds,
+    hand_over, icons, read_error_sentence, store_error_sentence, use_appearance, use_confirmer, use_notifier,
+    use_services,
 };
 
 use import::ImportButton;
@@ -105,6 +106,7 @@ fn create_backup(services: &Services, reporter: Reporter) -> Result<Vec<u8>, Str
 fn restore(services: &Services, bytes: &[u8], appearance: Appearance, notifier: Notifier) {
     let outcome = services.store.import_backup(bytes);
     if outcome.is_ok() {
+        forget_all_rounds(services.settings.as_ref());
         services.changed();
     }
     match outcome {

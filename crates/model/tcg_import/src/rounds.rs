@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:01:12.111731
-+ Revised: 	2026/12/21 15:24:53.465228
++ Revised: 	2026/12/26 02:25:14.708808
 */
 
 //! The player's rounds of an event: each one's kind (Swiss, top cut or bye), its games and its opponent's names. A
@@ -10,10 +10,12 @@
 use std::collections::BTreeSet;
 
 use timtapper_events::{ImportedRound, Kind};
+use timtapper_standings::format_for;
 
 use crate::{
     games::games_of,
-    input::{Games, Stages, TcgEvent, TcgOpponent, TcgRound},
+    input::{Games, Outcome, Stages, TcgEvent, TcgOpponent, TcgRound},
+    map::players_of,
 };
 
 /// The rounds mapped, and how many were skipped or had a result that contradicts TCG+'s own result.
@@ -36,6 +38,21 @@ fn best_of_of(input: &TcgEvent) -> u8 {
     }
 }
 
+/// The Swiss rounds of an event with a cut: the round its standings are of. While it runs they can be a round behind the
+/// one being played, so a round within the rules' number for the players is still Swiss.
+fn swiss_rounds_of(input: &TcgEvent) -> Option<u32> {
+    let table = input.swiss_rounds?;
+    if input.outcome == Outcome::Finished {
+        return Some(table);
+    }
+    let rules = players_of(input).and_then(format_for).map(|format| format.rounds);
+    Some(
+        rules
+            .and_then(|n| u32::try_from(n).ok())
+            .map_or(table, |n| n.max(table)),
+    )
+}
+
 /// The kind of a round: a bye, a top-cut round (every round of a bracket, or past the Swiss rounds), else Swiss.
 fn kind_of(input: &TcgEvent, number: u32, round: &TcgRound) -> Kind {
     if round.opponent == TcgOpponent::Bye {
@@ -43,7 +60,7 @@ fn kind_of(input: &TcgEvent, number: u32, round: &TcgRound) -> Kind {
     }
     match input.stages {
         Stages::BracketOnly => Kind::TopCut,
-        Stages::SwissThenCut if input.swiss_rounds.is_some_and(|swiss| number > swiss) => Kind::TopCut,
+        Stages::SwissThenCut if swiss_rounds_of(input).is_some_and(|swiss| number > swiss) => Kind::TopCut,
         Stages::SwissOnly | Stages::SwissThenCut => Kind::Swiss,
     }
 }

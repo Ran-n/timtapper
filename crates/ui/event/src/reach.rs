@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/25 16:14:58.609594
-+ Revised: 	2026/12/25 18:00:00.103161
++ Revised: 	2026/12/26 02:25:15.136805
 */
 
 //! What an event in progress says about the tops still open (`timtapper_ui_shared::Tops` shows it): the record so far,
@@ -65,7 +65,8 @@ pub fn reach_of(
         .or_else(|| fresh(event, rounds))?;
     let overall = history.map(|h| h.overall);
     let general = overall.map_or(0.5, |o| general_chance(o.wins, o.games()));
-    let against = being_played(event).and_then(|round| {
+    let held = table.as_ref().map_or(0, |t| t.round);
+    let against = being_played(event, held).and_then(|round| {
         let record = history?.against(round)?;
         Some((record, round_name(round)?.to_owned()))
     });
@@ -82,12 +83,14 @@ pub fn reach_of(
     })
 }
 
-/// The round being played: the last one, when it has no result yet.
-fn being_played(event: &Event) -> Option<&Round> {
+/// The round being played: the last one, when it has no result yet and the table in use, of round `held` (0 for none),
+/// doesn't count it already.
+fn being_played(event: &Event, held: usize) -> Option<&Round> {
     event
         .rounds
         .last()
         .filter(|r| r.kind == Kind::Swiss && r.result().is_none())
+        .filter(|r| usize::try_from(r.round_no).is_ok_and(|no| no > held))
 }
 
 /// The event from its own record, in a field nothing else is known about.
@@ -246,6 +249,20 @@ mod tests {
         let (record, name) = reach.against.expect("a record against them");
         assert_eq!((record.label().as_str(), name.as_str()), ("0-2", "Alex Tester"));
         assert!(reach.ask.chances[0] < reach.ask.chances[1], "{:?}", reach.ask.chances);
+    }
+
+    #[test]
+    fn a_round_the_table_already_counts_is_not_the_one_being_played() {
+        let past = Event {
+            id: 2,
+            ..running(vec![decided(1, GameResult::Loss), decided(2, GameResult::Loss)])
+        };
+        let event = running(vec![tcg_round(1)]);
+        let history = History::of(&[past, event.clone()]);
+        let reach = reach_of(&event, 5, Some((1, &after_one())), Some(&history)).expect("an answer");
+        assert_eq!(reach.ask.race.played, 1, "the table's round");
+        assert_eq!(reach.against, None);
+        assert_eq!(reach.ask.chances.len(), 1, "the next opponent isn't known");
     }
 
     #[test]

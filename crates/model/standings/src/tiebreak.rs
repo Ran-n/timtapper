@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:48:26.376876
-+ Revised: 	2026/12/21 14:20:50.427434
++ Revised: 	2026/12/26 02:25:14.124835
 */
 
 //! The tiebreakers and the order of a standings table: match points, then OMW, then OOMW (checked on two real
@@ -140,6 +140,16 @@ pub fn place(entries: &[Entry], player: usize) -> Option<usize> {
         .filter(|q| compare(&table[*q], &mine).then(q.cmp(&player)) == Ordering::Less)
         .count();
     Some(above + 1)
+}
+
+/// How many players rank above the first entry, and how many tie with it on everything the table orders by.
+pub(crate) fn above_and_tied(entries: &[Entry]) -> (usize, usize) {
+    let table = standings(entries);
+    let Some((mine, others)) = table.split_first() else {
+        return (0, 0);
+    };
+    let count = |wanted: Ordering| others.iter().filter(|o| compare(o, mine) == wanted).count();
+    (count(Ordering::Less), count(Ordering::Equal))
 }
 
 /// `Less` when `a` ranks above `b`.

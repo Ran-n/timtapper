@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.738257
-+ Revised: 	2026/12/25 17:59:59.644233
++ Revised: 	2026/12/26 02:25:14.926951
 */
 
 //! The event's header, edited in place (the Python app's (1.5.0) `ui/event_view.py`'s `_header`, `_standing_fields`,
@@ -19,8 +19,6 @@ use dioxus::prelude::*;
 use timtapper_events::{Event, EventChange, EventField, EventType};
 use timtapper_i18n::{UNRANKED_EVENT_TYPES, event_type_label};
 use timtapper_ui_shared::{Dropdown, IconView, icons, use_appearance, use_saved_text, use_services, verbatim};
-
-pub(crate) use tops::forget_rounds;
 
 use self::{format::Format, own_leader::OwnLeader, standing::Standing, tops::TopsSection};
 use crate::{
@@ -52,7 +50,7 @@ pub fn Header(event: Event, edits: Edits) -> Element {
         if ranked {
             TopsSection { event: event.clone() }
         }
-        Refreshed { refreshed_at: event.refreshed_at.clone() }
+        Refreshed { event_id: event.id, refreshed_at: event.refreshed_at.clone() }
         if event.tcg_plus_event_id.is_some() {
             StandingsSection { event_id: event.id, rounds: event.rounds.len() }
         }

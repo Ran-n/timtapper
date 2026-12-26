@@ -18,6 +18,7 @@ publish.workspace = true
 [dependencies]
 timtapper-events.workspace = true
 timtapper-i18n.workspace = true
+timtapper-standings.workspace = true
 thiserror.workspace = true
 
 [lints]

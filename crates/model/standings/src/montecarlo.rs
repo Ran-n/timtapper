@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:48:25.970374
-+ Revised: 	2026/12/25 17:59:58.214781
++ Revised: 	2026/12/26 02:25:13.933403
 */
 
 //! The likely finish of a record in progress: seeded simulation of the rounds left, with the same pairing rules as
@@ -15,7 +15,7 @@
 use tracing::debug;
 
 use crate::bounds::{Race, check};
-use crate::play::{Field, one_finish};
+use crate::play::{Field, attempt};
 use crate::rng::SplitMix;
 
 /// A player of a standings table, as the simulation starts from it.
@@ -111,14 +111,21 @@ pub struct Simulation {
     rng: SplitMix,
     ranks: Vec<u32>,
     trials: usize,
+    /// The results played, thrown away or not.
+    spent: usize,
+    /// The attempts thrown away since the last that held.
+    misses: usize,
 }
 
 /// The trials of one answer: enough for a chance to settle within about four points.
 pub const TRIALS: usize = 500;
 /// The fewest trials worth showing a chance from.
 const FEWEST_TRIALS: usize = 50;
-/// The most results played for one answer (players × rounds × trials): about half a second on a PC in all.
+/// The most results played for one answer, those of attempts thrown away too: about half a second on a PC in all. A
+/// record hard to draw (the only winless player of an odd field, who must get the bye) throws nearly all of them away.
 const MOST_RESULTS: usize = 5_000_000;
+/// The attempts thrown away in a row before the record is taken for one no draw reaches.
+const MOST_MISSES: usize = 1_000;
 /// The results played between two looks at the screen: about a frame or two on a phone.
 const STEP_RESULTS: usize = 40_000;
 
@@ -137,22 +144,36 @@ impl Simulation {
             rng: SplitMix::new(seed),
             ranks: Vec::with_capacity(trials),
             trials,
+            spent: 0,
+            misses: 0,
         })
     }
 
-    /// Runs a few more trials; whether there are more to run. `None` when the record can't be drawn in the rounds played.
+    /// Plays about `STEP_RESULTS` results more; whether there are more to play. `None` when no draw reaches the record.
     pub fn step(&mut self) -> Option<bool> {
-        let some = (STEP_RESULTS / self.field.results().max(1)).max(1);
-        for _ in 0..some.min(self.trials - self.ranks.len()) {
-            self.ranks.push(one_finish(&self.field, &mut self.rng)?);
+        let until = self.spent + STEP_RESULTS;
+        while self.more() && self.spent < until {
+            if let Some(rank) = attempt(&self.field, &mut self.rng, &mut self.spent) {
+                self.ranks.push(rank);
+                self.misses = 0;
+            } else {
+                self.misses += 1;
+            }
+            if self.misses >= MOST_MISSES {
+                return None;
+            }
         }
-        Some(self.ranks.len() < self.trials)
+        Some(self.more())
     }
 
-    /// The estimate of the trials run so far; `None` before the first.
+    fn more(&self) -> bool {
+        self.ranks.len() < self.trials && self.spent < MOST_RESULTS
+    }
+
+    /// The estimate of the trials run so far; `None` with too few to say a chance from.
     #[must_use]
     pub fn finish(mut self) -> Option<Estimate> {
-        if self.ranks.is_empty() {
+        if self.ranks.len() < FEWEST_TRIALS {
             return None;
         }
         self.ranks.sort_unstable();

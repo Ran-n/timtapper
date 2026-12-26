@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:16.633659
-+ Revised: 	2026/12/25 00:04:27.654749
++ Revised: 	2026/12/26 02:25:14.783870
 */
 
 //! The event's fields: name, type, date, store, players, placement, dropped, leader, and the rounds' kinds.
 
 use timtapper_events::Kind;
-use timtapper_tcg_import::{Games, MapError, Stages, TcgOpponent, map_event};
+use timtapper_tcg_import::{Games, MapError, Outcome, Stages, TcgEvent, TcgOpponent, map_event};
 
 use crate::helpers::{every_leader, finished, no_leader, no_set, own, played, row, running};
 
@@ -162,6 +162,33 @@ fn a_regional_of_ten_swiss_rounds_and_a_cut_has_its_cut_rounds_as_top_cut() {
             .all(|r| r.kind == Kind::TopCut && r.best_of == 3)
     );
     assert!(!mapped.dropped);
+}
+
+#[test]
+fn a_running_events_round_past_its_last_table_is_swiss_up_to_the_rules_number() {
+    // 64 players play 6 Swiss rounds; the standings are of round 3 while round 4 is played
+    let mut event = running(1);
+    event.stages = Stages::SwissThenCut;
+    event.applicants = Some(64);
+    event.standings = Vec::new();
+    event.swiss_rounds = Some(3);
+    event.rounds = (1..=7).map(|n| played(n, Some(true), 1, 0)).collect();
+    let kinds = |event: &TcgEvent| -> Vec<Kind> {
+        let mapped = map_event(event, &no_leader, &no_set).expect("maps").event;
+        mapped.rounds.iter().map(|r| r.kind).collect()
+    };
+    let while_running = kinds(&event);
+    assert!(
+        while_running[..6].iter().all(|k| *k == Kind::Swiss),
+        "{while_running:?}"
+    );
+    assert_eq!(while_running[6], Kind::TopCut, "past the rules' six");
+    event.outcome = Outcome::Finished;
+    assert_eq!(
+        kinds(&event)[3],
+        Kind::TopCut,
+        "over: the standings' round is the Swiss count"
+    );
 }
 
 #[test]

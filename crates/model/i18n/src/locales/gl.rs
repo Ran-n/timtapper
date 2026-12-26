@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/25 17:59:57.666304
++ Revised: 	2026/12/26 02:25:13.787387
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -805,6 +805,7 @@ pub static GL: &[(&str, &str)] = &[
     ("Upcoming", "Próximos"),
     ("Update and restart", "Actualizar e reiniciar"),
     ("Update leaders", "Actualizar líderes"),
+    ("Updated from TCG+", "Actualizado desde TCG+"),
     ("Updated {time}", "Actualizado {time}"),
     ("Updates", "Actualizacións"),
     ("Updating leaders", "Actualizando líderes"),

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/25 16:14:58.638975
-+ Revised: 	2026/12/25 17:59:59.758154
++ Revised: 	2026/12/26 02:25:14.996697
 */
 
 //! The "Tops you can reach" section of an event in progress: a fold, open until you close it, with the Swiss rounds the
@@ -10,12 +10,13 @@
 
 use dioxus::prelude::*;
 use timtapper_events::Event;
-use timtapper_prefs::{EVENT_SWISS_ROUNDS, TOPS_OPEN};
+use timtapper_prefs::TOPS_OPEN;
 use timtapper_standings::MAX_ROUNDS;
 use timtapper_stats::History;
-use timtapper_ui_shared::{Reach, SettingsStore, Stepper, Tops, remember_setting, use_appearance, use_services};
+use timtapper_ui_shared::{
+    Reach, SteppedRounds, Stepper, Tops, remember_setting, step_rounds, stepped_rounds, use_appearance, use_services,
+};
 
-use crate::open_rounds::{kept_open_rounds, open_rounds_key};
 use crate::reach::{in_swiss, played, reach_of, swiss_rounds};
 use crate::standings_read::latest_table;
 
@@ -66,7 +67,9 @@ fn Answer(event: Event) -> Element {
     let id = event.id;
     let settings = services.settings.clone();
     let players = event.players.unwrap_or_default();
-    let mut kept = use_signal(|| settings.get(EVENT_SWISS_ROUNDS));
+    // the setting is read again after each step
+    let mut steps = use_signal(|| 0_u32);
+    let _ = steps();
     let (latest, standings_unread) = match services.read(|store| latest_table(store, id, event.rounds.len())) {
         Ok(latest) => (latest, false),
         Err(error) => {
@@ -75,15 +78,22 @@ fn Answer(event: Event) -> Element {
         }
     };
     let keep = use_callback(move |rounds: usize| {
-        let next = rounds_key(
-            settings.get(EVENT_SWISS_ROUNDS).as_deref(),
-            id,
-            Stepped { players, rounds },
-        );
-        remember_setting(settings.as_ref(), EVENT_SWISS_ROUNDS, &next);
-        kept.set(Some(next));
+        let stepped = SteppedRounds {
+            event: id,
+            players,
+            rounds,
+        };
+        step_rounds(settings.as_ref(), stepped);
+        steps += 1;
     });
-    let rounds = swiss_rounds(&event, kept_rounds(kept.read().as_deref(), id, players));
+    // a table ahead of the results typed counts as rounds played
+    let held = latest
+        .as_ref()
+        .and_then(|(round, _)| usize::try_from(*round).ok())
+        .unwrap_or_default();
+    let least = played(&event).max(held).max(1);
+    let set = stepped_rounds(services.settings.as_ref(), id, players).filter(|n| (1..=MAX_ROUNDS).contains(n));
+    let rounds = swiss_rounds(&event, set).map(|n| n.max(held));
     let table = latest.as_ref().map(|(round, rows)| (*round, rows.as_slice()));
     let reach = rounds
         .and_then(|n| reach_of(&event, n, table, history.read().as_ref()))
@@ -92,8 +102,7 @@ fn Answer(event: Event) -> Element {
             ..reach
         });
     // with no number from the rules the steps start at the rounds played
-    let shown = rounds.unwrap_or_else(|| played(&event).max(1));
-    let least = played(&event).max(1);
+    let shown = rounds.unwrap_or(least);
     let step = |to: usize, can: bool| can.then(|| Callback::new(move |()| keep.call(to)));
     rsx! {
         Stepper {
@@ -113,79 +122,5 @@ fn Answer(event: Event) -> Element {
                 }
             },
         }
-    }
-}
-
-/// The Swiss rounds stepped to on an event, for the players it had then.
-#[derive(Clone, Copy)]
-struct Stepped {
-    players: u32,
-    rounds: usize,
-}
-
-/// The rounds are kept as one number with the players, `players * ROUNDS_BASE + rounds`.
-const ROUNDS_BASE: u32 = 100;
-
-/// The Swiss rounds set on event `id` in `kept` (the open rounds' own format, one number per event) while it had
-/// `players`: with another count the rules' number is right again.
-fn kept_rounds(kept: Option<&str>, id: i64, players: u32) -> Option<usize> {
-    let number = kept_open_rounds(kept, id).first().copied()?;
-    let rounds = usize::try_from(number % ROUNDS_BASE).ok()?;
-    (number / ROUNDS_BASE == players && (1..=MAX_ROUNDS).contains(&rounds)).then_some(rounds)
-}
-
-/// `kept` with event `id` set to `stepped`; a number too big to keep is left out.
-fn rounds_key(kept: Option<&str>, id: i64, stepped: Stepped) -> String {
-    let rounds = u32::try_from(stepped.rounds).ok();
-    let number = rounds.and_then(|rounds| stepped.players.checked_mul(ROUNDS_BASE)?.checked_add(rounds));
-    open_rounds_key(kept, id, &number.into_iter().collect())
-}
-
-/// Forgets the rounds set on a deleted event: the database gives its id out again.
-pub(crate) fn forget_rounds(settings: &dyn SettingsStore, id: i64) {
-    let kept = settings.get(EVENT_SWISS_ROUNDS);
-    if !kept_open_rounds(kept.as_deref(), id).is_empty() {
-        let next = open_rounds_key(kept.as_deref(), id, &std::collections::BTreeSet::new());
-        remember_setting(settings, EVENT_SWISS_ROUNDS, &next);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use timtapper_ui_shared::test_support::Setup;
-
-    use super::{EVENT_SWISS_ROUNDS, SettingsStore as _, Stepped, forget_rounds, kept_rounds, rounds_key};
-
-    fn stepped(players: u32, rounds: usize) -> Stepped {
-        Stepped { players, rounds }
-    }
-
-    #[test]
-    fn the_rounds_set_are_kept_per_event_and_replaced() {
-        let kept = rounds_key(None, 7, stepped(300, 10));
-        let kept = rounds_key(Some(&kept), 8, stepped(16, 4));
-        let kept = rounds_key(Some(&kept), 7, stepped(300, 9));
-        assert_eq!(kept_rounds(Some(&kept), 7, 300), Some(9));
-        assert_eq!(kept_rounds(Some(&kept), 8, 16), Some(4));
-        assert_eq!(kept_rounds(Some(&kept), 9, 16), None);
-        assert_eq!(kept_rounds(Some("7:1699"), 7, 16), None, "more rounds than any event");
-    }
-
-    #[test]
-    fn another_player_count_brings_the_rules_number_back() {
-        let kept = rounds_key(None, 7, stepped(16, 4));
-        assert_eq!(kept_rounds(Some(&kept), 7, 64), None);
-        assert_eq!(rounds_key(None, 7, stepped(u32::MAX, 4)), "", "too big to keep");
-    }
-
-    #[test]
-    fn a_deleted_events_rounds_are_forgotten() {
-        let settings = Setup::new().settings;
-        let kept = rounds_key(Some(&rounds_key(None, 7, stepped(16, 4))), 8, stepped(16, 5));
-        settings.set(EVENT_SWISS_ROUNDS, &kept).expect("kept");
-        forget_rounds(settings.as_ref(), 7);
-        let left = settings.get(EVENT_SWISS_ROUNDS);
-        assert_eq!(kept_rounds(left.as_deref(), 7, 16), None);
-        assert_eq!(kept_rounds(left.as_deref(), 8, 16), Some(5));
     }
 }

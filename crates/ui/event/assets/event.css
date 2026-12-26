@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.444535
-+ Revised: 	2026/12/25 17:59:59.529060
++ Revised: 	2026/12/26 02:25:14.844397
 */
 
 /* The event screen (ui/event_view.py): the header's fields, the round tiles and their editors. */
@@ -55,7 +55,9 @@
 .round-editors > * + * { margin-top: 10px; }
 
 /* gathered from Bandai TCG+: when it was last refreshed, the leader prompt */
-.refreshed { margin: 4px 4px 0; font-size: 13px; overflow-wrap: anywhere; }
+.refreshed-row { display: flex; align-items: center; justify-content: space-between; }
+.refreshed-row > * + * { margin-left: 10px; }
+.refreshed { margin: 0 4px; font-size: 13px; overflow-wrap: anywhere; }
 .leader-to-fill { color: var(--primary); font-weight: 600; }
 /* a round TCG+ gave a name or a table for: the name is the round's title beside the portrait, wrapped at the
    block's width; the leader and the table sit under it. The badges never shrink: the name block takes the room. */

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 13:48:26.376876
-+ Revised: 	2026/12/25 17:59:58.313588
++ Revised: 	2026/12/26 02:25:14.032209
 */
 
 //! One simulated finish of a record in progress: the rounds left are paired by the rules and played by coins, the
@@ -13,7 +13,7 @@ use std::cmp::Ordering;
 
 use crate::montecarlo::{Ask, Seat};
 use crate::rng::SplitMix;
-use crate::tiebreak::{Entry, place, win_rate, win_rate_floored};
+use crate::tiebreak::{Entry, above_and_tied, win_rate, win_rate_floored};
 
 /// The field every trial starts from. Player 0 is the tracked one.
 #[derive(Debug, Clone)]
@@ -74,23 +74,17 @@ impl Field {
     }
 }
 
-/// One simulated finish: the tracked player's rank after the rounds left are played. `None` when no attempt drew a
-/// pairing the rules allow for the tracked player's record within [`TRIES`].
-pub(crate) fn one_finish(field: &Field, rng: &mut SplitMix) -> Option<u32> {
-    (0..TRIES).find_map(|_| try_finish(field, rng))
-}
-
-/// The most draws of a tracked record's order before a trial gives up.
-const TRIES: usize = 1000;
-
-/// The rounds' results of one attempt, with the tracked player's known rounds drawn to its record.
-fn try_finish(field: &Field, rng: &mut SplitMix) -> Option<u32> {
+/// One attempt at a simulated finish: the tracked player's rank once every round is played, with its known rounds drawn
+/// to its record. `None` when the pairing the rules allow can't give that record (its loss falls on the bye, say): the
+/// attempt is thrown away. The results played are added to `spent` either way.
+pub(crate) fn attempt(field: &Field, rng: &mut SplitMix, spent: &mut usize) -> Option<u32> {
     let mut forced: Vec<bool> = (field.start..field.played)
         .map(|round| round - field.start < field.known_wins)
         .collect();
     rng.shuffle(&mut forced);
     let mut book = Book::new(field);
     for round in field.start..field.rounds {
+        *spent += field.seats.len();
         let fixed = forced.get(round - field.start).copied();
         let plan = pair_round(&book.wins(), fixed, rng)?;
         if let Some(bye) = plan.bye {
@@ -110,7 +104,9 @@ fn try_finish(field: &Field, rng: &mut SplitMix) -> Option<u32> {
             }
         }
     }
-    u32::try_from(book.place_of_tracked(field)?).ok()
+    // a full tie is drawn: first of the tied every time would make a small field, full of ties, look too kind
+    let (above, tied) = book.above_and_tied(field);
+    u32::try_from(above + 1 + rng.below(tied + 1)).ok()
 }
 
 /// Every player's results so far, kept as the tiebreakers read them.
@@ -151,21 +147,20 @@ impl Book {
         self.entries[loser].opponents.push(winner);
     }
 
-    /// The tracked player's place once every round is played.
-    fn place_of_tracked(&self, field: &Field) -> Option<usize> {
+    /// The players above the tracked one once every round is played, and those tied with it on every tiebreaker known.
+    fn above_and_tied(&self, field: &Field) -> (usize, usize) {
         if field.start == 0 {
-            return place(&self.entries, 0);
+            return above_and_tied(&self.entries);
         }
         let wins = self.wins();
         let mine = self.omw_since(field, 0);
-        let above = (1..wins.len())
-            .filter(|p| match wins[*p].cmp(&wins[0]) {
-                Ordering::Greater => true,
-                Ordering::Less => false,
-                Ordering::Equal => self.omw_since(field, *p) > mine,
-            })
-            .count();
-        Some(above + 1)
+        let rival = |p: usize| {
+            wins[p]
+                .cmp(&wins[0])
+                .then_with(|| self.omw_since(field, p).total_cmp(&mine))
+        };
+        let count = |wanted: Ordering| (1..wins.len()).filter(|p| rival(*p) == wanted).count();
+        (count(Ordering::Greater), count(Ordering::Equal))
     }
 
     /// The opponents' match-win rate of `player` at the end: for the rounds the table holds, its rate as it should end

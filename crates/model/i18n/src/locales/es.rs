@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/25 17:59:57.577036
++ Revised: 	2026/12/26 02:25:13.708774
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -808,6 +808,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Upcoming", "Próximos"),
     ("Update and restart", "Actualizar y reiniciar"),
     ("Update leaders", "Actualizar líderes"),
+    ("Updated from TCG+", "Actualizado desde TCG+"),
     ("Updated {time}", "Actualizado {time}"),
     ("Updates", "Actualizaciones"),
     ("Updating leaders", "Actualizando líderes"),

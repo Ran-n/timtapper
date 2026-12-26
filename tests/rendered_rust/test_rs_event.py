@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.888813
-Revised: 2026/12/25 18:00:04.407346
+Revised: 2026/12/26 02:25:16.361859
 
 The event screen, tapped and typed as a person does (posted input), checked on screen and in the database: the
 cases of the Python app's tests/rendered/test_rendered_event.py and tests/ui/test_event_view.py. The demo's newest
@@ -10,6 +10,7 @@ event is "Store championship": five Swiss best of 1 rounds, the fifth with nothi
 """
 
 import pytest
+from playwright.sync_api import expect
 
 from rs_checks import choose
 
@@ -500,3 +501,20 @@ def test_the_set_shows_its_stage_after_a_structure_deck(shown):
     shown.settle()
     assert shown.event(newest)["set"] == "OP18"
     assert "OP18.1" in shown.page.locator("[data-testid=set]").inner_text()
+
+
+def test_a_deleted_events_swiss_rounds_never_reach_the_next_event(shown):
+    """The database gives a deleted event's id out again, and its Swiss rounds were kept under that id."""
+    newest = shown.show("/event/{newest}")
+    type_into(shown, "placement", "")
+    rounds = shown.page.locator("[data-testid=swiss-rounds-value]")
+    shown.tap("swiss-rounds-more")
+    expect(rounds).to_have_text("6")
+    shown.tap("event-menu")
+    shown.tap("delete-event")
+    shown.tap("confirm-yes")
+    shown.wait_state(lambda s: s["screen"] == "/events")
+    shown.tap("new-event")
+    shown.wait_state(lambda s: s["screen"] == f"/event/{newest}")  # the same id, or this proves nothing
+    type_into(shown, "players", "32")
+    expect(rounds).to_have_text("5")

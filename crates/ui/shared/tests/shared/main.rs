@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.545283
-+ Revised: 	2026/12/23 00:18:02.613955
++ Revised: 	2026/12/26 02:25:15.715411
 */
 
 //! The themes and the shared components: every palette is complete and readable, colours blend as Python's did, and
@@ -11,6 +11,7 @@
 mod card;
 mod dropdown;
 mod errors;
+mod event_rounds;
 mod filters;
 mod letters;
 mod notices;

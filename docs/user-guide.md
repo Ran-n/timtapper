@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/25 18:00:03.827209
++ Revised: 	2026/12/26 02:25:16.256735
 -->
 
 # User guide
@@ -141,7 +141,8 @@ A question the app can't answer (follow-up questions, an unknown kind) opens the
   event of that day may be it, Timtapper doesn't import it but says "Your TCG+ event today may already be here: merge?"
   (answer it under Events › "From TCG+"). Keep Timtapper open during an event: on Android, the checks and notices stop
   while the app is in the background, and start again when you open it.
-- **Refresh:** a running event (its day is today) offers Refresh. Every running event of today is refreshed every three
+- **Refresh:** every imported event has a Refresh button, on its own page beside "Last updated from TCG+" and in the
+  list. It reads the event again and keeps what you changed. Every running event of today is refreshed every three
   minutes, whatever screen is open, and Timtapper says in a notice when a round is paired and when the event has ended;
   the event screen shows "Following live" while it is followed. With live notices on (Settings › Bandai TCG+), the same news also comes as a system notification when you're in
   another app (never twice while you're looking at Timtapper): a Windows toast, or an Android notification (tap it to
@@ -240,7 +241,7 @@ Swiss rounds and top cut by registered players (Bandai Tournament Rules Manual, 
 | 513–1024 | 10 | 32 |
 | 1025–2048 | 11 | 32 |
 
-The field size, rounds, cut, target and record are remembered; a value that isn't usable is refused with a message
+The field size, rounds and record are remembered; a value that isn't usable is refused with a message
 (an empty field clears it).
 
 ## Share images
@@ -370,7 +371,7 @@ your home folder, so your account name isn't in it. Set `LOG_LEVEL=debug` before
 | Windows says it "protected your PC" | Timtapper is not code-signed for Windows: choose **More info › Run anyway**. |
 | On Android, Timtapper stays on its start screen after you swiped it away and opened it again at once | You have 2.7.0 or older; later versions fix this. Swipe it away once more, wait about two seconds and open it. Your data is safe. |
 | **From TCG+** loads slowly on every visit, **Import** seems to do nothing, or dice you enter on a best-of-three stop its later results | You have 2.6.0; 2.7.0 fixed these. Update in **Settings › Updates**. |
-| An imported event's standings show no names, or it has no set | Fixed in 2.7.0: update. The set is filled in when the app opens, the names at the event's next refresh. |
+| An imported event's standings show no names, or it has no set | Fixed in 2.7.0: update. The set is filled in when the app opens; press Refresh on the event for the names. A single "Hidden player" is someone whose name TCG+ hides. |
 | You imported an event you had already added by hand, and now it's there twice | Open the imported event's ⋮ menu and pick **Merge with an event I added by hand…** (see [Bandai TCG+](#bandai-tcg)). |
 
 **Collecting a log for a report:** the Windows and Android apps keep a log a day for the last week (see

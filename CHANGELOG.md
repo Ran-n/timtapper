@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/25 18:05:40.135872
++ Revised: 	2026/12/26 02:25:13.632933
 -->
 
 # Changelog
@@ -11,6 +11,20 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Changed
+
+- Events from Bandai TCG+: **Refresh** on the event's own page, and on every imported event of the TCG+ list, not only on the event's day. It reads the event again and keeps what you changed.
+
+### Fixed
+
+- Standings of events imported before 2.7.0 said "Hidden player" for everyone, and a past event had no way to read the names. Refresh it once and they are there.
+- The Simulator and the event page no longer hang on a record that is rare in a big field with an odd number of players (0-8 of 257).
+- Chances in small events were a little too high: a player tied with you on every tiebreaker always counted as below you.
+- A running TCG+ event with a top cut keeps its tops when a round starts before the standings catch up: that round was taken for a top-cut one.
+- The chance of the round being played no longer counts your record against someone whose round the standings already hold.
+- The Swiss rounds you set on an event follow it when you merge it, and a restored backup starts without them.
+- Screen readers say the new number when you step a count.
 
 ## [2.9.0] - 2026-12-25
 
@@ -187,8 +201,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
-- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
-- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -203,8 +215,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
-- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
-- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -232,8 +242,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
-- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
-- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -311,8 +319,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
-- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
-- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -327,8 +333,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
-- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
-- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -352,8 +356,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
-- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
-- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -377,8 +379,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
-- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
-- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -388,8 +388,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
-- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
-- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -434,8 +432,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
-- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
-- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -456,8 +452,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
-- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
-- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -491,8 +485,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
-- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
-- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -521,8 +513,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
-- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
-- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -543,8 +533,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
-- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
-- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -600,8 +588,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
-- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
-- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -623,8 +609,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
-- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
-- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -656,8 +640,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
-- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
-- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -682,8 +664,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
-- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
-- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -699,8 +679,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
-- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
-- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 
@@ -723,8 +701,6 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 
-- The simulator answers for a record: the exact best and worst finish still possible (every result the Swiss pairing rules allow), the likely finish from 300 seeded simulations, a target rank (the cut or a prize threshold) with its status and the record needed from here, and the top cut's path. Rounds, top cut and target are editable; blank follows the Bandai table
-- A new `timtapper-standings` model crate: the OMW and OOMW tiebreakers and their order, the rules' Swiss and top-cut table, the exact bounds (checked against brute force for fields of up to 8 players), and the seeded simulation
 
 ### Fixed
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.784322
-+ Revised: 	2026/12/25 18:00:00.957316
++ Revised: 	2026/12/26 02:25:15.465697
 */
 
 //! What every screen shares, as the Python app's (1.5.0) `ui/theme.py` and the Python app's (1.5.0) `ui/widgets.py`:
@@ -19,6 +19,7 @@ mod delivery;
 mod draft;
 mod dropdown;
 mod errors;
+mod event_rounds;
 mod facts;
 mod filters;
 mod fonts;
@@ -60,6 +61,7 @@ pub use errors::{
     FailureOnce, join_sentences, open_error_sentence, open_failed_sentence, read_error_sentence, refusal_reason,
     store_error_sentence,
 };
+pub use event_rounds::{SteppedRounds, forget_all_rounds, forget_rounds, move_rounds, step_rounds, stepped_rounds};
 pub use facts::{AppFacts, Build, use_app_facts};
 pub use filters::{
     FilterDropdowns, FilterScope, event_stage, events_shown, narrowed_events, pill_class, remember_filters,

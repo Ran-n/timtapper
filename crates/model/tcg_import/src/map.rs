@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:01:11.978633
-+ Revised: 	2026/12/25 00:04:27.593179
++ Revised: 	2026/12/26 02:25:14.437891
 */
 
 //! The event: its name, type, date, store, players, placement, whether the player dropped, and the leader, mapped
@@ -64,7 +64,7 @@ fn date_of(start: Option<&str>) -> Result<String, MapError> {
 }
 
 /// How many players entered: the standings' rows, else the applicants TCG+ counts; `None` when neither is a count.
-fn players_of(input: &TcgEvent) -> Option<u32> {
+pub(crate) fn players_of(input: &TcgEvent) -> Option<u32> {
     let rows = u32::try_from(input.standings.len()).ok().filter(|n| *n > 0);
     rows.or(input.applicants).filter(|n| is_count(*n))
 }
