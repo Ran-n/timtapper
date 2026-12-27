@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/27 06:08:12.352877
++ Revised: 	2026/12/27 08:51:20.674064
 -->
 
 # Development guide
@@ -1571,6 +1571,8 @@ checks it.
   before a bundle with it is uploaded. `tests/rendered_rust/test_rs_out_of_sight.py` opens other apps in the middle of
   an import and turns the screen off during an event, and reads only the fake's calls and the system's lists. A
   developer tools session has to let go of the app first (`detach`).
+  Opening the app with a bare `am start -n …/dev.dioxus.main.MainActivity` during a run restarts its process, and every
+  later test fails on a closed page: another session did that on the shared emulator on 2026-12-27.
 - **Sign-in** (`AppTcgPlus::sign_in`): the session's `sign_in` with the window's title and `SignInError::text` for the
   failure; the token is kept in the vault, then `Reconnect`, then the account is read and cached (`tcg_plus_name`,
   `tcg_plus_member`) so it shows offline.

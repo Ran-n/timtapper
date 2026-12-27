@@ -224,7 +224,7 @@ assumption above is confirmed or fixed.
   when the user plays one. A release keeps its log in its private folder, out of adb's reach, and `logcat` holds hours at
   most, so connect the phone that ran the event the same day. The backup can't be saved to the phone's storage from the
   share menu (it offers only people, mail and cloud apps): read the event off the app's screens with `uiautomator dump`.
-- Set up on 2026-12-26: the released 2.9.1 (arm64-v8a) is installed on the test phone that stays plugged into the PC, for
+- Set up on 2026-12-26, updated to 2.10.0 on 2026-12-27: the released app (arm64-v8a) is installed on the test phone that stays plugged into the PC, for
   the user to sign in to TCG+ there and say when the next event starts. It is a real, signed-in copy: never uninstall,
   clear or replace it with a test build.
 - How to follow it: within the hour before round 1, open Timtapper, so it finds the event and starts its service; after that it goes
