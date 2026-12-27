@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/26 02:25:16.171789
++ Revised: 	2026/12/26 21:13:22.956208
 -->
 
 # Development guide
@@ -684,6 +684,8 @@ cargo run -q --release -p timtapper-sign -- verify $(ls dist/timtapper-X.Y.Z-* d
 gh release edit vX.Y.Z --draft=false --latest
 # 6. GitLab, from the same files: 24, each of the eight with its .b3 and .minisig
 uv run python packaging/release_notes.py vX.Y.Z dist/notes.md
+#    Read its exit code, never through `| tail`: for 2.9.1 it failed with only a blank last line to show. Then check that
+#    the release holds all 24 files
 (cd dist && glab release create vX.Y.Z --name "Timtapper X.Y.Z" --notes-file notes.md timtapper-X.Y.Z-* timtapper-X.Y.Z.aab*)
 # 7. the site, on its Pages hosts
 uv run python packaging/web/publish.py X.Y.Z
@@ -823,6 +825,10 @@ the button's and its icon's boxes). Web: the repeat-visit test's server listened
 worker's install opens a burst of connections; the overflow waits for SYN retries, the likely reason one install took
 over 30 s on the runner (not reproduced locally). The test server now listens with 128 and waits on the worker's state
 (`controlled`, 120 s), naming the worker's states on failure.
+
+`test_a_backup_goes_out_and_comes_back_in` failed once on Android on 2026-12-26: the system's file picker never handed the
+file over. It passed five times out of five when repeated, so it was taken for a one-off and its cause isn't known; if it
+comes back, look at the picker first.
 
 The leader picker opens with its search focused, so on Android the keyboard is up and the first back closes only the
 keyboard; the second closes the sheet (as in every Android app). Android calls the
@@ -986,7 +992,10 @@ the rest: Playwright's headless shell ignores a proxy script and connects direct
 timeout waiting for the Python site is usually Tor being slow, so run it again. The start time, Android upgrade,
 styled exe and web release tests read the current version's files in `dist/` and `target/web-site`, so after a bump
 they fail until those are built (Android and the site here, Windows by the tag's CI): run them before the draft
-release is published. Before a version bump every group above passes; `uv run ruff format --check . && uv run ruff check .` keeps the scripts
+release is published. To test the attested web build, unzip CI's web zip into `target/web-site` before `-m rust_web`.
+`test_release_styled.py::test_every_file_dx_built_is_inside_the_exe` compares the exe with this PC's `target/dx` folder,
+so with CI's exe and an older local build it fails for no fault of the exe: compare the exe's index (`read_index`) with
+the web zip's assets instead (the same 170 files in 2.9.1). Before a version bump every group above passes; `uv run ruff format --check . && uv run ruff check .` keeps the scripts
 tidy and holds them to the same limits as the Rust code (`clippy.toml`): complexity 10, four arguments, 25
 statements, three nested blocks (`[tool.ruff.lint]` in `pyproject.toml`; tests may take more fixtures).
 
@@ -1170,7 +1179,16 @@ a migrated one are the same (`crates/platform/storage/tests/schema/upgrade.rs`).
   comes from. A table's opponents' win rates are settled first (`Field::settled`): those opponents still play the rounds
   left, and as they stand after round 1 every winner would keep the 33 % floor for good. The bounds count every player
   in every round, so the page says they hold as long as nobody drops. The Swiss rounds stepped to on an event are kept
-  with its player count (`EVENT_SWISS_ROUNDS`): another count brings the rules' number back.
+  with its player count (`EVENT_SWISS_ROUNDS`): another count brings the rules' number back. They are keyed by the event's
+  id (`crates/ui/shared/src/event_rounds.rs`), so a merge moves them, and deleting the event or restoring a backup
+  forgets them: a restored event could otherwise get another one's rounds.
+  - An attempt that can't hold the record is thrown away, and its results count in the budget too. Without that, a record
+    only one draw in many reaches froze the page: 0-8 of 257 players (the winless player of an odd field must get the
+    bye) took 2.3 s, now 0.34 s.
+  - Players tied on every tiebreaker are placed at random; counting them all below the player made small events' chances
+    too high.
+  - While a TCG+ event with a cut runs, its standings can be a round behind the one being played, so a round within the
+    rules' number for the players still counts as Swiss (`swiss_rounds_of`, `crates/model/tcg_import/src/rounds.rs`).
 - **Name suggestions** (`timtapper_stats::name_suggestions`, the round editor's "Opponent's name" list): the stored names
   (`EventStore::opponent_names`: name, member number, round count, byes out) grouped by the same `opponent_key`, the most
   played spelling shown, the most played person first, filtered by the typed text folded like `fold_name`, at most 8. The

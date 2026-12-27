@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:39:20.184435
-+ Revised: 	2026/12/23 01:41:25.131967
++ Revised: 	2026/12/26 21:13:16.720081
 -->
 
 # Design decisions
@@ -67,6 +67,10 @@ its own TODO item. These are the decisions it needed:
   exempted it on 2026-12-02.
 - **No hidden mode.** The tray, close-to-tray and start-at-logon rule is for desktop apps with background work.
   timtapper does nothing while closed; the daily leader check runs while it is open.
+- **Open: the leader check goes direct.** The rule asks apps that fetch third-party data to default to a proxy route.
+  The installed app's daily check and "Update leaders" ask optcgapi.com, Limitless TCG and GitHub from the player's own
+  address; only the developers' tool (`timtapper-leaders`) requires a proxy. The user was asked in December 2026
+  whether to keep this and hasn't answered, so it stays as it is.
 - **The updater runs on Windows and Android.** On Android a verified APK goes to the system installer; the web
   version updates through its service worker. Decided by the user on 2026-12-02.
 - **The Windows data folder moves to `%APPDATA%\Breren\timtapper`.** Flet left Flutter's template vendor "Your
