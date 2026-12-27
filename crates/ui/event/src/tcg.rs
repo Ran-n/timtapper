@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:20:00.000000
-+ Revised: 	2026/12/26 02:25:15.251672
++ Revised: 	2026/12/27 06:08:10.761809
 */
 
 //! Where an event's or round's data came from: Bandai TCG+ (tagged "TCG+") or the person (no tag), and how long ago a
@@ -15,7 +15,6 @@ use timtapper_clock::{now_unix, unix_of_utc_stamp};
 use timtapper_events::{Event, EventField, Round, RoundField, Source};
 use timtapper_i18n::{Translate, fill};
 use timtapper_ui_shared::use_appearance;
-use timtapper_ui_tcg_plus::RefreshEvent;
 
 /// Whose a piece of data is: gathered from TCG+ (and not changed since), or the person's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -106,20 +105,17 @@ pub fn updated_text(tr: Translate<'_>, ago: Ago) -> String {
     fill(&tr("Last updated from TCG+ {when}"), &[("when", &when)])
 }
 
-/// When a linked event was last gathered from TCG+, with a button that gathers it again; nothing when the stamp is
-/// missing or unreadable.
+/// When a linked event was last gathered from TCG+ (the app gathers it again by itself); nothing when the stamp is missing
+/// or unreadable.
 #[component]
-pub fn Refreshed(event_id: i64, refreshed_at: Option<String>) -> Element {
+pub fn Refreshed(refreshed_at: Option<String>) -> Element {
     let appearance = use_appearance();
     let Some(then) = refreshed_at.as_deref().and_then(unix_of_utc_stamp) else {
         return rsx! {};
     };
     let text = appearance.with_tr(|t| updated_text(t, ago(now_unix(), then)));
     rsx! {
-        div { class: "refreshed-row",
-            p { class: "text muted refreshed", "data-testid": "refreshed", "{text}" }
-            RefreshEvent { event_id }
-        }
+        p { class: "text muted refreshed", "data-testid": "refreshed", "{text}" }
     }
 }
 

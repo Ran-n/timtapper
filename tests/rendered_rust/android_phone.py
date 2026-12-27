@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/10/13 23:47:06.054826
-Revised: 2026/12/24 20:26:21.575626
+Revised: 2026/12/27 06:08:13.012220
 
 Drive an Android phone, normally the test emulator, through adb (the Android SDK's platform-tools): boot it when none is
 running, install and start apps, and put back what the run changed. The screen (what apps draw, the system bars and the
@@ -157,6 +157,20 @@ class Phone(ScreenMixin, TouchMixin):
             self.shell("input", "keyevent", "KEYCODE_ENTER")
             time.sleep(3)
         _log.info("phone unlocked")
+
+    def wake(self) -> None:
+        """Turns the screen on and opens the lock it left when it went off (`unlock` is for the one after a boot, which
+        reads as open from then on). One that stayed locked left the next test waiting for a page that draws nothing."""
+        for _ in range(4):
+            self.shell("input", "keyevent", "KEYCODE_WAKEUP")
+            self.shell("wm", "dismiss-keyguard")
+            time.sleep(1)  # the PIN pad comes up
+            if "deviceLocked=1" not in self.shell("dumpsys", "trust"):
+                return
+            self.shell("input", "text", PIN)
+            self.shell("input", "keyevent", "KEYCODE_ENTER")
+            time.sleep(3)
+        raise PhoneError("the screen stayed locked after entering the PIN (TIMTAPPER_PHONE_PIN)")
 
     def _wait_booted(self) -> None:
         """Waits until a running emulator has finished booting (`sys.boot_completed`), up to BOOT_TIMEOUT. An emulator

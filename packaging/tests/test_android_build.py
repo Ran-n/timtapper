@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:25.587195
-Revised: 2026/12/24 18:20:38.484970
+Revised: 2026/12/27 06:08:12.932539
 
 packaging/android/build.py, activity.py and launcher_icon.py: version codes, file names, checksums, the manifest's
 FileProvider and the launcher icon, without building anything.
@@ -153,6 +153,14 @@ WRY_ACTIVITY = """abstract class WryActivity : AppCompatActivity() {
 """
 
 
+# wry's web view, its first lines
+WRY_WEB_VIEW = """@SuppressLint("RestrictedApi")
+class RustWebView(context: Context, val initScripts: Array<String>, val id: String): WebView(context) {
+    val isDocumentStartScriptEnabled: Boolean
+}
+"""
+
+
 DX_APP_BUILD = """android {
     namespace="com.breren.timtapper"
     compileSdk = 34
@@ -176,6 +184,7 @@ def gradle_project(root: Path) -> Path:
     (root / activity.GENERATED).parent.mkdir(parents=True)
     (root / activity.GENERATED).write_text("dx's activity")
     (root / activity.WRY_ACTIVITY).write_text(WRY_ACTIVITY)
+    (root / activity.WRY_WEB_VIEW).write_text(WRY_WEB_VIEW)
     (root / activity.MANIFEST).write_text(MANIFEST)
     (root / sdk_level.APP_BUILD).write_text(DX_APP_BUILD)
     (root / sdk_level.ROOT_BUILD).write_text(DX_ROOT_BUILD)
@@ -274,6 +283,25 @@ def test_a_changed_wry_activity_is_refused(tmp_path, line):
 
 
 @pytest.mark.regression
+@pytest.mark.regression
+def test_the_web_view_is_built_on_the_one_that_stays_awake(tmp_path):
+    """Chromium froze a page five minutes out of sight, and an event followed live stood still with it."""
+    project = gradle_project(tmp_path)
+    activity.install_activity(project)
+    activity.install_activity(project)
+    view = (project / activity.WRY_WEB_VIEW).read_text()
+    assert view.count("val id: String): AwakeWebView(context) {") == 1 and "): WebView(" not in view
+    source = MAIN_ACTIVITY.read_text(encoding="utf-8")
+    assert "keepAwake(true)" in source and "keepAwake(false)" in source
+
+
+def test_a_changed_wry_web_view_is_refused(tmp_path):
+    project = gradle_project(tmp_path)
+    (project / activity.WRY_WEB_VIEW).write_text("class RustWebView")
+    with pytest.raises(SystemExit, match="wry changed its web view"):
+        activity.install_activity(project)
+
+
 def test_a_used_process_hands_over_to_an_activity_in_a_process_of_its_own(tmp_path):
     project = gradle_project(tmp_path)
     activity.install_activity(project)
@@ -375,6 +403,23 @@ def test_the_notification_permission_goes_in_once_even_after_the_provider(tmp_pa
     assert manifest.count("android.permission.POST_NOTIFICATIONS") == 1
     assert manifest.index("POST_NOTIFICATIONS") < manifest.index("<application")
     assert (project / activity.GENERATED).parent.joinpath("LiveNotifier.kt").exists()
+
+
+def test_the_service_that_keeps_the_app_running_goes_in_once_with_its_permissions(tmp_path):
+    """Android 14 and later end an app whose foreground service has no type or lacks that type's permission."""
+    project = gradle_project(tmp_path)
+    activity.install_activity(project)
+    activity.install_activity(project)
+    manifest = (project / activity.MANIFEST).read_text()
+    for name in ("FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "WAKE_LOCK"):
+        assert manifest.count(f'"android.permission.{name}"') == 1
+    assert manifest.count('android:name="dev.dioxus.main.KeepRunning"') == 1
+    assert 'android:foregroundServiceType="dataSync"' in manifest
+    service = (project / activity.GENERATED).with_name("KeepRunning.kt")
+    assert service.exists()
+    activity.clear_the_way(project)  # before the next dx build, which couldn't compile it
+    activity.clear_the_way(project)
+    assert not service.exists()
 
 
 def test_an_update_is_installed_through_a_package_installer_session():

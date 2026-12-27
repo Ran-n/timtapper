@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.331749
-+ Revised: 	2026/12/23 15:00:25.859537
++ Revised: 	2026/12/27 06:08:11.556281
 */
 
 //! The event screen's live mark: while the event is followed (the root's follower checks it, see `follow.rs`), the
 //! screen shows "Following live". The screen never checks by itself: opening it only wakes the root's follower (`Wake`),
-//! which then checks its events again (at least `MIN_WAIT` apart), so there is never a second check at the same time.
+//! which then checks its events again (at least `MIN_WAIT` apart), or reads the opened one again when its last read is a
+//! day old, so there is never a second check at the same time.
 
 use std::time::Duration;
 
@@ -28,7 +29,7 @@ pub fn LiveWatch(id: i64) -> Element {
     // the screen opened: the follower checks its events now, not when its wait ends (up to `LIVE_EVERY`)
     use_hook(|| {
         if let Some(Wake(follower)) = try_consume_context::<Wake>() {
-            follower.send(());
+            follower.send(id);
         }
     });
     let appearance = use_appearance();

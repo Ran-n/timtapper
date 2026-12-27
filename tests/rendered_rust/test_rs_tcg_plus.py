@@ -2,12 +2,12 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:10:00.000000
-Revised: 2026/12/26 02:25:16.434527
+Revised: 2026/12/27 06:08:13.425784
 
 Bandai TCG+ as rendered (TODO 46), against a local fake of TCG+ (fake_tcg_plus.py), never the real site: the From
 TCG+ list (imported or not, the kept list offline), one event imported with its TCG+ tags, rounds and standings, a run
-stopped by a block and resumed, and a user's edit that drops its tag and survives a refresh. The account and the
-sign-out are in test_rs_tcg_plus_account.py; the live notices in test_rs_tcg_plus_live.py.
+stopped by a block and resumed, and a user's edit that drops its tag and survives the event's next reading. The account
+and the sign-out are in test_rs_tcg_plus_account.py; the live notices in test_rs_tcg_plus_live.py.
 """
 
 import pytest
@@ -16,11 +16,14 @@ from playwright.sync_api import expect
 from tcg_plus_support import (
     BLOCKED,
     PLAYED,
+    RESULTS,
     TITLES,
     check,
     check_on_a_fixed_day,
     import_row,
+    open_event,
     open_list,
+    reopen,
     row_for,
     sign_in,
     stored_id,
@@ -67,14 +70,16 @@ def test_a_tap_on_a_round_shows_its_standings_at_once(tcg, fake):
     earlier["success"]["event"]["round_no"] = 3
     fake.answer_with(path, earlier)
     fake.start_on(PLAYED, f"{tcg.today()} 10:00:00")
+    fake.hold(RESULTS.format(PLAYED))  # still running: it is read again every few minutes, and when it is opened
     tcg.show("/settings")
     sign_in(tcg)
     open_list(tcg)
     import_row(tcg, PLAYED)
     del fake.overrides[path]
     read = fake.calls.count(path)
-    row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-refresh]").click()
-    wait_for_count(lambda: fake.calls.count(path), read + 1)
+    open_event(tcg)
+    wait_for_count(lambda: fake.calls.count(path), read + 1, timeout=20)
+    open_list(tcg)
     row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-open]").click()
     tcg.wait_state(lambda s: s["screen"].startswith("/event/"))
     tcg.page.locator("[data-testid=standings-toggle]").click()
@@ -87,8 +92,9 @@ def test_a_tap_on_a_round_shows_its_standings_at_once(tcg, fake):
     expect(third).to_have_attribute("aria-current", "true")
 
 
-def test_a_past_event_imported_with_no_names_gets_them_from_its_refresh(tcg, fake):
-    """What an import before 2.7.0 left: every row of the standings nameless, on an event whose day is long gone."""
+def test_a_past_event_imported_with_no_names_gets_them_by_itself(tcg, fake):
+    """What an import before 2.7.0 left: every row of the standings nameless. Nothing is tapped: the next start reads
+    the event again."""
     path = f"/api/user/event/{PLAYED}/standing"
     nameless = default_answer(path, {})
     for row in nameless["success"]["event"]["rankings"]:
@@ -104,10 +110,16 @@ def test_a_past_event_imported_with_no_names_gets_them_from_its_refresh(tcg, fak
     tcg.page.locator("[data-testid=standings-toggle]").click()
     table = tcg.page.locator("[data-testid=standings-table]")
     expect(table).to_contain_text("Hidden player")
+    assert not tcg.page.locator("[data-testid=tcg-plus-refresh]").count()
     del fake.overrides[path]
-    tcg.tap("tcg-plus-refresh")
-    expect(table).to_contain_text("Player A")
-    expect(tcg.page.locator("body")).to_contain_text("Updated from TCG+")
+    event_id = stored_id(tcg)
+    tcg.call("forget_reading_since")
+    tcg.restart()
+    tcg.go(f"/event/{event_id}")
+    table = tcg.page.locator("[data-testid=standings-table]")  # the restart gave the app a new page
+    if not table.count():
+        tcg.page.locator("[data-testid=standings-toggle]").click()
+    expect(table).to_contain_text("Player A", timeout=30_000)
 
 
 def test_a_single_import_keeps_the_list_and_makes_no_second_listing(tcg, fake, tmp_path):
@@ -128,6 +140,7 @@ def test_import_all_stops_at_a_block_and_resume_finishes(tcg, fake, tmp_path):
     open_list(tcg)
     # the block goes on once the listing is read: its own reads of the event must not take the block
     tcg.page.wait_for_function("() => document.querySelectorAll('[data-testid=tcg-plus-row]').length === 3")
+    tcg.page.wait_for_function("() => !/Updating…|Loading your events/.test(document.body.innerText)")
     fake.block(f"/api/user/event/{BLOCKED}", times=1)
     tcg.tap("tcg-plus-import-all")
     tcg.page.wait_for_selector("[data-testid=tcg-plus-resume]")
@@ -146,11 +159,11 @@ def test_import_all_stops_at_a_block_and_resume_finishes(tcg, fake, tmp_path):
     check(tcg, "tcg-plus-finished-dark", tmp_path)
 
 
-def test_a_users_edit_drops_its_tag_and_survives_a_refresh(tcg, fake, tmp_path):
+def test_a_users_edit_drops_its_tag_and_survives_the_next_reading(tcg, fake, tmp_path):
     tcg.show("/settings")
     sign_in(tcg)
-    # Refresh is offered on an event that starts today only
     fake.start_on(PLAYED, f"{tcg.today()} 10:00:00")
+    fake.hold(RESULTS.format(PLAYED))
     open_list(tcg)
     import_row(tcg, PLAYED)
     row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-open]").click()
@@ -163,11 +176,10 @@ def test_a_users_edit_drops_its_tag_and_survives_a_refresh(tcg, fake, tmp_path):
     tcg.settle()
     # the edit is stored and drawn a moment later (the platform answers it on its own schedule)
     expect(tcg.page.locator("[data-testid=tcg-tag]")).to_have_count(tags - 1)
-    open_list(tcg)
     read = fake.calls.count(f"/api/user/event/{PLAYED}")
-    row_for(tcg, PLAYED).locator("[data-testid=tcg-plus-refresh]").click()
-    # the refresh reads that event alone, never the list: the picture is taken once it has
-    wait_for_count(lambda: fake.calls.count(f"/api/user/event/{PLAYED}"), read + 1)
+    reopen(tcg, event_id)
+    wait_for_count(lambda: fake.calls.count(f"/api/user/event/{PLAYED}"), read + 1, timeout=20)
+    open_list(tcg)
     tcg.page.wait_for_function("() => document.querySelectorAll('[data-testid=tcg-plus-row]').length === 3")
     tcg.page.wait_for_function("() => !document.body.innerText.includes('Loading your events')")
     tcg.settle()

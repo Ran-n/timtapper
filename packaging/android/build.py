@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/06 01:30:05.296947
-Revised: 2026/12/24 10:49:10.444177
+Revised: 2026/12/27 06:08:12.857230
 
 Build every Android release artifact in one command: an APK per ABI, the universal APK and the AAB, each signed
 with the upload key, scanned for build-machine paths, and given a BLAKE3 checksum and a release signature.
@@ -41,7 +41,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import release_env  # packaging/, found through the path above
 import webview_floor
-from activity import MANIFEST, PERMISSION, allow_installs, forbid_installs, install_activity
+from activity import MANIFEST, PERMISSION, allow_installs, clear_the_way, forbid_installs, install_activity
 from release_files import finish
 from signing import UploadKey, newest_ndk, sdk, sign_apk, sign_bundle
 
@@ -144,6 +144,7 @@ def build_libraries(env: dict[str, str]) -> None:
     beside the last's, so old stylesheets and fonts would ship too."""
     shutil.rmtree(STAGE, ignore_errors=True)
     shutil.rmtree(ASSETS, ignore_errors=True)
+    clear_the_way(GRADLE_PROJECT)
     for abi, triple in TRIPLES.items():
         command = ["dx", "build", "--platform", "android", "--release", "--target", triple]
         _log.info("+ %s", " ".join(command))

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:07:09.566500
-+ Revised: 	2026/12/23 07:48:05.954165
++ Revised: 	2026/12/27 06:08:10.272583
 */
 
 //! The importer's core: one event's import or refresh with its standings, and the types the run and the listing share.
@@ -234,13 +234,17 @@ impl<V: TokenVault, Q: Queue> Importer<V, Q> {
     /// Refreshes the TCG+ event stored as `event_id`.
     ///
     /// # Errors
-    /// [`ImportError`] as for [`Importer::import_one`]; a manual event is refused (it has no TCG+ event to refresh).
+    /// [`ImportError`] as for [`Importer::import_one`]; a manual event is refused (it has no TCG+ event to refresh), and so is
+    /// one deleted while it was being read.
     pub async fn refresh<S: Shared>(&mut self, store: &S, event_id: i64) -> Result<Imported, ImportError> {
         let stored = store.with(|s| s.event(event_id))?;
         let id = stored
             .tcg_plus_event_id
             .ok_or(StoreError::Refused(Refusal::NotFromTcgPlus(event_id)))?;
-        self.import_one(store, id).await
+        let pending = self.gather_pending(id).await?;
+        // deleted while it was being read: a refresh never brings an event back
+        store.with(|s| s.event(event_id))?;
+        store_pending(store, &pending).await
     }
 
     /// Puts in a client for a new sign-in, after a stop at an expired one: the token it was made with is the one to use.

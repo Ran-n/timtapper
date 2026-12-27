@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.429634
-+ Revised: 	2026/12/25 00:04:31.372448
++ Revised: 	2026/12/27 06:08:11.629514
 */
 
 //! What the TCG+ screens ask of the app: the sign-in, the listing, the import run and the live refresh. The app does
@@ -15,6 +15,7 @@ use timtapper_i18n::Lang;
 use timtapper_tcg_import::{EntryAnswer, EntryForm, FormAnswer, ImportReason, WithdrawAnswer};
 use timtapper_ui_shared::LocalFuture;
 
+use crate::keep_running::WorkNote;
 use crate::upcoming::UpcomingView;
 
 /// The player's TCG+ account as shown: the name and member number (kept on the device for offline use).
@@ -37,6 +38,8 @@ pub struct TcgRow {
     pub store: Option<String>,
     /// The day it starts (`YYYY-MM-DD`), when given.
     pub date: Option<String>,
+    /// When it starts (`YYYY-MM-DD HH:MM:SS`, local), when given.
+    pub start: Option<String>,
     /// The stored event's id, once it is imported.
     pub stored: Option<i64>,
     /// Whether it starts today (an event that may still be running).
@@ -215,6 +218,8 @@ pub trait TcgPlusPort {
     /// Shows a live notice as a system notification too, on `channel`, titled `title` (outside the app, where the
     /// person can't see the app's own notice).
     fn system_notice(&self, channel: &str, title: &str, text: &str);
+    /// Whether the person has the app on screen, where the platform knows it; none where only the page can tell.
+    fn on_screen(&self) -> Option<bool>;
     /// Whether the system blocks the app's notifications now (the permission is not granted, or they are switched off
     /// in the system settings).
     fn system_notices_blocked(&self) -> bool;
@@ -267,12 +272,14 @@ pub trait TcgPlusPort {
     fn entered_today(&self) -> LocalFuture<Result<Vec<TcgRow>, ImportReason>>;
     /// Merges the TCG+ copy stored as `imported_id` into the hand-made event `event_id` (item 49's menu): that event's id.
     fn merge_copy(&self, imported_id: i64, event_id: i64) -> LocalFuture<Result<i64, ImportReason>>;
-    /// Refreshes a stored TCG+ event.
+    /// Refreshes a stored TCG+ event (the follower reads each again by itself, `stale.rs`).
     fn refresh(&self, event_id: i64) -> LocalFuture<Result<(), ImportReason>>;
     /// Queues every event not yet stored and runs the queue in the background; the progress is [`Self::run_view`].
     fn start_run(&self);
     /// Runs the queue on from a stop (after a new sign-in when the sign-in expired).
     fn resume(&self);
+    /// The run that lost its connection goes on, from a fresh list: nobody pressed anything, so nothing is asked.
+    fn carry_on_run(&self);
     /// Stops the run before its next event.
     fn cancel(&self);
     /// The run's progress, shared by every screen (it outlives the screen that started it).
@@ -281,6 +288,11 @@ pub trait TcgPlusPort {
     fn importing(&self) -> Signal<Option<i64>>;
     /// A live check of a running event: refreshes it and says what is new (a round paired, the event ended).
     fn live_check(&self, event_id: i64) -> LocalFuture<Result<Vec<LiveUpdate>, ImportReason>>;
+    /// Keeps the app running out of sight while `work` goes on, or lets it rest again (none).
+    fn keep_running(&self, work: Option<&WorkNote>);
+    /// When this device first ran a version that reads the stored events again by itself (Unix seconds), noted at the
+    /// first call.
+    fn reading_since(&self) -> i64;
     /// Waits `duration` (the live refresh's pause; the browser's timer on the web).
     fn wait(&self, duration: Duration) -> LocalFuture<()>;
 }

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/26 02:25:16.256735
++ Revised: 	2026/12/27 06:08:12.430841
 -->
 
 # User guide
@@ -135,18 +135,27 @@ A question the app can't answer (follow-up questions, an unknown kind) opens the
 - **Import all:** the same screen, "Import all". It runs in the background while Timtapper is open, one event at a
   time with a pause, and shows its progress. "Cancel" stops it before the next event, "Resume" carries on. A stop says
   why in words: TCG+ blocked the calls, the sign-in expired (sign in again, then Resume), TCG+ couldn't be reached, or
-  the device couldn't keep the progress. Nothing is imported until you press Import all.
+  the device couldn't keep the progress. Nothing is imported until you press Import all. You can leave the app
+  meanwhile: see **Out of sight** below. A lost connection is tried again every minute, and if you close the app in the
+  middle, the import carries on by itself the next time you open it.
 - **Today's events by themselves:** while you are signed in, Timtapper reads your entered TCG+ events at start-up and
   every 15 minutes. An event starting today is imported without you doing anything, from any screen; if a hand-made
   event of that day may be it, Timtapper doesn't import it but says "Your TCG+ event today may already be here: merge?"
-  (answer it under Events › "From TCG+"). Keep Timtapper open during an event: on Android, the checks and notices stop
-  while the app is in the background, and start again when you open it.
-- **Refresh:** every imported event has a Refresh button, on its own page beside "Last updated from TCG+" and in the
-  list. It reads the event again and keeps what you changed. Every running event of today is refreshed every three
-  minutes, whatever screen is open, and Timtapper says in a notice when a round is paired and when the event has ended;
+  (answer it under Events › "From TCG+"). Open Timtapper when you get to the event, so it finds it.
+- **Out of sight (Android):** an import, and following a running event, go on when you switch to another app or turn the
+  screen off (an event from an hour before it starts). While they do, Android shows a quiet Timtapper notification,
+  which goes when the work is over. Two things stop them: swiping Timtapper away from the recent apps closes it, and
+  Android 15 and later pause an app after six hours out of sight, which a notification tells you; opening Timtapper
+  starts both again. Some phones stop apps to save battery whatever they are doing: if yours does, set Timtapper's
+  battery use to unrestricted in the phone's settings.
+- **Events update by themselves:** there is nothing to press. A past event is read again the next time the app is open,
+  and then every day for a week, since results can still be corrected, and later when you open it, at most once a day.
+  What you changed is kept, but a round you delete that TCG+ still has comes back. "Last updated from TCG+" on the event
+  says when. Every running event of today is read every three minutes,
+  whatever screen is open, and Timtapper says in a notice when a round is paired and when the event has ended;
   the event screen shows "Following live" while it is followed. With live notices on (Settings › Bandai TCG+), the same news also comes as a system notification when you're in
   another app (never twice while you're looking at Timtapper): a Windows toast, or an Android notification (tap it to
-  open the app). On Android 13 and later, the first running event you follow (or turning the live notices on) asks for
+  open the app). On Android 13 and later, the first running event you follow (or an Import all, or turning the live notices on) asks for
   permission to show notifications; if the permission is refused, or notifications are off for Timtapper in the
   phone's settings, Settings says so and the notices stay in the app.
 
@@ -371,7 +380,7 @@ your home folder, so your account name isn't in it. Set `LOG_LEVEL=debug` before
 | Windows says it "protected your PC" | Timtapper is not code-signed for Windows: choose **More info › Run anyway**. |
 | On Android, Timtapper stays on its start screen after you swiped it away and opened it again at once | You have 2.7.0 or older; later versions fix this. Swipe it away once more, wait about two seconds and open it. Your data is safe. |
 | **From TCG+** loads slowly on every visit, **Import** seems to do nothing, or dice you enter on a best-of-three stop its later results | You have 2.6.0; 2.7.0 fixed these. Update in **Settings › Updates**. |
-| An imported event's standings show no names, or it has no set | Fixed in 2.7.0: update. The set is filled in when the app opens; press Refresh on the event for the names. A single "Hidden player" is someone whose name TCG+ hides. |
+| An imported event's standings show no names, or it has no set | Fixed in 2.7.0: update. The set is filled in when the app opens, and the names come by themselves while you are signed in to TCG+ (one event at a time). A single "Hidden player" is someone whose name TCG+ hides. |
 | You imported an event you had already added by hand, and now it's there twice | Open the imported event's ⋮ menu and pick **Merge with an event I added by hand…** (see [Bandai TCG+](#bandai-tcg)). |
 
 **Collecting a log for a report:** the Windows and Android apps keep a log a day for the last week (see

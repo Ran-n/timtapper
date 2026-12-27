@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.462459
-+ Revised: 	2026/12/23 05:12:22.665192
++ Revised: 	2026/12/27 06:08:09.415469
 */
 
 //! The app's [`TcgPlusPort`]: the sign-in (its window, then the secret store), and every other request sent to the owner
@@ -17,7 +17,7 @@ use timtapper_tcg_import::{EntryAnswer, EntryForm, FormAnswer, ImportReason, Wit
 use timtapper_ui_shared::{LocalFuture, SettingsStore};
 use timtapper_ui_tcg_plus::{
     Account, ImportAnswer, ListingView, LiveNotices, LiveUpdate, RememberEmail, RunView, TcgPlusPort, TcgRow,
-    UpcomingView,
+    UpcomingView, WorkNote,
 };
 
 use super::email::RememberedEmail;
@@ -153,6 +153,10 @@ impl TcgPlusPort for AppTcgPlus {
         if let Err(why) = notify::notify(channel, title, text) {
             tracing::error!(%why, "the live notice was not shown as a system notification");
         }
+    }
+
+    fn on_screen(&self) -> Option<bool> {
+        notify::on_screen()
     }
 
     fn system_notices_blocked(&self) -> bool {
@@ -297,6 +301,14 @@ impl TcgPlusPort for AppTcgPlus {
     }
 
     fn start_run(&self) {
+        // the import goes on out of sight with a notification, which Android 13 and later show only when allowed
+        if notify::access() == notify::Access::Ask {
+            ask_notice_permission();
+        }
+        self.send(Command::RunAll);
+    }
+
+    fn carry_on_run(&self) {
         self.send(Command::RunAll);
     }
 
@@ -305,6 +317,8 @@ impl TcgPlusPort for AppTcgPlus {
     }
 
     fn cancel(&self) {
+        // at once: the run itself ends only after its event, and the app may be closed before that
+        self.save(timtapper_prefs::TCG_PLUS_RUN_GOING, "");
         if let Some(canceller) = self.link.canceller.borrow().as_ref() {
             canceller.cancel();
         }
@@ -320,6 +334,26 @@ impl TcgPlusPort for AppTcgPlus {
 
     fn live_check(&self, event_id: i64) -> LocalFuture<Result<Vec<LiveUpdate>, ImportReason>> {
         self.ask(|reply| Command::Live(event_id, reply))
+    }
+
+    fn keep_running(&self, work: Option<&WorkNote>) {
+        let work = work.map(|note| notify::Work {
+            channel: note.channel.clone(),
+            text: note.text.clone(),
+            paused: note.paused.clone(),
+        });
+        if let Err(why) = notify::keep_running(work.as_ref()) {
+            tracing::error!(%why, "the app could not be kept running out of sight");
+        }
+    }
+
+    fn reading_since(&self) -> i64 {
+        let noted = self.setting(timtapper_prefs::TCG_PLUS_READING_SINCE);
+        noted.and_then(|text| text.parse().ok()).unwrap_or_else(|| {
+            let now = timtapper_clock::now_unix();
+            self.save(timtapper_prefs::TCG_PLUS_READING_SINCE, &now.to_string());
+            now
+        })
     }
 
     fn wait(&self, duration: Duration) -> LocalFuture<()> {
@@ -348,7 +382,8 @@ async fn wait(duration: Duration) {
     }
 }
 
-/// Asks the system for the notification permission (Android 13 and later), once the person turns the notices on.
+/// Asks the system for the notification permission (Android 13 and later): the notices were turned on, an event is
+/// followed, or an Import all starts.
 fn ask_notice_permission() {
     if let Err(why) = notify::request_permission() {
         tracing::error!(%why, "the notification permission was not asked for");

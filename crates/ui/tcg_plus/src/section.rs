@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.874020
-+ Revised: 	2026/12/23 04:24:55.966594
++ Revised: 	2026/12/27 06:08:11.881422
 */
 
 //! Settings' Bandai TCG+ section: signed out, the sign-in (its failure in words); signed in, the account card (see
@@ -43,6 +43,10 @@ pub fn TcgPlusSection() -> Element {
         Section { title }
         if port.signed_in() {
             AccountCard { version }
+            // nothing updates until the person signs in again, so it is said here too
+            if *port.expired().read() {
+                SignedOut { version }
+            }
         } else {
             p { class: "text", {appearance.tr("Import your events from Bandai TCG+")} }
             SignedOut { version }
@@ -64,7 +68,7 @@ async fn check_account(port: &dyn TcgPlusPort, notifier: Notifier, appearance: A
     }
 }
 
-/// Signed out: the sign-in button, its failure, and the expiry line when the sign-in expired.
+/// Signed out, or a sign-in that expired: the sign-in button, its failure, and the expiry line when the sign-in expired.
 #[component]
 fn SignedOut(version: Signal<u64>) -> Element {
     let Some(port) = port() else {

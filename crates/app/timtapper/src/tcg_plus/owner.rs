@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.232856
-+ Revised: 	2026/12/25 00:04:26.442198
++ Revised: 	2026/12/27 06:08:09.198574
 */
 
 //! The one owner of the TCG+ client, the importer and the jobs: every command the screens send is handled here, on one
@@ -27,7 +27,7 @@ use timtapper_ui_tcg_plus::{
 
 use super::link::Link;
 use super::live;
-use super::owner_jobs::Listed;
+use super::owner_jobs::{Listed, RunGoing};
 use super::owner_merge;
 use super::owner_report::{cache_account, known_leader, report};
 use super::queue::PrefsQueue;
@@ -109,6 +109,7 @@ pub struct Owner {
 /// work; when there is none, the next command is awaited.
 pub async fn run(mut owner: Owner, mut commands: UnboundedReceiver<Command>) {
     sets::backfill_at_start(&owner.store);
+    owner.carry_on();
     loop {
         if owner.busy() {
             match commands.try_recv() {
@@ -145,6 +146,11 @@ impl Owner {
         }
     }
 
+    /// Whether a sign-in is saved.
+    pub(super) fn signed_in(&self) -> bool {
+        TokenVault::load(&self.wiring.vault).is_some()
+    }
+
     /// Whether a listing or a run is going on, so the owner has background work to do.
     #[must_use]
     pub fn busy(&self) -> bool {
@@ -178,9 +184,7 @@ impl Owner {
                 let result = self.refresh(id).await;
                 answer(reply, self.settle(result));
             }
-            Command::RunAll => {
-                self.listing_or_new();
-            }
+            Command::RunAll => self.run_all(),
             Command::Resume => self.resume(),
             Command::Live(id, reply) => {
                 let result = self.live(id).await;
@@ -229,6 +233,7 @@ impl Owner {
         }
         for key in [
             timtapper_prefs::TCG_PLUS_QUEUE,
+            timtapper_prefs::TCG_PLUS_RUN_GOING,
             timtapper_prefs::TCG_PLUS_NAME,
             timtapper_prefs::TCG_PLUS_MEMBER,
         ] {
@@ -335,6 +340,7 @@ impl Owner {
             return self.fail_run(&error);
         }
         self.running = true;
+        self.note_going(RunGoing::Yes);
     }
 
     /// A run that couldn't start (or couldn't queue) stops at once; an expired sign-in sets the flag.
@@ -345,6 +351,7 @@ impl Owner {
 
     pub(super) fn show_stop(&mut self, reason: ImportReason) {
         tracing::warn!(?reason, "TCG+ import run stopped before it started");
+        self.note_going(RunGoing::after(reason));
         self.link.reporter.progress(RunView {
             phase: RunPhase::Stopped(reason),
             ..RunView::idle()

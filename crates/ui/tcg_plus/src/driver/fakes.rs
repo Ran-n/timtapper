@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 03:25:38.155689
-+ Revised: 	2026/12/23 03:25:38.155689
++ Revised: 	2026/12/27 06:08:11.109379
 */
 
 //! The follower's test doubles: the screen as the test sees it, and the rig that wires the follower to the fakes. The
@@ -22,6 +22,7 @@ use super::{
     Follower, Note, Surface,
     fake_port::{FakeClock, FakePort},
 };
+use crate::hold::Hold;
 use crate::port::{LiveUpdate, TcgPlusPort, TcgRow};
 
 /// The start of every fake clock: an arbitrary moment.
@@ -36,11 +37,27 @@ pub(super) struct FakeScreen {
     pub(super) imported: RefCell<Vec<String>>,
     pub(super) asked: Cell<u32>,
     pub(super) shown: RefCell<Vec<String>>,
+    /// The past events due to be read again (one read leaves the list, as a new stamp would).
+    pub(super) stale: RefCell<Vec<i64>>,
+    /// Whether the app was to be kept running, step by step.
+    pub(super) held: RefCell<Vec<Hold>>,
 }
 
 impl Surface for Rc<FakeScreen> {
     fn running(&self, _today: &str) -> Vec<i64> {
         self.running.borrow().clone()
+    }
+
+    fn stale(&self, _moment: (i64, &str), _since: i64) -> Vec<i64> {
+        self.stale.borrow().clone()
+    }
+
+    fn stale_when_opened(&self, _event: i64, _now: i64) -> bool {
+        true
+    }
+
+    fn hold(&self, hold: Hold) {
+        self.held.borrow_mut().push(hold);
     }
 
     fn publish(&self, following: Vec<i64>) {
@@ -134,6 +151,7 @@ pub(super) fn row(tcg_id: i64) -> TcgRow {
         title: "Store Tournament".to_owned(),
         store: None,
         date: Some("2026-12-23".to_owned()),
+        start: None,
         stored: None,
         today: true,
         check: false,

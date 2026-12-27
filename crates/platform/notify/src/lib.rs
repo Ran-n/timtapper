@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:43:39.555717
-+ Revised: 	2026/12/21 22:27:01.648114
++ Revised: 	2026/12/27 07:33:40.142355
 */
 
 //! System notifications: a Windows toast (`WinRT`, under timtapper's app id), an Android notification on the "Live events"
@@ -10,6 +10,7 @@
 //! the names of the people at the table.
 
 mod policy;
+mod work;
 
 #[cfg(target_os = "android")]
 mod android;
@@ -33,6 +34,7 @@ use other as platform;
 use toast as platform;
 
 pub use policy::{Access, Identity, Permission, Switch, access_from};
+pub use work::{Work, keep_running};
 
 /// A notification could not be shown or asked for.
 #[derive(Debug, thiserror::Error)]
@@ -77,6 +79,16 @@ fn recorded_notice(_channel: &str, _title: &str, _body: &str) -> Option<Result<(
 #[must_use]
 pub fn access() -> Access {
     platform::access()
+}
+
+/// Whether the person has the app on screen, where the platform knows it (Android's activity); `None` elsewhere, where
+/// only the page can tell.
+#[must_use]
+pub fn on_screen() -> Option<bool> {
+    #[cfg(target_os = "android")]
+    return Some(android::on_screen());
+    #[cfg(not(target_os = "android"))]
+    None
 }
 
 /// Asks the system for the permission to show notifications, where it has one (Android 13 and later).

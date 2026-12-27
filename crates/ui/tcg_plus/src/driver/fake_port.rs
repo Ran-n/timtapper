@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/23 03:25:38.312220
-+ Revised: 	2026/12/25 00:04:30.533042
++ Revised: 	2026/12/27 06:08:11.045825
 */
 
 //! The follower's fake clock and fake port: the port answers from queues (an empty queue answers the quiet default)
@@ -20,6 +20,7 @@ use timtapper_tcg_import::{EntryAnswer, EntryForm, FormAnswer, ImportReason, Wit
 use timtapper_ui_shared::LocalFuture;
 
 use super::Clock;
+use crate::keep_running::WorkNote;
 use crate::port::{
     Account, ImportAnswer, ListingView, LiveNotices, LiveUpdate, RememberEmail, RunView, TcgPlusPort, TcgRow,
 };
@@ -38,6 +39,10 @@ impl Clock for Rc<FakeClock> {
     fn today(&self) -> String {
         "2026-12-23".to_owned()
     }
+
+    fn wall(&self) -> i64 {
+        self.now.get()
+    }
 }
 
 /// A port that answers from queues (an empty queue answers the quiet default) and records what it was asked.
@@ -55,6 +60,8 @@ pub(super) struct FakePort {
     pub(super) live: RefCell<VecDeque<Result<Vec<LiveUpdate>, ImportReason>>>,
     pub(super) live_at: RefCell<Vec<(i64, i64)>>,
     pub(super) system: RefCell<Vec<String>>,
+    pub(super) reads: RefCell<VecDeque<Result<(), ImportReason>>>,
+    pub(super) read_at: RefCell<Vec<(i64, i64)>>,
 }
 
 impl FakePort {
@@ -72,6 +79,8 @@ impl FakePort {
             live: RefCell::default(),
             live_at: RefCell::default(),
             system: RefCell::default(),
+            reads: RefCell::default(),
+            read_at: RefCell::default(),
         }
     }
 }
@@ -109,6 +118,10 @@ impl TcgPlusPort for FakePort {
 
     fn system_notice(&self, channel: &str, _title: &str, _text: &str) {
         self.system.borrow_mut().push(channel.to_owned());
+    }
+
+    fn on_screen(&self) -> Option<bool> {
+        not_called()
     }
 
     fn system_notices_blocked(&self) -> bool {
@@ -211,8 +224,22 @@ impl TcgPlusPort for FakePort {
         not_called()
     }
 
-    fn refresh(&self, _event_id: i64) -> LocalFuture<Result<(), ImportReason>> {
-        not_called()
+    fn refresh(&self, event_id: i64) -> LocalFuture<Result<(), ImportReason>> {
+        self.read_at.borrow_mut().push((event_id, self.clock.now()));
+        let answer = self.reads.borrow_mut().pop_front().unwrap_or(Ok(()));
+        Box::pin(async move { answer })
+    }
+
+    fn keep_running(&self, _work: Option<&WorkNote>) {
+        not_called::<()>();
+    }
+
+    fn reading_since(&self) -> i64 {
+        0
+    }
+
+    fn carry_on_run(&self) {
+        not_called::<()>();
     }
 
     fn start_run(&self) {

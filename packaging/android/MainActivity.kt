@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 23:53:18.632521
-+ Revised: 	2026/12/25 03:56:41.584837
++ Revised: 	2026/12/27 06:08:12.683406
 */
 
 // timtapper's Android activity, copied over the one dx generates (packaging/android/activity.py) before Gradle runs.
@@ -190,9 +190,24 @@ class MainActivity : WryActivity() {
         }, "timtapper-stop").start()
     }
 
+    /** Whether the person has the app on screen: between onResume and onPause. */
+    @Volatile
+    private var onScreen = false
+
+    /** Asked before a notice goes to the system. The page can't say it: one out of sight may never answer. */
+    @Keep
+    fun isOnScreen(): Boolean = onScreen
+
+    override fun onPause() {
+        onScreen = false
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        onScreen = true
         UpdateInstaller.showWaiting(this) // an update's confirmation asked for while the app was in the background
+        if (runsApp) KeepRunning.resume(this)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -384,6 +399,21 @@ class MainActivity : WryActivity() {
     /** Asks for the notification permission (LiveNotifier.kt). */
     @Keep
     fun notifyRequest() = LiveNotifier(this).request()
+
+    /** Keeps the app running out of sight while it works (KeepRunning.kt), or changes what its notification says. */
+    @Keep
+    fun workGoing(channel: String, text: String, paused: String) =
+        runOnUiThread {
+            (page as? AwakeWebView)?.keepAwake(true)
+            KeepRunning.ask(this, KeepRunning.Work(channel, text, paused))
+        }
+
+    /** The work is over: the app may rest again out of sight. */
+    @Keep
+    fun workDone() = runOnUiThread {
+        (page as? AwakeWebView)?.keepAwake(false)
+        KeepRunning.release()
+    }
 
     private companion object {
         /** A backup's size limit, `timtapper_backup::MAX_BYTES` (50 MiB); `test_android_build.py` keeps them equal. */

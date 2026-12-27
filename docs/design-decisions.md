@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:39:20.184435
-+ Revised: 	2026/12/26 21:13:16.720081
++ Revised: 	2026/12/27 06:08:12.273866
 -->
 
 # Design decisions
@@ -67,6 +67,13 @@ its own TODO item. These are the decisions it needed:
   exempted it on 2026-12-02.
 - **No hidden mode.** The tray, close-to-tray and start-at-logon rule is for desktop apps with background work.
   timtapper does nothing while closed; the daily leader check runs while it is open.
+- **Out of sight is not closed (2026-12-27).** The user asked for imports and live events to go on while the app waits in
+  Android's recent apps, where everything used to stop. A foreground service holds the app for as long as there is such
+  work, and no longer; swiping the app away still ends it all. Its type is `dataSync`, whose limit of six hours out of
+  sight (Android 15 and later) a long event can reach: `specialUse` has none, but Google Play reviews each use of it.
+- **No Refresh button on TCG+ events (2026-12-27).** The user asked for every event to be read again by itself instead.
+  Reading them all for ever would hammer TCG+, so an event is read daily until a week after its day, and then only when
+  it is opened, at most daily (`crates/ui/tcg_plus/src/stale.rs`).
 - **Open: the leader check goes direct.** The rule asks apps that fetch third-party data to default to a proxy route.
   The installed app's daily check and "Update leaders" ask optcgapi.com, Limitless TCG and GitHub from the player's own
   address; only the developers' tool (`timtapper-leaders`) requires a proxy. The user was asked in December 2026

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:43:45.137113
-+ Revised: 	2026/12/21 17:09:43.625217
++ Revised: 	2026/12/27 07:33:39.974937
 */
 
 //! Android: the notification is built and posted by the activity (`packaging/android/LiveNotifier.kt`), reached through
@@ -69,4 +69,16 @@ pub fn request_permission() -> Result<(), NotifyError> {
         Ok::<_, JniError>(())
     })
     .map_err(|error| NotifyError::Failed(error.0))
+}
+
+/// Whether the activity is on screen; one that can't be asked isn't, so the notice still reaches the person.
+pub fn on_screen() -> bool {
+    let answer = with_activity(|env, activity| {
+        let shown = env.call_method(activity, "isOnScreen", "()Z", &[])?.z()?;
+        Ok::<_, JniError>(shown)
+    });
+    answer.unwrap_or_else(|error| {
+        tracing::error!(%error, "whether the app is on screen could not be read");
+        false
+    })
 }

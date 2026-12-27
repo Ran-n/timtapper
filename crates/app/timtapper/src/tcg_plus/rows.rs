@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:19.688524
-+ Revised: 	2026/12/23 02:35:08.627599
++ Revised: 	2026/12/27 06:08:09.506090
 */
 
 //! The rows of TCG+'s listing as the screen shows them, and the stored events' TCG+ ids (one read of the store).
@@ -39,6 +39,7 @@ pub fn row(listed: &Listing, stored: &BTreeMap<i64, i64>, today: &str, checking:
         store: listed.organizer.clone().filter(|name| !name.trim().is_empty()),
         today: date.as_deref() == Some(today),
         date,
+        start: listed.start.clone(),
         stored: stored.get(&listed.id).copied(),
         check: checking.contains(&listed.id),
     }

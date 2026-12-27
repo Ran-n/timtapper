@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.203306
-+ Revised: 	2026/12/26 02:25:13.708774
++ Revised: 	2026/12/27 06:08:09.572132
 */
 
 //! Spanish (Español): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -209,6 +209,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Flagship #{n}", "Flagship #{n}"),
     ("Flagship Battle", "Flagship Battle"),
     ("Following live", "Siguiendo en directo"),
+    ("Following your event live", "Siguiendo tu evento en directo"),
     ("From TCG+", "Desde TCG+"),
     ("From TCG+ · {name}", "De TCG+ · {name}"),
     ("From a record so far", "Con el récord hasta ahora"),
@@ -256,10 +257,6 @@ pub static ES: &[(&str, &str)] = &[
     ("Importing…", "Importando…"),
     ("In progress", "En curso"),
     ("Installing Timtapper {version}…", "Instalando Timtapper {version}…"),
-    (
-        "Keep Timtapper open during an event for live notices: on Android, events are followed only while the app runs.",
-        "Mantén Timtapper abierto durante un evento para las notificaciones en directo: en Android, los eventos se siguen solo mientras la app está en marcha.",
-    ),
     ("Keep both", "Mantener ambos"),
     ("Keep my place", "Mantener mi plaza"),
     ("L", "D"),
@@ -336,6 +333,10 @@ pub static ES: &[(&str, &str)] = &[
     ("National #{n}", "Nacional #{n}"),
     ("New event", "Nuevo evento"),
     (
+        "No connection: the import goes on when it's back",
+        "Sin conexión: la importación sigue cuando vuelva",
+    ),
+    (
         "No event you added by hand is on the same day.",
         "No hay ningún evento que añadieras a mano ese mismo día.",
     ),
@@ -382,6 +383,10 @@ pub static ES: &[(&str, &str)] = &[
         "Las notificaciones están desactivadas en los ajustes del sistema: permítelas para Timtapper para ver los avisos en directo fuera de la app.",
     ),
     (
+        "On Android, open Timtapper when you get to an event: from an hour before it starts, it is followed also when you leave the app.",
+        "En Android, abre Timtapper al llegar a un evento: desde una hora antes de que empiece, lo sigue aunque salgas de la app.",
+    ),
+    (
         "Only your e-mail is kept, in this device's secure store. Your password is never kept.",
         "Solo se guarda tu correo, en el almacén seguro de este dispositivo. Tu contraseña nunca se guarda.",
     ),
@@ -400,6 +405,10 @@ pub static ES: &[(&str, &str)] = &[
     ("Outside the top {n}", "Fuera del top {n}"),
     ("Overall record", "Récord total"),
     ("Overview", "Resumen"),
+    (
+        "Paused by Android. Open Timtapper to carry on.",
+        "En pausa por Android. Abre Timtapper para continuar.",
+    ),
     ("Pirates Party", "Pirates Party"),
     ("Pirates Party #{n}", "Pirates Party #{n}"),
     ("Placement", "Puesto"),
@@ -432,7 +441,6 @@ pub static ES: &[(&str, &str)] = &[
     ("Recent form", "Forma reciente"),
     ("Record", "Récord"),
     ("Red", "Rojo"),
-    ("Refresh", "Actualizar"),
     ("Regional", "Regional"),
     ("Regional #{n}", "Regional #{n}"),
     ("Release #{n}", "Lanzamiento #{n}"),
@@ -808,7 +816,6 @@ pub static ES: &[(&str, &str)] = &[
     ("Upcoming", "Próximos"),
     ("Update and restart", "Actualizar y reiniciar"),
     ("Update leaders", "Actualizar líderes"),
-    ("Updated from TCG+", "Actualizado desde TCG+"),
     ("Updated {time}", "Actualizado {time}"),
     ("Updates", "Actualizaciones"),
     ("Updating leaders", "Actualizando líderes"),
@@ -842,6 +849,7 @@ pub static ES: &[(&str, &str)] = &[
     ("Withdraw from {title}?", "¿Darte de baja de {title}?"),
     ("Won die roll", "Gané el dado"),
     ("Won the die roll", "Ganando el dado"),
+    ("Work in progress", "Trabajo en curso"),
     ("World Championship", "Mundial"),
     ("Worlds #{n}", "Mundial #{n}"),
     ("Worst matchup", "Peor enfrentamiento"),

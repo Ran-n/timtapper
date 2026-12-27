@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:10:00.000000
-Revised: 2026/12/23 06:28:23.667256
+Revised: 2026/12/27 06:50:20.759728
 
 Bandai TCG+ in Settings and the app's top bar as rendered (TODO 33, 46, 57): signed out and in (the compact account
 card), the remember-e-mail switch, the sign-out that keeps the imported events, the initial on the Events top bar and
@@ -94,4 +94,5 @@ def test_the_events_top_bar_shows_the_initial_button_and_the_name_on_the_list(tc
     entry.click()
     tcg.wait_state(lambda s: s["screen"].startswith("/tcg-plus"))
     assert tcg.page.locator("[data-testid=tcg-plus-who-bar]").inner_text() == "Player A"
+    tcg.page.wait_for_function("() => document.querySelectorAll('[data-testid=tcg-plus-row]').length === 3")
     check(tcg, "tcg-plus-screen-name-dark", tmp_path)

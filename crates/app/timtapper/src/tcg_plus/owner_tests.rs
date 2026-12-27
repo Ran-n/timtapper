@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:42:14.088250
-+ Revised: 	2026/12/25 00:04:27.061887
++ Revised: 	2026/12/27 06:08:09.337800
 */
 
 //! The owner against a local fake of TCG+ (the importer's own fake server and the client crate's anonymised answers),
@@ -385,4 +385,51 @@ pub(super) fn stored(answer: &timtapper_ui_tcg_plus::ImportAnswer) -> i64 {
         timtapper_ui_tcg_plus::ImportAnswer::Stored(id) => *id,
         timtapper_ui_tcg_plus::ImportAnswer::Ask(_) => panic!("the import asked a question"),
     }
+}
+
+/// The kept mark of an unfinished Import all.
+fn going(rig: &Rig) -> bool {
+    rig.owner.settings.get(timtapper_prefs::TCG_PLUS_RUN_GOING).as_deref() == Some("true")
+}
+
+/// Regression: an Import all the app was closed in the middle of waited for the person's Resume.
+#[test]
+fn an_import_all_cut_short_carries_on_at_the_next_start() {
+    runtime().block_on(async {
+        let mut routes = lists();
+        routes.extend(played(FIRST));
+        routes.extend(played(SECOND));
+        let (base, _seen) = serve(routes).await;
+        let mut rig = make_rig(base, TOKEN);
+        rig.owner.handle(Command::RunAll).await;
+        while !rig.owner.running {
+            rig.owner.work().await;
+        }
+        rig.owner.work().await;
+        assert!(going(&rig), "one event is in, the other is waiting");
+        // the app is closed: what it held in memory goes, the settings and the store stay
+        rig.owner.importer = None;
+        rig.owner.running = false;
+        rig.owner.carry_on();
+        finish_jobs(&mut rig.owner).await;
+        assert_eq!(stored_ids(&rig.store).expect("reads").len(), 2);
+        assert!(!going(&rig), "the run is over");
+        rig.owner.carry_on();
+        assert!(!rig.owner.busy(), "a finished run is not started again");
+    });
+}
+
+#[test]
+fn a_run_that_needs_the_person_does_not_carry_on_by_itself() {
+    runtime().block_on(async {
+        let mut routes = lists();
+        routes.push((format!("/api/user/event/{FIRST}"), vec![status(403, FORBIDDEN)]));
+        let (base, _seen) = serve(routes).await;
+        let mut rig = make_rig(base, TOKEN);
+        rig.owner.handle(Command::RunAll).await;
+        finish_jobs(&mut rig.owner).await;
+        assert_eq!(last_phase(&rig.record), Some(RunPhase::Stopped(ImportReason::Blocked)));
+        rig.owner.carry_on();
+        assert!(!rig.owner.busy(), "a block waits for Resume");
+    });
 }

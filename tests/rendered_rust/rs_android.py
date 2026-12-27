@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.750907
-Revised: 2026/12/25 00:04:31.984151
+Revised: 2026/12/27 06:08:13.225275
 
 The driven APK (`com.breren.timtapper.driven`) on an Android emulator, driven through its WebView's developer tools
 socket, forwarded by adb. tests/rendered_rust/android_phone.py boots the emulator headless when none runs; everything
@@ -163,6 +163,10 @@ class AndroidTarget(Target):
         self._remove_pushed()
         self.phone.stop(PACKAGE)
         self._start(self.playwright)
+
+    def detach(self) -> None:
+        """The developer tools let go of the page, and the app goes on without them until `reopen`."""
+        self._disconnect()
 
     def reopen(self) -> None:
         """The app opened again as from its icon, after its process ended on its own (nothing is stopped here)."""

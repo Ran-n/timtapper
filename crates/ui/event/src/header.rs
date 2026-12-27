@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 22:13:56.738257
-+ Revised: 	2026/12/26 02:25:14.926951
++ Revised: 	2026/12/27 06:08:10.675788
 */
 
 //! The event's header, edited in place (the Python app's (1.5.0) `ui/event_view.py`'s `_header`, `_standing_fields`,
@@ -50,7 +50,7 @@ pub fn Header(event: Event, edits: Edits) -> Element {
         if ranked {
             TopsSection { event: event.clone() }
         }
-        Refreshed { event_id: event.id, refreshed_at: event.refreshed_at.clone() }
+        Refreshed { refreshed_at: event.refreshed_at.clone() }
         if event.tcg_plus_event_id.is_some() {
             StandingsSection { event_id: event.id, rounds: event.rounds.len() }
         }

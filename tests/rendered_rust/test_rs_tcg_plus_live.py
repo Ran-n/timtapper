@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 21:22:18.125703
-Revised: 2026/12/23 06:28:23.727642
+Revised: 2026/12/27 06:08:13.492645
 
 The live notices of a running Bandai TCG+ event (TODO 46), as rendered on Windows and Android against the fake: a round
 paired and the end are told in the app; a system notice goes out only when the app isn't in front, once each (the
@@ -123,5 +123,6 @@ def test_a_round_paired_while_the_stats_tab_is_open_is_told_in_the_app(tcg, fake
     tcg.call("front", on=True)
     tcg.go("/stats")
     fake.set_pairing(PLAYED, 1, opponent="Player B", table=1)
-    tcg.wait_state(lambda s: PAIRED.format(1) in (s.get("notice") or ""), timeout=200)
+    # room for one lost call: on a busy PC the fake once took over the app's 20 s, and the next check is 3 min later
+    tcg.wait_state(lambda s: PAIRED.format(1) in (s.get("notice") or ""), timeout=400)
     assert tcg.call("notices") == [], "the app is in front: the notice is in the app only"

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/26 02:26:14.942910
++ Revised: 	2026/12/27 07:33:40.322987
 -->
 
 # Changelog
@@ -11,6 +11,22 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+
+- Android: an import, and following a running TCG+ event, go on when you switch to another app or turn the screen off, with a quiet notification while they do.
+- An Import all that loses the connection tries again by itself, and one cut short by closing the app carries on the next time it opens.
+- Events from Bandai TCG+ update by themselves: daily for a week after their day, and when you open an older one. Events imported before 2.7.0 get their players' names the same way.
+
+### Removed
+
+- The **Refresh** button of TCG+ events: nothing needs it any more.
+
+### Fixed
+
+- Deleting an event while it was being read from TCG+ no longer brings it back.
+- Settings says when the TCG+ sign-in has expired, with the button to sign in again.
+- Android: an import, and the checks of a running event, stopped once other apps took Timtapper's place or the screen went off, until it was opened again.
 
 ## [2.9.1] - 2026-12-26
 

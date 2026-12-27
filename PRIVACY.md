@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 11:08:24.982110
-+ Revised: 	2026/12/25 00:04:25.880814
++ Revised: 	2026/12/27 06:08:09.034700
 -->
 
 # Privacy policy
@@ -40,6 +40,10 @@ asks for the notification permission (`POST_NOTIFICATIONS`) only when you turn t
 holds the opponent's name. On Windows, the toast needs a Start-menu shortcut named `Timtapper.lnk` in your Programs
 folder that names the app; the app writes it there on the first toast, a portable build included. Nothing leaves the
 device for a notification.
+
+On Android, while an import runs or a live event is followed, a quiet notification also says so (what is going on, and the
+name of the event being imported), and the app keeps working when you leave it. It makes the same Bandai TCG+ requests as
+on screen, and stops when that work is over or you swipe the app away.
 
 ## Network requests
 

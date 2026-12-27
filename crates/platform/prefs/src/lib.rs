@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 21:15:22.240194
-+ Revised: 	2026/12/25 17:59:59.455738
++ Revised: 	2026/12/27 06:08:10.155076
 */
 
 //! Small remembered values (the leader check's state now; every setting later): text by key, kept in
@@ -94,6 +94,12 @@ pub const STATS_OPPONENTS_ORDER: &str = "stats_opponents_order";
 pub const STATS_OPPONENTS_MIN: &str = "stats_opponents_min";
 /// The key the Bandai TCG+ import queue is kept under (the ids still to import, comma-joined).
 pub const TCG_PLUS_QUEUE: &str = "tcg_plus_queue";
+/// The key whether an Import all is under way (`"true"`, else empty): still so at a start, the app was closed or lost the
+/// connection in the middle, and the import carries on by itself.
+pub const TCG_PLUS_RUN_GOING: &str = "tcg_plus_run_going";
+/// The key of when this device first read its stored TCG+ events again by itself (Unix seconds): one with no names read
+/// before that is read once more.
+pub const TCG_PLUS_READING_SINCE: &str = "tcg_plus_reading_since";
 /// The TCG+ events set aside to be checked before Import all imports them (item 49).
 pub const TCG_PLUS_CHECK: &str = "tcg_plus_check";
 /// The possible duplicates the person said are not the same: `imported:hand-made` pairs, comma-separated (item 49).

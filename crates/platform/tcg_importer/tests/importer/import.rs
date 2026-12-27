@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 15:15:17.624866
-+ Revised: 	2026/12/24 11:56:50.195494
++ Revised: 	2026/12/27 06:08:10.385819
 */
 
 //! One event imported or refreshed: the mapped event, its rounds and their results, its standings table, and what TCG+
@@ -184,6 +184,26 @@ async fn a_refresh_by_stored_id_needs_a_tcg_plus_event_and_a_manual_one_is_refus
     let linked = importer.import_one(&store, 1001).await.expect("imported");
     let again = importer.refresh(&store, linked.event_id).await.expect("refreshed");
     assert!(!again.created);
+}
+
+/// Regression: a refresh reads for some seconds, and one that ended after the person deleted its event stored it again.
+#[tokio::test]
+async fn an_event_deleted_while_it_is_refreshed_stays_deleted() {
+    let (base, seen) = serve(played(1001)).await;
+    let vault = Vault::default();
+    let store = store();
+    let mut importer = importer(tcg(&base), &vault, MemQueue::default());
+    let event = importer.import_one(&store, 1001).await.expect("imported").event_id;
+    let before = seen.lock().expect("not poisoned").len();
+    let delete = async {
+        while seen.lock().expect("not poisoned").len() == before {
+            tokio::task::yield_now().await;
+        }
+        store.borrow_mut().delete_event(event).expect("deleted");
+    };
+    let (refreshed, ()) = tokio::join!(importer.refresh(&store, event), delete);
+    assert!(refreshed.is_err());
+    assert!(store.borrow().events().expect("reads").is_empty());
 }
 
 #[tokio::test]

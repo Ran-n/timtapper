@@ -1,14 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 16:42:25.830395
-+ Revised: 	2026/12/23 03:06:42.745777
++ Revised: 	2026/12/27 06:08:09.266588
 */
 
 //! The owner's background jobs: the listing an "Import all" reads one page at a time (then queues the unimported
 //! events from it), and the import-all run's steps. Each unit of work here is one paced call or less, so the owner
 //! takes the commands waiting between them.
 
-use timtapper_tcg_importer::{ImportError, Listing, ListingJob, finish_listing, possible_twins};
+use timtapper_tcg_import::ImportReason;
+use timtapper_tcg_importer::{ImportError, Listing, ListingJob, RunState, finish_listing, possible_twins};
 use timtapper_ui_tcg_plus::{RunPhase, RunView};
 
 use super::owner::Owner;
@@ -26,7 +27,51 @@ impl Listed {
     }
 }
 
+/// Whether an Import all is still to be finished, as kept for the next start.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum RunGoing {
+    /// It is under way, or lost the connection: the next start carries on.
+    Yes,
+    /// It ended, the person cancelled it, or its stop needs the person.
+    No,
+}
+
+impl RunGoing {
+    /// After a stop: only a lost connection mends by itself (a block, say, waits for the person's Resume).
+    pub(super) fn after(reason: ImportReason) -> Self {
+        if reason == ImportReason::Network {
+            Self::Yes
+        } else {
+            Self::No
+        }
+    }
+}
+
 impl Owner {
+    /// The person asked for every event: the list is read, then what isn't stored is imported.
+    pub(super) fn run_all(&mut self) {
+        self.note_going(RunGoing::Yes);
+        self.listing_or_new();
+    }
+
+    /// At the start: an Import all the app was closed in the middle of goes on, from a fresh list (its titles and the
+    /// events since); what was imported is not imported again.
+    pub(super) fn carry_on(&mut self) {
+        let going = self.settings.get(timtapper_prefs::TCG_PLUS_RUN_GOING);
+        if going.as_deref() == Some("true") && self.signed_in() {
+            tracing::info!(target: "timtapper::tcg_import", "an unfinished TCG+ import carries on");
+            self.listing_or_new();
+        }
+    }
+
+    /// Keeps whether the next start carries the run on.
+    pub(super) fn note_going(&self, going: RunGoing) {
+        let value = if going == RunGoing::Yes { "true" } else { "" };
+        if let Err(why) = self.settings.set(timtapper_prefs::TCG_PLUS_RUN_GOING, value) {
+            tracing::error!(%why, "whether the TCG+ import goes on was not kept");
+        }
+    }
+
     /// The listing in progress, started when none is.
     pub(super) fn listing_or_new(&mut self) -> &mut Listed {
         self.listing.get_or_insert_with(Listed::new)
@@ -114,8 +159,12 @@ impl Owner {
             self.running = false;
             return;
         };
-        if importer.run_step(&store).await.is_some() {
+        if let Some(end) = importer.run_step(&store).await {
             self.running = false;
+            self.note_going(match end {
+                RunState::Stopped(reason) => RunGoing::after(reason),
+                _ => RunGoing::No,
+            });
         }
     }
 }

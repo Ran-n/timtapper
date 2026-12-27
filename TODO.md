@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/26 21:15:46.933295
++ Revised: 	2026/12/27 06:08:09.100094
 -->
 
 # TODO
@@ -227,8 +227,8 @@ assumption above is confirmed or fixed.
 - Set up on 2026-12-26: the released 2.9.1 (arm64-v8a) is installed on the test phone that stays plugged into the PC, for
   the user to sign in to TCG+ there and say when the next event starts. It is a real, signed-in copy: never uninstall,
   clear or replace it with a test build.
-- How to follow it: before round 1, unlock the phone, open Timtapper and keep it in front with the screen on for the whole
-  event (on Android the checks stop in the background). A release does write its log to `logcat`, seen on 2026-12-26
+- How to follow it: within the hour before round 1, open Timtapper, so it finds the event and starts its service; after that it goes
+  on with the screen off. A release does write its log to `logcat`, seen on 2026-12-26
   (tag `RustStdoutStderr`), so stream it to a file on the PC from the start, because the phone's buffer is small:
   `adb -s <serial> logcat -s RustStdoutStderr:V`. The log has no answer bodies: read the table, opponent and standings
   off the screens with `uiautomator dump`.

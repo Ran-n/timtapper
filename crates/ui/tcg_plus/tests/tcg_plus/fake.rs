@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:21.052891
-+ Revised: 	2026/12/23 07:48:06.031350
++ Revised: 	2026/12/27 06:08:12.054609
 */
 
 //! A scripted TCG+ port and the page that shows the screens with it, rendered to HTML (dioxus-ssr).
@@ -17,7 +17,7 @@ use timtapper_ui_shared::{
 };
 use timtapper_ui_tcg_plus::{
     Account, ImportAnswer, ListingView, LiveNotices, LiveUpdate, MINE, RememberEmail, RunView, TcgPlusEntry,
-    TcgPlusPort, TcgPlusScreen, TcgPlusSection, TcgRow, UndoCopyMerge, UpcomingView,
+    TcgPlusPort, TcgPlusScreen, TcgPlusSection, TcgRow, UndoCopyMerge, UpcomingView, WorkNote,
 };
 
 /// What the scripted port answers.
@@ -90,6 +90,10 @@ impl TcgPlusPort for Scripted {
     }
 
     fn system_notice(&self, _channel: &str, _title: &str, _text: &str) {}
+
+    fn on_screen(&self) -> Option<bool> {
+        None
+    }
 
     fn system_notices_blocked(&self) -> bool {
         self.scene.blocked
@@ -180,6 +184,14 @@ impl TcgPlusPort for Scripted {
     fn refresh(&self, _event_id: i64) -> LocalFuture<Result<(), ImportReason>> {
         Box::pin(async { Ok(()) })
     }
+
+    fn keep_running(&self, _work: Option<&WorkNote>) {}
+
+    fn reading_since(&self) -> i64 {
+        0
+    }
+
+    fn carry_on_run(&self) {}
 
     fn start_run(&self) {}
 

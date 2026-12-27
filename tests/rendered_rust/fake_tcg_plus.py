@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 17:00:00.000000
-Revised: 2026/12/23 15:00:27.837692
+Revised: 2026/12/27 06:08:13.160057
 
 A local fake of Bandai TCG+'s player API for the driven builds' rendered tests. It serves anonymised answers (the client
 crate's fixtures: fake names such as "Player A", fake member numbers, fixed past dates), in the shapes TCG+ sends them,
@@ -17,6 +17,7 @@ Usage in a test: `with fake_tcg_plus() as tcg:` gives `tcg.base` (`http://127.0.
 import json
 import re
 import threading
+import time
 from collections.abc import Callable
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -40,6 +41,8 @@ class TcgPlusFake:
         self.starts: dict[int, str] = {}
         self.pairings: dict[int, dict] = {}
         self.held: set[str] = set()
+        self.event_delay = 0.0
+        self.asked: list[str] = []  # the event reads, noted as they arrive
         self.calls: list[str] = []
         # the writes (item 56): each POST or DELETE as (method, path, body), and the scripted answers per (method, path)
         self.writes: list[tuple[str, str, str]] = []
@@ -74,6 +77,15 @@ class TcgPlusFake:
     def hold(self, path: str) -> None:
         """The path answers TCG+'s "not played" refusal until `release`: a running event has no final results yet."""
         self.held.add(path)
+
+    def answer_events_in(self, seconds: float) -> None:
+        """Each read of an event's details takes `seconds` (the app gives a call up after 20): an import that lasts."""
+        self.event_delay = seconds
+
+    def _take_its_time(self, path: str) -> None:
+        if re.fullmatch(r"/api/user/event/\d+", path):
+            self.asked.append(path)
+            time.sleep(self.event_delay)
 
     def release(self, path: str) -> None:
         self.held.discard(path)
@@ -167,6 +179,7 @@ class TcgPlusFake:
                 return self.rfile.read(length).decode("utf-8") if length else ""
 
             def _send(self, method: str, request_body: str) -> None:
+                fake._take_its_time(urlsplit(self.path).path)
                 status, text = fake.reply(method, self.path, headers=self.headers, body=request_body)
                 body = text.encode("utf-8")
                 kind = "text/html" if text.startswith("<") else "application/json"

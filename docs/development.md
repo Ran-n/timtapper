@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/26 21:13:22.956208
++ Revised: 	2026/12/27 06:08:12.352877
 -->
 
 # Development guide
@@ -1545,13 +1545,39 @@ checks it.
   them); a today's event not stored is imported with `import_one` (an `ImportAnswer::Ask` is noted once per session).
   The event screen's `LiveWatch` only shows "Following live", read from the follower's `Following` signal. The notices
   are in-app (`Notifier`), and `tcg_plus_live_notices` turns them off (the checks go on, the notices don't).
+- **Past events** (`stale.rs`, `catch_up.rs`): after the running events, each step of the follower reads at most one
+  past event again, five seconds apart. Due are: one not read since its day ended, at once; one with no result yet,
+  until noon of the next day (it may run past midnight); one last read a day ago and less than a week after its day; one
+  whose stored standings have no names, read before this device first ran a version that does this
+  (`tcg_plus_reading_since`), once; and one the person opens whose last read is a day old, first. An event just read
+  rests for 25 minutes and one TCG+ refuses for a day; a refusal every call would meet (`ImportReason::stops_run`) puts
+  the rest off for fifteen minutes. A refresh never creates: an event deleted while it is read stays deleted.
+- **Carrying on** (`Owner::carry_on`, `retry.rs`): `tcg_plus_run_going` is set while an Import all is under way, and
+  kept when it stops at a lost connection. Still set at a start, the list is read again and the run goes on. While the
+  app runs, a lost connection is tried again every minute for a quarter of an hour, then every five. A cancel, a block
+  or an expired sign-in clears the mark: those wait for the person.
+- **Out of sight** (`keep_running.rs`, `hold.rs`, `crates/platform/notify/src/work.rs`,
+  `packaging/android/{KeepRunning,AwakeWebView}.kt`): some seconds after other apps take its place, Android freezes a process that
+  still waits in Recents (`isFrozen=true` in `dumpsys activity processes`), so everything stopped until the app was
+  opened again. While an import runs, or an event is followed that starts within the hour or has started, a `dataSync`
+  foreground service holds the process, with a partial wake lock. It starts while the app is on screen (Android refuses
+  it later; `onResume` starts one that was refused) and is told each new progress line. The page has to stay alive too:
+  Chromium freezes one that is out of sight for five minutes, and Dioxus runs no task while the page owes it the answer
+  to an update, so on a Redmi with Android 11 the live checks at 3 minutes ran and the ones at 6 never did.
+  `packaging/android/AwakeWebView.kt`, which `activity.py` puts under wry's web view, says the page is on screen for as
+  long as there is work. Whether a notice also goes to
+  the system is asked of the activity (`isOnScreen`), never of the page: on a Redmi with Android 11 the follower stopped
+  at that question with the screen off. Google Play's listing has to declare the service's type (Policy › App content)
+  before a bundle with it is uploaded. `tests/rendered_rust/test_rs_out_of_sight.py` opens other apps in the middle of
+  an import and turns the screen off during an event, and reads only the fake's calls and the system's lists. A
+  developer tools session has to let go of the app first (`detach`).
 - **Sign-in** (`AppTcgPlus::sign_in`): the session's `sign_in` with the window's title and `SignInError::text` for the
   failure; the token is kept in the vault, then `Reconnect`, then the account is read and cached (`tcg_plus_name`,
   `tcg_plus_member`) so it shows offline.
 - **Web and tests**: nothing under `src/tcg_plus/` compiles for wasm. The UI crate's tests (`tests/tcg_plus`) render the
   section and the screen with a scripted port (`fake.rs`) in each state the port can be in; the click paths (the
   sign-in button, Import, Cancel, Resume) are not reachable from dioxus-ssr and are for the rendered suite.
-- Not built: OS notifications (Windows toast, Android notification) and a proxy setting for TCG+.
+- Not built: a proxy setting for TCG+.
 
 **Driven builds never reach TCG+.** The owner's wiring (`src/tcg_plus/setup.rs`) is the build's: a release calls
 `API_BASE` with the platform's secret store; a `test-driver` build calls the address in its data folder's
@@ -1617,7 +1643,7 @@ purpose.
 `display_name` (a team's row carries its name there), and the player sits under `users[0]` (`player_name`,
 `membership_number`). The import read that empty text as the name, so imported standings had no names. The name is now
 the row's team name when it isn't blank, else the player's, else `#` and the member number, else none (a hidden row, which
-the table shows as "Hidden player"). Events imported before the fix get their names when they are refreshed, which every stored event can be.
+the table shows as "Hidden player"). Events imported before the fix get their names by themselves: the follower reads each once more (`stale.rs`).
 
 **Checked live on 2026-12-24** (two events stored on the user's phone, a 2-player and a 14-player store tournament, read
 off the app's screens and compared with TCG+'s answers): every round (table, opponent, result), the placement, the

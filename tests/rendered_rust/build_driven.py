@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.663675
-Revised: 2026/12/24 20:26:21.631702
+Revised: 2026/12/27 06:08:13.092122
 
 Build the driven apps the rendered tests run (feature `test-driver`, debug): the Windows app, the web build and the
 x86_64 Android APK. The APK is renamed `com.breren.timtapper.driven`, its own package with its own data, so the
@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packaging" / "android"))
-from activity import install_activity  # found through the path above
+from activity import clear_the_way, install_activity  # found through the path above
 from signing import newest_ndk, sdk  # as the linker wrapper: a Python too old for it fails here, not after the compile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -66,8 +66,9 @@ def build_android(
     `1` and the workspace version, and `extra` adds build-time settings (the end-to-end update test's). Returns it."""
     env = dict(os.environ, ANDROID_HOME=str(sdk()), ANDROID_NDK_HOME=str(ndk()), CARGO_TARGET_DIR=str(target))
     env.update(extra or {})
-    dx("android", "--target", os.environ.get("TIMTAPPER_DRIVEN_TARGET", "x86_64-linux-android"), env=env)
     gradle = target / "dx" / "timtapper" / "debug" / "android" / "app"
+    clear_the_way(gradle)
+    dx("android", "--target", os.environ.get("TIMTAPPER_DRIVEN_TARGET", "x86_64-linux-android"), env=env)
     script = gradle / "app" / "build.gradle.kts"
     text = script.read_text(encoding="utf-8")
     if RELEASE_ID not in text and DRIVEN_ID not in text:

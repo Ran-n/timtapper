@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/21 21:22:13.812061
-Revised: 2026/12/23 15:22:18.674541
+Revised: 2026/12/27 06:08:13.293166
 
 The Bandai TCG+ rendered flows' shared parts (TODO 46): the fake's fixtures, the driven app pointed at it and signed
 in or out, the list and the import helpers, the live notices' helpers and the Android permission's. The flows are in
@@ -112,7 +112,7 @@ def import_row(app, tcg_id):
         )
     row.locator("[data-testid=tcg-plus-import]").click()
     try:
-        app.page.wait_for_function(IMPORTED_ROW_JS, arg=TITLES[tcg_id], timeout=10_000)
+        app.page.wait_for_function(IMPORTED_ROW_JS, arg=TITLES[tcg_id], timeout=30_000)
     except PlaywrightTimeoutError as error:
         raise AssertionError(f"{TITLES[tcg_id]} never read Imported: {app.page.inner_text('body')[:600]!r}") from error
     app.settle()

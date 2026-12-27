@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 19:30:00.000000
-+ Revised: 	2026/12/23 02:35:10.818757
++ Revised: 	2026/12/27 06:08:10.841676
 */
 
 //! Settings' signed-in Bandai TCG+ account card: the player's initial, name and member number; the live-notices and
@@ -106,7 +106,7 @@ fn NoticesSwitch(version: Signal<u64>) -> Element {
         }
         if cfg!(target_os = "android") {
             p { class: "caption", "data-testid": "tcg-plus-android-follow",
-                {appearance.tr("Keep Timtapper open during an event for live notices: on Android, events are followed only while the app runs.")}
+                {appearance.tr("On Android, open Timtapper when you get to an event: from an hour before it starts, it is followed also when you leave the app.")}
             }
         }
     }

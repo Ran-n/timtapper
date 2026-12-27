@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:21.555406
-+ Revised: 	2026/12/26 02:25:16.081165
++ Revised: 	2026/12/27 06:08:12.136433
 */
 
 //! The "From TCG+" screen in each state: signed out, the listing (loading is not shown here: the page settles), empty,
@@ -24,6 +24,7 @@ fn row(tcg_id: i64, title: &str, stored: Option<i64>) -> TcgRow {
         title: title.to_owned(),
         store: Some("Example Store".to_owned()),
         date: Some("2026-11-02".to_owned()),
+        start: None,
         stored,
         today: false,
         check: false,
@@ -91,13 +92,9 @@ fn imported_and_not_imported_events_have_their_own_buttons() {
     assert!(html.contains("2026-11-02"), "{html}");
 }
 
+/// Every stored event is read again by itself, so its row only opens it.
 #[test]
-fn a_stored_event_offers_refresh_whatever_its_day() {
-    let past = screen(Scene {
-        listing: Ok(vec![row(11, "Store Tournament", Some(4))]),
-        ..Scene::default()
-    });
-    assert!(past.contains("data-testid=\"tcg-plus-refresh\""), "{past}");
+fn a_stored_event_offers_open_and_no_refresh() {
     let html = screen(Scene {
         listing: Ok(vec![TcgRow {
             today: true,
@@ -105,7 +102,8 @@ fn a_stored_event_offers_refresh_whatever_its_day() {
         }]),
         ..Scene::default()
     });
-    assert!(html.contains("data-testid=\"tcg-plus-refresh\""), "{html}");
+    assert!(html.contains("data-testid=\"tcg-plus-open\""), "{html}");
+    assert!(!html.contains("tcg-plus-refresh"), "{html}");
     assert!(html.contains("Today"), "{html}");
 }
 

@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 16:02:20.533016
-+ Revised: 	2026/12/26 02:25:15.993624
++ Revised: 	2026/12/27 06:08:11.774866
 */
 
 //! One TCG+ event on the "From TCG+" list: its date, name, store and state, and the actions that apply to it (Import,
-//! Open, Refresh). An import runs in the background and its row shows it until the answer: "Importing…", or "Waiting for
+//! Open). An import runs in the background and its row shows it until the answer: "Importing…", or "Waiting for
 //! the current event…" while an import-all run finishes its event, then "Imported" with Open, in place, with the list
 //! kept on screen. A refusal is shown on the row in words.
 
@@ -17,7 +17,6 @@ use timtapper_ui_shared::{Appearance, Notifier, Services, use_appearance, use_se
 
 use crate::merge::{MergeAsk, UndoMerge};
 use crate::port::{ImportAnswer, MergeQuestion, RunPhase, TcgPlusPort, TcgRow, port};
-use crate::refresh::RefreshEvent;
 use crate::screen::Load;
 
 /// Where one row's import is, while it has no answer yet or has been refused.
@@ -33,15 +32,15 @@ pub enum RowState {
     Merged(i64),
 }
 
-/// What the rows share: the listing's rows (an import updates its row in place), the rows' import states, where a
-/// refusal of a refresh is posted, and the language on screen.
+/// What the rows share: the listing's rows (an import updates its row in place), the rows' import states, where the
+/// notices are posted, and the language on screen.
 #[derive(Clone, Copy, PartialEq)]
 pub struct Ui {
     /// The listing as the screen holds it.
     pub load: Signal<Load>,
     /// The import state of each row, by TCG+ id (a row without one is idle).
     pub states: Signal<BTreeMap<i64, RowState>>,
-    /// Where a refusal is posted.
+    /// Where the notices are posted.
     pub notifier: Notifier,
     /// The theme's language (the labels and the notices' words).
     pub appearance: Appearance,
@@ -93,7 +92,7 @@ pub fn EventRow(row: TcgRow, ui: Ui, on_open: Callback<i64>) -> Element {
     }
 }
 
-/// The buttons of one row: Open or Import, and Refresh for a stored event.
+/// The buttons of one row: Open or Import, and Undo after a merge.
 #[component]
 fn RowActions(row: TcgRow, ui: Ui, on_open: Callback<i64>) -> Element {
     let Some(port) = port() else {
@@ -124,9 +123,6 @@ fn RowActions(row: TcgRow, ui: Ui, on_open: Callback<i64>) -> Element {
             }
             if matches!(ui.states.read().get(&row.tcg_id), Some(RowState::Merged(_))) {
                 UndoMerge { tcg_id: row.tcg_id, ui }
-            }
-            if let Some(event_id) = stored {
-                RefreshEvent { event_id }
             }
         }
     }
