@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.144622
-+ Revised: 	2026/12/27 08:51:20.674064
++ Revised: 	2026/12/27 14:04:08.500211
 -->
 
 # Development guide
@@ -406,7 +406,8 @@ Closing the window (its button, Alt+F4) and the Windows session ending both end 
 into an update: the restart stops the background work the same way (`stop_then_start` in `updates/actions.rs`), then
 starts the new program and exits at once. Background work on its own thread registers with `timtapper_lifecycle` with the flag it watches: the
 update's download and install (`updates/work.rs`), the update timer (`updates/schedule.rs`) and the newer-data watch
-(`updates/watch.rs`), which sleep on a `timtapper_lifecycle::Wakeup` until due, rung or quit (nothing polls), and the
+(`updates/watch.rs`), which sleep on a `timtapper_lifecycle::Wakeup` until due, rung or quit (the timer also looks at the
+clock once a minute, below), and the
 start-up tidy (`updates/tidy.rs`). Quitting raises every flag, wakes every sleeper at once and
 waits up to 1.5 s for the work to end: a cancelled download stops at its next read and may leave a partial file,
 which the next start's tidy removes (an exe swap runs its two renames to the end; a kill between them is the one gap,
@@ -564,7 +565,7 @@ java -jar bundletool-all-<v>.jar build-apks --bundle dist/timtapper-0.0.1.aab --
 unzip play.apks universal.apk && adb -s emulator-<port> install universal.apk               # signed with the debug key
 ```
 
-Offline, an APK's log shows its first update check failing a minute after the start (`timtapper.update: a source couldn't be
+Offline, an APK's log shows its first update check failing seconds after the start (`timtapper.update: a source couldn't be
 checked`); the bundle's app logs none (checked 2026-12-24 on Android 16).
 
 Both build scripts give release builds `TIMTAPPER_RELEASE_TARGET` (so the app's updater knows which file is its own;
@@ -604,6 +605,16 @@ verified, so one cut off by a quit is removed at the next start whatever its age
 state goes back to the offer (`settle` in `updates/work.rs`). A program that was replaced but won't start again is
 `UpdateError::Restart`: the banner and Settings keep the new version in view, with the reason and "close Timtapper, then
 start it yourself"; **Restart now** retries the start.
+
+**When it checks** (`updates/schedule.rs`): 2 s after every start, whatever the last check said, then 1 h after an answer
+and 15 min after a check that failed or found a release without this system's file yet (still going up). A timer's own
+clock stands still while a phone or computer sleeps, so it goes by the wall clock too, looks at it once a minute, and at
+once when the page is shown again (`updates/shown.rs`). A copy that can't open its data checks at once, tries again after 1, 2,
+4… minutes (an hour at most) until a source answers, with the automatic check off and a skipped version too. A screen that says the data can't
+be opened has **Check for updates now** (`UpdateLink`), which also forgets a skipped version, since Settings can't be
+reached there. A check that is already running answers the schedule's, and only the newest one's answer counts. A driven build never
+checks by itself: `packaging/tests/test_update_check.py` (`rust_windows`) starts the plain app against a local release
+server.
 
 The helper's failures that it survives (a copy it couldn't delete, a deletion Windows refused for the next restart)
 go into the same report as its failure, `<download's name>.helper.txt` beside the program, and the app logs them (the

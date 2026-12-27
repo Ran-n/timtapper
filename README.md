@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.910831
-+ Revised: 	2026/12/25 17:59:57.284232
++ Revised: 	2026/12/27 14:03:56.898279
 -->
 
 <div align="center">
@@ -163,8 +163,9 @@ Every screen in detail: the [user guide](docs/user-guide.md).
   your events from TCG+ and nothing else; the other players' names and member numbers from the standings and rounds
   are kept on your device and in the backups you make. See [PRIVACY.md](PRIVACY.md).
 - **What goes over the network:** the list of One Piece TCG sets and new leaders from optcgapi.com (and the newest ones
-  from Timtapper's own list on GitHub), set release dates from Limitless TCG, and once a day whether a new version is out (GitHub and GitLab; turn it off in **Settings ›
-  Updates**). None of it carries anything about you or your matches.
+  from Timtapper's own list on GitHub), set release dates from Limitless TCG, and,
+  each time it opens and every hour while it stays open, whether a new version is out (GitHub and GitLab; turn it off
+  in **Settings › Updates**). None of it carries anything about you or your matches.
 - **Backups and share pictures** are files the app makes for you; they leave your device only if you send them.
 
 The full policy: [PRIVACY.md](PRIVACY.md).

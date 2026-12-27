@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.612301
-+ Revised: 	2026/12/23 00:17:58.922814
++ Revised: 	2026/12/27 14:04:03.427665
 */
 
 //! The Settings tab rendered to HTML (dioxus-ssr) in each language and mode (the Python app's (1.5.0)
@@ -51,10 +51,24 @@ fn the_page_speaks_the_chosen_language_with_it_selected() {
 }
 
 #[test]
-fn every_language_is_offered_by_its_own_name() {
-    let page = settings_page(Setup::new());
-    for lang in Lang::ALL {
-        assert!(page.contains(lang.native_name()), "{}", lang.code());
+fn every_language_is_offered_by_its_flag_and_its_own_name() {
+    for spoken in Lang::ALL {
+        let page = settings_page(Setup::new().speaking(spoken));
+        for lang in Lang::ALL {
+            let at = page
+                .find(&format!("data-testid=\"language-option-{}\"", lang.code()))
+                .expect("the option");
+            let option = page[at..].split("</li>").next().unwrap_or_default();
+            let flag = option.find("class=\"flag\"").expect("its flag");
+            let name = option.find(lang.native_name()).expect("its own name");
+            assert!(flag < name, "{option}");
+        }
+        let label = format!(
+            "aria-label=\"{}: {}\"",
+            spoken.translate("Language"),
+            spoken.native_name()
+        );
+        assert!(page.contains(&label), "a flag says nothing to a screen reader: {label}");
     }
 }
 

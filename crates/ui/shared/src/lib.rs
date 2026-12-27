@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:45.784322
-+ Revised: 	2026/12/26 02:25:15.465697
++ Revised: 	2026/12/27 14:04:04.949646
 */
 
 //! What every screen shares, as the Python app's (1.5.0) `ui/theme.py` and the Python app's (1.5.0) `ui/widgets.py`:
@@ -90,7 +90,7 @@ pub use stale::StaleBanner;
 pub use theme::{AppTheme, Brightness, DEFAULT_THEME, Mode, Scheme, ThemeName, get_theme, themes};
 pub use tops::{Reach, Tops, use_history};
 pub use updates::{
-    Schedule, UpdateActions, UpdateBanner, UpdateError, UpdateState, UpdateStatus, UpdateTask, Updates, error_sentence,
-    progress_text, reason_text, status_line, use_updates,
+    Schedule, UpdateActions, UpdateBanner, UpdateError, UpdateLink, UpdateState, UpdateStatus, UpdateTask, Updates,
+    error_sentence, progress_text, reason_text, status_line, use_updates,
 };
 pub use widgets::*;

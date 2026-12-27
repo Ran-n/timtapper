@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 08:35:23.814474
-+ Revised: 	2026/12/20 12:43:16.893075
++ Revised: 	2026/12/27 14:03:59.511140
 */
 
 //! Opening this platform's store: the database file in the shared data folder, or on the web the bytes the
@@ -90,12 +90,17 @@ pub struct Started {
 /// # Errors
 /// Why it couldn't be opened, typed so the start screen words it in the person's language (`start_sentence`).
 pub async fn open_shared(settings: Rc<dyn SettingsStore>) -> Result<Started, StoreError> {
-    let opened = open().await;
+    let started = start(settings).await;
     #[cfg(not(target_arch = "wasm32"))]
-    if let Err(StoreError::Newer(revision)) = &opened {
-        tracing::warn!(revision, "the database is from a newer version: checking for updates");
-        crate::updates::met_newer_data();
+    if let Err(error) = &started {
+        tracing::warn!(%error, "the database didn't open: checking for updates");
+        crate::updates::data_not_opened();
     }
+    started
+}
+
+async fn start(settings: Rc<dyn SettingsStore>) -> Result<Started, StoreError> {
+    let opened = open().await;
     #[cfg(not(target_arch = "wasm32"))]
     if let Err(StoreError::Older(revision)) = &opened {
         tracing::warn!(

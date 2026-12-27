@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:44.554586
-+ Revised: 	2026/12/23 00:17:58.391814
++ Revised: 	2026/12/27 14:04:02.560283
 */
 
 //! Settings' Appearance section (the Python app's (1.5.0) `ui/settings_view.py`): the language, the theme (a preview of
@@ -30,6 +30,12 @@ pub fn Look() -> Element {
                     actions.set_lang(picked);
                 }
             },
+            lead: |code: String| rsx! {
+                if let Some(lang) = Lang::from_code(&code) {
+                    Flag { lang }
+                }
+            },
+            name: format!("{}: {}", tr("Language"), lang.native_name()),
             Flag { lang }
         }
         Caption { text: tr("Theme") }

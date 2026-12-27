@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 00:19:20.856529
-+ Revised: 	2026/12/20 02:58:46.508021
++ Revised: 	2026/12/27 14:04:04.664614
 */
 
 //! Colours text is drawn in, made to read: each palette's secondary text and accents are moved toward its main text
@@ -33,6 +33,8 @@ const TINTS: [f64; 1] = [0.22];
 /// The colours of one palette that text is drawn in, made legible.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Inks {
+    /// The main text on the raised containers (menus, lists, dialogs, notices), which are nearer to it than the page.
+    pub fg_raised: String,
     /// Secondary text.
     pub fg_muted: String,
     /// The main accent.
@@ -68,6 +70,11 @@ impl Scheme {
     #[must_use]
     pub fn inks(&self) -> Inks {
         let mut inks = Inks {
+            fg_raised: self.toward_text(self.fg, |c| {
+                [self.surface_high, self.surface_highest]
+                    .iter()
+                    .all(|raised| contrast(c, raised) >= INK_AIM)
+            }),
             fg_muted: self.ink(self.fg_muted),
             primary: self.ink(self.primary),
             secondary: self.ink(self.secondary),

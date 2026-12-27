@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.428961
-+ Revised: 	2026/12/22 19:31:17.149241
++ Revised: 	2026/12/27 14:04:00.357198
 */
 
-//! What Settings and the banner can ask of the updater: check, install, cancel, skip, the daily check, restart and
+//! What Settings and the banner can ask of the updater: check, install, cancel, skip, the automatic check, restart and
 //! hiding the banner.
 
 use std::sync::Arc;
@@ -108,15 +108,20 @@ impl UpdateActions for Handle {
         self.remember(SKIPPED, &version);
         self.0.offers.borrow_mut().clear();
         self.set_state(|s| s.status = UpdateStatus::Skipped { version, at });
+        if self.0.running.get().is_some() {
+            // it started before the skip and would offer the version again
+            self.start_check(Why::Scheduled);
+        }
     }
 
     fn stop_skipping(&self) {
         self.remember(SKIPPED, "");
+        self.set_state(|s| s.hidden = None); // the start screen's link: a banner hidden before must show what it finds
         self.check(Why::Asked);
     }
 
     fn set_automatic(&self, schedule: Schedule) {
-        let on = schedule == Schedule::Daily;
+        let on = schedule == Schedule::Automatic;
         self.remember(AUTOMATIC, if on { "1" } else { "0" });
         self.set_state(|s| s.automatic = on);
         schedule::start(self);

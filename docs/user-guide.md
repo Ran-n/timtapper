@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 16:19:34.068656
-+ Revised: 	2026/12/27 06:08:12.430841
++ Revised: 	2026/12/27 14:04:09.626920
 -->
 
 # User guide
@@ -270,7 +270,7 @@ leader's portrait framed in its colors.
 - **Themes**: Gruvbox (default), Catppuccin, Dracula, Nord, Rosé Pine, Solarized, Tokyo Night and Classic, each with a
   light and a dark palette. Follow the system (it changes with the phone's or computer's dark mode, even with the app
   open) or force light or dark. Typeset in Poppins.
-- **Languages**: English, Español, Galego.
+- **Languages**: English, Español, Galego, each with its flag. Change it at the top of **Settings**.
 - **Desktop**: the window opens phone-shaped (412 × 892), so the layout matches a phone; resize it freely down to
   360 × 640.
 
@@ -296,8 +296,8 @@ Leaders downloaded this way get a default upper-middle crop until a release ship
 
 ## Updates
 
-The Windows and Android apps update themselves. Once a day (a minute after you open the app, then a day after the last
-check) they ask GitHub and GitLab whether a newer version is out; the request carries only the app's name and version.
+The Windows and Android apps update themselves. Each time you open one, and every hour while it stays open, it asks
+GitHub and GitLab whether a newer version is out; the request carries only the app's name and version.
 A new version shows as a banner at the top of every screen, staying in view as you scroll: *Update and restart*
 downloads it, *Skip this version* stays quiet until a newer one, and × hides it until the next start.
 
@@ -311,13 +311,14 @@ saved". Install 2.5.1 or later once from the release page (https://github.com/Ra
 your events and settings stay, and the updates after it install from the app again. If Android says *Harmful app
 blocked*, see "Android warns the app may be harmful" in the [README](../README.md).
 
-*Settings → Updates* shows the version, the last check, *Check now* and the switch for the daily check. A copy built
+*Settings → Updates* shows the version, the last check, *Check now* and the switch for the automatic check. A copy built
 from source never checks: update it with `git pull` and a new build. The web version updates itself when you reload. A copy
 installed from Google Play is updated by Google Play: it never checks by itself, and *Settings → Updates* says so.
 
 If timtapper meets data saved by a newer version (after you went back to an older one), it checks for an update at
 once, so the banner offers the version that can open it. If that check fails (you're offline, for one), the banner says
-why and has *Try again*.
+why and has *Try again*, and the app keeps asking by itself. Whenever timtapper can't open its data, that screen also has
+*Check for updates now*.
 
 ## In the browser
 

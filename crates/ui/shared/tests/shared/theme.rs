@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.609059
-+ Revised: 	2026/12/20 02:58:46.690896
++ Revised: 	2026/12/27 14:04:08.069284
 */
 
 //! Every palette is complete, matches its brightness and is readable; modes and theme keys read back safely.
@@ -107,6 +107,23 @@ fn every_text_colour_reads_at_4_5_to_1_on_whatever_it_sits_on() {
                 "{key} {brightness:?}: {} on {fill} is {ratio:.2}",
                 inks.on_accent
             );
+        }
+    }
+}
+
+#[test]
+fn the_main_text_reads_on_every_raised_container() {
+    for theme in themes() {
+        for scheme in [&theme.light, &theme.dark] {
+            let ink = scheme.inks().fg_raised;
+            for raised in [scheme.surface_high, scheme.surface_highest] {
+                let ratio = contrast(&ink, raised);
+                assert!(
+                    ratio >= MIN_TEXT_CONTRAST,
+                    "{}: {ink} on {raised} is {ratio:.2}",
+                    theme.key
+                );
+            }
         }
     }
 }

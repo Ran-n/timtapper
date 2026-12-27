@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:46.076089
-+ Revised: 	2026/12/20 02:58:46.534290
++ Revised: 	2026/12/27 14:04:05.682637
 */
 
 //! Themes and the colour vocabulary every screen shares, as the Python app's (1.5.0) `ui/theme.py`: a theme is a named
@@ -90,6 +90,7 @@ impl Scheme {
             ("surface-high", self.surface_high.to_owned()),
             ("surface-highest", self.surface_highest.to_owned()),
             ("fg", self.fg.to_owned()),
+            ("fg-raised", inks.fg_raised.clone()),
             ("fg-muted", inks.fg_muted.clone()),
             ("outline", self.outline.to_owned()),
             ("outline-variant", self.outline_variant()),

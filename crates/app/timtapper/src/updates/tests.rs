@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 11:16:46.734101
-+ Revised: 	2026/12/25 00:04:27.235414
++ Revised: 	2026/12/27 14:04:01.315127
 */
 
 //! The remembered update settings: a saved value is read, a cleared or absent one is nothing, and a malformed one is
@@ -17,7 +17,7 @@ use timtapper_updater::install::InstallError;
 use timtapper_updater::target::{Abi, Target};
 
 use super::actions::{downloading, restart_failed, stop_then_start};
-use super::{Why, check_failed, initial_state, remembered, skipped_version, updates_itself};
+use super::{Why, answered_by, check_failed, initial_state, remembered, skipped_version, updates_itself};
 
 /// A settings store kept in memory.
 #[derive(Default)]
@@ -117,6 +117,20 @@ fn a_failed_check_is_shown_to_whoever_waits_for_it_and_keeps_a_known_offer() {
 }
 
 #[test]
+fn a_check_already_running_answers_the_schedule_and_a_second_press_only() {
+    for why in [Why::Asked, Why::Scheduled, Why::NewerData] {
+        assert!(!answered_by(None, why), "nothing runs: {why:?}");
+        assert!(answered_by(Some(why), why), "{why:?}");
+        assert!(answered_by(Some(why), Why::Scheduled));
+    }
+    assert!(
+        !answered_by(Some(Why::Scheduled), Why::NewerData),
+        "nothing is skipped now"
+    );
+    assert!(!answered_by(Some(Why::Scheduled), Why::Asked), "a failure is shown now");
+}
+
+#[test]
 fn a_second_install_is_refused_only_while_one_is_downloading() {
     let running = UpdateTask::Downloading {
         version: "1.7.0".into(),
@@ -159,7 +173,7 @@ fn a_new_program_that_does_not_start_is_reported_after_the_stop() {
 }
 
 /// A task of a screen that is left must still run: the updater's tasks are spawned with `spawn_forever`, since Settings
-/// is left during a download and a daily check.
+/// is left during a download and an automatic check.
 mod detached {
     use std::cell::{Cell, RefCell};
 

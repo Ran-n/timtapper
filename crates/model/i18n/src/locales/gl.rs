@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/02 22:31:34.237906
-+ Revised: 	2026/12/27 06:08:09.640500
++ Revised: 	2026/12/27 14:04:02.209997
 */
 
 //! Galician (Galego): every text, keyed by its English wording, sorted by key so a lookup is a binary search. The texts
@@ -83,6 +83,7 @@ pub static GL: &[(&str, &str)] = &[
         "Check for updates automatically",
         "Buscar actualizacións automaticamente",
     ),
+    ("Check for updates now", "Buscar actualizacións agora"),
     ("Check now", "Comprobar agora"),
     (
         "Check the list before you try again: TCG+ may have taken it.",
@@ -725,8 +726,8 @@ pub static GL: &[(&str, &str)] = &[
         "Eliminaranse esta rolda e as súas notas.",
     ),
     (
-        "Timtapper asks GitHub and GitLab once a day whether a new version is out, sending nothing about you, and installs one only after checking its signature.",
-        "Timtapper pregúntalles unha vez ao día a GitHub e GitLab se hai unha versión nova, sen enviar nada sobre ti, e só instala unha despois de comprobar a súa sinatura.",
+        "Timtapper asks GitHub and GitLab whether a new version is out each time it opens and every hour while it stays open, sending nothing about you, and installs one only after checking its signature.",
+        "Timtapper pregúntalles a GitHub e GitLab se hai unha versión nova cada vez que se abre e cada hora mentres segue aberto, sen enviar nada sobre ti, e só instala unha despois de comprobar a súa sinatura.",
     ),
     (
         "Timtapper couldn't read its settings file, so it started with the default settings. Close any other copy of Timtapper, then start it again.",

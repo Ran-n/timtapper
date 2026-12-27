@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 15:48:36.981408
-+ Revised: 	2026/12/27 08:51:36.620682
++ Revised: 	2026/12/27 14:03:55.610835
 -->
 
 # Changelog
@@ -12,8 +12,19 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [Unreleased]
 
+### Added
+
+- When Timtapper can't open its data, it looks for an update even with automatic checks off, keeps asking until GitHub or GitLab answers, and that screen has **Check for updates now**.
+
 ### Changed
 
+- The Windows and Android apps look for a new version each time they open, and every hour while they stay open, instead of once a day. A check that failed is made again after 15 minutes instead of an hour.
+- Each language in **Settings** is listed with its flag beside its own name; only the one in use had it.
+
+### Fixed
+
+- Text in menus, lists and dialogs was hard to read in the Solarized and light Tokyo Night themes; it now has the contrast the rest of the app has.
+- Skipping a version while a check was running could bring its banner back.
 - The development guide said nothing about opening the app again during an Android test run, which restarts it and fails the rest of the run; now it does.
 
 ## [2.10.0] - 2026-12-27

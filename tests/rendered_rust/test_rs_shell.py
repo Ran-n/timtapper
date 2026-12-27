@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/05 22:51:40.969564
-Revised: 2026/12/23 01:41:00.225199
+Revised: 2026/12/27 14:04:10.357702
 
 The shell and the tabs, tapped as a person does: the navigation, Settings' look (theme swatches, mode, language),
 the events list's search, filters and new event, the logo's cheer and About's logo full screen, the leader picker's
@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 import pytest
 from playwright.sync_api import expect
 
-from rs_checks import choose, css_var
+from rs_checks import choose, css_var, low_contrast, matches_app_baseline
 
 pytestmark = pytest.mark.regression
 
@@ -132,6 +132,59 @@ def test_choosing_a_language_translates_the_app(shown):
     choose(shown, "language", "es")
     shown.wait_state(lambda s: s["lang"] == "es")
     assert shown.page.locator("[data-testid=nav-settings]").inner_text().strip().endswith("Ajustes")
+
+
+OWN_NAMES = {"en": "English", "es": "Español", "gl": "Galego"}
+
+
+def open_languages(app):
+    app.page.locator("[data-testid=language]").click()
+    app.page.wait_for_selector("#language-list:not([hidden])")
+
+
+def test_each_language_is_listed_with_its_flag_and_its_own_name(shown):
+    shown.show("/settings", lang="gl")
+    open_languages(shown)
+    for code, name in OWN_NAMES.items():
+        option = shown.page.locator(f"[data-testid=language-option-{code}]")
+        assert option.inner_text().strip() == name
+        box = option.locator("img.flag").bounding_box()
+        assert abs(box["width"] / box["height"] - 1.5) < 0.05, box
+        assert option.locator("img.flag").evaluate("(flag) => flag.complete && flag.naturalWidth > 0"), code
+    expect(shown.page.locator("[data-testid=language-option-gl]")).to_have_attribute("aria-selected", "true")
+    expect(shown.page.locator("[data-testid=language]")).to_have_attribute("aria-label", "Idioma: Galego")
+
+
+def test_back_closes_the_list_of_languages_without_a_change(shown):
+    shown.show("/settings")
+    open_languages(shown)
+    assert back(shown) == "handled"
+    expect(shown.page.locator("[data-testid=language]")).to_have_attribute("aria-expanded", "false")
+    assert shown.state()["screen"] == "/settings" and shown.state()["lang"] == "en"
+
+
+@pytest.mark.snapshot
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_the_list_of_languages_matches_the_app(shown, mode, tmp_path):
+    shown.show("/settings", mode=mode)
+    open_languages(shown)
+    matches_app_baseline(shown, f"languages-open-{mode}", tmp_path)
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+@pytest.mark.parametrize("lang", list(OWN_NAMES))
+def test_the_list_of_languages_reads_clearly_in_every_theme(shown, lang, mode):
+    shown.show("/settings", mode=mode, lang=lang)
+    themes = shown.page.locator("[data-testid^=theme-]:not([data-testid=theme-style])")
+    names = [themes.nth(i).get_attribute("data-testid").removeprefix("theme-") for i in range(themes.count())]
+    assert len(names) == 8
+    for theme in names:
+        shown.call("appearance", theme=theme)
+        shown.wait_state(lambda s, theme=theme: s["theme"] == theme)
+        open_languages(shown)
+        assert not low_contrast(shown.page), theme
+        shown.page.keyboard.press("Escape")
+        expect(shown.page.locator("[data-testid=language]")).to_have_attribute("aria-expanded", "false")
 
 
 def test_tapping_the_filter_button_opens_the_dropdowns_in_place(shown):

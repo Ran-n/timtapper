@@ -1,22 +1,23 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 03:07:35.366145
-+ Revised: 	2026/12/25 00:04:27.201795
++ Revised: 	2026/12/27 14:04:00.048150
 */
 
 //! The in-app updater, wired into the app: it keeps the screens' [`UpdateState`] current and does what Settings
 //! and the banner ask, over `timtapper-updater`. The network and disk work runs on its own named threads
 //! ([`work`]); this module holds the state, the schedule and the remembered settings.
 //!
-//! Schedule: the first automatic check a minute after start, then a day after the last successful one, an hour after
-//! a failed one; turning the daily check off or on starts the schedule again. Data written by a newer version
-//! ([`met_newer_data`]) makes it check at once, whatever the setting, the skipped version or a hidden banner.
+//! Schedule: a check two seconds after every start, then every hour while the app stays open, a quarter of an hour after
+//! a failed one ([`schedule`]); turning the automatic check off or on starts it again. Data written by a newer version
+//! ([`data_not_opened`]), or that won't open for another reason, makes it check at once, whatever the setting, the skipped version or a hidden banner.
 //! Under the test driver nothing runs on its own.
 
 mod actions;
 mod fetch;
 mod place;
 mod schedule;
+mod shown;
 #[cfg(test)]
 mod tests;
 mod tidy;
@@ -37,6 +38,7 @@ use timtapper_ui_shared::{SettingsStore, UpdateActions, UpdateError, UpdateState
 use timtapper_updater::check::{Offer, Status};
 use timtapper_updater::target::{self, Target, VERSION};
 
+use self::schedule::Ended;
 use self::work::Installed;
 
 const AUTOMATIC: &str = "update_check_automatically";
@@ -46,9 +48,10 @@ const SKIPPED: &str = "update_skipped_version";
 static NEWER_DATA: AtomicBool = AtomicBool::new(false);
 static NEWER_DATA_WAKE: OnceLock<Arc<Wakeup>> = OnceLock::new();
 
-/// Says data written by a newer version was met (a newer database): the updater checks at once. The watch thread
+/// Says this copy can't open the data, most often because a newer version wrote it: the updater checks at once, since
+/// Settings can't be reached and an update may be what opens it. The watch thread
 /// is woken, so it looks at the flag now, not on a poll.
-pub fn met_newer_data() {
+pub fn data_not_opened() {
     NEWER_DATA.store(true, Ordering::SeqCst);
     newer_data_wakeup().wake();
 }
@@ -72,10 +75,14 @@ pub fn use_updater(settings: Rc<dyn SettingsStore>) -> Updates {
             exe: RefCell::default(),
             watching: Cell::new(false),
             timer: RefCell::default(),
+            failures: Cell::new(0),
+            running: Cell::new(None),
+            started: Cell::new(0),
         });
         if updates_itself(target) {
             tidy::tidy_in_background();
             schedule::start(&Handle(Rc::clone(&inner)));
+            shown::watch(Handle(Rc::clone(&inner)));
         }
         Updates {
             state,
@@ -116,7 +123,7 @@ fn skipped_version(state: &UpdateState, settings: &dyn SettingsStore) -> Option<
     remembered(settings, SKIPPED)
 }
 
-/// The daily check's setting: on unless turned off; always off under the test driver.
+/// The automatic check's setting: on unless turned off; always off under the test driver.
 fn automatic(settings: &dyn SettingsStore) -> bool {
     !cfg!(feature = "test-driver") && settings.get(AUTOMATIC).as_deref() != Some("0")
 }
@@ -134,6 +141,12 @@ struct Inner {
     watching: Cell<bool>,
     /// The one timer waiting for the next check; replacing it ends the older timer.
     timer: RefCell<Option<schedule::Timer>>,
+    /// How many checks in a row have failed.
+    failures: Cell<u32>,
+    /// The check that is running: its number and why. Only the newest one's answer counts.
+    running: Cell<Option<(u64, Why)>>,
+    /// How many checks have started.
+    started: Cell<u64>,
 }
 
 /// The actions' handle: cheap to clone into tasks.
@@ -147,6 +160,13 @@ pub(crate) enum Why {
     Asked,
     Scheduled,
     NewerData,
+}
+
+/// Whether the check that is `running` answers one asked for as `why`: the schedule takes any answer, and a second press
+/// takes the first one's. Newer data met, or a press while the schedule's check runs, asks again: what may be skipped,
+/// or whether a failure is shown, is no longer the same.
+fn answered_by(running: Option<Why>, why: Why) -> bool {
+    running.is_some_and(|running| why == Why::Scheduled || running == why)
 }
 
 /// The state after a check that failed: an offer already known stays, and the failure is shown unless only the schedule
@@ -179,8 +199,15 @@ impl Handle {
         }
     }
 
-    /// Asks the forges and shows what they said.
+    /// Asks the forges and shows what they said, unless a check already running answers this one.
     pub(crate) fn check(&self, why: Why) {
+        if !answered_by(self.0.running.get().map(|(_, running)| running), why) {
+            self.start_check(why);
+        }
+    }
+
+    /// Asks the forges now; a check still running no longer counts.
+    fn start_check(&self, why: Why) {
         let Some(target) = self.0.target.filter(|target| updates_itself(Some(*target))) else {
             return;
         };
@@ -194,11 +221,17 @@ impl Handle {
             }
         });
         let skipped = skipped_version(&self.0.state.peek(), self.0.settings.as_ref());
+        let number = self.0.started.get().wrapping_add(1);
+        self.0.started.set(number);
+        self.0.running.set(Some((number, why)));
         let handle = self.clone();
         // spawn_forever, not spawn: the check Settings asked for must still land when Settings is left
         spawn_forever(async move {
             let status = work::check(target, skipped).await;
-            handle.checked(status, why);
+            if handle.0.running.get().is_some_and(|(newest, _)| newest == number) {
+                handle.0.running.set(None);
+                handle.checked(status, why);
+            }
         });
     }
 
@@ -208,9 +241,17 @@ impl Handle {
         if let Status::Failed(reasons) = status {
             tracing::warn!(target: "timtapper::update", ?reasons, "the update check failed");
             self.set_state(|s| check_failed(s, reasons, why));
-            schedule::after(self, schedule::AFTER_FAILURE);
+            let failures = self.0.failures.get().saturating_add(1);
+            self.0.failures.set(failures);
+            schedule::after(self, Ended::Failed(failures));
             return;
         }
+        self.0.failures.set(0);
+        let ended = if matches!(status, Status::NoBuild(_)) {
+            Ended::NoBuild
+        } else {
+            Ended::Answered
+        };
         self.remember(LAST_CHECK, &now.to_string());
         tracing::info!(target: "timtapper::update", ?status, "the update check finished");
         let shown = self.shown_status(status, at);
@@ -223,7 +264,7 @@ impl Handle {
                 s.error = None;
             }
         });
-        schedule::after(self, schedule::AFTER_SUCCESS);
+        schedule::after(self, ended);
     }
 
     fn shown_status(&self, status: Status, at: String) -> UpdateStatus {
@@ -281,11 +322,6 @@ impl Handle {
 /// Whether newer data was met since the last look (and forgets it).
 pub(crate) fn take_newer_data() -> bool {
     NEWER_DATA.swap(false, Ordering::SeqCst)
-}
-
-/// When the last successful check ran (seconds since the epoch), if it is remembered.
-pub(crate) fn last_check(settings: &dyn SettingsStore) -> Option<i64> {
-    remembered(settings, LAST_CHECK)
 }
 
 /// A remembered update setting read as `T`. Nothing saved (or the empty value a cleared setting holds) is `None`

@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.294859
-+ Revised: 	2026/12/25 00:04:29.149172
++ Revised: 	2026/12/27 14:04:03.029363
 */
 
-//! Settings › Updates: the running version, the last check's line, the daily check (remembered), "Check now",
+//! Settings › Updates: the running version, the last check's line, the automatic check (remembered), "Check now",
 //! "Stop skipping X", and the same install control as the banner. A build from source and Google
 //! Play's copy show the version and how that copy is updated, and no controls; the web build (no updater) shows nothing.
 
@@ -38,7 +38,7 @@ pub fn Updates() -> Element {
         }
         if updates_itself {
             p { class: "text muted",
-                {tr("Timtapper asks GitHub and GitLab once a day whether a new version is out, sending nothing about you, and installs one only after checking its signature.")}
+                {tr("Timtapper asks GitHub and GitLab whether a new version is out each time it opens and every hour while it stays open, sending nothing about you, and installs one only after checking its signature.")}
             }
             if let Some(error) = error {
                 p { class: "text error", role: "alert", "{error}" }
@@ -61,7 +61,7 @@ fn shown_line(state: &UpdateState, tr: Translate<'_>) -> Option<String> {
     }
 }
 
-/// The daily-check switch and the buttons: "Check now", "Stop skipping", and the task's own control.
+/// The automatic-check switch and the buttons: "Check now", "Stop skipping", and the task's own control.
 #[component]
 fn UpdateControls(state: UpdateState) -> Element {
     let Some(updates) = use_updates() else {
@@ -76,7 +76,7 @@ fn UpdateControls(state: UpdateState) -> Element {
             input { r#type: "checkbox", role: "switch", checked: state.automatic,
                 onchange: {
                     let a = actions.clone();
-                    move |e: FormEvent| a.set_automatic(if e.checked() { Schedule::Daily } else { Schedule::Off })
+                    move |e: FormEvent| a.set_automatic(if e.checked() { Schedule::Automatic } else { Schedule::Off })
                 } }
             span { class: "switch-track" }
             {tr("Check for updates automatically")}
@@ -158,7 +158,7 @@ mod tests {
         fn hide_banner(&self) {}
     }
 
-    /// The Updates section under an updater whose daily check is on.
+    /// The Updates section under an updater whose automatic check is on.
     #[component]
     fn Section(status: UpdateStatus) -> Element {
         use_context_provider(|| Updates {
@@ -187,7 +187,7 @@ mod tests {
     }
 
     #[test]
-    fn the_daily_check_is_a_named_switch_that_shows_its_state() {
+    fn the_automatic_check_is_a_named_switch_that_shows_its_state() {
         let html = render(page);
         assert!(html.contains("data-testid=\"update-automatic\""), "{html}");
         assert!(html.contains("role=\"switch\""), "{html}");

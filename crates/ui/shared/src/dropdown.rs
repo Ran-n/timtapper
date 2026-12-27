@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 19:37:28.420959
-+ Revised: 	2026/12/25 18:00:00.681761
++ Revised: 	2026/12/27 14:04:04.310004
 */
 
 //! The app's own dropdown, drawn in its colours and fonts on every target (a native `select`'s list is the system's).
@@ -98,7 +98,9 @@ impl Choices {
 /// The dropdown: its field, and the list while it is open. Its inputs are the field's label, the value chosen now and
 /// the options as (value, label) pairs; `on_change` runs with the value picked. `class` adds classes to the field
 /// (`grow` and the like), `resting` is the text shown in place of the chosen option's (a filter's name while it
-/// filters nothing), and `children` is shown after the label (a tag, a flag).
+/// filters nothing), `children` is shown after the label (a tag, a flag),
+/// `lead` draws what goes before each option's text in the list, given its value (a flag), and `name` is what a screen
+/// reader calls the field, where the label alone isn't enough.
 #[component]
 pub fn Dropdown(
     label: String,
@@ -108,6 +110,8 @@ pub fn Dropdown(
     testid: String,
     #[props(default)] class: String,
     resting: Option<String>,
+    lead: Option<Callback<String, Element>>,
+    name: Option<String>,
     #[props(default)] children: Element,
 ) -> Element {
     let open = use_signal(|| false);
@@ -123,11 +127,12 @@ pub fn Dropdown(
     let key_choices = choices.clone();
     let tap_choices = choices.clone();
     let highlight = format!("{testid}-option-{}", active());
+    let name = name.unwrap_or_else(|| label.clone());
     let shown = resting.unwrap_or_else(|| choices.shown());
     rsx! {
         div { class: "field dense dropdown {class}", role: "combobox", tabindex: "0",
             "aria-haspopup": "listbox", "aria-expanded": "{open()}", "aria-controls": "{testid}-list",
-            "aria-label": "{label}", "data-testid": "{testid}",
+            "aria-label": "{name}", "data-testid": "{testid}",
             "aria-activedescendant": if open() { Some(highlight) },
             onclick: move |_| tap_choices.toggle(),
             onkeydown: move |e| key_choices.on_key(&e),
@@ -135,7 +140,7 @@ pub fn Dropdown(
             {children}
             span { class: "dropdown-value", "{shown}" }
             span { class: "field-chevron", "aria-hidden": "true" }
-            OptionList { choices, label: label.clone(), testid: testid.clone() }
+            OptionList { choices, label: label.clone(), testid: testid.clone(), lead }
         }
     }
 }
@@ -148,7 +153,7 @@ fn close(mut open: Signal<bool>) {
 /// The list: its options are always in the page (hidden while closed, so the list names what it offers), and while it
 /// is open a scrim closes it on a tap outside or a scroll. A tap on an option picks it.
 #[component]
-fn OptionList(choices: Choices, label: String, testid: String) -> Element {
+fn OptionList(choices: Choices, label: String, testid: String, lead: Option<Callback<String, Element>>) -> Element {
     let highlighted = (choices.active)();
     let open = (choices.open)();
     rsx! {
@@ -168,6 +173,7 @@ fn OptionList(choices: Choices, label: String, testid: String) -> Element {
                             choices.pick(at);
                         }
                     },
+                    {lead.map(|lead| lead.call(value.clone()))}
                     "{text}"
                 }
             }

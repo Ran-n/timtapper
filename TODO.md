@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/11 17:36:52.145973
-+ Revised: 	2026/12/27 06:08:09.100094
++ Revised: 	2026/12/27 14:03:57.640506
 -->
 
 # TODO
@@ -111,7 +111,7 @@ and CI builds, tests and drafts every release.
   swaps the running exe and restarts; an installed copy corrects its installed-app record's version at the next
   start. Android: writes the verified APK into a PackageInstaller session (`REQUEST_INSTALL_PACKAGES`,
   `packaging/android/UpdateInstaller.kt`). Web: no updater UI; the web release's service worker updates it (`packaging/web/sw.js`).
-- **Settings › Updates**: check now, automatic daily check (on by default, remembered), the update banner, the
+- **Settings › Updates**: check now, automatic check (on by default, remembered), the update banner, the
   wording of the rule; every refusal (bad signature, wrong hash, no network) shown, never swallowed; every string
   in en, es and gl.
 - One function builds every asset name (`crates/platform/updater/src/target.rs`); a tiny bin

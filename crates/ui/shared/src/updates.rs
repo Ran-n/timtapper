@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/06 02:44:24.324644
-+ Revised: 	2026/12/25 00:04:29.997501
++ Revised: 	2026/12/27 14:04:06.590523
 */
 
 //! The in-app updater as the screens see it: its state (a signal the app's updater keeps current), the actions
@@ -10,6 +10,7 @@
 //! updater, so [`use_updates`] gives `None` there.
 
 mod banner;
+mod link;
 mod text;
 #[cfg(test)]
 mod text_tests;
@@ -19,6 +20,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 pub use banner::UpdateBanner;
+pub use link::UpdateLink;
 pub use text::{error_sentence, progress_text, reason_text, status_line};
 
 /// What the last check found.
@@ -143,8 +145,8 @@ pub enum UpdateError {
 /// Whether the updater checks on its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Schedule {
-    /// Once a day.
-    Daily,
+    /// At every start, and every hour while the app stays open.
+    Automatic,
     /// Only when asked.
     Off,
 }
@@ -158,11 +160,11 @@ pub struct UpdateState {
     pub status: UpdateStatus,
     /// What is being done with an offer.
     pub task: UpdateTask,
-    /// The daily check is on (remembered).
+    /// The automatic check is on (remembered).
     pub automatic: bool,
     /// The version whose banner the person hid until the next start.
     pub hidden: Option<String>,
-    /// Whether this copy met data a newer version saved: it can't open it, so no version may be skipped.
+    /// Whether this copy can't open the data (a newer version saved it, most often), so no version may be skipped.
     pub newer_data: bool,
     /// The latest failure to show (cleared by the next action).
     pub error: Option<UpdateError>,
@@ -180,7 +182,7 @@ pub trait UpdateActions {
     fn skip(&self);
     /// Offers the skipped version again and checks at once.
     fn stop_skipping(&self);
-    /// Turns the daily check on or off (remembered).
+    /// Turns the automatic check on or off (remembered).
     fn set_automatic(&self, schedule: Schedule);
     /// Restarts into the installed version.
     fn restart_now(&self);

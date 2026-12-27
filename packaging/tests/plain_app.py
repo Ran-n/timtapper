@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/07 14:59:22.084222
-Revised: 2026/12/20 12:27:08.841565
+Revised: 2026/12/27 14:04:09.847178
 
 The plain debug app (no test driver) on Windows, for the tests that need what the driven build changes: the real data
 folder (`test_data_folder_move.py`) and a real quit (`test_shutdown.py`). Built into `target/e2e` by the `program`
@@ -90,8 +90,11 @@ class PlainApp:
 
 
 @contextmanager
-def running(program: Path, scratch: Path, proxy_port: int | None = None) -> Generator[PlainApp]:
-    """The app started on `scratch` with its debugging port open; killed after, if it hasn't quit."""
+def running(
+    program: Path, scratch: Path, proxy_port: int | None = None, *, extra: dict[str, str] | None = None
+) -> Generator[PlainApp]:
+    """The app started on `scratch` with its debugging port open, and `extra` in its environment; killed after, if it
+    hasn't quit."""
     port = free_port()
     env = {
         k: v
@@ -105,6 +108,7 @@ def running(program: Path, scratch: Path, proxy_port: int | None = None) -> Gene
         WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={port}",
         LOG_LEVEL="debug",
         **dict.fromkeys(PROXY_VARIABLES, f"http://127.0.0.1:{proxy_port or free_port()}"),
+        **(extra or {}),
     )
     shown = subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=SW_SHOWMINNOACTIVE)
     log_path = scratch / "app.log"

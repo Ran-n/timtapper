@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/10/13 11:08:24.982110
-+ Revised: 	2026/12/27 06:08:09.034700
++ Revised: 	2026/12/27 14:03:56.396864
 -->
 
 # Privacy policy
@@ -57,9 +57,11 @@ about you or your matches:
 - **Bandai TCG+ public search** (only when you open the Upcoming tab, and no sign-in is sent): the search sends the
   place of a store you have played at (its coordinates, which are the store's, never yours), the radius, and the
   dates of the next four weeks to TCG+. Nothing about you is sent with it.
-- **api.github.com** and **gitlab.com** (the Windows and Android apps, not the web version): once a day, whether a
-  newer version of timtapper is out, and, when you choose to update, its file and signature. The request carries only
-  the app's name and version. Turn it off in Settings › Updates ("Check for updates automatically").
+- **api.github.com** and **gitlab.com** (the Windows and Android apps, not the web version): each time you open the
+  app and every hour while it stays open (sooner after a check that failed), whether a newer version of timtapper is
+  out, and, when you choose to update, its file and signature. The request carries only the app's name and version.
+  Turn it off in Settings › Updates ("Check for updates automatically"); a copy that can't open your data still asks,
+  since an update may be what opens it.
 
 - **www.bandai-tcg-plus.com** and **api.bandai-tcg-plus.com** (Bandai TCG+; only if you sign in to it): the sign-in
   window opens Bandai's own site, where you sign in with your Bandai Namco account. timtapper reads the session token

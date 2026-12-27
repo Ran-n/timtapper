@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/05 21:44:32.945049
-+ Revised: 	2026/12/22 17:05:52.793195
++ Revised: 	2026/12/27 14:03:58.917147
 */
 
 //! The root component: on the web, first checks that this tab is the one allowed to open the database (another tab
@@ -16,7 +16,7 @@ use timtapper_events::StoreError;
 use timtapper_storage::SharedStore;
 use timtapper_ui_shared::{
     AppFacts, Appearance, BackgroundChange, Build, NoticeOnce, SHARED_CSS, Services, SettingsStore, UpdateBanner,
-    font_faces, join_sentences,
+    UpdateLink, font_faces, join_sentences,
 };
 use timtapper_ui_workspace::{Opening, Workspace};
 
@@ -46,7 +46,9 @@ pub fn App() -> Element {
             StartLine { opening, text: opening.lang.translate("Opening…") }
         },
         Some(Err(_)) => rsx! {
-            StartLine { opening, text: open_failed_text(opening.lang) }
+            StartLine { opening, text: open_failed_text(opening.lang),
+                UpdateLink { lang: opening.lang }
+            }
         },
         // another tab has the database: this one doesn't open it, so its saves can't overwrite that tab's
         Some(Ok(false)) => rsx! {
@@ -82,6 +84,7 @@ fn Opened(settings: Settings, opening: Opening) -> Element {
             StartLine {
                 opening,
                 text: err,
+                UpdateLink { lang: opening.lang }
             }
         },
         Some(Ok(started)) => {
@@ -207,9 +210,9 @@ fn open_failed_text(lang: timtapper_i18n::Lang) -> String {
 }
 
 /// A line on its own before the workspace runs (opening, or why the database can't be opened), in the theme and
-/// mode the app opens in.
+/// mode the app opens in. What the person can do about it, if anything, goes under it.
 #[component]
-fn StartLine(opening: Opening, text: String) -> Element {
+fn StartLine(opening: Opening, text: String, #[props(default)] children: Element) -> Element {
     let css = format!("{} {}", font_faces(), opening.theme.css(opening.mode));
     rsx! {
         // a plain link, not `document::Stylesheet`: Dioxus keeps one of those per file, and this one going away
@@ -220,6 +223,7 @@ fn StartLine(opening: Opening, text: String) -> Element {
         UpdateBanner { fallback: opening.lang }
         main { class: "screen start-line", "data-testid": "start-line",
             p { class: "text", "{text}" }
+            {children}
         }
     }
 }
